@@ -1,6 +1,7 @@
 /**
  * Machine-readable error codes of the API. Responses carry a code, never a sentence; the web app
- * translates `errors.<code>` in the user's language. The value of each code is its name.
+ * shows a translated text for each code (its translation keys arrive with the first API error
+ * responses). The value of each code is its name.
  */
 export const ErrorCode = Object.freeze({
   /** The request body or parameters failed validation. */
