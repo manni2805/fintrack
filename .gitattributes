@@ -1,0 +1,24 @@
+# Normalise all text files to LF in the repository and in the working tree
+* text=auto eol=lf
+
+# Windows scripts keep CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Generated files: no textual diff noise
+pnpm-lock.yaml -diff linguist-generated
+*.svg text eol=lf -diff
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.pdf binary

@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+out-tsc/
+storybook-static/
+documentation.json
+
+# Caches and tooling
+.angular/
+.cache/
+.eslintcache
+.tools/
+coverage/
+*.tsbuildinfo
+
+# Test output
+test-results/
+playwright-report/
+blob-report/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Environment and secrets – never commit (only .env.example is tracked)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local Claude Code settings (personal, not shared)
+.claude/settings.local.json
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db
+
+# Docker Compose secrets and local data
+secrets/
+.data/
