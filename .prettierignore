@@ -1,0 +1,16 @@
+**/dist/
+**/coverage/
+**/out-tsc/
+**/.angular/
+.tools/
+node_modules/
+pnpm-lock.yaml
+
+# Kept byte-for-byte: license texts, generated files and the translation starter files
+LICENSE
+NOTICE
+*.svg
+apps/web/public/i18n/
+
+# The working agreement is changed only deliberately, never by a formatter run
+CLAUDE.md

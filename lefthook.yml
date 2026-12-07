@@ -1,0 +1,22 @@
+# Git hooks, installed by `pnpm install` (prepare script). Cross-platform: every command is a Node
+# tool or a pnpm binary, no shell syntax.
+pre-commit:
+  parallel: true
+  commands:
+    protect-branches:
+      run: node tools/protect-branches.mjs
+    prettier:
+      glob: '*.{ts,mjs,js,json,md,yml,yaml,html,css}'
+      run: pnpm exec prettier --check --ignore-unknown {staged_files}
+    eslint:
+      glob: '*.{ts,mjs,js,html}'
+      run: pnpm exec eslint --no-warn-ignored {staged_files}
+
+commit-msg:
+  commands:
+    # lefthook skips pre-commit when nothing is staged (`git commit --allow-empty`); checking the
+    # branch here as well closes that gap.
+    protect-branches:
+      run: node tools/protect-branches.mjs
+    commitlint:
+      run: pnpm exec commitlint --edit {1}
