@@ -9,11 +9,10 @@ engineStrict: true
 # Supply-chain protection: never resolve a version younger than 7 days (in minutes).
 minimumReleaseAge: 10080
 
-# First-party exceptions, each limited to one exact version. Pane is FinTrack's own design system,
-# published by the same owner; 0.1.0 is its first release (2026-12-07). Remove the entry once the
-# version is older than 7 days (from 2026-12-14).
+# Own package, published by the owner with 2FA; FinTrack must be able to take a new Pane release
+# immediately. The version itself stays pinned exactly in apps/web/package.json.
 minimumReleaseAgeExclude:
-  - '@manni2805/pane@0.1.0'
+  - '@manni2805/pane'
 
 # Install scripts are disabled unless a package is explicitly allowed here.
 allowBuilds:

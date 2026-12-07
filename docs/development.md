@@ -85,7 +85,7 @@ Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps
 ## Dependencies and pinning
 
 - Add dependencies **without** a range on the command line: `pnpm add <name>` in the package (`pnpm --filter ./apps/api add <name>`). With `save-exact=true` pnpm saves the exact version.
-- `minimumReleaseAge` in `pnpm-workspace.yaml` makes pnpm ignore versions younger than 7 days. `minimumReleaseAgeExclude` lists first-party exceptions, each limited to one exact version and removed once that version is 7 days old.
+- `minimumReleaseAge` in `pnpm-workspace.yaml` makes pnpm ignore versions younger than 7 days. The only exception (`minimumReleaseAgeExclude`) is Pane (`@manni2805/pane`): the owner's own package, published with 2FA, so FinTrack can take a new Pane release immediately. Its version is still pinned exactly.
 - Internal packages are referenced with `workspace:*` (e.g. `"@fintrack/shared": "workspace:*"`) – the only range `pnpm check:pinning` accepts.
 - Install scripts of dependencies are disabled; `allowBuilds` in `pnpm-workspace.yaml` names every package that has one (all `false` so far).
 - Force a fixed version of a transitive dependency with `overrides` in `pnpm-workspace.yaml`: exact version, limited to the affected parent or version, with the advisory as a comment.
