@@ -66,7 +66,7 @@ Commands are introduced step by step during the initial setup; if a script does 
 
 ### 2. Conventional Commits
 
-- Format `type(scope): subject`; scope is `web`, `api`, `db`, `shared`, `e2e`, `docs`, `ci`, `deps` or a feature (e.g. `goals`, `exemption`).
+- Format `type(scope): subject`; scope is `web`, `api`, `db`, `shared`, `e2e`, `docs`, `ci`, `deps`, `claude`, `tools`, `release` or a feature (e.g. `goals`, `exemption`).
 - Every commit has a **body** explaining why and what.
 - Breaking changes: `!` after the type/scope and a `BREAKING CHANGE:` footer.
 - Commits written by Claude end with the trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. The author stays the owner's noreply address (rule 8).
