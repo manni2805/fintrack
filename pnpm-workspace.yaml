@@ -12,6 +12,7 @@ minimumReleaseAge: 10080
 # Install scripts are disabled unless a package is explicitly allowed here.
 allowBuilds:
   '@parcel/watcher': false
+  '@swc/core': false
   esbuild: false
   lefthook: false
   lmdb: false
