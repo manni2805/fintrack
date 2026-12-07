@@ -1,0 +1,118 @@
+# Development
+
+How to set up and work on the `fintrack` repository. For the rules of collaboration see [CONTRIBUTING.md](../CONTRIBUTING.md); for the agent working agreement see [CLAUDE.md](../CLAUDE.md).
+
+> **Status:** early setup. The workspace (`package.json`, `apps/`, `packages/`, `e2e/`, `tools/`), the scripts, the Compose files and the CI are introduced step by step. Anything marked _planned_ does not exist yet; if you need it, say so instead of improvising a replacement.
+
+## Requirements
+
+| Tool                     | Version                          | Source of truth                                         |
+| ------------------------ | -------------------------------- | ------------------------------------------------------- |
+| Node.js                  | 26.13.1 (LTS)                    | `.nvmrc`; `engines.node` in `package.json` (planned)    |
+| pnpm                     | exact version                    | `packageManager` in `package.json` (planned)            |
+| Git                      | current release                  | –                                                       |
+| GitHub CLI (`gh`)        | current release                  | –                                                       |
+| Docker with Compose v2   | current release                  | development stack and Testcontainers                    |
+| D2                       | pinned, downloaded automatically | `tools/d2.lock.json` (planned)                          |
+
+### Windows (PowerShell, nvm-windows)
+
+Install [nvm-windows](https://github.com/coreybutler/nvm-windows) (nvm4w), then:
+
+```powershell
+nvm install 26.13.1
+nvm use 26.13.1
+npm install -g pnpm@<version from packageManager>
+```
+
+- With nvm-windows, global npm packages belong to one Node version: after switching Node, install pnpm again.
+- Corepack is not used.
+- Install **Docker Desktop** with the WSL 2 backend and keep it running while you work: the development stack (`compose.dev.yaml`) and the integration tests (Testcontainers) need it. Testcontainers finds Docker Desktop on its own; no extra configuration is needed.
+- The repository uses LF line endings everywhere (`.gitattributes`); your global `core.autocrlf` setting does not matter for this repository.
+- In Windows PowerShell 5.1, pass multi-line commit messages with `git commit -F <file>` and write the file outside the repository.
+
+### Linux
+
+- Use any Node version manager that reads `.nvmrc` (e.g. `nvm install` and `nvm use` in the repository root), then install pnpm with npm as above: `npm install -g pnpm@<version from packageManager>`.
+- Install Docker Engine with the Compose plugin, or Docker Desktop. Your user must be able to reach the Docker socket (member of the `docker` group, or rootless Docker with `DOCKER_HOST` set) – Testcontainers uses the same socket.
+
+## Everyday commands
+
+The commands are **introduced step by step** during the initial setup. Until a command exists, its status is _planned_.
+
+| Command                          | Purpose                                                         | Status  |
+| -------------------------------- | --------------------------------------------------------------- | ------- |
+| `pnpm install --frozen-lockfile` | install exactly the locked dependencies                         | planned |
+| `pnpm lint` / `pnpm format`      | ESLint and Prettier check / Prettier write                      | planned |
+| `pnpm test`                      | unit tests of all packages                                      | planned |
+| `pnpm test:integration`          | API integration tests against a real PostgreSQL (Testcontainers) | planned |
+| `pnpm test:e2e`                  | Playwright end-to-end tests (one project per language)          | planned |
+| `pnpm build`                     | build all packages                                              | planned |
+| `pnpm check:pinning`             | fail on version ranges or unpinned actions, images and tools    | planned |
+| `pnpm docs:diagrams`             | render all `.d2` files to SVG with D2 and TALA                  | planned |
+| `pnpm docs:diagrams:check`       | fail if a committed SVG differs from its source                 | planned |
+
+Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps/web`, `./packages/shared`, `./e2e`).
+
+## Workspace layout
+
+| Path               | Content                                                                 |
+| ------------------ | ----------------------------------------------------------------------- |
+| `apps/web/`        | Angular 22 PWA: features per folder, FinTrack building blocks, Transloco files (`de`, `en`) |
+| `apps/api/`        | NestJS 12 API with TypeORM: modules per feature, migrations, seeds, CLI commands |
+| `packages/shared/` | API types, error codes and enums shared by web and api                  |
+| `e2e/`             | Playwright tests, one project per language                              |
+| `tools/`           | cross-platform Node scripts (pinning check, D2, release checks)         |
+| `docs/`            | Diátaxis docs, arc42 architecture, ADRs, reference, diagrams            |
+
+## Local development stack (planned)
+
+- `compose.dev.yaml` starts PostgreSQL and Mailpit (SMTP on port 1025, web UI on port 8025) for development; the API and the web app run on the host with hot reload.
+- Configuration comes from environment variables. Copy `.env.example` to `.env` and fill in local values. `.env` is ignored by Git and is never committed, read by tools or printed.
+- The database schema is created only by migrations (`synchronize` is never used). Seeds contain invented German and English sample data.
+
+## Tests
+
+- **Unit tests** (`pnpm test`): Vitest through the Angular default runner for `apps/web`; the runner for `apps/api` is chosen in an ADR.
+- **Integration tests** (`pnpm test:integration`): the API against a real PostgreSQL started by Testcontainers, with the same image digest as in Compose. Docker must be running. There are no database mocks.
+- **End-to-end tests** (`pnpm test:e2e`): Playwright against the running stack, in German and English.
+- New behaviour is written test-first; the failing run is shown in the report, not committed.
+
+## Dependencies and pinning
+
+- Add dependencies **without** a range on the command line: `pnpm add <name>` in the package (`pnpm --filter ./apps/api add <name>`). With `save-exact=true` pnpm saves the exact version.
+- `minimumReleaseAge` in `pnpm-workspace.yaml` (planned) makes pnpm ignore versions younger than 7 days.
+- Force a fixed version of a transitive dependency with `overrides` in `pnpm-workspace.yaml`: exact version, limited to the affected parent or version, with the advisory as a comment.
+- Docker images are pinned by digest (`postgres:<version>@sha256:…`) in Dockerfiles, Compose files, CI and Testcontainers code – the same digest everywhere. GitHub Actions are pinned by commit SHA with the version as a comment.
+- Updates come only through Dependabot PRs approved by the owner. Run `pnpm check:pinning` before committing dependency changes.
+
+## Git hooks (planned)
+
+`pnpm install` installs the hooks of [lefthook](https://lefthook.dev):
+
+- `commit-msg`: commitlint – Conventional Commits with a body.
+- `pre-commit`: Prettier and ESLint on the staged files.
+
+Never skip the hooks (`--no-verify`); fix the finding instead.
+
+## Continuous integration (planned)
+
+GitHub Actions run on pull requests into `develop` and `main` and on pushes to both: install with the frozen lockfile (Node from `.nvmrc`, pnpm from `packageManager`), pinning check, commit messages, lint, unit tests, integration tests, build, E2E tests, diagrams up to date and the Docker image build. The workflow token is read-only; actions are pinned by commit SHA.
+
+## Scripts must be cross-platform
+
+Development happens on Windows and CI runs on Linux. Scripts in `package.json` call Node scripts in `tools/` – no bash-only syntax (`rm -rf`, `&&` chains with POSIX tools, `$VAR`).
+
+## Working with Claude Code
+
+The repository ships shared Claude Code configuration in `.claude/`:
+
+| Path                            | Content                                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `CLAUDE.md`                     | project context, rules 1–11, decisions, working with subagents, Definition of Done                                              |
+| `.claude/settings.json`         | permission rules: checks, commits and pushes of work branches allowed; merges, tags, releases and settings ask; destructive commands denied |
+| `.claude/hooks/format.mjs`      | formats every file Claude edits with Prettier (silent until Prettier is installed)                                              |
+| `.claude/skills/`               | `prepare-commit`, `feature-pr`, `release-start`, `release-finish`, `hotfix`, `check-pinning`, `pane-conformance`, `new-feature-tdd`, `new-migration`, `new-endpoint`, `delegate-task` |
+| `.claude/agents/pr-reviewer.md` | read-only reviewer run before every PR                                                                                          |
+
+Personal settings go into `.claude/settings.local.json`, which is ignored by Git.
