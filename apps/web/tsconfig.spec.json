@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../out-tsc/web/spec",
+    "types": ["vitest/globals"],
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*.d.ts", "src/**/*.spec.ts"]
+}

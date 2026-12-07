@@ -1,0 +1,178 @@
+{
+  "app": {
+    "name": "FinTrack"
+  },
+  "nav": {
+    "overview": "Overview",
+    "goals": "Savings goals",
+    "accounts": "Accounts",
+    "exemption": "Tax exemption",
+    "more": "More",
+    "household": "Household",
+    "settings": "Settings",
+    "profile": "Profile",
+    "notifications": "Notifications"
+  },
+  "common": {
+    "back": "Back",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saveChanges": "Save changes",
+    "delete": "Delete",
+    "edit": "Edit",
+    "undo": "Undo",
+    "retry": "Retry",
+    "done": "Done",
+    "reset": "Reset",
+    "showAll": "Show all",
+    "showAllLabel": "Show all {what}",
+    "moreActions": "More actions",
+    "export": "Export",
+    "later": "Later"
+  },
+  "date": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "dayBeforeYesterday": "2 days ago",
+    "tomorrow": "Tomorrow",
+    "daysLeft": "{n, plural, one {# day left} other {# days left}}",
+    "monthsLeft": "{n, plural, one {# month left} other {# months left}}",
+    "overdue": "{n, plural, one {due # day ago} other {due # days ago}}"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "createAccount": "Create account",
+    "wrongCredentials": "Email or password is incorrect.",
+    "offline": "You are offline. You need an internet connection to sign in.",
+    "signedOut": "You are signed out"
+  },
+  "household": {
+    "privateName": "Private",
+    "onlyForYou": "Only for you",
+    "members": "{n, plural, one {# member} other {# members}}",
+    "role": {
+      "admin": "Manager",
+      "member": "Member"
+    },
+    "canEditGoals": "Can edit savings goals"
+  },
+  "account": {
+    "type": {
+      "checking": "Checking account",
+      "savings": "Savings account",
+      "depot": "Depot",
+      "cash": "Cash"
+    },
+    "checkBalance": "Check balance",
+    "add": "Add account",
+    "totalBalance": "Total balance"
+  },
+  "goal": {
+    "create": "Create savings goal",
+    "saved": "Saved",
+    "reached": "Goal reached",
+    "cycle": "Cycle {n}",
+    "amountOfTarget": "{saved} of {target}"
+  },
+  "transaction": {
+    "deposit": "Deposit",
+    "withdrawal": "Withdrawal",
+    "doDeposit": "Deposit",
+    "doWithdraw": "Withdraw",
+    "count": "{n, plural, one {# transaction} other {# transactions}}",
+    "depositSaved": "Deposit saved"
+  },
+  "rate": {
+    "name": "Savings rate",
+    "monthly": "{amount} monthly"
+  },
+  "exemption": {
+    "order": "Tax exemption order",
+    "usage": "Usage",
+    "almostUsedUp": "Almost used up",
+    "mode": {
+      "single": "Single assessment",
+      "joint": "Joint assessment"
+    }
+  },
+  "settings": {
+    "appearance": {
+      "title": "Appearance",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "language": {
+      "title": "Language",
+      "de": "Deutsch",
+      "en": "English",
+      "footer": "On first start, the device language is used.",
+      "switchTo": "Deutsch",
+      "switchLabel": "Language: English. Switch to German"
+    }
+  },
+  "offline": {
+    "title": "You are offline",
+    "asOf": "As of: {when}. You can make changes again once you are online.",
+    "sheetHint": "You are offline. You can make changes again once you are online."
+  },
+  "error": {
+    "notSaved": {
+      "title": "Not saved",
+      "body": "Saving didn’t work. Your entries are kept."
+    },
+    "forbidden": "You don’t have permission for this in this household.",
+    "sessionExpired": "Please sign in again"
+  },
+  "errors": {
+    "withdrawal": {
+      "exceedsSaved": "At most {max} – that’s how much is saved."
+    },
+    "required": "Required"
+  },
+  "notification": {
+    "goalReached": {
+      "title": "Goal reached",
+      "body": "“{goalName}” is fully saved."
+    },
+    "rateReminder": {
+      "title": "Savings rate tomorrow",
+      "body": "Tomorrow {amount} will be paid into “{goalName}”."
+    },
+    "rateExecuted": {
+      "title": "Savings rate paid in"
+    },
+    "exemption80": {
+      "title": "Tax exemption 80% used"
+    },
+    "accountAttention": {
+      "title": "Check balance"
+    },
+    "householdActivity": {
+      "title": "Household activity"
+    }
+  },
+  "empty": {
+    "overview": {
+      "title": "Welcome to FinTrack"
+    },
+    "goals": {
+      "title": "No savings goals yet"
+    },
+    "accounts": {
+      "title": "No accounts yet"
+    },
+    "transactions": {
+      "title": "No transactions yet"
+    },
+    "notifications": {
+      "title": "No notifications"
+    },
+    "filter": {
+      "title": "No results",
+      "action": "Reset filters"
+    }
+  }
+}
