@@ -46,8 +46,8 @@ docs/                Diátaxis docs, arc42 architecture, ADRs, reference, diagra
 | `pnpm install --frozen-lockfile`                  | install exactly what the lockfile says                  |
 | `pnpm lint` / `pnpm format`                       | ESLint and Prettier check / Prettier write              |
 | `pnpm test`                                       | unit tests of all packages                              |
-| `pnpm test:integration`                           | API integration tests against a real PostgreSQL         |
-| `pnpm test:e2e`                                   | Playwright end-to-end tests                             |
+| `pnpm test:integration`                           | API integration tests against a real PostgreSQL (planned) |
+| `pnpm test:e2e`                                   | Playwright end-to-end tests (planned)                   |
 | `pnpm build`                                      | build all packages                                      |
 | `pnpm check:pinning`                              | fail on version ranges or unpinned actions/images/tools |
 | `pnpm docs:diagrams` / `pnpm docs:diagrams:check` | render all `.d2` files / fail if an SVG is stale        |

@@ -13,5 +13,11 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Repository bootstrap: Apache-2.0 license, NOTICE, line ending and editor settings, pinned Node.js version.
 - Claude Code setup: `CLAUDE.md` working agreement, permission rules and format hook, project skills (`prepare-commit`, `feature-pr`, `release-start`, `release-finish`, `hotfix`, `check-pinning`, `pane-conformance`, `new-feature-tdd`, `new-migration`, `new-endpoint`, `delegate-task`) and a read-only PR reviewer agent.
 - Contributing guide, development documentation for Windows and Linux, and this changelog.
+- pnpm workspace (`apps/*`, `packages/*`) with exact versions, a 7-day minimum release age, disabled install scripts, ESLint, Prettier and a shared strict TypeScript configuration; scripts `lint`, `format`, `test`, `build`, `check:pinning`, `docs:diagrams`, `docs:diagrams:check` and `lint:commits`.
+- Git hooks with lefthook: commitlint (Conventional Commits with a body), Prettier and ESLint on staged files, and a branch guard that rejects commits on `main` and `develop`.
+- Pinning check for every `package.json` (`workspace:*` for internal packages), `packageManager`, `engines` against `.nvmrc`, GitHub Actions, Dockerfiles, Compose files and the D2 lock file; checksum-verified D2 download and diagram rendering.
+- `packages/shared` (`@fintrack/shared`) with the first API error codes and the health response type.
+- `apps/api`: NestJS 12 API with the global prefix `/api` and `GET /api/health`.
+- `apps/web`: Angular 22 PWA shell with Pane 0.1.0, Transloco (German and English, starting in the device language) and a service worker in production builds.
 
 [Unreleased]: https://github.com/manni2805/fintrack/commits/develop
