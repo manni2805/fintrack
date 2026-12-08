@@ -22,6 +22,8 @@ Primary action: “Send again” (`filled lg block`).
 ## Rules
 
 - “Send again” creates a new token, mails it and resets validity to 7 days; for an invitation by link the button is called “Renew link”, creates a new link and shows it once with “Copy link” (the old one becomes invalid).
+- An e-mail invitation stays bound to its address after “Send again”; a link invitation stays unbound.
+- “Revoke” makes the link invalid at once.
 - The status line for a link invitation says “Link not retrievable – renew to copy it again”, because only the hash is stored.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 

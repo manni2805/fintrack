@@ -16,7 +16,8 @@ Accept an invitation: a **household invitation** (join a shared household) or an
 - On load the app sends the token to the API and shows a preview card:
   - household invitation: “{inviter} invites you to the household “{household}”.” and the permission (“Can edit” or “View only”), valid until …;
   - app invitation: “You are invited to use this FinTrack.”, valid until ….
-- Signed out, household invitation: “Create account” (`filled lg block`, A02 with the invitation) and “I already have an account” (`plain lg block`, A03, then back here).
+- Signed out, household invitation, sign-up allowed (`signupAllowed` in the preview): “Create account” (`filled lg block`, A02 with the invitation) and “I already have an account” (`plain lg block`, A03, then back here).
+- Signed out, household invitation, sign-up not allowed: text “Sign in to accept this invitation. You need an existing account.” and only “Sign in” (`filled lg block`, A03, then back here); no sign-up.
 - Signed out, app invitation: the sign-up form of A02 inline (Name, E-mail, Password), “Create account”.
 - Signed in, household invitation: “Join household” (`filled lg block`) and “Not now” (`plain lg block`).
 - Invalid link: `pn-empty-state` “This invitation is no longer valid” – “Ask for a new invitation.” (unknown, expired, used or revoked look the same).
@@ -29,8 +30,9 @@ Accept an invitation: a **household invitation** (join a shared household) or an
 
 ## Rules
 
-- In registration mode `invite`, both kinds of invitations allow creating an account; in `closed`, a household invitation can only be accepted by an existing account and the page offers only “Sign in”; app invitations do not exist in `closed` and `open` mode.
-- E-mail invitations: whether the accepting account’s e-mail must match the invited address is an open question (proposal: binding only when SMTP is on).
+- App invitations (mode `invite` only) always allow creating an account.
+- Household invitations allow creating an account in `open` mode, and in `invite` or `closed` mode only while the instance setting `household_invite_signup` is on (default off). Otherwise only an existing account can accept, and the page offers only “Sign in” ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)).
+- An e-mail invitation is bound to the invited address: only the account with exactly this e-mail can accept it (compared case-insensitively after normalisation). A signed-in user with another e-mail sees “This invitation is for a different e-mail address.” and “Sign out” (`plain lg block`). A link invitation is not bound.
 - Tokens are single use, valid for 7 days, stored only as a hash; the page sets `Referrer-Policy: no-referrer` and removes the fragment from the address bar after reading it.
 - Already a member: “You are already a member of {household}.” with “Open household”.
 - Accepting is rate-limited and written to the audit log.

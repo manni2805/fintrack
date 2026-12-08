@@ -11,7 +11,7 @@ Invite a person to a shared household.
 ## Content
 
 - Text “To The two of us”. Invitations are valid for 7 days.”
-- Type: By e-mail / By link (`pn-segmented` in a `pn-field-group`); “By e-mail” only when mail is configured (`mailEnabled`)
+- Type: By e-mail / By link (`pn-segmented` in a `pn-field-group`); “By e-mail” only when mail is configured (`mailEnabled`). Hint below: “By e-mail: only this address can accept.” / “By link: anyone with the link can accept it once.”
 - E-mail address (for e-mail)
 - `pn-switch` “Can edit” (otherwise “View only”; goals, rates, bookings and balances of shared areas, [ADR 0011](../../adr/0011-household-permissions-and-isolation.md))
 
@@ -21,7 +21,9 @@ Primary action: “Send invitation” (`filled lg block`).
 
 ## Rules
 
-- An invitation is valid for 7 days; status pending, accepted, expired, revoked (derived from timestamps).
+- Two kinds ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)): **by e-mail**, bound to that address (only an account with exactly this e-mail can accept, compared case-insensitively after normalisation); **by link**, not bound (anyone with the link can accept).
+- Both are single use, valid for 7 days, renewable (the old link becomes invalid) and revocable; status pending, accepted, expired, revoked (derived from timestamps).
+- Whether the invitee may create a new account depends on the registration mode and `household_invite_signup` (see [A05](A05-accept-invitation.md)).
 - By link (always available, the only way without SMTP): after creation the link is shown **once** with “Copy link”; only its hash is stored ([ADR 0001](../../adr/0001-optional-smtp-mail.md), [ADR 0012](../../adr/0012-passwords-and-sessions.md)).
 - Admins only; never into a private household; rate-limited.
 - The link opens [A05](A05-accept-invitation.md) (`/invitation#token=…`).

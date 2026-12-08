@@ -9,7 +9,7 @@ Source: screen catalogue → A03 and prototype “FinTrack – Referenz v1” (b
 
 ## Purpose
 
-Sign in with e-mail and password.
+Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)); the name from sign-up is a display name, not a login.
 
 ## Layout
 
@@ -29,7 +29,7 @@ Sign in with e-mail and password.
 - OIDC and passkeys are not part of v1.
 - Too many attempts: field-independent message with the waiting time (`429`, progressive delay, no hard lock).
 - Sign-in creates a new session (rotation) and clears the offline cache if a different user was signed in before.
-- After sign-in the stored `user_preferences.language` wins over the device setting.
+- After sign-in the stored `user_preferences.language_code` wins over the device setting.
 
 ## Data
 

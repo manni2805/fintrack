@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-08
-- Deciders: the owner (setup without one-time code, registration modes); details by Claude Code
+- Deciders: the owner (setup without one-time code, registration modes, sign-in, household invitations and `household_invite_signup` on 2026-12-08); details by Claude Code
 
 ## Context and problem statement
 
@@ -32,15 +32,33 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 
 - `instance_settings.registration_mode` is `open`, `invite` or `closed`, stored in the database. On the first start it is taken from `REGISTRATION_MODE` (default `invite`); later changes happen in the database (admin screens come later), the variable then has no effect.
 - `open`: anyone can sign up (A02).
-- `invite`: sign-up only with a valid invitation – an **app invitation** created by the instance admin, or a **household invitation** created by a household admin. The invitation link opens A05.
-- `closed`: no new accounts; household invitations can only be accepted by existing users.
+- `invite`: sign-up only with an **app invitation** created by the instance admin, or with a household invitation while `household_invite_signup` is on (below). The invitation link opens A05.
+- `closed`: no sign-up, except with a household invitation while `household_invite_signup` is on.
 - `GET /api/config` reports the mode so A01 can hide "Create account".
+
+**Sign-in**
+
+- Sign-in is by e-mail and password only (A03). The name entered on sign-up is a display name, not a login.
+
+**Household invitations**
+
+- Two kinds (B20): **by e-mail**, bound to that address – only the account with exactly this e-mail can accept it (compared case-insensitively after normalisation: trimmed, Unicode NFC, `citext`); and **by link**, not bound – anyone with the link can accept it.
+- Both are single use, valid 7 days, renewable (a new token; the old link becomes invalid) and revocable. The token is stored only as a hash and carried in the URL fragment ([ADR 0012](0012-passwords-and-sessions.md)).
+
+**New accounts through household invitations**
+
+- `instance_settings.household_invite_signup` (boolean) is taken on the first start from `HOUSEHOLD_INVITE_SIGNUP` (`true` / `false`, default `false`), stored in the database like the registration mode and later switched in the admin screens; the variable then has no effect.
+- It matters only in `invite` and `closed` mode (in `open` mode anyone can sign up anyway):
+  - `false`: a household invitation can only be accepted by an existing account. A05 asks a signed-out visitor to sign in and offers no sign-up.
+  - `true`: the invitation also allows creating a new account during acceptance; the account joins the household right away.
+- **Security consequence:** with `true`, every household member can effectively bring new users onto the instance, outside the instance admin's control: household admins invite, and any user can create a shared household and becomes its admin. A link invitation also works for whoever the link is passed on to. Self-hosters who keep the instance to known people leave it `false`; a new account is audited (`audit_event` with the invitation as target).
 
 ### Consequences
 
 - Good: zero-friction setup in a home lab; the default `invite` keeps an instance reachable from the internet closed to strangers.
 - Bad: the setup race above; mitigated only by documentation (and by the default that a fresh instance is usually reachable only from the LAN).
-- Bad: changing the mode needs an admin screen or SQL until the admin screens exist.
+- Bad: changing the mode or `household_invite_signup` needs an admin screen or SQL until the admin screens exist.
+- Bad: an invitation link that is not bound to an e-mail works for whoever gets it; it is single use and expires after 7 days.
 
 ## More information
 
