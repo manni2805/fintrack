@@ -7,7 +7,7 @@ This file is read by Claude Code at the start of every session and by every suba
 - **FinTrack** is a self-hostable, open-source app for saving. It manages savings goals and savings rates, manually maintained accounts (no online banking), tax exemption orders (Freistellungsaufträge) and households shared with other people. It runs in a home lab.
 - FinTrack is the first app of a collection of everyday apps and the first consumer of the design system **Pane** (`@manni2805/pane`, repository `manni2805/pane`).
 - The **specification** is in `docs/reference/` (screens, data model, API) and the ADRs in `docs/adr/`. Until it is imported, the groundwork lives outside the repository. Where the specification and the published Pane package disagree, the Pane package wins; report the difference.
-- License: Apache-2.0. **Bank logos never go into this repository** (each has its own license and is a trademark). The Geist fonts come with Pane (OFL-1.1).
+- License: **AGPL-3.0-or-later** (changed from Apache-2.0 on 2026-12-08, before any release). Dependencies must be compatible with it (MIT, ISC, BSD, Apache-2.0, LGPL, OFL fonts are fine; check anything else and report it). The web app must offer users a link to its source code (AGPL section 13), e.g. under Settings → About. Pane stays Apache-2.0. **Bank logos never go into this repository** (each has its own license and is a trademark). The Geist fonts come with Pane (OFL-1.1).
 
 ## Stack
 

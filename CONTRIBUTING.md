@@ -103,6 +103,10 @@ Releases follow Git Flow and Semantic Versioning:
 
 Hotfixes work the same way from `main` with `hotfix/x.y.z`.
 
+## License of contributions
+
+FinTrack is licensed under the GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`). By contributing you agree that your contribution is licensed under the same license (inbound = outbound). There is no contributor license agreement.
+
 ## Working with Claude Code
 
 Most code in this repository is written by Claude Code and reviewed by the owner. The working agreement is [CLAUDE.md](CLAUDE.md); the shared skills and the reviewer agent are in `.claude/` (see [docs/development.md](docs/development.md#working-with-claude-code)).

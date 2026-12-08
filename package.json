@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "description": "Self-hostable, open-source app for saving",
   "private": true,
-  "license": "Apache-2.0",
+  "license": "AGPL-3.0-or-later",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/manni2805/fintrack.git"
