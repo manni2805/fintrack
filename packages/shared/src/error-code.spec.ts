@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { ErrorCode, isErrorCode } from './index.js';
+
+describe('ErrorCode', () => {
+  it('contains the first error codes of the API', () => {
+    expect(Object.keys(ErrorCode)).toEqual([
+      'VALIDATION_FAILED',
+      'NOT_FOUND',
+      'UNAUTHENTICATED',
+      'CSRF_INVALID',
+      'RATE_LIMITED',
+    ]);
+  });
+
+  it('uses the name of each code as its value on the wire', () => {
+    for (const [name, value] of Object.entries(ErrorCode)) {
+      expect(value).toBe(name);
+    }
+  });
+
+  it('cannot be changed at runtime', () => {
+    expect(Object.isFrozen(ErrorCode)).toBe(true);
+  });
+});
+
+describe('isErrorCode', () => {
+  it.each(Object.values(ErrorCode))('accepts %s', (code) => {
+    expect(isErrorCode(code)).toBe(true);
+  });
+
+  it.each(['', 'not_found', 'UNKNOWN', 'toString', 'constructor', 42, null, undefined, {}])(
+    'rejects %s',
+    (value) => {
+      expect(isErrorCode(value)).toBe(false);
+    },
+  );
+});

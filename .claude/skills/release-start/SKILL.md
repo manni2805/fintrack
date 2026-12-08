@@ -19,6 +19,7 @@ Rules: CLAUDE.md rules 1, 3 and 5.
    - **Security fixes:** anything that self-hosters should update for quickly.
 
    Compare with the "Notes for self-hosters" entries in `Unreleased`; anything missing there is a gap to report.
+
 5. **Changelog.** Move the `Unreleased` entries into `## [$ARGUMENTS] - YYYY-MM-DD` (Keep a Changelog), starting with `### Notes for self-hosters` (migrations, environment variables, breaking changes – each "none" if none), then Added / Changed / Deprecated / Removed / Fixed / Security. Leave an empty `## [Unreleased]` and update the compare links at the bottom.
 6. **Docs.** The self-hosting docs (install, configuration, update, backup and restore) match the release. A major version or a breaking change gets an upgrade guide linked from the changelog.
 7. **Verify.** All checks green (`feature-pr` skill, step 2), including the Docker image build once it exists, and the release check script once it exists (`tools/verify-release.mjs`). If a script does not exist yet, say so.

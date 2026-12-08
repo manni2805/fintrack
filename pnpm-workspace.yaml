@@ -1,0 +1,24 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# Pinned versions (CLAUDE.md rule 4). The same values are in .npmrc.
+saveExact: true
+engineStrict: true
+
+# Supply-chain protection: never resolve a version younger than 7 days (in minutes).
+minimumReleaseAge: 10080
+
+# Own package, published by the owner with 2FA; FinTrack must be able to take a new Pane release
+# immediately. The version itself stays pinned exactly in apps/web/package.json.
+minimumReleaseAgeExclude:
+  - '@manni2805/pane'
+
+# Install scripts are disabled unless a package is explicitly allowed here.
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
+  esbuild: false
+  lefthook: false
+  lmdb: false
+  msgpackr-extract: false

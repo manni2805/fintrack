@@ -1,0 +1,178 @@
+{
+  "app": {
+    "name": "FinTrack"
+  },
+  "nav": {
+    "overview": "Übersicht",
+    "goals": "Sparziele",
+    "accounts": "Konten",
+    "exemption": "Freistellung",
+    "more": "Mehr",
+    "household": "Haushalt",
+    "settings": "Einstellungen",
+    "profile": "Profil",
+    "notifications": "Mitteilungen"
+  },
+  "common": {
+    "back": "Zurück",
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "saveChanges": "Änderungen speichern",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "undo": "Rückgängig",
+    "retry": "Erneut",
+    "done": "Fertig",
+    "reset": "Zurücksetzen",
+    "showAll": "Alle anzeigen",
+    "showAllLabel": "Alle {what} anzeigen",
+    "moreActions": "Weitere Aktionen",
+    "export": "Exportieren",
+    "later": "Später"
+  },
+  "date": {
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "dayBeforeYesterday": "Vorgestern",
+    "tomorrow": "Morgen",
+    "daysLeft": "{n, plural, one {noch # Tag} other {noch # Tage}}",
+    "monthsLeft": "{n, plural, one {noch # Monat} other {noch # Monate}}",
+    "overdue": "{n, plural, one {seit # Tag fällig} other {seit # Tagen fällig}}"
+  },
+  "auth": {
+    "signIn": "Anmelden",
+    "signOut": "Abmelden",
+    "createAccount": "Konto erstellen",
+    "wrongCredentials": "E-Mail oder Passwort stimmt nicht.",
+    "offline": "Du bist offline. Zum Anmelden brauchst du eine Internetverbindung.",
+    "signedOut": "Du bist abgemeldet"
+  },
+  "household": {
+    "privateName": "Privat",
+    "onlyForYou": "Nur für dich",
+    "members": "{n, plural, one {# Mitglied} other {# Mitglieder}}",
+    "role": {
+      "admin": "Verwalter",
+      "member": "Mitglied"
+    },
+    "canEditGoals": "Darf Sparziele bearbeiten"
+  },
+  "account": {
+    "type": {
+      "checking": "Girokonto",
+      "savings": "Tagesgeld",
+      "depot": "Depot",
+      "cash": "Bargeld"
+    },
+    "checkBalance": "Kontostand prüfen",
+    "add": "Konto anlegen",
+    "totalBalance": "Gesamtsaldo"
+  },
+  "goal": {
+    "create": "Sparziel anlegen",
+    "saved": "Angespart",
+    "reached": "Ziel erreicht",
+    "cycle": "Durchlauf {n}",
+    "amountOfTarget": "{saved} von {target}"
+  },
+  "transaction": {
+    "deposit": "Einzahlung",
+    "withdrawal": "Auszahlung",
+    "doDeposit": "Einzahlen",
+    "doWithdraw": "Auszahlen",
+    "count": "{n, plural, one {# Transaktion} other {# Transaktionen}}",
+    "depositSaved": "Einzahlung gespeichert"
+  },
+  "rate": {
+    "name": "Sparrate",
+    "monthly": "{amount} monatlich"
+  },
+  "exemption": {
+    "order": "Freistellungsauftrag",
+    "usage": "Nutzung",
+    "almostUsedUp": "Fast ausgeschöpft",
+    "mode": {
+      "single": "Einzelveranlagung",
+      "joint": "Zusammenveranlagung"
+    }
+  },
+  "settings": {
+    "appearance": {
+      "title": "Darstellung",
+      "system": "System",
+      "light": "Hell",
+      "dark": "Dunkel"
+    },
+    "language": {
+      "title": "Sprache",
+      "de": "Deutsch",
+      "en": "English",
+      "footer": "Beim ersten Start gilt die Sprache des Geräts.",
+      "switchTo": "English",
+      "switchLabel": "Sprache: Deutsch. Auf Englisch umschalten"
+    }
+  },
+  "offline": {
+    "title": "Du bist offline",
+    "asOf": "Stand: {when}. Ändern geht wieder, sobald du online bist.",
+    "sheetHint": "Du bist offline. Ändern geht wieder, sobald du online bist."
+  },
+  "error": {
+    "notSaved": {
+      "title": "Nicht gespeichert",
+      "body": "Speichern hat nicht geklappt. Deine Eingaben bleiben erhalten."
+    },
+    "forbidden": "Dafür fehlt dir das Recht in diesem Haushalt.",
+    "sessionExpired": "Bitte melde dich erneut an"
+  },
+  "errors": {
+    "withdrawal": {
+      "exceedsSaved": "Höchstens {max} – so viel ist angespart."
+    },
+    "required": "Pflichtfeld"
+  },
+  "notification": {
+    "goalReached": {
+      "title": "Ziel erreicht",
+      "body": "„{goalName}“ ist vollständig angespart."
+    },
+    "rateReminder": {
+      "title": "Sparrate morgen",
+      "body": "Morgen werden {amount} in „{goalName}“ eingezahlt."
+    },
+    "rateExecuted": {
+      "title": "Sparrate ausgeführt"
+    },
+    "exemption80": {
+      "title": "Freistellung ab 80 % genutzt"
+    },
+    "accountAttention": {
+      "title": "Kontostand prüfen"
+    },
+    "householdActivity": {
+      "title": "Aktivität im Haushalt"
+    }
+  },
+  "empty": {
+    "overview": {
+      "title": "Willkommen bei FinTrack"
+    },
+    "goals": {
+      "title": "Noch keine Sparziele"
+    },
+    "accounts": {
+      "title": "Noch keine Konten"
+    },
+    "transactions": {
+      "title": "Noch keine Transaktionen"
+    },
+    "notifications": {
+      "title": "Keine Mitteilungen"
+    },
+    "filter": {
+      "title": "Keine Treffer",
+      "action": "Filter zurücksetzen"
+    }
+  }
+}

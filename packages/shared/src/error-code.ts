@@ -1,0 +1,26 @@
+/**
+ * Machine-readable error codes of the API. Responses carry a code, never a sentence; the web app
+ * shows a translated text for each code (its translation keys arrive with the first API error
+ * responses). The value of each code is its name.
+ */
+export const ErrorCode = Object.freeze({
+  /** The request body or parameters failed validation. */
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  /** The resource does not exist or belongs to another household. */
+  NOT_FOUND: 'NOT_FOUND',
+  /** No valid session. */
+  UNAUTHENTICATED: 'UNAUTHENTICATED',
+  /** The CSRF token or the request origin is invalid. */
+  CSRF_INVALID: 'CSRF_INVALID',
+  /** Too many attempts; try again later. */
+  RATE_LIMITED: 'RATE_LIMITED',
+} as const);
+
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+const codes: ReadonlySet<unknown> = new Set(Object.values(ErrorCode));
+
+/** True if `value` is one of the known error codes, e.g. when reading an API error response. */
+export function isErrorCode(value: unknown): value is ErrorCode {
+  return codes.has(value);
+}

@@ -16,6 +16,7 @@ Rules: CLAUDE.md rules 2, 3, 6, 8 and 9.
    - `.d2` files touched: `pnpm docs:diagrams:check`.
 
    If a script does not exist yet, say so in the report instead of improvising a replacement.
+
 3. **Red phase is not committed.** For new behaviour the failing test run was shown in the report before the implementation; the test and the implementation go into the same commit.
 4. **Stage deliberately.** Stage only files that belong to this change. Never stage `.env*` (except `.env.example`), `secrets/`, `.data/`, keys, `.claude/settings.local.json` or build output. Show `git diff --cached --stat`.
 5. **Write the message** in English to a file **outside the repository** (the session scratchpad or the temp directory):
@@ -36,6 +37,7 @@ Rules: CLAUDE.md rules 2, 3, 6, 8 and 9.
    - `scope` (rule 2): `web`, `api`, `db`, `shared`, `e2e`, `docs`, `ci`, `deps`, or a feature such as `goals`, `exemption`, `households`, `auth`. For repository tooling: `claude`, `tools`, `release`.
    - Breaking for FinTrack: removed or renamed API endpoints, fields or error codes; a migration that needs a manual step; a removed, renamed or newly required environment variable; changed defaults that self-hosters notice. A breaking change also needs an entry under "Notes for self-hosters" in `CHANGELOG.md`.
    - No personal names, no secrets, no personal data in the message.
+
 6. **Validate** the message: `pnpm exec commitlint --edit <file>` (once commitlint is installed; if not, say so).
 7. **Commit** with `git commit -F <file>` – never an inline multi-line `-m` (Windows PowerShell 5.1). Never `--no-verify`.
 8. **Verify** the commit: `git log -1 --format="%an <%ae>%n%n%B"` – the author is the owner's noreply address (set globally; never change it) and the `Co-Authored-By` trailer is present.

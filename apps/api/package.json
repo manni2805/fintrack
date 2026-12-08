@@ -1,0 +1,31 @@
+{
+  "name": "@fintrack/api",
+  "version": "0.0.0",
+  "description": "FinTrack API (NestJS)",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fintrack/shared": "workspace:*",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "12.6.3",
+    "@swc/core": "1.16.22",
+    "@types/node": "26.6.11",
+    "@types/supertest": "7.2.1",
+    "supertest": "7.3.2",
+    "typescript": "6.0.3",
+    "unplugin-swc": "2.0.0",
+    "vitest": "5.1.2"
+  }
+}

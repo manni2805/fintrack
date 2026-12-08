@@ -2,18 +2,18 @@
 
 How to set up and work on the `fintrack` repository. For the rules of collaboration see [CONTRIBUTING.md](../CONTRIBUTING.md); for the agent working agreement see [CLAUDE.md](../CLAUDE.md).
 
-> **Status:** early setup. The workspace (`package.json`, `apps/`, `packages/`, `e2e/`, `tools/`), the scripts, the Compose files and the CI are introduced step by step. Anything marked _planned_ does not exist yet; if you need it, say so instead of improvising a replacement.
+> **Status:** early setup. The pnpm workspace with `apps/web`, `apps/api`, `packages/shared` and `tools/` exists; `e2e/`, the Compose files and the CI are introduced step by step. Anything marked _planned_ does not exist yet; if you need it, say so instead of improvising a replacement.
 
 ## Requirements
 
-| Tool                     | Version                          | Source of truth                                         |
-| ------------------------ | -------------------------------- | ------------------------------------------------------- |
-| Node.js                  | 26.13.1 (LTS)                    | `.nvmrc`; `engines.node` in `package.json` (planned)    |
-| pnpm                     | exact version                    | `packageManager` in `package.json` (planned)            |
-| Git                      | current release                  | –                                                       |
-| GitHub CLI (`gh`)        | current release                  | –                                                       |
-| Docker with Compose v2   | current release                  | development stack and Testcontainers                    |
-| D2                       | pinned, downloaded automatically | `tools/d2.lock.json` (planned)                          |
+| Tool                   | Version                          | Source of truth                                         |
+| ---------------------- | -------------------------------- | ------------------------------------------------------- |
+| Node.js                | 26.13.1 (LTS)                    | `.nvmrc`; `engines.node` in `package.json`              |
+| pnpm                   | 12.23.0                          | `packageManager` in `package.json`                      |
+| Git                    | current release                  | –                                                       |
+| GitHub CLI (`gh`)      | current release                  | –                                                       |
+| Docker with Compose v2 | current release                  | development stack and Testcontainers (not needed yet)   |
+| D2                     | 0.10.1, downloaded automatically | `tools/d2.lock.json` (version and SHA-256 per platform) |
 
 ### Windows (PowerShell, nvm-windows)
 
@@ -22,7 +22,8 @@ Install [nvm-windows](https://github.com/coreybutler/nvm-windows) (nvm4w), then:
 ```powershell
 nvm install 26.13.1
 nvm use 26.13.1
-npm install -g pnpm@<version from packageManager>
+npm install -g pnpm@12.23.0
+pnpm install --frozen-lockfile
 ```
 
 - With nvm-windows, global npm packages belong to one Node version: after switching Node, install pnpm again.
@@ -40,30 +41,33 @@ npm install -g pnpm@<version from packageManager>
 
 The commands are **introduced step by step** during the initial setup. Until a command exists, its status is _planned_.
 
-| Command                          | Purpose                                                         | Status  |
-| -------------------------------- | --------------------------------------------------------------- | ------- |
-| `pnpm install --frozen-lockfile` | install exactly the locked dependencies                         | planned |
-| `pnpm lint` / `pnpm format`      | ESLint and Prettier check / Prettier write                      | planned |
-| `pnpm test`                      | unit tests of all packages                                      | planned |
-| `pnpm test:integration`          | API integration tests against a real PostgreSQL (Testcontainers) | planned |
-| `pnpm test:e2e`                  | Playwright end-to-end tests (one project per language)          | planned |
-| `pnpm build`                     | build all packages                                              | planned |
-| `pnpm check:pinning`             | fail on version ranges or unpinned actions, images and tools    | planned |
-| `pnpm docs:diagrams`             | render all `.d2` files to SVG with D2 and TALA                  | planned |
-| `pnpm docs:diagrams:check`       | fail if a committed SVG differs from its source                 | planned |
+| Command                          | Purpose                                                          | Status    |
+| -------------------------------- | ---------------------------------------------------------------- | --------- |
+| `pnpm install --frozen-lockfile` | install exactly the locked dependencies                          | available |
+| `pnpm lint` / `pnpm format`      | ESLint and Prettier check / Prettier write                       | available |
+| `pnpm test`                      | unit tests of all packages and of `tools/`                       | available |
+| `pnpm test:integration`          | API integration tests against a real PostgreSQL (Testcontainers) | planned   |
+| `pnpm test:e2e`                  | Playwright end-to-end tests (one project per language)           | planned   |
+| `pnpm build`                     | build all packages                                               | available |
+| `pnpm check:pinning`             | fail on version ranges or unpinned actions, images and tools     | available |
+| `pnpm docs:diagrams`             | render all `.d2` files to SVG with D2 and TALA                   | available |
+| `pnpm docs:diagrams:check`       | fail if a committed SVG differs from its source                  | available |
+| `pnpm lint:commits`              | commitlint for the commits since `origin/develop`                | available |
 
-Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps/web`, `./packages/shared`, `./e2e`).
+Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps/web`, `./packages/shared`, `./e2e`). Every package has `build` and `test`; `apps/web` also has `start` (`ng serve`, <http://localhost:4200>) and `apps/api` has `start` (`node dist/main.js` after `build`; port from `PORT`, default 3000; every route below `/api`).
+
+`pnpm build` builds `packages/shared` first, because `apps/api` and `apps/web` use its compiled output in `packages/shared/dist`. `pnpm docs:diagrams` downloads D2 only when `docs/diagrams/` contains `.d2` files.
 
 ## Workspace layout
 
-| Path               | Content                                                                 |
-| ------------------ | ----------------------------------------------------------------------- |
+| Path               | Content                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------- |
 | `apps/web/`        | Angular 22 PWA: features per folder, FinTrack building blocks, Transloco files (`de`, `en`) |
-| `apps/api/`        | NestJS 12 API with TypeORM: modules per feature, migrations, seeds, CLI commands |
-| `packages/shared/` | API types, error codes and enums shared by web and api                  |
-| `e2e/`             | Playwright tests, one project per language                              |
-| `tools/`           | cross-platform Node scripts (pinning check, D2, release checks)         |
-| `docs/`            | Diátaxis docs, arc42 architecture, ADRs, reference, diagrams            |
+| `apps/api/`        | NestJS 12 API with TypeORM: modules per feature, migrations, seeds, CLI commands            |
+| `packages/shared/` | API types, error codes and enums shared by web and api                                      |
+| `e2e/`             | Playwright tests, one project per language                                                  |
+| `tools/`           | cross-platform Node scripts (pinning check, D2, release checks)                             |
+| `docs/`            | Diátaxis docs, arc42 architecture, ADRs, reference, diagrams                                |
 
 ## Local development stack (planned)
 
@@ -73,7 +77,7 @@ Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps
 
 ## Tests
 
-- **Unit tests** (`pnpm test`): Vitest through the Angular default runner for `apps/web`; the runner for `apps/api` is chosen in an ADR.
+- **Unit tests** (`pnpm test`): Vitest everywhere – through the Angular builder `@angular/build:unit-test` (jsdom) for `apps/web`; with `unplugin-swc` for `apps/api`, because Vite's default esbuild transform cannot emit the decorator metadata that Nest's dependency injection needs; plain Vitest for `packages/shared` and `tools/`.
 - **Integration tests** (`pnpm test:integration`): the API against a real PostgreSQL started by Testcontainers, with the same image digest as in Compose. Docker must be running. There are no database mocks.
 - **End-to-end tests** (`pnpm test:e2e`): Playwright against the running stack, in German and English.
 - New behaviour is written test-first; the failing run is shown in the report, not committed.
@@ -81,17 +85,19 @@ Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps
 ## Dependencies and pinning
 
 - Add dependencies **without** a range on the command line: `pnpm add <name>` in the package (`pnpm --filter ./apps/api add <name>`). With `save-exact=true` pnpm saves the exact version.
-- `minimumReleaseAge` in `pnpm-workspace.yaml` (planned) makes pnpm ignore versions younger than 7 days.
+- `minimumReleaseAge` in `pnpm-workspace.yaml` makes pnpm ignore versions younger than 7 days. The only exception (`minimumReleaseAgeExclude`) is Pane (`@manni2805/pane`): the owner's own package, published with 2FA, so FinTrack can take a new Pane release immediately. Its version is still pinned exactly.
+- Internal packages are referenced with `workspace:*` (e.g. `"@fintrack/shared": "workspace:*"`) – the only range `pnpm check:pinning` accepts.
+- Install scripts of dependencies are disabled; `allowBuilds` in `pnpm-workspace.yaml` names every package that has one (all `false` so far).
 - Force a fixed version of a transitive dependency with `overrides` in `pnpm-workspace.yaml`: exact version, limited to the affected parent or version, with the advisory as a comment.
 - Docker images are pinned by digest (`postgres:<version>@sha256:…`) in Dockerfiles, Compose files, CI and Testcontainers code – the same digest everywhere. GitHub Actions are pinned by commit SHA with the version as a comment.
 - Updates come only through Dependabot PRs approved by the owner. Run `pnpm check:pinning` before committing dependency changes.
 
-## Git hooks (planned)
+## Git hooks
 
-`pnpm install` installs the hooks of [lefthook](https://lefthook.dev):
+`pnpm install` installs the hooks of [lefthook](https://lefthook.dev) (`lefthook.yml`):
 
-- `commit-msg`: commitlint – Conventional Commits with a body.
-- `pre-commit`: Prettier and ESLint on the staged files.
+- `pre-commit`: `tools/protect-branches.mjs` rejects commits on `main` and `develop`; Prettier and ESLint check the staged files.
+- `commit-msg`: commitlint (`commitlint.config.mjs`) – Conventional Commits with a body. The branch check runs here as well, because lefthook skips `pre-commit` when nothing is staged.
 
 Never skip the hooks (`--no-verify`); fix the finding instead.
 
@@ -107,12 +113,12 @@ Development happens on Windows and CI runs on Linux. Scripts in `package.json` c
 
 The repository ships shared Claude Code configuration in `.claude/`:
 
-| Path                            | Content                                                                                                                         |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `CLAUDE.md`                     | project context, rules 1–11, decisions, working with subagents, Definition of Done                                              |
-| `.claude/settings.json`         | permission rules: checks, commits and pushes of work branches allowed; merges, tags, releases and settings ask; destructive commands denied |
-| `.claude/hooks/format.mjs`      | formats every file Claude edits with Prettier (silent until Prettier is installed)                                              |
+| Path                            | Content                                                                                                                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLAUDE.md`                     | project context, rules 1–11, decisions, working with subagents, Definition of Done                                                                                                    |
+| `.claude/settings.json`         | permission rules: checks, commits and pushes of work branches allowed; merges, tags, releases and settings ask; destructive commands denied                                           |
+| `.claude/hooks/format.mjs`      | formats every file Claude edits with Prettier (`.prettierignore` applies; `CLAUDE.md` is excluded)                                                                                    |
 | `.claude/skills/`               | `prepare-commit`, `feature-pr`, `release-start`, `release-finish`, `hotfix`, `check-pinning`, `pane-conformance`, `new-feature-tdd`, `new-migration`, `new-endpoint`, `delegate-task` |
-| `.claude/agents/pr-reviewer.md` | read-only reviewer run before every PR                                                                                          |
+| `.claude/agents/pr-reviewer.md` | read-only reviewer run before every PR                                                                                                                                                |
 
 Personal settings go into `.claude/settings.local.json`, which is ignored by Git.
