@@ -31,7 +31,7 @@ Change your own details, security, sign out.
 ## Data
 
 - `PATCH /api/me`
-- `GET /api/me/sessions`, `DELETE /api/me/sessions/:id`, `DELETE /api/me/sessions`
+- `GET /api/me/sessions`, `DELETE /api/me/sessions/:publicId` (sessions are identified by a random public id, never the internal one), `DELETE /api/me/sessions`
 - `POST /api/auth/logout`
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).

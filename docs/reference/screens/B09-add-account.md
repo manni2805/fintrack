@@ -23,7 +23,7 @@ Primary action: “Add account” (`filled lg block`).
 ## Rules
 
 - Name unique within the household.
-- Creating needs admin or `can_edit` with shared balances; the creator becomes the owner. Editing (“Save changes”) only for the owner or an admin.
+- Creating needs admin or `can_edit` with shared balances; the creator becomes the owner. Editing the account itself (“Save changes”) only for the owner or an admin.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Data

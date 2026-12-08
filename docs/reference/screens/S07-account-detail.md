@@ -31,7 +31,7 @@ One account: keep the balance up to date, see its savings goals and bookings.
 - “View” and “Layout” in the menu apply to all account pages (decision 29 Nov 2026).
 - An account can only be deleted when no savings goal points to it; otherwise the dialog explains which goals must be moved (`409 ACCOUNT_HAS_GOALS`).
 - “Ignore” stores `attention_ignored_at`: no “Check balance” for another 30 days (proposal; the groundwork had nowhere to store it).
-- Edit and delete only for the account’s owner or an admin; setting the balance for editors ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)).
+- Changing the account itself (name, settings) and deleting it only for the account’s owner or an admin; setting the balance and “Ignore” for the owner, an admin or members with `can_edit` ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)).
 
 ## Data
 

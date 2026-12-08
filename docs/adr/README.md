@@ -21,7 +21,7 @@ Security decisions are taken by Claude Code to the best of current knowledge (de
 | [0013](0013-csp-and-security-headers.md)             | Strict CSP and security headers                             | accepted |
 | [0014](0014-offline-read-only.md)                    | Offline is read-only, with a per-user cache                 | accepted |
 | [0015](0015-public-health-endpoint.md)               | Public, minimal `GET /api/health`                           | accepted |
-| [0016](0016-pdf-library.md)                          | PDF library for the backend                                 | proposed |
+| [0016](0016-pdf-library.md)                          | PDF library for the backend (pdfkit)                        | accepted |
 | [0017](0017-api-conventions.md)                      | API conventions                                             | accepted |
 
 Numbers from 0018 on are reserved for the infrastructure pull request (Docker Compose, configuration, backup).

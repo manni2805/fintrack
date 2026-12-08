@@ -19,8 +19,8 @@ Docker health checks, the reverse proxy and the E2E tests need to know whether t
 Chosen option: "public endpoint with a minimal answer".
 
 - `GET /api/health` needs no session and answers `200 {"status":"ok"}` when the API process serves requests. It reports no version, no build, no database, mail or job details, and sets `Cache-Control: no-store`.
-- It does not touch the database, so a slow database does not make the container restart in a loop. A database readiness check, if needed later, is a separate decision.
-- It is rate-limited like every other unauthenticated endpoint.
+- It **never touches the database**, so a slow database does not make the container restart in a loop. A database readiness check, if needed later, is a separate decision.
+- It is **exempt from rate limiting**: Docker and proxies poll it often, and the rate-limit counters live in PostgreSQL, which the endpoint must not touch. It is cheap and reveals nothing, so the missing limit costs nothing.
 
 ### Consequences
 

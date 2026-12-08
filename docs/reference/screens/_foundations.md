@@ -20,7 +20,7 @@ Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (pro
 - German and English. All UI text comes from the Transloco files (`apps/web/public/i18n/de.json`, `en.json`); no hard-coded strings in templates. Details: [i18n](../i18n.md).
 - First launch: device language (`navigator.languages[0]` starts with `de` → German, otherwise English).
 - Switch: Settings (S16, `pn-segmented` Deutsch / English) and the welcome page (A01, globe button). Takes effect immediately without a reload.
-- Stored: before sign-in on the device (`localStorage` key `fintrack-lang`), after sign-in in `user_preferences.language` (wins over the device).
+- Stored: before sign-in on the device (`localStorage` key `fintrack-lang`), after sign-in in `user_preferences.language_code` (wins over the device).
 - The `LanguageService` switches Transloco and Pane together through **`PnI18n.setLang()`**, which also sets `<html lang>`. Setting `<html lang>` by hand does not update Pane.
 - User data (names of goals, notes, households) is never translated.
 

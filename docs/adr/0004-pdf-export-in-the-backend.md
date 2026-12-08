@@ -18,7 +18,7 @@ Users export transactions as CSV and PDF (B11) and an annual exemption report (B
 
 Chosen option: "lightweight PDF library in the backend", because it keeps the API image small, avoids a browser runtime in production and gives the same file on every device.
 
-- CSV and PDF are produced by the API, in the user's language (`lang` parameter, then `user_preferences.language`, then `en`). The library is chosen in [ADR 0016](0016-pdf-library.md).
+- CSV and PDF are produced by the API, in the user's language (`lang` parameter, then `user_preferences.language_code`, then `en`). The library is chosen in [ADR 0016](0016-pdf-library.md).
 - CSV: UTF-8 with BOM, `;` and decimal comma for German, `,` and decimal point for English; cells starting with `=`, `+`, `-`, `@`, tab or carriage return are prefixed with `'` (formula injection).
 - Responses: `Content-Disposition: attachment`, `Cache-Control: no-store`; the service worker never caches exports. Exports are rate-limited and written as an audit event.
 - **Export is online-only.** Offline the export action is disabled with the offline hint, like every other action that needs the server.

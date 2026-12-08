@@ -20,6 +20,7 @@ The API is used by FinTrack's own web app (an Angular client generated from the 
 - Amounts are integer **cents** in fields ending in `Cents` (`amountCents: 4500`), never floats or formatted strings. The API never formats numbers or dates; the client does, in `de-DE` or `en-GB`, currency EUR.
 - Dates `YYYY-MM-DD`; timestamps ISO 8601 in UTC.
 - **IDs are UUID v7, created on the device** for records that users create. The server accepts only v7 with a timestamp within ±24 hours of server time. A repeated `POST` with the same `id` and an identical body by the same user in the same household returns the existing resource (`200`); any other reuse answers `409` without details. IDs are not secret.
+- **Undo** of a delete (bookings, usages) is a soft delete plus `POST …/restore` within the undo window (10 minutes); restore brings back the same record and is not bound by the ±24 hours rule above. Soft-deleted rows are invisible to every other endpoint and are purged after 24 hours ([data model](../reference/data-model.md#rules)).
 - Lists: `?page=1&pageSize=10` (at most 100) → `{ items, total, page, pageSize }`; sorted by data, never by translated labels.
 - Responses are DTOs, never entities.
 
@@ -31,7 +32,7 @@ The API is used by FinTrack's own web app (an Angular client generated from the 
 
 **Validation**
 
-- Every body, query and path parameter goes through a DTO with a whitelist: unknown properties are rejected (`forbidNonWhitelisted`), types are transformed explicitly, server-owned fields (`householdId`, `createdBy`, `cycle`, `source`, `executedCount`) are never accepted.
+- Every body, query and path parameter goes through a DTO with a whitelist: unknown properties are rejected (`forbidNonWhitelisted`), types are transformed explicitly, server-owned fields (`householdId`, `createdBy`, `cycleNo`, `source`, `executedCount`, `deletedAt`) are never accepted.
 - The OpenAPI document is generated from the DTOs; the Angular client is generated from it.
 - Open: the validation library – `class-validator` with Nest's `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`) or Zod schemas in `packages/shared` with a Nest adapter. It is decided with the first endpoint that has a body; either way the whitelist rule above holds.
 

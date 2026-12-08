@@ -1,8 +1,8 @@
 # 0016 – PDF library for the backend
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
-- Deciders: the owner decides on review; proposal by Claude Code
+- Deciders: the owner (accepted on 2026-12-08); proposal by Claude Code
 
 ## Context and problem statement
 
@@ -25,9 +25,9 @@ Data from the npm registry on 2026-12-08.
 
 ## Decision outcome
 
-Recommended option: **pdfkit**, because it is the smallest maintained option, has the fewest dependencies, embeds and subsets Unicode fonts (including WOFF2) and now has tables built in. pdfmake would be the engine underneath anyway; its declarative layer is convenient but triples the size.
+Chosen option: **pdfkit 0.21.0**, pinned exactly, because it is the smallest maintained option, has the fewest dependencies, embeds and subsets Unicode fonts (including WOFF2) and now has tables built in. pdfmake would be the engine underneath anyway; its declarative layer is convenient but triples the size.
 
-Condition before this ADR becomes `accepted`: a short spike in the export pull request renders a three-page German transaction list with a repeated header row, right-aligned amounts with U+202F and a footer with page numbers. If pdfkit's tables cannot repeat the header row cleanly, **pdfmake** is the fallback (same license and engine, more mature table layout).
+The export pull request starts with a spike that renders a three-page German transaction list with a repeated header row, right-aligned amounts with U+202F and a footer with page numbers. If pdfkit's tables cannot repeat the header row cleanly, a new ADR supersedes this one with **pdfmake** (same license and engine, more mature table layout).
 
 Font: a font with full Latin coverage, embedded and subset. Preferred is Geist from the pinned Pane package (`@manni2805/pane/fonts/Geist-Variable.woff2`, OFL-1.1) so exports match the app; whether pdfkit embeds the variable font with correct weights is part of the spike. Otherwise a static OFL font is added as a pinned dependency (never committed font files).
 

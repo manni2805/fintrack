@@ -21,7 +21,7 @@ Chosen option: "optional SMTP", because it keeps the stack small and works in ev
 - SMTP is configured by environment variables (host, port, TLS mode, user, password or password file, sender address). Without them, mail is off and `GET /api/config` reports `mailEnabled: false`.
 - Without mail: an invitation shows its link once after creation with "Copy link"; a password reset link is created by the instance admin (`POST /api/admin/users/:id/password-reset-link`) or by a CLI command in the `api` container. Both print the link once; only its hash is stored ([ADR 0012](0012-passwords-and-sessions.md)).
 - Links are always built from `APP_URL`, never from the `Host` header.
-- Mail texts exist in German and English. A reset mail uses the recipient's `user_preferences.language`; an invitation mail uses the inviter's language, because the invitee may have no account.
+- Mail texts exist in German and English. A reset mail uses the recipient's `user_preferences.language_code`; an invitation mail uses the inviter's language, because the invitee may have no account.
 - Development uses Mailpit in the Compose development profile; tests read mails through the Mailpit API.
 
 ### Consequences

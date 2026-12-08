@@ -21,7 +21,7 @@ Appearance, language and app options.
 
 ## Actions
 
-- Language → `LanguageService` switches Transloco and `PnI18n.setLang()` together, immediately and without a reload; saved to `user_preferences.language` (offline: on the device only)
+- Language → `LanguageService` switches Transloco and `PnI18n.setLang()` together, immediately and without a reload; saved to `user_preferences.language_code` (offline: on the device only)
 - Install app → B28
 - Notifications → S19
 - Banks & logos → S17

@@ -29,7 +29,7 @@ Create the instance admin of a fresh FinTrack: the first account, with its priva
 - Available only while no user exists (`GET /api/config` → `setupRequired: true`). If someone else finished the setup in the meantime, the API answers `409 SETUP_ALREADY_COMPLETED`; the page shows “This FinTrack is already set up.” and leads to A03.
 - No one-time code (owner decision). The risk and the advice to finish the setup first are in the self-hosting guide and [arc42 §11](../../architecture/11-risks.md).
 - Password: 12 to 128 characters, not a common password, no composition rules ([ADR 0012](../../adr/0012-passwords-and-sessions.md)).
-- The account gets `is_instance_admin = true`, a private household and its person (E2); the language chosen on this page is saved to `user_preferences.language`.
+- The account gets `is_instance_admin = true`, a private household and its person (E2); the language chosen on this page is saved to `user_preferences.language_code`.
 - The registration mode starts with the value of `REGISTRATION_MODE` (default `invite`); the page shows it as a short note (“New accounts: only with an invitation.”). Changing it needs the admin screens (later).
 - Offline: banner “You are offline. You need an internet connection to set up FinTrack.”; the button is disabled.
 

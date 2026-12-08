@@ -4,7 +4,7 @@
 
 | Constraint                                                                                                                               | Background                                    |
 | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Angular 22 PWA, NestJS 12, TypeORM, PostgreSQL only                                                                                      | [ADR 0007](../adr/0007-stack-and-monorepo.md) |
+| Angular 22 PWA, NestJS 12, TypeORM, PostgreSQL only (at least version 15, see [data model](../reference/data-model.md#rules))            | [ADR 0007](../adr/0007-stack-and-monorepo.md) |
 | Pane (`@manni2805/pane`) pinned exactly; its brand book and component docs are binding; the package wins over the FinTrack specification | `CLAUDE.md` rule 7                            |
 | Transloco for German and English; Pane switched through `PnI18n.setLang()`                                                               | [i18n](../reference/i18n.md)                  |
 | Node.js 26 LTS, pnpm workspace, exact versions, 7-day minimum release age                                                                | `CLAUDE.md` rule 4                            |

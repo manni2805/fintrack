@@ -2,11 +2,11 @@
 
 ## Domain model
 
-Households own accounts, savings goals (with cycles, savings rates and bookings), exemption years with orders and usages, and own bank logos. Users are members of households; persons (E2) may or may not be users. Full model: [data model](../reference/data-model.md), diagram [`erm.d2`](../diagrams/erm.d2).
+Households own accounts, savings goals (with cycles, savings rates and bookings) and own bank logos. Tax exemption data (persons, holders, years, orders, usages) is owned by the managing user's private household and can be shared read-only into shared households. Users are members of households; persons (E2) may or may not be users. Full model: [data model](../reference/data-model.md), diagram [`erm.d2`](../diagrams/erm.d2).
 
 ## Money
 
-- Integer cents everywhere: `bigint` in PostgreSQL, `number` in TypeScript (safe up to about €90 trillion), fields ending in `Cents`.
+- Integer cents everywhere: `bigint` in PostgreSQL, `number` in TypeScript (safe up to about €90 trillion; a TypeORM column transformer converts the string TypeORM returns and checks `Number.isSafeInteger`), fields ending in `Cents`.
 - No floating-point arithmetic on money; percentages and shares are computed from cents with explicit rounding.
 - Input accepts `1.234,5`, `1234,50` and `1234.5` in both languages and is parsed to cents in the web app; output is formatted only in the UI (`FormatService`, `de-DE` / `en-GB`, EUR) and in exports.
 
@@ -19,8 +19,9 @@ Transloco holds FinTrack's texts; Pane's built-in texts and formats follow `PnI1
 Target OWASP ASVS 5.0 Level 2.
 
 - Authentication, sessions, CSRF, one-time tokens, rate limits: [ADR 0012](../adr/0012-passwords-and-sessions.md).
-- Authorisation and household isolation: [ADR 0011](../adr/0011-household-permissions-and-isolation.md).
-- Browser hardening: [ADR 0013](../adr/0013-csp-and-security-headers.md).
+- Authorisation and household isolation: [ADR 0011](../adr/0011-household-permissions-and-isolation.md), with one documented exception: tax exemption data shared into another household through `exemption_share`, read-only there.
+- Browser hardening: [ADR 0013](../adr/0013-csp-and-security-headers.md). Styles come only from files (`style-src 'self'`): FinTrack components keep their styles in global stylesheets, because runtime-injected styles would need a nonce that conflicts with the service worker (spike and result: ADR 0018+).
+- Client IP for rate limits and audit: the API trusts one hop, `web`; `web` derives the address with nginx `real_ip` from `TRUSTED_PROXIES` ([ADR 0012](../adr/0012-passwords-and-sessions.md), [§7](07-deployment.md)).
 - Input: DTO whitelist validation ([ADR 0017](../adr/0017-api-conventions.md)); uploads (profile photo, bank logo) limited in size, checked by magic bytes, re-encoded to PNG/WebP, no SVG.
 - Output: problem+json without internals; CSV formula-injection protection; exports `no-store`.
 - Secrets only from environment variables or files (`*_FILE`), never in the repository or the database.

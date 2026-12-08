@@ -28,7 +28,7 @@ One savings goal in detail: progress, key data, savings rates and bookings of th
 
 ## Rules
 
-- Saved = deposits − withdrawals of the current cycle (`cycle`).
+- Saved = deposits − withdrawals of the current cycle (`cycle_no`).
 - When a booking reaches the goal: notification “Goal reached” and sheet B08.
 - Repeat: a withdrawal that brings the balance to 0 ends the cycle; the goal restarts with `cycle + 1`, the due date moves on by the rhythm, the payout goes into `goal_cycle`.
 - A savings rate ending “When the goal is reached” ends automatically when it is reached.

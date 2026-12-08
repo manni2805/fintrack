@@ -6,7 +6,7 @@ Three scenarios that show the security-relevant runtime behaviour. Everything el
 
 ![Sign-in](../diagrams/runtime-sign-in.svg)
 
-Source: [`runtime-sign-in.d2`](../diagrams/runtime-sign-in.d2). The anonymous pre-session carries the CSRF token for the sign-in form; a successful sign-in replaces it with a new session (rotation). Details: [ADR 0012](../adr/0012-passwords-and-sessions.md).
+Source: [`runtime-sign-in.d2`](../diagrams/runtime-sign-in.d2). `GET /api/auth/csrf` creates the anonymous pre-session that carries the CSRF token for the sign-in form – the one deliberate `GET` with a side effect. A successful sign-in replaces it with a new session (rotation); the web app then fetches the CSRF token bound to the new session. Details: [ADR 0012](../adr/0012-passwords-and-sessions.md).
 
 ## E5: re-login while a form is open
 

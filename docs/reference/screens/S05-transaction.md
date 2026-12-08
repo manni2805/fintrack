@@ -20,7 +20,7 @@ One booking in detail.
 ## Actions
 
 - Savings goal → S03
-- … → Edit (B05), Delete (`PnDialog.confirm()`, then `PnToast.show()` with the action “Undo”, which re-creates the booking with the same id)
+- … → Edit (B05), Delete (`PnDialog.confirm()`, then `PnToast.show()` with the action “Undo”; the booking is soft-deleted and “Undo” restores it with `POST /api/bookings/:id/restore` within the undo window)
 
 ## Rules
 
