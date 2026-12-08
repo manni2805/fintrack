@@ -10,6 +10,7 @@ import { provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideTransloco } from '@jsverse/transloco';
 import { routes } from './app.routes';
+import { provideFinTrackIcons } from './core/icons/fintrack-icons';
 import { provideAppearance } from './core/theme/theme.service';
 import { LanguageService } from './i18n/language.service';
 import { translocoConfig } from './i18n/transloco-config';
@@ -20,6 +21,7 @@ export const appConfig: ApplicationConfig = {
     // First: theme, accent and palette from the device cache before anything renders (E3).
     provideAppearance(),
     provideBrowserGlobalErrorListeners(),
+    provideFinTrackIcons(),
     provideRouter(routes),
     provideHttpClient(withFetch()),
     provideTransloco({

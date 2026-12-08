@@ -24,5 +24,11 @@ Version 2.0), which bundles the Geist and Geist Mono typefaces, Copyright
 SIL Open Font License, Version 1.1. The font files are not covered by the
 GNU Affero General Public License.
 
+FinTrack's own icons (apps/web/src/app/core/icons/fintrack-icons.ts) are
+derived from Lucide (https://lucide.dev), ISC License, Copyright (c) for
+portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather
+(MIT); all other copyright (c) for Lucide are held by Lucide Contributors
+2022. The license text is in that file.
+
 Bank names and logos are trademarks of their owners. No bank logos are
 included in this repository.
