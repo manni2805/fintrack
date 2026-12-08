@@ -55,3 +55,37 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  # Base images of apps/api/Dockerfile and apps/web/Dockerfile (pinned by digest). A new Node major
+  # also needs .nvmrc, engines and @types/node: update them in the same PR.
+  - package-ecosystem: docker
+    directories: ['/apps/api', '/apps/web']
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build(deps)
+    labels: [dependencies]
+    groups:
+      images:
+        patterns: ['*']
+
+  # Images of compose.yaml and compose.dev.yaml (PostgreSQL, Mailpit). PostgreSQL major upgrades
+  # need a dump and restore: never merge one without the self-hosting notes.
+  - package-ecosystem: docker-compose
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build(deps)
+    labels: [dependencies]
+    groups:
+      compose:
+        patterns: ['*']
