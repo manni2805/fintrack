@@ -40,7 +40,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar mode="inline"`, `pn-segmented` / `pn-select`, `pn-multi-select`, `pn-list` / `pn-list-row`, `pn-pagination` (desktop), `pn-empty-state`.
+Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-segmented` / `pn-select`, `pn-multi-select`, `pn-list` / `pn-list-row`, `pn-pagination` (desktop), `pn-empty-state`.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

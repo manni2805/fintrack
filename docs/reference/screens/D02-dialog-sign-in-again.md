@@ -31,4 +31,4 @@ Sign in (`primary`) / Discard (`default`). Discard closes the dialog and the she
 
 ## Pane components
 
-Pane 0.1.0: `pn-dialog` with `actions` (`kind` `primary` / `default`), `pn-text-field`, `pn-checkbox`.
+Pane 0.2.1: `pn-dialog` with `actions` (`kind` `primary` / `default`), `pn-text-field`, `pn-checkbox`.

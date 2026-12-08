@@ -40,7 +40,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar mode="inline"`, `pn-amount`, `pn-list` / `pn-list-row`, `pn-menu`, `PnDialog.confirm()`, `PnToast.show()` with an action.
+Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-amount`, `pn-list` / `pn-list-row`, `pn-menu`, `PnDialog.confirm()`, `PnToast.show()` with an action.
 
 ## Open points / notes
 

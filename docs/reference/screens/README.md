@@ -2,9 +2,9 @@
 
 One description per page, sheet and dialog of FinTrack. Imported on 2026-12-08 from the groundwork of 30 Nov 2026, which was captured from the React prototype “FinTrack – Referenz v1” and its screen catalogue (both private, not part of the repository; numbers as in the catalogue), and corrected with the review of 7 Dec 2026, decisions E1–E6 and the alignment with the published Pane package.
 
-Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, then the individual page. If they conflict: `CLAUDE.md` and the ADRs → the published Pane package `@manni2805/pane` 0.1.0 (brand book and component docs) → this description → the prototype.
+Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, then the individual page. If they conflict: `CLAUDE.md` and the ADRs → the published Pane package `@manni2805/pane` 0.2.1 (brand book and component docs) → this description → the prototype.
 
-- **Pane components** name the real API of Pane 0.1.0 (`pn-…` elements, `button[pnButton]`, the services `PnSheet`, `PnDialog`, `PnToast`, `PnI18n`).
+- **Pane components** name the real API of Pane 0.2.1 (`pn-…` elements, `button[pnButton]`, the services `PnSheet`, `PnDialog`, `PnToast`, `PnI18n`).
 - **FinTrack-own** marks building blocks that stay in FinTrack; **Pane candidate** marks something Pane lacks – reported to the owner, never rebuilt silently.
 - **E2: UI proposal pending owner approval** marks the tax exemption pages whose data follows the per-person model but whose layout is not approved yet.
 - The section “Elements in the prototype” was captured automatically from the English prototype (demo data, phone 390 px). It is for comparison, not a specification; the demo person is anonymised. Quoted UI texts are the English wording; the German wording lives in the Transloco file `de.json`.

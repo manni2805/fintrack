@@ -12,4 +12,4 @@ The specification of FinTrack. Feature pull requests work from these pages and u
 | [Configuration](configuration.md)    | environment variables of the `api` and `web` containers, secret files, PostgreSQL minimum       | available |
 | CLI commands                         | commands in the `api` container (reset link, app invitations)                                   | planned   |
 
-Imported from the groundwork on 2026-12-08 with the corrections of the review, decisions E1–E6 and the alignment with `@manni2805/pane` 0.1.0. Where these pages and the published Pane package disagree, the package wins; report the difference.
+Imported from the groundwork on 2026-12-08 with the corrections of the review, decisions E1–E6 and the alignment with `@manni2805/pane` 0.1.0; aligned with `@manni2805/pane` 0.2.1 on the same day. Where these pages and the published Pane package disagree, the package wins; report the difference.

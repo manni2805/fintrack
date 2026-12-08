@@ -29,11 +29,11 @@ Primary action: “Upload logo” (`filled lg block`).
 
 ## Pane components
 
-Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `button[pnButton]` (`filled`, `destructive` for “Remove own logo”).
+Pane 0.2.1: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `button[pnButton]` (`filled`, `destructive` for “Remove own logo”).
 
 FinTrack-own: `BankLogo`.
 
-Pane candidate: offline line in sheets (`wifi-off` + text above the buttons, primary disabled) – the rule is in `Sheet.md`, but Pane 0.1.0 has no input, slot or class for it; FinTrack-own until Pane ships it.
+Offline line: `PnSheetOffline` – `<p pnSheetOffline id="…">` first in `.pn-sheet-actions` (`<p pnActions pnSheetOffline>` in a declarative `pn-sheet`); the disabled primary action points at it with `aria-describedby`.
 
 ## Elements in the prototype (English UI)
 

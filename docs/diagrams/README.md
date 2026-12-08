@@ -14,6 +14,6 @@ Every diagram of FinTrack is a [D2](https://d2lang.com) file in this folder, ren
 
 ## Shared style
 
-[`_style.d2`](_style.d2) is copied **unchanged** from the Pane repository (`manni2805/pane`, file `docs/diagrams/_style.d2` at tag `v0.1.0`, the Pane release FinTrack uses). Every diagram imports it with `...@_style` at the top. Do not edit the copy: change it in Pane and copy the new version here, then re-render every diagram.
+[`_style.d2`](_style.d2) is copied **unchanged** from the Pane repository (`manni2805/pane`, file `docs/diagrams/_style.d2` at tag `v0.2.1`, the Pane release FinTrack uses; unchanged since `v0.1.0`). Every diagram imports it with `...@_style` at the top. Do not edit the copy: change it in Pane and copy the new version here, then re-render every diagram.
 
 The comment inside the file says that text is set in Geist. FinTrack renders with the font built into D2 instead, because the published Pane package ships Geist only as a variable WOFF2 font and D2 embeds TTF files only; see [arc42 §8 → Diagrams](../architecture/08-concepts.md#diagrams).

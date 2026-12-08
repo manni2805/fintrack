@@ -53,7 +53,7 @@ Loading: skeleton (Z05). Empty: `pn-empty-state` “Welcome to FinTrack” with 
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-icon-group` with `button[pnIconButton]`, `pn-menu`, `pn-card`, `pn-amount` (formatted string), `pn-stat-group` / `pn-stat`, `pn-progress-bar` (with `label`), `pn-list` / `pn-list-row` (navigation through `(click)`), `pn-skeleton`, `pn-empty-state`, `pn-banner`.
+Pane 0.2.1: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-icon-group` with `button[pnIconButton]`, `pn-menu`, `pn-card`, `pn-amount` (formatted string), `pn-stat-group` / `pn-stat`, `pn-progress-bar` (with `label`), `pn-list` / `pn-list-row` (navigation through `(click)`), `pn-skeleton`, `pn-empty-state`, `pn-banner`.
 
 FinTrack-own: household switcher in `[pnSubtitle]`, section header (title + “Show all” `plain` or “Add …” `tinted sm`; Pane candidate `pn-section-header`, FinTrack-own until then), goal row with progress.
 

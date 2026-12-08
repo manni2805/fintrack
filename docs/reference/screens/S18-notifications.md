@@ -42,7 +42,7 @@ Empty: “No notifications” (Z13).
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar mode="inline"`, `button[pnButton]` (“Mark all as read”), `pn-list` / `pn-list-row`, `pn-badge`, `pn-empty-state`.
+Pane 0.2.1: `pn-nav-bar mode="inline"`, `button[pnButton]` (“Mark all as read”), `pn-list` / `pn-list-row`, `pn-badge`, `pn-empty-state`.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

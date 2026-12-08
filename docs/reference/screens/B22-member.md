@@ -23,7 +23,7 @@ No primary action.
 
 - “Make manager” adds an admin, it does not hand over; “Remove member” with `PnDialog.confirm()`.
 - The last admin cannot be demoted or removed.
-- Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
+- Offline: “Make manager” / “Make member” and “Remove member” are disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Data
 
@@ -32,9 +32,9 @@ No primary action.
 
 ## Pane components
 
-Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-avatar`, `pn-list-row` with `pn-switch`, `button[pnButton]` (`tinted`, `destructive`), `PnDialog.confirm()`.
+Pane 0.2.1: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-avatar`, `pn-list-row` with `pn-switch`, `button[pnButton]` (`tinted`, `destructive`), `PnDialog.confirm()`.
 
-Pane candidate: offline line in sheets (`wifi-off` + text above the buttons, primary disabled) – the rule is in `Sheet.md`, but Pane 0.1.0 has no input, slot or class for it; FinTrack-own until Pane ships it.
+Offline line: `PnSheetOffline` – `<p pnSheetOffline id="…">` first in `.pn-sheet-actions` (`<p pnActions pnSheetOffline>` in a declarative `pn-sheet`); the disabled “Make manager” / “Make member” and “Remove member” point at it with `aria-describedby`.
 
 ## Elements in the prototype (English UI)
 

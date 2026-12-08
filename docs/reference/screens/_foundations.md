@@ -1,6 +1,6 @@
 # Foundations for all pages
 
-Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (prototype “FinTrack – Referenz v1”, written against Pane specification 3.17.0), corrected on 2026-12-08 for the published package **`@manni2805/pane` 0.1.0** (specification 3.17.4). Where a page and the Pane package disagree, the package wins.
+Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (prototype “FinTrack – Referenz v1”, written against Pane specification 3.17.0), corrected on 2026-12-08 for the published package `@manni2805/pane` 0.1.0 (specification 3.17.4) and updated the same day for **`@manni2805/pane` 0.2.1** (specification 3.18.0). Where a page and the Pane package disagree, the package wins.
 
 ## Navigation
 
@@ -19,7 +19,7 @@ Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (pro
 
 - German and English. All UI text comes from the Transloco files (`apps/web/public/i18n/de.json`, `en.json`); no hard-coded strings in templates. Details: [i18n](../i18n.md).
 - First launch: device language (`navigator.languages[0]` starts with `de` → German, otherwise English).
-- Switch: Settings (S16, `pn-segmented` Deutsch / English) and the welcome page (A01, globe button). Takes effect immediately without a reload.
+- Switch: Settings (S16, `pn-segmented` Deutsch / English with `lang` per option) and the welcome page (A01, globe button with the `lang` of the language it shows). Takes effect immediately without a reload.
 - Stored: before sign-in on the device (`localStorage` key `fintrack-lang`), after sign-in in `user_preferences.language_code` (wins over the device).
 - The `LanguageService` switches Transloco and Pane together through **`PnI18n.setLang()`**, which also sets `<html lang>`. Setting `<html lang>` by hand does not update Pane.
 - User data (names of goals, notes, households) is never translated.
@@ -52,7 +52,7 @@ Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (pro
 
 - Done: `PnToast.show()` (e.g. “Deposit saved”), after deleting with an “Undo” action. One `pn-toaster` in the app; on the phone its `bottom` is `size-tabbar` + `space-6` (above the tab bar).
 - Irreversible: `PnDialog.confirm()` (alertdialog) with the safe action first; destructive actions use `variant="destructive"` – Pane has no red or filled-red button.
-- Sheets: buttons stacked, all `lg block`, primary first, in `.pn-sheet-actions` (or `[pnActions]`). A sheet opened with `PnSheet.open()` keeps its title until it closes, also after a language switch.
+- Sheets: buttons stacked, all `lg block`, primary first, in `.pn-sheet-actions` (or `[pnActions]`). Offline the primary action is disabled and the offline line `PnSheetOffline` (`<p pnSheetOffline>`) comes first in the actions; the button names it in `aria-describedby` ([states](states.md)). A sheet opened with `PnSheet.open()` keeps its title until it closes, also after a language switch.
 - Form controls such as chips, `pn-segmented`, `pn-radio-group` sit in a `pn-field-group` with a label. Chips used as a single choice: FinTrack keeps one selected value.
 - `pn-empty-state` has one action.
 - States: [states.md](states.md).
@@ -67,6 +67,12 @@ Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (pro
 
 ## FinTrack-own building blocks and Pane candidates
 
-FinTrack-own (stay in FinTrack): goal card, goal header card, section header (until Pane has one), amount field with `parseAmountToCents()`, bank logo tile, household switcher, collapsible filter bar, icon picker, password rules checklist, `FormatService`, `LanguageService`, `ThemeService`, loading-delay helper, language switch on A01.
+FinTrack-own (stay in FinTrack): goal card, goal header card, section header (until Pane has one), amount field (`pn-text-field` with “€” as `prefix` / `suffix`, parsed by `parseAmountToCents()`), bank logo tile, household switcher, collapsible filter bar, icon picker, password rules checklist, `FormatService`, `LanguageService`, `ThemeService`, loading-delay helper.
 
-Pane candidates (reported to the owner, never rebuilt silently): offline line in sheets; `lang` per `Segmented` option; section header; reorderable list (B24, deferred); progress bar inside a list row (lower confidence); currency affix in `TextField` (lower confidence); static Geist TTF files for diagrams.
+Pane candidates (reported to the owner, never rebuilt silently): section header; reorderable list (B24, deferred); progress bar inside a list row (lower confidence); static Geist TTF files for diagrams.
+
+Resolved by Pane 0.2.1 (specification 3.18.0), used through the Pane API:
+
+- Offline line in sheets → `PnSheetOffline` (`<p pnSheetOffline>` first in `.pn-sheet-actions`, `<p pnActions pnSheetOffline>` in a declarative `pn-sheet`).
+- `lang` per `Segmented` option → `PnSegmentedOption.lang` (S16). The A01 switch is a `button[pnButton]` with the `lang` of the language it shows.
+- Currency sign in `TextField` → `prefix` / `suffix` of `pn-text-field`: “€12.50” in English, “12,50 €” in German; the value stays the number without the sign.

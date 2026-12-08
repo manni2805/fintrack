@@ -41,7 +41,7 @@ Loading: skeleton (Z06). Empty: “No transactions yet” (Z12).
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar mode="inline"`, `pn-multi-select`, `button[pnButton] variant="tinted"` (“Filters · n”), `pn-segmented`, `pn-list` / `pn-list-row`, `pn-pagination` (desktop), `pn-empty-state`, `pn-skeleton`.
+Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-multi-select`, `button[pnButton] variant="tinted"` (“Filters · n”), `pn-segmented`, `pn-list` / `pn-list-row`, `pn-pagination` (desktop), `pn-empty-state`, `pn-skeleton`.
 
 FinTrack-own: collapsible filter bar (layout only).
 

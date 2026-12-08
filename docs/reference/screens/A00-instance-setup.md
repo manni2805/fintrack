@@ -47,6 +47,6 @@ Loading, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.1.0: `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-banner`.
+Pane 0.2.1: `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-banner`.
 
-FinTrack-own: password rules checklist, language switch.
+FinTrack-own: password rules checklist. Language switch as on [A01](A01-welcome.md).

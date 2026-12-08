@@ -15,7 +15,7 @@ Appearance, language and app options.
 
 - “Appearance”: `pn-segmented` System / Light / Dark with a hint.
 - “Colours”: `pn-appearance-settings` – accent colour (Petrol, Blue, Violet, Berry) and “Softer chart colours”; it already contains the palette switch, so there is no separate `pn-palette-switch`.
-- “Language”: `pn-segmented` Deutsch / English; footer “On first start, the device language is used.”
+- “Language”: `pn-segmented` Deutsch / English, each option with its `lang`; footer “On first start, the device language is used.”
 - “App”: Install app, Notifications, Banks & logos.
 - “About”: version and a link to the source code of the running version (AGPL section 13, [ADR 0009](../../adr/0009-license-agpl.md); URL from `GET /api/config` → `sourceUrl`).
   - Note (2026-12-08): “About” also links the licence texts the web app serves – `/licenses/3rdpartylicenses.txt` (npm packages in the bundle) and `/licenses/lucide.txt` (FinTrack's icons); see `NOTICE`. Built with the settings slice.
@@ -46,11 +46,11 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar`, `pn-segmented`, `pn-appearance-settings` (includes the palette switch), `pn-list` / `pn-list-row`.
+Pane 0.2.1: `pn-nav-bar`, `pn-segmented`, `pn-appearance-settings` (includes the palette switch), `pn-list` / `pn-list-row`.
 
 FinTrack-own: `ThemeService` (System / Light / Dark), `LanguageService`.
 
-Pane candidate: optional `lang` per `PnSegmentedOption`, so “Deutsch” / “English” carry their own `lang` attribute as the brand book asks.
+Language switch: `pn-segmented` with `lang` per `PnSegmentedOption` (`{ value: 'de', label: 'Deutsch', lang: 'de' }`, `{ value: 'en', label: 'English', lang: 'en' }`), so each option carries its own `lang` attribute as the brand book asks (Pane how-to “Switch the language”).
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

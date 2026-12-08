@@ -11,7 +11,7 @@ Deposit or withdraw from the overview; the goal is chosen in the sheet.
 ## Content
 
 - Type: `pn-segmented` + Deposit / − Withdrawal in a `pn-field-group`
-- Amount (FinTrack-own amount field without icon, €; live hint “+€0.00 · Balance afterwards …” in the `hint`)
+- Amount (FinTrack-own amount field without icon; “€” as the field's `prefix` in English, `suffix` in German; live hint “+€0.00 · Balance afterwards …” in the `hint`)
 - Date: chips Today / Yesterday / 2 days ago / Other date in a `pn-field-group` (single choice kept by FinTrack); the `pn-date-field` appears only with “Other date” (it follows the device language)
 - Savings goal (required, `pn-select`)
 - Note (optional; hint “At most 140 characters.” and `maxlength` – Pane has no counter)
@@ -32,13 +32,11 @@ Primary action: “Save deposit / Save withdrawal” (`filled lg block`).
 
 ## Pane components
 
-Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-segmented`, `pn-chip`, `pn-field-group`, `pn-date-field`, `pn-select`, `pn-text-field`, `pn-banner`.
+Pane 0.2.1: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-segmented`, `pn-chip`, `pn-field-group`, `pn-date-field`, `pn-select`, `pn-text-field`, `pn-banner`.
 
-FinTrack-own: amount field (`pn-text-field` with `inputmode="decimal"`, parsed to cents by `parseAmountToCents()`, live hint in `hint`).
+FinTrack-own: amount field (`pn-text-field` with `inputmode="decimal"` and “€” as `prefix` in English or `suffix` in German, parsed to cents by `parseAmountToCents()`, live hint in `hint`).
 
-Pane candidate (lower confidence): currency affix “€” inside `pn-text-field`; not to be hacked through `[pnIcon]`.
-
-Pane candidate: offline line in sheets (`wifi-off` + text above the buttons, primary disabled) – the rule is in `Sheet.md`, but Pane 0.1.0 has no input, slot or class for it; FinTrack-own until Pane ships it.
+Offline line: `PnSheetOffline` – `<p pnSheetOffline id="…">` first in `.pn-sheet-actions` (`<p pnActions pnSheetOffline>` in a declarative `pn-sheet`); the disabled primary action points at it with `aria-describedby`.
 
 ## Elements in the prototype (English UI)
 

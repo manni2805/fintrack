@@ -44,7 +44,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.1.0: `pn-text-field`, `pn-checkbox` (“Show password”), `button[pnButton]`.
+Pane 0.2.1: `pn-text-field`, `pn-checkbox` (“Show password”), `button[pnButton]`.
 
 FinTrack-own: password rules checklist (list with `check` icons, linked with `aria-describedby`).
 
