@@ -26,6 +26,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 - OpenAPI document `docs/reference/api/openapi.json` generated from the controllers (`pnpm api:openapi`, `pnpm api:openapi:check`).
 - Integration tests against PostgreSQL with Testcontainers (`pnpm test:integration`); CI jobs "Integration tests" and "Docker build", OpenAPI drift check in "Build"; Dependabot for Docker images.
 - Self-hosting guides (install, configuration), configuration reference, ADRs 0018–0022.
+- Web core services: `FormatService` for amounts, signed bookings, percent, dates and relative days in `de-DE` / `en-GB` (EUR, locale from Pane's `PnI18n`); `parseAmountToCents()` for typed amounts in both languages, without floating-point arithmetic and up to €999,999,999.99; `ThemeService` for theme (`system` / `light` / `dark`), accent and chart palette, cached on the device and applied before the first render (E3); FinTrack's own icons registered with Pane (`PN_ICONS`), derived from Lucide (ISC, see `NOTICE`).
+- ESLint fails on component `styles`, `styleUrl` and `styleUrls` in `apps/web`, which the CSP would block (ADR 0021).
 
 - Repository bootstrap: Apache-2.0 license, NOTICE, line ending and editor settings, pinned Node.js version.
 - Claude Code setup: `CLAUDE.md` working agreement, permission rules and format hook, project skills (`prepare-commit`, `feature-pr`, `release-start`, `release-finish`, `hotfix`, `check-pinning`, `pane-conformance`, `new-feature-tdd`, `new-migration`, `new-endpoint`, `delegate-task`) and a read-only PR reviewer agent.
