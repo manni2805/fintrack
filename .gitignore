@@ -46,3 +46,6 @@ Thumbs.db
 # Docker Compose secrets and local data
 secrets/
 .data/
+
+# Local Compose overrides of a self-hoster (e.g. pepper rotation)
+compose.override.yaml

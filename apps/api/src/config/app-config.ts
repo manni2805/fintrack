@@ -1,0 +1,298 @@
+import { readFileSync } from 'node:fs';
+
+/**
+ * Configuration of the API, read once from environment variables at startup (ADR 0018). Every
+ * variable `X` can instead be read from the file named by `X_FILE` (Docker secrets). Invalid
+ * configuration stops the process with a list of problems; the list never contains a value.
+ */
+
+export const REGISTRATION_MODES = ['open', 'invite', 'closed'] as const;
+export type RegistrationMode = (typeof REGISTRATION_MODES)[number];
+
+export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'verbose'] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
+
+/**
+ * `starttls`: plain connection upgraded with STARTTLS, required (usually port 587); `implicit`: TLS
+ * from the first byte (usually port 465); `none`: no TLS, only for a local relay such as Mailpit.
+ */
+export const SMTP_TLS_MODES = ['starttls', 'implicit', 'none'] as const;
+export type SmtpTlsMode = (typeof SMTP_TLS_MODES)[number];
+
+export interface DatabaseConfig {
+  host: string;
+  port: number;
+  name: string;
+  user: string;
+  password: string;
+}
+
+export interface SmtpConfig {
+  host: string;
+  port: number;
+  tlsMode: SmtpTlsMode;
+  user: string | null;
+  password: string | null;
+  from: string;
+}
+
+export interface Pepper {
+  /** Recorded with every password hash, so a hash can name the pepper it was made with. */
+  id: number;
+  value: string;
+}
+
+/**
+ * The pepper for password hashing (rule 8). During a rotation the previous pepper is still accepted
+ * for verifying; it is removed once every hash uses the current one.
+ */
+export interface PepperConfig extends Pepper {
+  previous: Pepper | null;
+}
+
+export interface AppConfig {
+  /** `NODE_ENV=production` (set in the Docker image). */
+  production: boolean;
+  port: number;
+  /** Origin of `APP_URL` (scheme, host, port), e.g. `https://fintrack.example.org`. */
+  appOrigin: string;
+  database: DatabaseConfig;
+  /** Read and validated now; used for password hashing by the authentication slice. */
+  pepper: PepperConfig;
+  /** Initial registration mode; the database value wins once it exists. */
+  registrationMode: RegistrationMode;
+  /**
+   * Initial value of the instance setting: may a household invitation create a new account while
+   * the registration mode is `invite` or `closed`? No effect in `open`. The database value wins once
+   * it exists.
+   */
+  householdInviteSignup: boolean;
+  /** `null` when no SMTP server is configured (decision E1): mail is enabled iff SMTP_HOST is set. */
+  smtp: SmtpConfig | null;
+  logLevel: LogLevel;
+}
+
+export type Env = Readonly<Record<string, string | undefined>>;
+export type ReadFile = (path: string) => string;
+
+/** Injection token of the validated `AppConfig`. */
+export const APP_CONFIG = Symbol('APP_CONFIG');
+
+export const MIN_PEPPER_LENGTH = 32;
+const MAX_PEPPER_LENGTH = 1024;
+const MAX_PEPPER_ID = 2_147_483_647;
+
+export class ConfigError extends Error {
+  constructor(readonly problems: readonly string[]) {
+    super(`Invalid configuration:\n${problems.map((problem) => `  - ${problem}`).join('\n')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+const readUtf8: ReadFile = (path) => readFileSync(path, 'utf8');
+
+/** Reads variables, collects problems; never stores a value in a problem text. */
+class Reader {
+  readonly problems: string[] = [];
+
+  constructor(
+    private readonly env: Env,
+    private readonly readFile: ReadFile,
+  ) {}
+
+  /** The value of `name` or the content of `name_FILE`; `undefined` if neither is set. */
+  optional(name: string): string | undefined {
+    const direct = this.env[name] || undefined;
+    const file = this.env[`${name}_FILE`] || undefined;
+    if (direct !== undefined && file !== undefined) {
+      this.problems.push(`Set either ${name} or ${name}_FILE, not both`);
+      return undefined;
+    }
+    if (file === undefined) return direct;
+    try {
+      return this.readFile(file).replace(/[\r\n]+$/, '') || undefined;
+    } catch (error) {
+      const code = (error as { code?: unknown }).code;
+      this.problems.push(
+        `${name}_FILE: cannot read ${file}${typeof code === 'string' ? ` (${code})` : ''}`,
+      );
+      return undefined;
+    }
+  }
+
+  required(name: string, secret = false): string {
+    const value = this.optional(name);
+    if (value === undefined && !this.problems.some((p) => p.includes(`${name}_FILE`))) {
+      this.problems.push(secret ? `${name} or ${name}_FILE is required` : `${name} is required`);
+    }
+    return value ?? '';
+  }
+
+  port(name: string, fallback: number): number {
+    const value = this.optional(name);
+    if (value === undefined) return fallback;
+    const port = /^\d+$/.test(value) ? Number(value) : NaN;
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      this.problems.push(`${name} must be an integer between 1 and 65535`);
+      return fallback;
+    }
+    return port;
+  }
+
+  oneOf<T extends string>(name: string, allowed: readonly T[], fallback: T): T {
+    const value = this.optional(name);
+    if (value === undefined) return fallback;
+    if (!(allowed as readonly string[]).includes(value)) {
+      this.problems.push(`${name} must be one of: ${allowed.join(', ')}`);
+      return fallback;
+    }
+    return value as T;
+  }
+}
+
+function readDatabase(reader: Reader): DatabaseConfig {
+  return {
+    host: reader.required('DATABASE_HOST'),
+    port: reader.port('DATABASE_PORT', 5432),
+    name: reader.optional('DATABASE_NAME') ?? 'fintrack',
+    user: reader.optional('DATABASE_USER') ?? 'fintrack',
+    password: reader.required('DATABASE_PASSWORD', true),
+  };
+}
+
+/** `APP_URL` must be an origin: links and the `Origin` check are built from it. */
+function readAppOrigin(reader: Reader, production: boolean): string {
+  const value = reader.required('APP_URL');
+  if (value === '') return '';
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    reader.problems.push('APP_URL must be an absolute http(s) URL');
+    return '';
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    reader.problems.push('APP_URL must be an absolute http(s) URL');
+  } else if (production && url.protocol !== 'https:') {
+    reader.problems.push('APP_URL must use https in production');
+  }
+  if (url.username !== '' || url.password !== '') {
+    reader.problems.push('APP_URL must not contain credentials');
+  }
+  if (url.pathname !== '/' || url.search !== '' || url.hash !== '') {
+    reader.problems.push('APP_URL must not contain a path');
+  }
+  return url.origin;
+}
+
+function checkPepperValue(reader: Reader, name: string, value: string): void {
+  if (value !== '' && value.length < MIN_PEPPER_LENGTH) {
+    reader.problems.push(`${name} must be at least ${MIN_PEPPER_LENGTH} characters long`);
+  }
+  if (value.length > MAX_PEPPER_LENGTH) {
+    reader.problems.push(`${name} must be at most ${MAX_PEPPER_LENGTH} characters long`);
+  }
+}
+
+function readPepperId(
+  reader: Reader,
+  name: string,
+  fallback: number | undefined,
+): number | undefined {
+  const value = reader.optional(name);
+  if (value === undefined) return fallback;
+  const id = /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!Number.isInteger(id) || id < 1 || id > MAX_PEPPER_ID) {
+    reader.problems.push(`${name} must be an integer between 1 and ${MAX_PEPPER_ID}`);
+    return fallback;
+  }
+  return id;
+}
+
+function readPepper(reader: Reader): PepperConfig {
+  const value = reader.required('PEPPER', true);
+  checkPepperValue(reader, 'PEPPER', value);
+  const id = readPepperId(reader, 'PEPPER_ID', 1) ?? 1;
+
+  const previousValue = reader.optional('PEPPER_PREVIOUS');
+  const previousId = readPepperId(reader, 'PEPPER_PREVIOUS_ID', undefined);
+  const hasPreviousId =
+    previousId !== undefined || reader.problems.some((p) => p.startsWith('PEPPER_PREVIOUS_ID'));
+  if ((previousValue === undefined) !== !hasPreviousId) {
+    reader.problems.push('PEPPER_PREVIOUS and PEPPER_PREVIOUS_ID must be set together');
+    return { id, value, previous: null };
+  }
+  if (previousValue === undefined || previousId === undefined) return { id, value, previous: null };
+
+  checkPepperValue(reader, 'PEPPER_PREVIOUS', previousValue);
+  if (previousId === id) reader.problems.push('PEPPER_PREVIOUS_ID must differ from PEPPER_ID');
+  if (previousValue === value) reader.problems.push('PEPPER_PREVIOUS must differ from PEPPER');
+  return { id, value, previous: { id: previousId, value: previousValue } };
+}
+
+function readSmtp(reader: Reader): SmtpConfig | null {
+  const host = reader.optional('SMTP_HOST');
+  const port = reader.port('SMTP_PORT', 587);
+  const tlsMode = reader.oneOf('SMTP_TLS_MODE', SMTP_TLS_MODES, 'starttls');
+  const user = reader.optional('SMTP_USER') ?? null;
+  const password = reader.optional('SMTP_PASSWORD') ?? null;
+  const from = reader.optional('SMTP_FROM');
+
+  if (host === undefined) {
+    const others = ['SMTP_PORT', 'SMTP_TLS_MODE', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM'];
+    if (others.some((name) => reader.optional(name) !== undefined)) {
+      reader.problems.push('SMTP_HOST is required when another SMTP_* variable is set');
+    }
+    return null;
+  }
+  if (from === undefined) {
+    reader.problems.push('SMTP_FROM is required when SMTP_HOST is set');
+  } else if (/[\r\n]/.test(from)) {
+    reader.problems.push('SMTP_FROM must be a single line');
+  }
+  if ((user === null) !== (password === null)) {
+    reader.problems.push('SMTP_USER and SMTP_PASSWORD must be set together');
+  }
+  return { host, port, tlsMode, user, password, from: from ?? '' };
+}
+
+/** Reads and validates the whole configuration; throws a `ConfigError` listing every problem. */
+export function loadConfig(env: Env, readFile: ReadFile = readUtf8): AppConfig {
+  const reader = new Reader(env, readFile);
+  const production = env['NODE_ENV'] === 'production';
+  const config: AppConfig = {
+    production,
+    port: reader.port('PORT', 3000),
+    appOrigin: readAppOrigin(reader, production),
+    database: readDatabase(reader),
+    pepper: readPepper(reader),
+    registrationMode: reader.oneOf('REGISTRATION_MODE', REGISTRATION_MODES, 'invite'),
+    householdInviteSignup:
+      reader.oneOf('HOUSEHOLD_INVITE_SIGNUP', ['true', 'false'], 'false') === 'true',
+    smtp: readSmtp(reader),
+    logLevel: reader.oneOf('LOG_LEVEL', LOG_LEVELS, 'info'),
+  };
+  if (reader.problems.length > 0) throw new ConfigError(reader.problems);
+  return config;
+}
+
+/**
+ * Settings that are valid but weaken security; logged as warnings at start, without values.
+ */
+export function configWarnings(config: AppConfig): string[] {
+  const warnings: string[] = [];
+  if (config.smtp?.tlsMode === 'none') {
+    warnings.push(
+      'SMTP_TLS_MODE=none: mail is sent without TLS. Use it only for a relay on the same host or a trusted local network.',
+    );
+  }
+  return warnings;
+}
+
+/** Only the `DATABASE_*` variables: for the migration command, which needs nothing else. */
+export function loadDatabaseConfig(env: Env, readFile: ReadFile = readUtf8): DatabaseConfig {
+  const reader = new Reader(env, readFile);
+  const database = readDatabase(reader);
+  if (reader.problems.length > 0) throw new ConfigError(reader.problems);
+  return database;
+}

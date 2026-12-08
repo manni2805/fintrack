@@ -1,6 +1,6 @@
 # 0013 – Strict CSP and security headers
 
-- Status: accepted
+- Status: accepted; style part and `base-uri` amended by [ADR 0021](0021-styles-without-nonce.md)
 - Date: 2026-12-08
 - Deciders: Claude Code (security decisions delegated by the owner on 2026-12-07)
 
@@ -36,11 +36,13 @@ frame-ancestors 'none';
 upgrade-insecure-requests
 ```
 
+`base-uri 'none'` is amended to `base-uri 'self'` by [ADR 0021](0021-styles-without-nonce.md): Angular's `<base href="/">` needs it.
+
 - **No inline scripts in `index.html`.** Angular's hash-based CSP support (`security.autoCsp`) hashes the loader script it generates; anything FinTrack needs before bootstrap (the appearance script of [ADR 0003](0003-theme-and-accent-as-account-setting.md)) is an external file.
-- **Styles – see ADR 0018+.** Angular injects component styles as `<style>` elements at runtime; under `style-src 'self'` they are blocked. A per-response nonce (`ngCspNonce`) would allow them, but it **conflicts with the service worker**: `index.html` is cached by the Angular service worker and checked against the hash in `ngsw.json`. A nonce templated into each response changes the file (the hash check fails), and a cached `index.html` would replay an old nonce.
+- **Styles – amended by [ADR 0021](0021-styles-without-nonce.md)** (spike result: `style-src 'self'` without a nonce). Angular injects component styles as `<style>` elements at runtime; under `style-src 'self'` they are blocked. A per-response nonce (`ngCspNonce`) would allow them, but it **conflicts with the service worker**: `index.html` is cached by the Angular service worker and checked against the hash in `ngsw.json`. A nonce templated into each response changes the file (the hash check fails), and a cached `index.html` would replay an old nonce.
   - **Preferred:** no runtime-injected styles, so `style-src 'self'` works without a nonce. Pane ships global CSS; FinTrack components declare no `styles` / `styleUrl` and keep their styles in global stylesheets built into the CSS bundle. Style bindings (`[style.width]`) use the CSSOM and are not affected; `style="…"` attributes in markup are not used.
   - **Fallback:** a per-request nonce, which needs `index.html` handled outside the service worker's hash check (served network-first and not part of the hashed asset group), with the offline consequences that brings.
-  - The infrastructure pull request spikes this (Angular build, Pane, service worker) and records the result as ADR 0018 or later; this ADR's style part follows that ADR.
+  - The infrastructure pull request spikes this (Angular build, Pane, service worker) and records the result as ADR 0018 or later; this ADR's style part follows that ADR – [ADR 0021](0021-styles-without-nonce.md).
 - Never `'unsafe-inline'` or `'unsafe-eval'`. A violation fails the E2E tests (CSP violations are collected in Playwright).
 
 **Other headers**

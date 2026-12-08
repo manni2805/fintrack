@@ -91,6 +91,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm build
+      - name: OpenAPI document up to date
+        run: pnpm api:openapi:check
 
   diagrams:
     name: Diagrams up to date
@@ -103,3 +105,42 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Render all diagrams and compare with the committed SVGs
         run: pnpm docs:diagrams:check
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Testcontainers starts the PostgreSQL image of compose.dev.yaml on the runner's Docker.
+      - name: API integration tests against PostgreSQL
+        run: pnpm test:integration
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The checks in tools/ use Node built-ins only; the images install their own dependencies.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Validate the Compose files
+        env:
+          APP_URL: https://fintrack.example.org
+        run: |
+          docker compose -f compose.dev.yaml config --quiet
+          docker compose -f compose.yaml config --quiet
+      - name: Build the API image
+        run: docker build --file apps/api/Dockerfile --tag fintrack-api:ci .
+      - name: Build the web image
+        run: docker build --file apps/web/Dockerfile --tag fintrack-web:ci .
+      - name: Client address forwarded by the web container
+        run: node tools/check-web-proxy.mjs fintrack-web:ci

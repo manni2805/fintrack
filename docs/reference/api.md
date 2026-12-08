@@ -29,7 +29,7 @@ The conventions of [ADR 0017](../adr/0017-api-conventions.md) apply to every end
 
 ## Mail
 
-Optional ([ADR 0001](../adr/0001-optional-smtp-mail.md)). The `api` container reads the SMTP host, port, TLS mode, user, password (or password file) and sender from environment variables; the exact variable names are defined with the Compose files in the infrastructure pull request. Links in mails and copied links are built **only** from `APP_URL`, never from the `Host` header. A reset mail uses the recipient's language; an invitation mail the inviter's language. Without SMTP, `GET /api/config` reports `mailEnabled: false` and the app offers “Copy link” instead.
+Optional ([ADR 0001](../adr/0001-optional-smtp-mail.md)). The `api` container reads the SMTP host, port, TLS mode, user, password (or password file) and sender from environment variables; the variables are `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS_MODE`, `SMTP_USER`, `SMTP_PASSWORD` / `SMTP_PASSWORD_FILE` and `SMTP_FROM` ([configuration reference](configuration.md)). Mail is enabled exactly when `SMTP_HOST` is set. Links in mails and copied links are built **only** from `APP_URL`, never from the `Host` header. A reset mail uses the recipient's language; an invitation mail the inviter's language. Without SMTP, `GET /api/config` reports `mailEnabled: false` and the app offers “Copy link” instead.
 
 ## Permissions
 

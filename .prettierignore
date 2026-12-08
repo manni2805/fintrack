@@ -11,6 +11,7 @@ LICENSE
 NOTICE
 *.svg
 apps/web/public/i18n/
+docs/reference/api/openapi.json
 
 # The working agreement is changed only deliberately, never by a formatter run
 CLAUDE.md

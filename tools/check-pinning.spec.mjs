@@ -351,6 +351,32 @@ describe('checkImages', () => {
     ]);
   });
 
+  it('accepts the name of an image Compose builds itself and never pulls (pull_policy: build or never)', () => {
+    const compose = [
+      'services:',
+      '  api:',
+      '    image: fintrack-api:local',
+      '    pull_policy: build',
+      '    build:',
+      '      context: .',
+      '  migrate:',
+      '    pull_policy: never',
+      '    image: fintrack-api:local',
+      '  web:',
+      '    image: fintrack-web:local',
+      '    build:',
+      '      context: .',
+      '  other:',
+      '    image: redis:8',
+      '    environment:',
+      '      pull_policy: build',
+    ].join('\n');
+    expect(checkImages(compose, 'compose.yaml')).toEqual([
+      'compose.yaml:11: image "fintrack-web:local" is not pinned by digest (@sha256:…)',
+      'compose.yaml:15: image "redis:8" is not pinned by digest (@sha256:…)',
+    ]);
+  });
+
   it('checks image references in JSON tool configuration', () => {
     expect(checkImages(`{ "image": "mcr.microsoft.com/playwright:v1.65.1" }`, 'x.json')).toEqual([
       'x.json:1: image "mcr.microsoft.com/playwright:v1.65.1" is not pinned by digest (@sha256:…)',

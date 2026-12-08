@@ -1,0 +1,22 @@
+# Build context of apps/api/Dockerfile and apps/web/Dockerfile is the repository root.
+# Only sources and manifests go in; never secrets, local configuration or build output.
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+**/out-tsc
+.git
+.github
+.claude
+.tools
+.cache
+docs
+e2e
+**/secrets
+.data
+**/.env
+**/.env.*
+!.env.example
+**/*.pem
+**/*.key
+**/*.log

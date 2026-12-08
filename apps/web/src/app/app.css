@@ -1,9 +1,0 @@
-.ft-start {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-  max-width: var(--size-content-max);
-  margin: 0 auto;
-  padding: var(--space-6);
-}

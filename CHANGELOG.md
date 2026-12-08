@@ -8,7 +8,24 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ## [Unreleased]
 
+### Notes for self-hosters
+
+- **First installable stack:** `compose.yaml` with `web`, `api`, `postgres` and a one-shot `migrate` service; follow `docs/how-to/self-hosting/install.md`. Finish the instance setup before FinTrack is reachable by others.
+- **Database migrations:** the baseline migration `Baseline1796688000000` (no tables yet). The `migrate` service applies migrations before the API starts; the API refuses to start while migrations are pending. PostgreSQL 15 or newer is required; the stack ships PostgreSQL 18.
+- **New environment variables** (all in `docs/reference/configuration.md`): `APP_URL` (required), `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD`, `PEPPER` (required), `PEPPER_ID`, `PEPPER_PREVIOUS`, `PEPPER_PREVIOUS_ID`, `REGISTRATION_MODE`, `HOUSEHOLD_INVITE_SIGNUP`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS_MODE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `LOG_LEVEL` (api, each also as `*_FILE`); `TRUSTED_PROXIES` (web; `10.91.80.1` for a reverse proxy on the same host, too broad ranges are refused); `WEB_BIND_ADDRESS`, `WEB_PORT` (Compose). The `frontend` network uses `10.91.80.0/24`. Secrets are files in `./secrets/` (`db_password`, `pepper`, `smtp_password`). Back up `secrets/pepper`: without it no password works.
+- Breaking changes: none.
+
 ### Added
+
+- Docker Compose for self-hosting (`compose.yaml`) and development (`compose.dev.yaml` with PostgreSQL and Mailpit); hardened images for `api` (Node.js, non-root, without npm) and `web` (nginx-unprivileged), pinned by digest; every container non-root, read-only, without capabilities and with a health check; `.env.example` with placeholders only.
+- API configuration from environment variables or `*_FILE` secrets, validated at start without printing values; pepper rotation and `HOUSEHOLD_INVITE_SIGNUP` settings (used by later features).
+- TypeORM with PostgreSQL: snake_case naming, migrations only, baseline migration, `migration:run|revert|show|generate|create` scripts.
+- API foundation: errors as `application/problem+json` with `code`, `params` and field `errors` (ADR 0017); DTO whitelist validation; security headers (helmet); state-changing requests need an `Origin` equal to `APP_URL` (and `Sec-Fetch-Site: same-origin` when sent); a global rate limit of 300 requests per minute per client (health check exempt); JSON logs without cookies, tokens, secrets, bodies, client addresses or error messages, with personal and financial properties masked; a warning at start for `SMTP_TLS_MODE=none`.
+- Client address handling: `web` trusts `X-Forwarded-For` only from `TRUSTED_PROXIES` and passes exactly one address to the API, which trusts one hop. nginx keeps the security headers on its own errors, answers API errors as problem+json and resolves `api` at request time. Checked by `tools/check-web-proxy.mjs`, which also checks the headers.
+- Web: Angular's hash-based CSP (`autoCsp`) and a header policy with `style-src 'self'` and no nonce, generated at image build by `tools/web-csp.mjs`; FinTrack components define no component styles (ADR 0021).
+- OpenAPI document `docs/reference/api/openapi.json` generated from the controllers (`pnpm api:openapi`, `pnpm api:openapi:check`).
+- Integration tests against PostgreSQL with Testcontainers (`pnpm test:integration`); CI jobs "Integration tests" and "Docker build", OpenAPI drift check in "Build"; Dependabot for Docker images.
+- Self-hosting guides (install, configuration), configuration reference, ADRs 0018–0022.
 
 - Repository bootstrap: Apache-2.0 license, NOTICE, line ending and editor settings, pinned Node.js version.
 - Claude Code setup: `CLAUDE.md` working agreement, permission rules and format hook, project skills (`prepare-commit`, `feature-pr`, `release-start`, `release-finish`, `hotfix`, `check-pinning`, `pane-conformance`, `new-feature-tdd`, `new-migration`, `new-endpoint`, `delegate-task`) and a read-only PR reviewer agent.

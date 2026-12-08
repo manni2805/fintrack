@@ -17,8 +17,15 @@ minimumReleaseAgeExclude:
 # Install scripts are disabled unless a package is explicitly allowed here.
 allowBuilds:
   '@parcel/watcher': false
+  # Install telemetry of swagger-ui-dist (through @nestjs/swagger); never run.
+  '@scarf/scarf': false
   '@swc/core': false
+  # Optional native speed-ups of ssh2 (Testcontainers' Docker client); the JS fallback is used.
+  cpu-features: false
   esbuild: false
   lefthook: false
   lmdb: false
   msgpackr-extract: false
+  # Testcontainers dependencies (Docker client); their install scripts are not needed.
+  protobufjs: false
+  ssh2: false

@@ -1,0 +1,150 @@
+# FinTrack for self-hosting: web, api and postgres (docs/how-to/self-hosting/install.md).
+#
+#   docker compose up -d --build
+#
+# Settings come from .env (copy .env.example); secrets from files in ./secrets/ (Docker secrets).
+# TLS is terminated by your reverse proxy in front of `web`; only `web` publishes a port.
+# The PostgreSQL image is the same digest as in compose.dev.yaml and the integration tests.
+name: fintrack
+
+x-hardening: &hardening
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  restart: unless-stopped
+
+x-database-env: &database-env
+  DATABASE_HOST: postgres
+  DATABASE_PORT: '5432'
+  DATABASE_NAME: fintrack
+  DATABASE_USER: fintrack
+  DATABASE_PASSWORD_FILE: /run/secrets/db_password
+
+services:
+  postgres:
+    <<: *hardening
+    image: postgres:18.7-alpine3.24@sha256:7cfc08c81cabfd5aa1c0d7673bbabb76e87ec891e799f33cfe3ebc40e1f9e00e
+    user: '70:70'
+    environment:
+      POSTGRES_DB: fintrack
+      POSTGRES_USER: fintrack
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    tmpfs:
+      - /var/run/postgresql:uid=70,gid=70,mode=0775
+      - /tmp:uid=70,gid=70,mode=1777
+    shm_size: 128m
+    networks:
+      - backend
+    healthcheck:
+      test: ['CMD', 'pg_isready', '--username', 'fintrack', '--dbname', 'fintrack']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # Applies the database migrations, then exits. `api` starts only after it succeeded.
+  migrate:
+    <<: *hardening
+    # The image the api service builds: built once, never pulled from a registry.
+    image: fintrack-api:local
+    pull_policy: never
+    command: ['node', 'dist/database/migrate.js', 'run']
+    restart: 'no'
+    environment:
+      <<: *database-env
+    secrets:
+      - db_password
+    networks:
+      - backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *hardening
+    image: fintrack-api:local
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      <<: *database-env
+      APP_URL: ${APP_URL:?Set APP_URL in .env, e.g. https://fintrack.example.org}
+      PEPPER_FILE: /run/secrets/pepper
+      PEPPER_ID: ${PEPPER_ID:-1}
+      REGISTRATION_MODE: ${REGISTRATION_MODE:-invite}
+      HOUSEHOLD_INVITE_SIGNUP: ${HOUSEHOLD_INVITE_SIGNUP:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_TLS_MODE: ${SMTP_TLS_MODE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+      SMTP_FROM: ${SMTP_FROM:-}
+    secrets:
+      - db_password
+      - pepper
+      - smtp_password
+    tmpfs:
+      - /tmp:uid=1000,gid=1000,mode=1777
+    networks:
+      - backend
+      # Egress for SMTP; PostgreSQL stays on the internal backend network.
+      - frontend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    <<: *hardening
+    image: fintrack-web:local
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      # Addresses or CIDR ranges of your reverse proxy (comma-separated); empty: none trusted.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    ports:
+      # Bound to localhost by default: only the reverse proxy on this host may reach it.
+      - '${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:8080'
+    tmpfs:
+      - /tmp:uid=101,gid=101,mode=1777
+    networks:
+      - frontend
+    depends_on:
+      api:
+        condition: service_healthy
+
+networks:
+  # No route to the outside: only migrate and api reach PostgreSQL.
+  backend:
+    internal: true
+  # Fixed addresses: a reverse proxy on the same host reaches `web` through the gateway 10.91.80.1,
+  # the value for TRUSTED_PROXIES (docs/how-to/self-hosting/configuration.md). If the range collides
+  # with one of your networks, change it in compose.override.yaml.
+  frontend:
+    ipam:
+      config:
+        - subnet: 10.91.80.0/24
+          gateway: 10.91.80.1
+
+secrets:
+  db_password:
+    file: ./secrets/db_password
+  pepper:
+    file: ./secrets/pepper
+  # May be empty when the SMTP server needs no password or SMTP is not used.
+  smtp_password:
+    file: ./secrets/smtp_password
+
+volumes:
+  postgres-data:

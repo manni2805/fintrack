@@ -49,4 +49,11 @@ describe('App', () => {
     expect(element.querySelector('h1')?.textContent?.trim()).toBe('Overview');
     expect(element.querySelector('button')?.textContent?.trim()).toBe('Sign in');
   });
+
+  it("injects no <style> element, so the CSP can stay style-src 'self' (ADR 0021)", async () => {
+    TestBed.inject(LanguageService).use('de');
+    const before = document.querySelectorAll('style').length;
+    await render();
+    expect(document.querySelectorAll('style').length).toBe(before);
+  });
 });
