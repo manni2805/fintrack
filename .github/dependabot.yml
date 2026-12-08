@@ -1,0 +1,57 @@
+# Version updates come only through Dependabot PRs into develop, approved by the owner (CLAUDE.md
+# rule 4). Commit messages follow commitlint: `build(deps): …` and `ci(deps): …`.
+version: 2
+updates:
+  # pnpm workspace: the root covers apps/*, packages/* and pnpm-lock.yaml.
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    # Same supply-chain protection as minimumReleaseAge in pnpm-workspace.yaml, with the same
+    # exception: Pane, the owner's own package.
+    cooldown:
+      default-days: 7
+      exclude: ['@manni2805/pane']
+    # Keeps the exact versions: the pinned version is replaced, no range is added.
+    versioning-strategy: increase
+    open-pull-requests-limit: 10
+    commit-message:
+      # Explicit scope: `include: scope` would write `deps-dev` for dev dependencies.
+      prefix: build(deps)
+    labels: [dependencies]
+    groups:
+      angular:
+        patterns: ['@angular/*', '@angular-devkit/*', 'angular-eslint', '@angular-eslint/*']
+      nestjs:
+        patterns: ['@nestjs/*']
+      lint:
+        patterns: ['eslint', '@eslint/*', 'typescript-eslint', '@typescript-eslint/*', 'prettier']
+      test:
+        patterns:
+          - 'vitest'
+          - '@vitest/*'
+          - 'jsdom'
+          - 'supertest'
+          - '@types/supertest'
+          - 'unplugin-swc'
+          - '@swc/*'
+      git-hooks:
+        patterns: ['@commitlint/*', 'lefthook']
+
+  # Workflows and the composite actions in .github/actions/.
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/*']
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci(deps)
+    labels: [dependencies]
+    groups:
+      actions:
+        patterns: ['*']
