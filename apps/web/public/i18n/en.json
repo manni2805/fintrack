@@ -48,7 +48,13 @@
     "createAccount": "Create account",
     "wrongCredentials": "Email or password is incorrect.",
     "offline": "You are offline. You need an internet connection to sign in.",
-    "signedOut": "You are signed out"
+    "signedOut": "You are signed out",
+    "passwordRules": {
+      "length": "{min} to {max} characters",
+      "notCommon": "Not a common password",
+      "met": "(met)",
+      "notMet": "(not met)"
+    }
   },
   "household": {
     "privateName": "Private",

@@ -48,7 +48,13 @@
     "createAccount": "Konto erstellen",
     "wrongCredentials": "E-Mail oder Passwort stimmt nicht.",
     "offline": "Du bist offline. Zum Anmelden brauchst du eine Internetverbindung.",
-    "signedOut": "Du bist abgemeldet"
+    "signedOut": "Du bist abgemeldet",
+    "passwordRules": {
+      "length": "{min} bis {max} Zeichen",
+      "notCommon": "Kein häufiges Passwort",
+      "met": "(erfüllt)",
+      "notMet": "(nicht erfüllt)"
+    }
   },
   "household": {
     "privateName": "Privat",

@@ -220,3 +220,42 @@
   opacity: var(--opacity-disabled);
   cursor: default;
 }
+
+/* Password rules (building-blocks/password-rules): a checklist set like a field hint, below the
+   password field. A met rule shows Pane's check in success, an open one a dash. */
+.ft-rules {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-muted);
+}
+
+.ft-rule {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ft-rule svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.ft-rule-met svg {
+  color: var(--success);
+}
+
+/* Text for screen readers only. */
+.ft-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
