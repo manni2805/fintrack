@@ -14,6 +14,10 @@ export const ErrorCode = Object.freeze({
   CSRF_INVALID: 'CSRF_INVALID',
   /** Too many attempts; try again later. */
   RATE_LIMITED: 'RATE_LIMITED',
+  /** The request is malformed (e.g. invalid JSON) or not acceptable for another reason. */
+  BAD_REQUEST: 'BAD_REQUEST',
+  /** An unexpected error on the server; the response carries no details. */
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

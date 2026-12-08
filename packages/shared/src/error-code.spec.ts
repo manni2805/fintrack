@@ -9,6 +9,8 @@ describe('ErrorCode', () => {
       'UNAUTHENTICATED',
       'CSRF_INVALID',
       'RATE_LIMITED',
+      'BAD_REQUEST',
+      'INTERNAL_ERROR',
     ]);
   });
 
