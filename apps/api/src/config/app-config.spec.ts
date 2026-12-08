@@ -69,7 +69,7 @@ describe('loadConfig', () => {
         LOG_LEVEL: 'debug',
         SMTP_HOST: 'mail.example.org',
         SMTP_PORT: '465',
-        SMTP_SECURITY: 'tls',
+        SMTP_TLS_MODE: 'implicit',
         SMTP_USER: 'fintrack',
         SMTP_PASSWORD: 'test-smtp-password',
         SMTP_FROM: 'FinTrack <fintrack@example.org>',
@@ -83,11 +83,25 @@ describe('loadConfig', () => {
     expect(config.smtp).toEqual({
       host: 'mail.example.org',
       port: 465,
-      security: 'tls',
+      tlsMode: 'implicit',
       user: 'fintrack',
       password: 'test-smtp-password',
       from: 'FinTrack <fintrack@example.org>',
     });
+  });
+
+  it('reads the SMTP password from SMTP_PASSWORD_FILE', () => {
+    const config = loadConfig(
+      {
+        ...valid(),
+        SMTP_HOST: 'mail.example.org',
+        SMTP_FROM: 'fintrack@example.org',
+        SMTP_USER: 'fintrack',
+        SMTP_PASSWORD_FILE: '/run/secrets/smtp',
+      },
+      files({ '/run/secrets/smtp': 'test-smtp-password\n' }),
+    );
+    expect(config.smtp?.password).toBe('test-smtp-password');
   });
 
   it('defaults SMTP to port 587 with STARTTLS and no authentication', () => {
@@ -98,7 +112,7 @@ describe('loadConfig', () => {
     expect(config.smtp).toEqual({
       host: 'mailpit',
       port: 587,
-      security: 'starttls',
+      tlsMode: 'starttls',
       user: null,
       password: null,
       from: 'fintrack@example.org',
@@ -162,8 +176,8 @@ describe('loadConfig', () => {
       'SMTP_USER and SMTP_PASSWORD must be set together',
     ],
     [
-      { SMTP_HOST: 'mail', SMTP_FROM: 'a@example.org', SMTP_SECURITY: 'ssl' },
-      'SMTP_SECURITY must be one of: starttls, tls, none',
+      { SMTP_HOST: 'mail', SMTP_FROM: 'a@example.org', SMTP_TLS_MODE: 'ssl' },
+      'SMTP_TLS_MODE must be one of: starttls, implicit, none',
     ],
     [
       { SMTP_HOST: 'mail', SMTP_FROM: 'a@example.org\r\nBcc: x@example.org' },

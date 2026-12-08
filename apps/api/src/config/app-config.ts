@@ -12,8 +12,12 @@ export type RegistrationMode = (typeof REGISTRATION_MODES)[number];
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'verbose'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
-export const SMTP_SECURITY_MODES = ['starttls', 'tls', 'none'] as const;
-export type SmtpSecurity = (typeof SMTP_SECURITY_MODES)[number];
+/**
+ * `starttls`: plain connection upgraded with STARTTLS, required (usually port 587); `implicit`: TLS
+ * from the first byte (usually port 465); `none`: no TLS, only for a local relay such as Mailpit.
+ */
+export const SMTP_TLS_MODES = ['starttls', 'implicit', 'none'] as const;
+export type SmtpTlsMode = (typeof SMTP_TLS_MODES)[number];
 
 export interface DatabaseConfig {
   host: string;
@@ -26,7 +30,7 @@ export interface DatabaseConfig {
 export interface SmtpConfig {
   host: string;
   port: number;
-  security: SmtpSecurity;
+  tlsMode: SmtpTlsMode;
   user: string | null;
   password: string | null;
   from: string;
@@ -43,7 +47,7 @@ export interface AppConfig {
   pepper: string;
   /** Initial registration mode; the database value wins once it exists. */
   registrationMode: RegistrationMode;
-  /** `null` when no SMTP server is configured (decision E1). */
+  /** `null` when no SMTP server is configured (decision E1): mail is enabled iff SMTP_HOST is set. */
   smtp: SmtpConfig | null;
   logLevel: LogLevel;
 }
@@ -174,13 +178,13 @@ function readPepper(reader: Reader): string {
 function readSmtp(reader: Reader): SmtpConfig | null {
   const host = reader.optional('SMTP_HOST');
   const port = reader.port('SMTP_PORT', 587);
-  const security = reader.oneOf('SMTP_SECURITY', SMTP_SECURITY_MODES, 'starttls');
+  const tlsMode = reader.oneOf('SMTP_TLS_MODE', SMTP_TLS_MODES, 'starttls');
   const user = reader.optional('SMTP_USER') ?? null;
   const password = reader.optional('SMTP_PASSWORD') ?? null;
   const from = reader.optional('SMTP_FROM');
 
   if (host === undefined) {
-    const others = ['SMTP_PORT', 'SMTP_SECURITY', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM'];
+    const others = ['SMTP_PORT', 'SMTP_TLS_MODE', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM'];
     if (others.some((name) => reader.optional(name) !== undefined)) {
       reader.problems.push('SMTP_HOST is required when another SMTP_* variable is set');
     }
@@ -194,7 +198,7 @@ function readSmtp(reader: Reader): SmtpConfig | null {
   if ((user === null) !== (password === null)) {
     reader.problems.push('SMTP_USER and SMTP_PASSWORD must be set together');
   }
-  return { host, port, security, user, password, from: from ?? '' };
+  return { host, port, tlsMode, user, password, from: from ?? '' };
 }
 
 /** Reads and validates the whole configuration; throws a `ConfigError` listing every problem. */
