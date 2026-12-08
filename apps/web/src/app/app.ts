@@ -8,6 +8,5 @@ import { PnButton } from '@manni2805/pane';
   imports: [TranslocoDirective, PnButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
-  styleUrl: './app.css',
 })
 export class App {}

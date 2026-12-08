@@ -33,7 +33,10 @@
               "node_modules/@manni2805/pane/styles/tokens.css",
               "node_modules/@manni2805/pane/styles/components.css",
               "src/styles.css"
-            ]
+            ],
+            "security": {
+              "autoCsp": true
+            }
           },
           "configurations": {
             "production": {
@@ -70,6 +73,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          },
           "configurations": {
             "production": {
               "buildTarget": "web:build:production"

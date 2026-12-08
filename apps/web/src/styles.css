@@ -1,2 +1,16 @@
 /* FinTrack's global styles. Pane's tokens.css and components.css are loaded before this file
    (angular.json); use their tokens instead of literal values. */
+
+/* Styles of FinTrack components live here, not in component `styles` / `styleUrl`: Angular would
+   inject those as <style> elements, which the CSP (style-src 'self', ADR 0021) blocks. */
+
+/* App root (app.ts) */
+.ft-start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  max-width: var(--size-content-max);
+  margin: 0 auto;
+  padding: var(--space-6);
+}
