@@ -1,3 +1,4 @@
+import { computed } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import de from '../../../../public/i18n/de.json';
@@ -224,6 +225,21 @@ describe('FormatService', () => {
       expect(format.relativeDay('2026-12-08')).toBe('Heute');
       TestBed.inject(LanguageService).use('en');
       expect(format.relativeDay('2026-12-08')).toBe('Today');
+    });
+  });
+
+  describe('in a computed signal', () => {
+    it.each<[string, (format: FormatService) => string, string, string]>([
+      ['money', (f) => f.money(4500), `45,00${NBSP}€`, '€45.00'],
+      ['date', (f) => f.date('2026-11-28'), '28. November', '28 November'],
+      ['relativeDay (word)', (f) => f.relativeDay('2026-12-08'), 'Heute', 'Today'],
+      ['relativeDay (date)', (f) => f.relativeDay('2026-12-01'), '1. Dezember', '1 December'],
+    ])('%s updates after a language switch', (_, read, german, english) => {
+      const format = setup('de');
+      const text = computed(() => read(format));
+      expect(text()).toBe(german);
+      TestBed.inject(LanguageService).use('en');
+      expect(text()).toBe(english);
     });
   });
 });

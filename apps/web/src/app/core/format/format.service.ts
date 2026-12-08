@@ -87,7 +87,8 @@ export class FormatService {
   /** Today, Yesterday, the day before yesterday and Tomorrow in words, any other day as `date()`. */
   relativeDay(value: DateInput): string {
     const key = RELATIVE_DAYS.get(daysBetween(this.now(), toDate(value)));
-    return key ? this.transloco.translate(key) : this.date(value);
+    // Reading the language signal makes a computed() or template update after a language switch.
+    return key ? this.transloco.translate(key, {}, this.pane.lang()) : this.date(value);
   }
 }
 
