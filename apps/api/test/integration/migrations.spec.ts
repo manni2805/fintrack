@@ -20,8 +20,11 @@ describe('database migrations', () => {
     await dataSource.destroy();
   });
 
-  it('has a baseline migration', () => {
-    expect(migrations.map((migration) => migration.name)).toEqual(['Baseline1796688000000']);
+  it('runs the baseline first, then the slices in order', () => {
+    expect(migrations.map((migration) => migration.name)).toEqual([
+      'Baseline1796688000000',
+      'AuthFoundation1796742000000',
+    ]);
   });
 
   it('reports pending migrations on an empty database', async () => {
@@ -43,6 +46,9 @@ describe('database migrations', () => {
     }
     expect(await publicTables(dataSource)).toEqual([MIGRATIONS_TABLE]);
     expect(await dataSource.query(`SELECT * FROM ${MIGRATIONS_TABLE}`)).toEqual([]);
+    expect(
+      await dataSource.query(`SELECT extname FROM pg_extension WHERE extname = 'citext'`),
+    ).toEqual([]);
 
     const reapplied = await dataSource.runMigrations({ transaction: 'each' });
     expect(reapplied.map((migration) => migration.name)).toEqual(names);
@@ -66,8 +72,9 @@ describe('migration command', () => {
 
     expect(lines).toEqual([
       'Applied migration Baseline1796688000000',
-      'Database schema is up to date (1 migration applied)',
-      'Reverted migration Baseline1796688000000',
+      'Applied migration AuthFoundation1796742000000',
+      'Database schema is up to date (2 migrations applied)',
+      'Reverted migration AuthFoundation1796742000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });
