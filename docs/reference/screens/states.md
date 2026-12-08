@@ -26,7 +26,7 @@ German texts: the Transloco file `de.json`.
 ## Offline (FinTrack: read-only)
 
 - `pn-banner tone="warning"` at the top of every page’s content: “You are offline” / “As of: today, 00:29. You can make changes again once you are online.” (Z01). The time is the last successful fetch.
-- Sheets: primary action disabled, above it a line with `wifi-off` “You are offline. You can make changes again once you are online.” (Z02; Pane candidate, FinTrack-own until Pane ships it). `plain` buttons (Back) and closing stay.
+- Sheets: primary action disabled, above it a line with `wifi-off` “You are offline. You can make changes again once you are online.” (Z02; Pane's `PnSheetOffline`, first in the actions, with an `id` that the disabled primary action names in `aria-describedby`). `plain` buttons (Back) and closing stay.
 - Read-only actions remain: filters, navigation to pages that were already loaded. **Export is online-only** (Z03 changed): the export button is disabled with the same sentence ([ADR 0004](../../adr/0004-pdf-export-in-the-backend.md)).
 - Actions outside sheets (menu items such as Delete, switches): `PnToast.show()` with tone `warning` and the same sentence; nothing is saved, nothing is queued.
 - Signing out offline (Z04): the dialog names the consequences; switching household is blocked offline because it clears the cache.

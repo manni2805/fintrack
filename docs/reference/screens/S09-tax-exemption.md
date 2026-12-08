@@ -57,7 +57,7 @@ Empty: “No tax exemption orders yet” with an explanation per person and “A
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-segmented` / `pn-select` in `pn-field-group`, `pn-card`, `pn-share-bar` (EUR `format`), `pn-stat`, `pn-list` / `pn-list-row`, `pn-badge`, `pn-menu`.
+Pane 0.2.1: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-segmented` / `pn-select` in `pn-field-group`, `pn-card`, `pn-share-bar` (EUR `format`), `pn-stat`, `pn-list` / `pn-list-row`, `pn-badge`, `pn-menu`.
 
 FinTrack-own: section header (title + “Show all” `plain` or “Add …” `tinted sm`; Pane candidate `pn-section-header`, FinTrack-own until then), `BankLogo`, holder picker (proposal).
 

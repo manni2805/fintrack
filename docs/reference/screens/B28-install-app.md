@@ -30,7 +30,7 @@ Primary action: “Install app” (`filled lg block`).
 
 ## Pane components
 
-Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`).
+Pane 0.2.1: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`).
 
 ## Elements in the prototype (English UI)
 

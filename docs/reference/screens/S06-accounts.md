@@ -42,7 +42,7 @@ Empty: “No accounts yet” with “Add account” (Z10).
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-card`, `pn-amount`, `pn-stat`, `pn-list` / `pn-list-row`, `pn-badge`.
+Pane 0.2.1: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-card`, `pn-amount`, `pn-stat`, `pn-list` / `pn-list-row`, `pn-badge`.
 
 FinTrack-own: `BankLogo` (square logo or initials in `[pnIcon]`; `pn-avatar` is only for people), household switcher.
 

@@ -56,6 +56,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - License: FinTrack is licensed under the GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`) instead of Apache-2.0, before any release. Anyone who runs a modified version for others over a network must offer them its source code.
 - Repository protection: the eight CI checks (including "Integration tests" and "Docker build") are required before merging into `main` and `develop`, and GitHub only runs actions pinned by full commit SHA. The ruleset is kept in `docs/github-ruleset.json`. CodeQL code scanning (default setup) analyses every pull request, every push to `main` and `develop`, and the repository weekly.
 - Diagrams are rendered with the font built into D2 instead of Geist: the published Pane package ships Geist only as a variable WOFF2 font, D2 embeds only TTF files, and no font files are committed (`docs/architecture/08-concepts.md`).
+- Pane 0.2.1 instead of 0.1.0 (0.2.0 never reached npm). Pane components bring no component styles any more, so all of them work with the strict CSP (`style-src 'self'`, no nonce, ADR 0021); the web unit tests load Pane's `tokens.css` and `components.css` as the app does. The specification names the new Pane API instead of FinTrack-own interim solutions: the offline line in sheets (`PnSheetOffline`), `lang` per `pn-segmented` option for the language switch, and the currency sign of the amount field as `prefix` / `suffix` of `pn-text-field`.
 
 ### Security
 

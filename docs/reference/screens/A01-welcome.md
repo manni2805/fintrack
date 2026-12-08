@@ -44,9 +44,9 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.1.0: `button[pnButton]` (`filled`, `tinted`, `plain`), `pn-banner`.
+Pane 0.2.1: `button[pnButton]` (`filled`, `tinted`, `plain`), `pn-banner`.
 
-FinTrack-own: language switch (globe button showing the other language, with its own `lang` attribute).
+Language switch: `button[pnButton]` (`plain`, `icon="globe"`) labelled with the other language in its own spelling and carrying that language's `lang` attribute, as the brand book asks for the switch; it calls `LanguageService` (FinTrack-own). Pane 0.2.1 also offers the switch as `pn-segmented` with `lang` per option (as on S16, Pane how-to “Switch the language”); whether A01 shows both languages that way instead of one button is open for the owner.
 
 ## Open points / notes
 

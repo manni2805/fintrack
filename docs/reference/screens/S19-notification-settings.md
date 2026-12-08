@@ -40,7 +40,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar mode="inline"`, `pn-list` / `pn-list-row`, `pn-switch` (with `label`), `pn-select`, `pn-radio-group` (with `label`), `button[pnButton]`, `pn-banner`.
+Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-list` / `pn-list-row`, `pn-switch` (with `label`), `pn-select`, `pn-radio-group` (with `label`), `button[pnButton]`, `pn-banner`.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

@@ -31,9 +31,11 @@ No primary action.
 
 ## Pane components
 
-Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-list` / `pn-list-row` (`selected`, tick in `[pnTrailing]`).
+Pane 0.2.1: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-list` / `pn-list-row` (`selected`, tick in `[pnTrailing]`).
 
 FinTrack-own: household switcher.
+
+Offline line: `PnSheetOffline` – `<p pnSheetOffline id="…">` first in `.pn-sheet-actions` (`<p pnActions pnSheetOffline>` in a declarative `pn-sheet`); the disabled primary action points at it with `aria-describedby`.
 
 ## Elements in the prototype (English UI)
 

@@ -44,7 +44,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar mode="inline"`, `pn-card`, `pn-bar-chart`, `pn-line-chart` (both with `label` and a EUR `format` from `FormatService`), `pn-list` / `pn-list-row`.
+Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-card`, `pn-bar-chart`, `pn-line-chart` (both with `label` and a EUR `format` from `FormatService`), `pn-list` / `pn-list-row`.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

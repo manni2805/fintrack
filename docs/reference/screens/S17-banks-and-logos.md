@@ -35,7 +35,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar mode="inline"`, `pn-list` / `pn-list-row`.
+Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-list` / `pn-list-row`.
 
 FinTrack-own: `BankLogo`.
 

@@ -40,7 +40,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-list` / `pn-list-row`, `pn-avatar`.
+Pane 0.2.1: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-list` / `pn-list-row`, `pn-avatar`.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

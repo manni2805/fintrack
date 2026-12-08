@@ -41,7 +41,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.1.0: `pn-nav-bar mode="inline"`, `pn-card`, `pn-progress-bar` (with `label`), `pn-stat`, `pn-badge`, `pn-list` / `pn-list-row`, `pn-menu`.
+Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-card`, `pn-progress-bar` (with `label`), `pn-stat`, `pn-badge`, `pn-list` / `pn-list-row`, `pn-menu`.
 
 FinTrack-own: section header (title + “Show all” `plain` or “Add …” `tinted sm`; Pane candidate `pn-section-header`, FinTrack-own until then).
 
