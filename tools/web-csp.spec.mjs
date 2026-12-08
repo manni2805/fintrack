@@ -30,6 +30,14 @@ describe('inspectIndexHtml', () => {
     expect(problems).toContain(`inline <script> ${hash('alert(1)')} is not hashed by autoCsp`);
   });
 
+  it.each(['</script >', '</SCRIPT\n>', '</script foo="bar">'])(
+    'finds an inline script whose end tag is written as %j',
+    (endTag) => {
+      const { problems } = inspectIndexHtml(indexHtml({ extraBody: `<script>alert(1)${endTag}` }));
+      expect(problems).toContain(`inline <script> ${hash('alert(1)')} is not hashed by autoCsp`);
+    },
+  );
+
   it('rejects an external script that autoCsp did not turn into the loader', () => {
     const { problems } = inspectIndexHtml(indexHtml({ extraBody: '<script src="x.js"></script>' }));
     expect(problems).toContain('<script src> outside the autoCsp loader: x.js');

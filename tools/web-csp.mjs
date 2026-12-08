@@ -26,7 +26,9 @@ export function inspectIndexHtml(html) {
   const listed = new Set(meta ? (meta[1].match(/'sha256-[A-Za-z0-9+/=]+'/g) ?? []) : []);
 
   const scriptHashes = [];
-  for (const [, attributes, content] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  // End tags as browsers parse them: `</script >` and `</script foo>` close the element too.
+  const scripts = html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi);
+  for (const [, attributes, content] of scripts) {
     const src = /\bsrc\s*=\s*"([^"]*)"/i.exec(attributes);
     if (src) {
       problems.push(`<script src> outside the autoCsp loader: ${src[1]}`);
