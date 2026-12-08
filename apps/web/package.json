@@ -21,6 +21,7 @@
     "@fintrack/shared": "workspace:*",
     "@jsverse/transloco": "8.4.0",
     "@manni2805/pane": "0.1.0",
+    "intl-messageformat": "12.2.1",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
   },

@@ -28,6 +28,7 @@ Security decisions are taken by Claude Code to the best of current knowledge (de
 | [0020](0020-client-address-and-rate-limits.md)           | Client address through one trusted hop, global rate limit   | accepted |
 | [0021](0021-styles-without-nonce.md)                     | `style-src 'self'` without a nonce, no component styles     | accepted |
 | [0022](0022-container-images-and-migrations.md)          | Container images, Compose stack and migrations              | accepted |
+| [0023](0023-icu-messages-without-eval.md)                | ICU messages without eval (`intl-messageformat`)            | accepted |
 
 ## Writing a new ADR
 
