@@ -144,8 +144,7 @@
       "de": "Deutsch",
       "en": "English",
       "footer": "Beim ersten Start gilt die Sprache des Geräts.",
-      "switchTo": "English",
-      "switchLabel": "Sprache: Deutsch. Auf Englisch umschalten"
+      "switchTo": "English"
     }
   },
   "offline": {

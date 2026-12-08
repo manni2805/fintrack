@@ -3,7 +3,14 @@ import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 import { PnI18n } from '@manni2805/pane';
 import de from '../../../public/i18n/de.json';
 import en from '../../../public/i18n/en.json';
-import { DEVICE_LANGUAGE, LanguageService, languageFromLocale } from './language.service';
+import {
+  DEVICE_LANGUAGE,
+  LANGUAGE_STORAGE,
+  LANGUAGE_STORAGE_KEY,
+  LanguageService,
+  languageFromLocale,
+  storedLanguage,
+} from './language.service';
 import { translocoConfig } from './transloco-config';
 
 describe('languageFromLocale', () => {
@@ -19,8 +26,39 @@ describe('languageFromLocale', () => {
   );
 });
 
+describe('storedLanguage', () => {
+  it.each(['de', 'en'] as const)('accepts %s', (lang) => {
+    expect(storedLanguage(lang)).toBe(lang);
+  });
+
+  it.each(['', 'DE', 'de-DE', 'fr', ' en', '"de"', 'null', null, undefined])(
+    'ignores %j',
+    (value) => {
+      expect(storedLanguage(value)).toBeUndefined();
+    },
+  );
+});
+
+/** A `Storage` whose reads and writes fail, as in a browser that blocks site data. */
+const blockedStorage = (): Storage =>
+  ({
+    getItem: () => {
+      throw new DOMException('blocked', 'SecurityError');
+    },
+    setItem: () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    },
+    removeItem: () => undefined,
+    clear: () => undefined,
+    key: () => null,
+    length: 0,
+  }) satisfies Storage;
+
 describe('LanguageService', () => {
-  const setup = (deviceLanguage: string | undefined) => {
+  const setup = (
+    deviceLanguage: string | undefined,
+    options: { storage?: Storage | undefined } = {},
+  ) => {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -29,7 +67,10 @@ describe('LanguageService', () => {
           preloadLangs: true,
         }),
       ],
-      providers: [{ provide: DEVICE_LANGUAGE, useValue: deviceLanguage }],
+      providers: [
+        { provide: DEVICE_LANGUAGE, useValue: deviceLanguage },
+        ...('storage' in options ? [{ provide: LANGUAGE_STORAGE, useValue: options.storage }] : []),
+      ],
     });
     return {
       service: TestBed.inject(LanguageService),
@@ -38,11 +79,14 @@ describe('LanguageService', () => {
     };
   };
 
-  afterEach(() => document.documentElement.setAttribute('lang', 'en'));
+  afterEach(() => {
+    document.documentElement.setAttribute('lang', 'en');
+    localStorage.clear();
+  });
 
   it('starts in German on a German device, for Transloco and Pane', async () => {
     const { service, transloco, pane } = setup('de-AT');
-    await service.useDeviceLanguage();
+    await service.useStartLanguage();
     expect(service.lang()).toBe('de');
     expect(transloco.getActiveLang()).toBe('de');
     expect(pane.lang()).toBe('de');
@@ -51,7 +95,7 @@ describe('LanguageService', () => {
 
   it('starts in English on any other device', async () => {
     const { service, transloco, pane } = setup('fr-FR');
-    await service.useDeviceLanguage();
+    await service.useStartLanguage();
     expect(service.lang()).toBe('en');
     expect(transloco.getActiveLang()).toBe('en');
     expect(pane.lang()).toBe('en');
@@ -59,8 +103,71 @@ describe('LanguageService', () => {
 
   it('starts in English when the device reports no language', async () => {
     const { service } = setup(undefined);
-    await service.useDeviceLanguage();
+    await service.useStartLanguage();
     expect(service.lang()).toBe('en');
+  });
+
+  describe('on the device (fintrack-lang, before sign-in)', () => {
+    it('starts in the language chosen on this device, before the device language', async () => {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
+      const { service, transloco, pane } = setup('de-DE');
+      await service.useStartLanguage();
+      expect(service.lang()).toBe('en');
+      expect(transloco.getActiveLang()).toBe('en');
+      expect(pane.lang()).toBe('en');
+    });
+
+    it('also the other way round', async () => {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, 'de');
+      const { service } = setup('en-GB');
+      await service.useStartLanguage();
+      expect(service.lang()).toBe('de');
+      expect(document.documentElement.lang).toBe('de');
+    });
+
+    it('stores a choice made with use()', () => {
+      const { service } = setup('de-DE');
+      service.use('en');
+      expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en');
+      service.use('de');
+      expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('de');
+    });
+
+    it('does not store the device language: only a choice is remembered', async () => {
+      const { service } = setup('de-DE');
+      await service.useStartLanguage();
+      expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull();
+    });
+
+    it.each(['fr', 'de-DE', '', '{"lang":"de"}'])(
+      'ignores the invalid value %j and starts in the device language',
+      async (value) => {
+        localStorage.setItem(LANGUAGE_STORAGE_KEY, value);
+        const { service } = setup('de-AT');
+        await service.useStartLanguage();
+        expect(service.lang()).toBe('de');
+      },
+    );
+
+    it('starts in the device language when the storage cannot be read', async () => {
+      const { service } = setup('de-DE', { storage: blockedStorage() });
+      await service.useStartLanguage();
+      expect(service.lang()).toBe('de');
+    });
+
+    it('still switches when the storage cannot be written (the choice holds for this visit)', () => {
+      const { service, transloco } = setup('de-DE', { storage: blockedStorage() });
+      expect(() => service.use('en')).not.toThrow();
+      expect(service.lang()).toBe('en');
+      expect(transloco.getActiveLang()).toBe('en');
+    });
+
+    it('works without any storage (blocked by the browser)', async () => {
+      const { service } = setup('en-GB', { storage: undefined });
+      await service.useStartLanguage();
+      service.use('de');
+      expect(service.lang()).toBe('de');
+    });
   });
 
   it('switches Transloco and Pane together', () => {
@@ -73,6 +180,20 @@ describe('LanguageService', () => {
     expect(transloco.getActiveLang()).toBe('en');
     expect(pane.lang()).toBe('en');
     expect(transloco.translate('common.save')).toBe('Save');
+  });
+});
+
+describe('LANGUAGE_STORAGE', () => {
+  it("is the browser's localStorage", () => {
+    expect(TestBed.inject(LANGUAGE_STORAGE)).toBe(localStorage);
+  });
+
+  it('is undefined when the browser refuses access to it', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    expect(TestBed.inject(LANGUAGE_STORAGE)).toBeUndefined();
+    vi.restoreAllMocks();
   });
 });
 

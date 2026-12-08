@@ -144,8 +144,7 @@
       "de": "Deutsch",
       "en": "English",
       "footer": "On first start, the device language is used.",
-      "switchTo": "Deutsch",
-      "switchLabel": "Language: English. Switch to German"
+      "switchTo": "Deutsch"
     }
   },
   "offline": {
