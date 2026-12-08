@@ -15,15 +15,26 @@ import { toProblem } from './problem.js';
 
 describe('toProblem', () => {
   it('keeps the code and params of an ApiException', () => {
-    const exception = new ApiException(400, ErrorCode.VALIDATION_FAILED, {
-      fields: [{ path: 'name', constraints: ['isString'] }],
+    const exception = new ApiException(409, ErrorCode.CSRF_INVALID, { retry: true });
+    expect(toProblem(exception)).toEqual({
+      type: 'about:blank',
+      title: 'Conflict',
+      status: 409,
+      code: ErrorCode.CSRF_INVALID,
+      params: { retry: true },
     });
+  });
+
+  it('adds the field errors of an ApiException', () => {
+    const errors = { name: { code: 'IS_STRING', params: {} } };
+    const exception = new ApiException(400, ErrorCode.VALIDATION_FAILED, {}, errors);
     expect(toProblem(exception)).toEqual({
       type: 'about:blank',
       title: 'Bad Request',
       status: 400,
       code: ErrorCode.VALIDATION_FAILED,
-      params: { fields: [{ path: 'name', constraints: ['isString'] }] },
+      params: {},
+      errors,
     });
   });
 

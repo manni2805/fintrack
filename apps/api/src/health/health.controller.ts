@@ -1,5 +1,5 @@
 import type { HealthResponse } from '@fintrack/shared';
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Header } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 
@@ -10,9 +10,10 @@ import { SkipThrottle } from '@nestjs/throttler';
 export class HealthController {
   /**
    * Liveness check for Docker and monitoring (ADR 0015): public, minimal answer, no version or
-   * dependency details. It never touches the database and is not rate limited.
+   * dependency details. It never touches the database, is not rate limited and is never cached.
    */
   @Get()
+  @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'Liveness check',
     description: 'Public. Answers only `{ "status": "ok" }`.',

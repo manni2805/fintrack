@@ -22,8 +22,12 @@ export const securityHeaders: RequestHandler = helmet({
   xFrameOptions: { action: 'deny' },
 });
 
-/** Financial data never lands in a browser or proxy cache. */
-export function noStore(_request: Request, response: Response, next: NextFunction): void {
-  response.setHeader('Cache-Control', 'no-store');
+/**
+ * Default caching of API responses (ADR 0013): only the browser may keep them (`private`, never a
+ * shared proxy) and must revalidate before every use (`no-cache`). Endpoints that hand out tokens
+ * or exports override this with `no-store`, as does the health check (ADR 0015).
+ */
+export function privateNoCache(_request: Request, response: Response, next: NextFunction): void {
+  response.setHeader('Cache-Control', 'private, no-cache');
   next();
 }

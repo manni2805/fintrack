@@ -35,8 +35,20 @@ const PROBLEM_DETAILS_SCHEMA = {
     params: {
       type: 'object',
       additionalProperties: true,
+      description: 'Values for the translated text; `{}` when the code needs none.',
+    },
+    errors: {
+      type: 'object',
       description:
-        'Values for the translated text; `{ fields: [{ path, constraints }] }` for VALIDATION_FAILED.',
+        'VALIDATION_FAILED only: one error per invalid property, keyed by its dotted path.',
+      additionalProperties: {
+        type: 'object',
+        required: ['code', 'params'],
+        properties: {
+          code: { type: 'string', example: 'MAX_LENGTH' },
+          params: { type: 'object', additionalProperties: true },
+        },
+      },
     },
   },
 };

@@ -34,10 +34,13 @@ function bodyParserStatus(error: unknown): number | undefined {
 
 /**
  * The problem+json body for anything thrown while handling a request. Only the status, the code and
- * the params of an ApiException reach the client: never a message, a stack or a driver error.
+ * the params and field errors of an ApiException reach the client: never a message, a stack or a driver error.
  */
 export function toProblem(error: unknown): ProblemDetails {
-  if (error instanceof ApiException) return problem(error.getStatus(), error.code, error.params);
+  if (error instanceof ApiException) {
+    const body = problem(error.getStatus(), error.code, error.params);
+    return error.errors === undefined ? body : { ...body, errors: error.errors };
+  }
   if (error instanceof HttpException) {
     const status = error.getStatus();
     if (status < 400 || status >= 500) return internalError();

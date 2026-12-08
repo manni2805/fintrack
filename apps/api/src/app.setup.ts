@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { accessLog } from './http/access-log.js';
 import { ProblemDetailsFilter } from './http/problem-details.filter.js';
-import { noStore, securityHeaders } from './http/security-headers.js';
+import { privateNoCache, securityHeaders } from './http/security-headers.js';
 import { createValidationPipe } from './http/validation.js';
 
 /** Every route of the API lives below /api; the web app is served from the root. */
@@ -19,7 +19,7 @@ export function configureApp(app: NestExpressApplication): NestExpressApplicatio
   app.setGlobalPrefix(GLOBAL_PREFIX);
   app.set('trust proxy', TRUSTED_PROXY_HOPS);
   app.disable('x-powered-by');
-  app.use(securityHeaders, noStore, accessLog);
+  app.use(securityHeaders, privateNoCache, accessLog);
   app.useGlobalPipes(createValidationPipe());
   app.useGlobalFilters(new ProblemDetailsFilter());
   return app;

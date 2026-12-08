@@ -16,23 +16,28 @@ export interface ProblemDetails {
   code: ErrorCode;
   /** Values for the translated text; `{}` when the code needs none. */
   params: Record<string, unknown>;
+  /**
+   * Field errors of `VALIDATION_FAILED`, keyed by the dotted path of the property (`name`,
+   * `items.0.amountCents`). Absent for other problems.
+   */
+  errors?: Record<string, FieldError>;
 }
 
-/** One invalid property of a request, as carried by `VALIDATION_FAILED`. */
+/** The error of one property (ADR 0017): the web app translates `code` with `params`. */
 export interface FieldError {
-  /** Dotted path of the property, e.g. `name` or `items.0.amount`. */
-  path: string;
-  /** Names of the failed rules (class-validator constraint names, e.g. `isInt`, `min`). */
-  constraints: string[];
-}
-
-/** `params` of a `VALIDATION_FAILED` problem. */
-export interface ValidationFailedParams {
-  fields: FieldError[];
+  /** E.g. `IS_STRING`, `MAX_LENGTH`, `UNKNOWN_FIELD` or a domain code of the endpoint. */
+  code: string;
+  params: Record<string, unknown>;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isFieldErrors = (value: unknown): value is Record<string, FieldError> =>
+  isRecord(value) &&
+  Object.values(value).every(
+    (error) => isRecord(error) && typeof error['code'] === 'string' && isRecord(error['params']),
+  );
 
 /** True if `value` looks like an API error response with a known code. */
 export function isProblemDetails(value: unknown): value is ProblemDetails {
@@ -42,6 +47,7 @@ export function isProblemDetails(value: unknown): value is ProblemDetails {
     typeof value['title'] === 'string' &&
     typeof value['status'] === 'number' &&
     isErrorCode(value['code']) &&
-    isRecord(value['params'])
+    isRecord(value['params']) &&
+    (value['errors'] === undefined || isFieldErrors(value['errors']))
   );
 }

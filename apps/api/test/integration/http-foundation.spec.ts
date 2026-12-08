@@ -75,9 +75,10 @@ describe('HTTP foundation', () => {
     expect(response.status).toBe(status);
     expect(String(response.headers['content-type']).split(';')[0]).toBe(PROBLEM_CONTENT_TYPE);
     expect(response.body).toMatchObject({ type: 'about:blank', status, code });
-    expect(Object.keys(response.body as object).sort()).toEqual(
-      ['code', 'params', 'status', 'title', 'type'].sort(),
-    );
+    // Field errors only for VALIDATION_FAILED; never a message, stack or other detail.
+    const keys = ['code', 'params', 'status', 'title', 'type'];
+    if (code === ErrorCode.VALIDATION_FAILED) keys.push('errors');
+    expect(Object.keys(response.body as object).sort()).toEqual(keys.sort());
   };
 
   describe('GET /api/health', () => {
@@ -103,17 +104,16 @@ describe('HTTP foundation', () => {
       });
     });
 
-    it('answers a validation error with VALIDATION_FAILED and the failed rules per field', async () => {
+    it('answers a validation error with VALIDATION_FAILED and one error code per field', async () => {
       const response = await request(server)
         .post('/api/test/echo')
         .set(sameOrigin)
         .send({ name: 42, admin: 'smuggled-value' });
       expectProblem(response, 400, ErrorCode.VALIDATION_FAILED);
-      expect(response.body.params).toEqual({
-        fields: [
-          { path: 'admin', constraints: ['whitelistValidation'] },
-          { path: 'name', constraints: ['isString', 'maxLength'] },
-        ],
+      expect(response.body.params).toEqual({});
+      expect(response.body.errors).toEqual({
+        admin: { code: 'UNKNOWN_FIELD', params: {} },
+        name: { code: 'IS_STRING', params: {} },
       });
       expect(response.text).not.toContain('smuggled-value');
     });
@@ -216,9 +216,17 @@ describe('HTTP foundation', () => {
         'referrer-policy': 'no-referrer',
         'cross-origin-opener-policy': 'same-origin',
         'cross-origin-resource-policy': 'same-origin',
-        'cache-control': 'no-store',
       });
       expect(response.headers['x-powered-by']).toBeUndefined();
+    });
+
+    it.each([
+      ['the health check', '/api/health', 'no-store'],
+      ['any other API response', '/api/test/ping', 'private, no-cache'],
+      ['an error', '/api/does-not-exist', 'private, no-cache'],
+    ])('let %s be cached as ADRs 0013 and 0015 say', async (_name, path, cacheControl) => {
+      const response = await request(server).get(path);
+      expect(response.headers['cache-control']).toBe(cacheControl);
     });
   });
 
