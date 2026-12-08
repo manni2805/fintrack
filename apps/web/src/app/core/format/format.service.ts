@@ -56,6 +56,22 @@ export class FormatService {
   }
 
   /**
+   * An amount as an amount field shows it, without the currency sign (the field shows "€" as its
+   * prefix or suffix): `1.234,56` / `1,234.56`. `parseAmountToCents()` reads it back in both
+   * languages.
+   */
+  amountText(cents: number): string {
+    if (!Number.isSafeInteger(cents)) {
+      throw new RangeError(`amountText() needs whole cents, got ${cents}`);
+    }
+    // Display only, as in money().
+    return new Intl.NumberFormat(this.pane.locale(), {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(cents / 100);
+  }
+
+  /**
    * A booking with its direction: `+ 45,00 €` / `− 45,00 €` (narrow no-break space after the sign).
    * The sign comes from `type`; the amount is used without its sign, as `amount_cents` is positive.
    */

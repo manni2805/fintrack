@@ -132,7 +132,14 @@
     "withdrawal": {
       "exceedsSaved": "Höchstens {max} – so viel ist angespart."
     },
-    "required": "Pflichtfeld"
+    "required": "Pflichtfeld",
+    "amount": {
+      "invalid": "Gib einen Betrag ein, z. B. {example}.",
+      "required": "Gib einen Betrag ein.",
+      "positive": "Gib einen Betrag über {zero} ein.",
+      "min": "Gib mindestens {min} ein.",
+      "max": "Gib höchstens {max} ein."
+    }
   },
   "notification": {
     "goalReached": {

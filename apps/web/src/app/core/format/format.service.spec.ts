@@ -8,6 +8,7 @@ import { provideIcuTranspiler } from '../../i18n/icu-transpiler';
 import { translocoConfig } from '../../i18n/transloco-config';
 import { CLOCK } from '../clock';
 import { FormatService } from './format.service';
+import { parseAmountToCents } from './parse-amount';
 
 /** Narrow no-break space (between sign and amount) and no-break space (from Intl). */
 const NNBSP = ' ';
@@ -195,6 +196,30 @@ describe('FormatService', () => {
       expect(format.money(4500)).toBe(`45,00${NBSP}€`);
       TestBed.inject(LanguageService).use('en');
       expect(format.money(4500)).toBe('€45.00');
+    });
+  });
+
+  describe('amountText', () => {
+    it.each<[AppLang, number, string]>([
+      ['de', 0, '0,00'],
+      ['en', 0, '0.00'],
+      ['de', 5, '0,05'],
+      ['de', 123456, '1.234,56'],
+      ['en', 123456, '1,234.56'],
+      ['en', 99_999_999_999, '999,999,999.99'],
+    ])('%s: %i cents → %j (no currency sign, for an amount field)', (lang, cents, text) => {
+      expect(setup(lang).amountText(cents)).toBe(text);
+    });
+
+    it.each<AppLang>(['de', 'en'])('%s: parseAmountToCents reads the text back', (lang) => {
+      const format = setup(lang);
+      for (const cents of [0, 1, 99, 1250, 123456, 99_999_999_999]) {
+        expect(parseAmountToCents(format.amountText(cents))).toBe(cents);
+      }
+    });
+
+    it('refuses an amount that is not a whole number of cents', () => {
+      expect(() => setup('en').amountText(12.5)).toThrow(RangeError);
     });
   });
 

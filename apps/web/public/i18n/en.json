@@ -132,7 +132,14 @@
     "withdrawal": {
       "exceedsSaved": "At most {max} – that’s how much is saved."
     },
-    "required": "Required"
+    "required": "Required",
+    "amount": {
+      "invalid": "Enter an amount such as {example}.",
+      "required": "Enter an amount.",
+      "positive": "Enter an amount above {zero}.",
+      "min": "Enter at least {min}.",
+      "max": "Enter at most {max}."
+    }
   },
   "notification": {
     "goalReached": {
