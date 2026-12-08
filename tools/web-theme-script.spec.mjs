@@ -10,7 +10,10 @@ import { buildContentSecurityPolicy, inspectIndexHtml } from './web-csp.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const indexHtml = readFileSync(path.join(root, 'apps/web/src/index.html'), 'utf8');
-const inlineScripts = [...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+// The same pattern as inspectIndexHtml in web-csp.mjs: any case, attributes, `</script >` end tags.
+const inlineScripts = [...indexHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)]
+  .filter(([, attributes]) => !/\bsrc\s*=/i.test(attributes))
+  .map((m) => m[2]);
 const script = inlineScripts[0] ?? '';
 
 /** Runs the script against a fake <html>, storage and colour-scheme query. */
