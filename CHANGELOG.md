@@ -27,6 +27,6 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 - commitlint skips only real Dependabot commits (a `build|ci(deps)` bump header and the Dependabot sign-off as the last line) instead of every message that contains the sign-off.
 - License: FinTrack is licensed under the GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`) instead of Apache-2.0, before any release. Anyone who runs a modified version for others over a network must offer them its source code.
-- Repository protection: the six CI checks are required before merging into `main` and `develop`, and GitHub only runs actions pinned by full commit SHA. The ruleset is kept in `docs/github-ruleset.json`.
+- Repository protection: the six CI checks are required before merging into `main` and `develop`, and GitHub only runs actions pinned by full commit SHA. The ruleset is kept in `docs/github-ruleset.json`. CodeQL code scanning (default setup) analyses every pull request, every push to `main` and `develop`, and the repository weekly.
 
 [Unreleased]: https://github.com/manni2805/fintrack/commits/develop

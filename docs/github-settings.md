@@ -95,7 +95,7 @@ The job names are part of the ruleset: rename a job only together with `github-r
 | Dependency graph                | on                                                                                                                                 | ✅ (always on for public repositories) |
 | Secret scanning                 | on                                                                                                                                 | ✅                                     |
 | Secret scanning push protection | on                                                                                                                                 | ✅                                     |
-| Code scanning                   | CodeQL default setup                                                                                                               | planned                                |
+| Code scanning                   | CodeQL default setup (since 2026-12-08) – see [Code scanning](#code-scanning)                                                      | ✅                                     |
 | Actions: workflow permissions   | read repository contents only                                                                                                      | ✅                                     |
 | Actions: create and approve PRs | **not allowed**                                                                                                                    | ✅                                     |
 | Actions: allowed actions        | all, but **only pinned by full commit SHA** (`sha_pinning_required`, since 2026-12-08); `pnpm check:pinning` checks the same in CI | ✅                                     |
@@ -126,9 +126,25 @@ gh api repos/manni2805/fintrack/actions/permissions/workflow
 gh api repos/manni2805/fintrack/actions/permissions
 ```
 
-### Code scanning (planned)
+### Code scanning
 
-CodeQL default setup for JavaScript/TypeScript and GitHub Actions, on pull requests and weekly. It is enabled after the owner's approval; this section then gets its status and the command.
+✅ CodeQL **default setup** since 2026-12-08: GitHub detects the languages (JavaScript/TypeScript and GitHub Actions), uses the `default` query suite and the `remote` threat model, and analyses every pull request into `main` and `develop`, every push to them, and the whole repository weekly. Results appear under **Security → Code scanning**; the first run found no alerts. There is no workflow file in the repository – GitHub manages the configuration.
+
+The analysis shows up as the checks `CodeQL` and `Analyze (…)` on pull requests. They are not required status checks: a finding is reviewed by the owner, not blocked automatically.
+
+Re-apply:
+
+```sh
+gh api --method PATCH repos/manni2805/fintrack/code-scanning/default-setup \
+  -f state=configured -f query_suite=default
+```
+
+Check:
+
+```sh
+gh api repos/manni2805/fintrack/code-scanning/default-setup
+gh api "repos/manni2805/fintrack/code-scanning/alerts?state=open" --jq length
+```
 
 ## Labels
 
