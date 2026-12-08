@@ -312,6 +312,59 @@
   white-space: nowrap;
 }
 
+/* Filter bar (building-blocks/filter-bar, S08): layout of projected Pane filters. Below 840 px the
+   main filter (year) and the "Filters" button share a row; the other filters follow as a 2 x 2 grid
+   while expanded. From 840 px (Pane's breakpoint-lg, where the sidebar replaces the tab bar) all
+   filters are open, three per row, and the button is gone: the wrappers become `display: contents`,
+   so every filter is a cell of one grid. From 1200 px (breakpoint-xl) they share one row.
+   minmax(0, 1fr) keeps long options from widening a column (Pane: text fields in a grid). */
+.ft-filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.ft-filter-bar-main {
+  min-width: 0;
+}
+
+.ft-filter-bar-more {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.ft-filter-bar-more.ft-filter-bar-collapsed {
+  display: none;
+}
+
+@media (min-width: 840px) {
+  .ft-filter-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ft-filter-bar-main,
+  .ft-filter-bar-more,
+  .ft-filter-bar-more.ft-filter-bar-collapsed {
+    display: contents;
+  }
+
+  .ft-filter-bar-toggle {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .ft-filter-bar {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+
 /* Text for screen readers only. */
 .ft-visually-hidden {
   position: absolute;

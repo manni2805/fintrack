@@ -147,6 +147,10 @@
       "switchTo": "Deutsch"
     }
   },
+  "filter": {
+    "toggle": "{count, plural, =0 {Filters} other {Filters · #}}",
+    "toggleLabel": "{count, plural, =0 {Filters} other {Filters · # active}}"
+  },
   "offline": {
     "title": "You are offline",
     "asOf": "As of: {when}. You can make changes again once you are online.",

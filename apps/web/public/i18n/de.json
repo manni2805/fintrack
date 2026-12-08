@@ -147,6 +147,10 @@
       "switchTo": "English"
     }
   },
+  "filter": {
+    "toggle": "{count, plural, =0 {Filter} other {Filter · #}}",
+    "toggleLabel": "{count, plural, =0 {Filter} other {Filter · # aktiv}}"
+  },
   "offline": {
     "title": "Du bist offline",
     "asOf": "Stand: {when}. Ändern geht wieder, sobald du online bist.",
