@@ -6,9 +6,15 @@
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.spec.json",
     "start": "node dist/main.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "migration:run": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/database/migrate.js run",
+    "migration:revert": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/database/migrate.js revert",
+    "migration:show": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/database/migrate.js show",
+    "migration:generate": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env node_modules/typeorm/cli.js migration:generate -d dist/database/data-source.js",
+    "migration:create": "node node_modules/typeorm/cli.js migration:create"
   },
   "dependencies": {
     "@fintrack/shared": "workspace:*",

@@ -16,6 +16,7 @@
     "build": "pnpm -r run build",
     "test": "pnpm -r run test && pnpm run test:tools",
     "test:tools": "vitest run --config vitest.tools.config.mjs",
+    "test:integration": "pnpm --filter ./apps/api run test:integration",
     "lint": "pnpm run lint:es && pnpm run lint:format",
     "lint:es": "eslint .",
     "lint:format": "prettier --check .",
