@@ -2,7 +2,7 @@
 
 How to set up and work on the `fintrack` repository. For the rules of collaboration see [CONTRIBUTING.md](../CONTRIBUTING.md); for the agent working agreement see [CLAUDE.md](../CLAUDE.md).
 
-> **Status:** early setup. The pnpm workspace with `apps/web`, `apps/api`, `packages/shared` and `tools/` exists; `e2e/`, the Compose files and the CI are introduced step by step. Anything marked _planned_ does not exist yet; if you need it, say so instead of improvising a replacement.
+> **Status:** early setup. The pnpm workspace with `apps/web`, `apps/api`, `packages/shared` and `tools/` exists; `e2e/` and the Compose files are introduced step by step; the CI runs the checks that exist. Anything marked _planned_ does not exist yet; if you need it, say so instead of improvising a replacement.
 
 ## Requirements
 
@@ -101,9 +101,28 @@ Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps
 
 Never skip the hooks (`--no-verify`); fix the finding instead.
 
-## Continuous integration (planned)
+## Continuous integration
 
-GitHub Actions run on pull requests into `develop` and `main` and on pushes to both: install with the frozen lockfile (Node from `.nvmrc`, pnpm from `packageManager`), pinning check, commit messages, lint, unit tests, integration tests, build, E2E tests, diagrams up to date and the Docker image build. The workflow token is read-only; actions are pinned by commit SHA.
+GitHub Actions (`.github/workflows/ci.yml`) run on every pull request into `develop` and `main` and on every push to both. Every job runs on Linux (`ubuntu-24.04`) and uses the composite action `.github/actions/setup`: Node.js from `.nvmrc`, pnpm installed globally with npm in the exact `packageManager` version (no corepack), a cached pnpm store and `pnpm install --frozen-lockfile`.
+
+| Job (status check)    | Runs                                                                             |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `Pinning check`       | `node tools/check-pinning.mjs` (Node built-ins only, no install)                 |
+| `Lint`                | `pnpm lint`                                                                      |
+| `Commit messages`     | commitlint for every commit of the pull request (base..head); pull requests only |
+| `Unit tests`          | `pnpm test` (all packages and `tools/`)                                          |
+| `Build`               | `pnpm build`                                                                     |
+| `Diagrams up to date` | `pnpm docs:diagrams:check`; passes while `docs/diagrams/` has no `.d2` files     |
+
+The job names are the required status checks of the branch ruleset; rename a job only together with the ruleset.
+
+- The workflow token is read-only (`contents: read`), the checkout keeps no credentials, every job has a timeout, and `pull_request_target` is never used. A new push to a pull request cancels its running checks; pushes to `develop` and `main` are never cancelled.
+- Every action is pinned by commit SHA with the version as a comment; `pnpm check:pinning` also checks `.github/actions/`.
+- **Planned:** integration tests against PostgreSQL (Testcontainers), Playwright E2E tests and the Docker image build join the CI with the PRs that introduce them. CodeQL is a repository setting decided later.
+
+### Dependabot
+
+`.github/dependabot.yml` opens weekly update PRs into `develop` for npm (the whole pnpm workspace from the root) and for GitHub Actions (workflows and `.github/actions/*`). A cooldown of 7 days matches `minimumReleaseAge`; Pane is exempt, as in `pnpm-workspace.yaml`. Versions stay exact (`versioning-strategy: increase`). Related packages are grouped (Angular, NestJS, lint, test, Git hooks, all actions). Commit messages start with `build(deps):` or `ci(deps):`; Dependabot's bodies (long link lines) are exempted from commitlint by the `Signed-off-by: dependabot[bot]` trailer. The owner approves every update PR. Docker images join Dependabot once a Dockerfile or Compose file exists.
 
 ## Scripts must be cross-platform
 

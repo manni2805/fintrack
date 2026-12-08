@@ -19,5 +19,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - `packages/shared` (`@fintrack/shared`) with the first API error codes and the health response type.
 - `apps/api`: NestJS 12 API with the global prefix `/api` and `GET /api/health`.
 - `apps/web`: Angular 22 PWA shell with Pane 0.1.0, Transloco (German and English, starting in the device language) and a service worker in production builds.
+- GitHub Actions CI for pull requests into and pushes to `develop` and `main`: pinning check, lint, commit messages, unit tests, build and diagrams, with a read-only token and actions pinned by commit SHA; shared setup action (Node from `.nvmrc`, pnpm from `packageManager`, cached store, frozen lockfile).
+- Dependabot: weekly grouped updates for npm and GitHub Actions into `develop`, with a 7-day cooldown and exact versions.
 
 [Unreleased]: https://github.com/manni2805/fintrack/commits/develop
