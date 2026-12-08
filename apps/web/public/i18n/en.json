@@ -79,7 +79,8 @@
     "amountOfTarget": "{saved} of {target}",
     "noTargetDate": "No target date",
     "dueLine": "{date} · {due}",
-    "progressLabel": "Progress of {name}"
+    "progressLabel": "Progress of {name}",
+    "stillMissing": "Still missing"
   },
   "transaction": {
     "deposit": "Deposit",

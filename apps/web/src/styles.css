@@ -122,3 +122,52 @@
 .ft-goal-row-bar {
   margin: var(--space-1) 0;
 }
+
+/* Goal header card (building-blocks/goal/goal-header-card): the half ring centred on the card,
+   zero and the target under the ends of the arc, then "Saved" and "Still missing". */
+.ft-goal-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ft-goal-header-cycle {
+  color: var(--ink-muted);
+}
+
+.ft-goal-header-arc {
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  margin: var(--space-2) auto 0;
+}
+
+/* As wide as the ring: the grid column takes the width of its widest item. */
+.ft-goal-header-ends {
+  display: flex;
+  justify-content: space-between;
+  justify-self: stretch;
+  gap: var(--space-4);
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-goal-header-figures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+}
+
+.ft-goal-header-figures dt {
+  color: var(--ink-muted);
+}
+
+.ft-goal-header-figures dd {
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}

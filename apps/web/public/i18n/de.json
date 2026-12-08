@@ -79,7 +79,8 @@
     "amountOfTarget": "{saved} von {target}",
     "noTargetDate": "Kein Zieldatum",
     "dueLine": "{date} · {due}",
-    "progressLabel": "Fortschritt von {name}"
+    "progressLabel": "Fortschritt von {name}",
+    "stillMissing": "Fehlt noch"
   },
   "transaction": {
     "deposit": "Einzahlung",
