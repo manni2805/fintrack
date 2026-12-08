@@ -1,0 +1,64 @@
+# S16 · Settings
+
+Source: screen catalogue → S16 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+|                  |                                                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Route (proposal) | `/settings`                                                                                                           |
+| Navigation       | Phone: More → Settings. Desktop: sidebar “App → Settings” (large title there when it is the start of the navigation). |
+
+## Purpose
+
+Appearance, language and app options.
+
+## Layout
+
+- “Appearance”: `pn-segmented` System / Light / Dark with a hint.
+- “Colours”: `pn-appearance-settings` – accent colour (Petrol, Blue, Violet, Berry) and “Softer chart colours”; it already contains the palette switch, so there is no separate `pn-palette-switch`.
+- “Language”: `pn-segmented` Deutsch / English; footer “On first start, the device language is used.”
+- “App”: Install app, Notifications, Banks & logos.
+- “About”: version and a link to the source code of the running version (AGPL section 13, [ADR 0009](../../adr/0009-license-agpl.md); URL from `GET /api/config` → `sourceUrl`).
+
+## Actions
+
+- Language → `LanguageService` switches Transloco and `PnI18n.setLang()` together, immediately and without a reload; saved to `user_preferences.language` (offline: on the device only)
+- Install app → B28
+- Notifications → S19
+- Banks & logos → S17
+
+## Rules
+
+- Theme, accent and palette are account settings in `user_preferences`, synced and cached on the device for the first paint ([ADR 0003](../../adr/0003-theme-and-accent-as-account-setting.md)). An external start-up script sets `data-theme`, `data-accent` and `data-palette` on `<html>` before Angular starts; the FinTrack `ThemeService` resolves “System” (Pane has no `prefers-color-scheme` rule). `pn-appearance-settings` only acts while it is rendered.
+- Language: `PnI18n.setLang()` sets `<html lang>`, Pane’s texts and formats; setting `<html lang>` by hand does not update Pane. Language is a user setting with a device fallback.
+- Changed offline: theme, accent and language apply on the device only; no deferred server write.
+
+## Data
+
+- `PATCH /api/me/preferences` (theme, accent, palette, language)
+- `GET /api/config` (source URL)
+
+Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
+
+## States
+
+Loading, empty, offline and error as in `states.md`.
+
+## Pane components
+
+Pane 0.1.0: `pn-nav-bar`, `pn-segmented`, `pn-appearance-settings` (includes the palette switch), `pn-list` / `pn-list-row`.
+
+FinTrack-own: `ThemeService` (System / Light / Dark), `LanguageService`.
+
+Pane candidate: optional `lang` per `PnSegmentedOption`, so “Deutsch” / “English” carry their own `lang` attribute as the brand book asks.
+
+## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
+
+- Button: Back
+- Heading: Settings
+- Button: Bell (count 3)
+- Segmented: System Light Dark
+- Segmented: Deutsch English
+- Row: Accent colour Teal
+- Row: Softer chart colours Lower contrast
+- Row: Install app Put on desktop
+- Row: Notifications

@@ -1,0 +1,50 @@
+# B20 · Invite person
+
+Source: screen catalogue → B20 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; opened with `PnSheet.open()`). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
+
+## Purpose
+
+Invite a person to a shared household.
+
+## Content
+
+- Text “To The two of us”. Invitations are valid for 7 days.”
+- Type: By e-mail / By link (`pn-segmented` in a `pn-field-group`); “By e-mail” only when mail is configured (`mailEnabled`)
+- E-mail address (for e-mail)
+- `pn-switch` “Can edit” (otherwise “View only”; goals, rates, bookings and balances of shared areas, [ADR 0011](../../adr/0011-household-permissions-and-isolation.md))
+
+## Action
+
+Primary action: “Send invitation” (`filled lg block`).
+
+## Rules
+
+- An invitation is valid for 7 days; status pending, accepted, expired, revoked (derived from timestamps).
+- By link (always available, the only way without SMTP): after creation the link is shown **once** with “Copy link”; only its hash is stored ([ADR 0001](../../adr/0001-optional-smtp-mail.md), [ADR 0012](../../adr/0012-passwords-and-sessions.md)).
+- Admins only; never into a private household; rate-limited.
+- The link opens [A05](A05-accept-invitation.md) (`/invitation#token=…`).
+- The invitation e-mail uses the inviter’s language (the invitee has no account yet).
+- Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
+
+## Data
+
+- `POST /api/households/:hid/invitations`
+
+## Pane components
+
+Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-segmented` in `pn-field-group`, `pn-text-field`, `pn-switch`, `PnToast.show()` (“Link copied”).
+
+Pane candidate: offline line in sheets (`wifi-off` + text above the buttons, primary disabled) – the rule is in `Sheet.md`, but Pane 0.1.0 has no input, slot or class for it; FinTrack-own until Pane ships it.
+
+## Elements in the prototype (English UI)
+
+- Heading: Invite person
+- Button: Close
+- Label: Type of invitation
+- Segmented: By email By link
+- Label: Email address
+- Field: input:email “name@example.com“
+- Row: Can edit savings goals View only
+- Button: Send invitation (filled)

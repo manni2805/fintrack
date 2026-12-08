@@ -1,0 +1,63 @@
+# S15 · Profile
+
+Source: screen catalogue → S15 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+|                  |                                                                       |
+| ---------------- | --------------------------------------------------------------------- |
+| Route (proposal) | `/profile`                                                            |
+| Navigation       | Phone: More → Profile. Desktop: profile at the bottom of the sidebar. |
+
+## Purpose
+
+Change your own details, security, sign out.
+
+## Layout
+
+- Avatar with “Choose photo”.
+- Fields Name, Username (3–20 characters, a–z, 0–9, dot, underscore; whether to keep it in v1 is open), E-mail; “Save changes” is enabled only once something has changed. Changing the e-mail asks for the current password.
+- Section “Security”: Change password; “Active sessions” (device, last used, “Sign out” per session and “Sign out everywhere else”). Biometric sign-in is not part of v1.
+- “Sign out” as `button[pnButton] variant="destructive"` (Pane has no red list row), “Delete account” with an explanation.
+
+## Actions
+
+- Change password → B25
+- Sign out → D01
+- Delete account → B26
+
+## Rules
+
+- Signing out clears this user’s offline cache ([ADR 0014](../../adr/0014-offline-read-only.md)).
+
+## Data
+
+- `PATCH /api/me`
+- `GET /api/me/sessions`, `DELETE /api/me/sessions/:id`, `DELETE /api/me/sessions`
+- `POST /api/auth/logout`
+
+Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
+
+## States
+
+Loading, empty, offline and error as in `states.md`.
+
+## Pane components
+
+Pane 0.1.0: `pn-nav-bar mode="inline"`, `pn-avatar`, `pn-text-field`, `button[pnButton]` (`variant="destructive"` for “Sign out”), `pn-list` / `pn-list-row`.
+
+## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
+
+- Button: Back
+- Heading: Profile
+- Button: Bell (count 3)
+- Button: Choose photo (tinted)
+- Label: Name
+- Field: input:text
+- Label: Username
+- Field: input:text
+- Label: Email
+- Field: input:email
+- Button: Save changes [disabled] (filled)
+- Row: Windows Hello Sign in with fingerprint, face or PIN
+- Row: Change password
+- Row: Sign out
+- Row: Delete account

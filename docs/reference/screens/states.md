@@ -1,0 +1,44 @@
+# States: loading, empty, offline, error
+
+Source: screen catalogue → group “States” (Z01–Z13) and the prototype (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08. Rules: Pane brand book “Feedback and loading”; [ADR 0005](../../adr/0005-re-login-during-input.md) (E5) and [ADR 0014](../../adr/0014-offline-read-only.md) (offline).
+
+## Loading
+
+- Show nothing for the first second; afterwards a `pn-skeleton` in the shape of the content (Z05, Z06); the area sets `aria-busy`. Buttons show `loading` after 300 ms.
+- With a connection, data always comes fresh from the server; the service worker keeps the last state of the signed-in user for offline reading.
+
+## Empty
+
+`pn-empty-state` with at most one action.
+
+| Page                    | Title                       | Text                                                                                                                                                     | Action                                                                                               |
+| ----------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| S01 Overview (Z08)      | Welcome to FinTrack         | Add an account to see your total balance, and create your first savings goal.                                                                            | Add account (`tinted`) – a savings goal needs an account, so it is created afterwards via “+” on S02 |
+| S02 Savings goals (Z09) | No savings goals yet        | Create a goal and watch your savings grow.                                                                                                               | Create savings goal                                                                                  |
+| S06 Accounts (Z10)      | No accounts yet             | Add your accounts and enter the balances yourself – for example a checking account, a savings account or a piggy bank.                                   | Add account                                                                                          |
+| S09 Exemption (Z11)     | No tax exemption orders yet | With exemption orders, interest and dividends stay tax-free up to the saver’s allowance – €1,000.00 per person, €2,000.00 for a jointly assessed couple. | Add order                                                                                            |
+| S08 Transactions (Z12)  | No transactions yet         | Deposits and withdrawals of your savings goals appear here.                                                                                              | –                                                                                                    |
+| S18 Notifications (Z13) | No notifications            | Reminders about savings rates, goals coming due, your exemption and activity in the household appear here.                                               | Set up notifications                                                                                 |
+| Filter without results  | No results                  | –                                                                                                                                                        | Reset filters                                                                                        |
+
+German texts: the Transloco file `de.json`.
+
+## Offline (FinTrack: read-only)
+
+- `pn-banner tone="warning"` at the top of every page’s content: “You are offline” / “As of: today, 00:29. You can make changes again once you are online.” (Z01). The time is the last successful fetch.
+- Sheets: primary action disabled, above it a line with `wifi-off` “You are offline. You can make changes again once you are online.” (Z02; Pane candidate, FinTrack-own until Pane ships it). `plain` buttons (Back) and closing stay.
+- Read-only actions remain: filters, navigation to pages that were already loaded. **Export is online-only** (Z03 changed): the export button is disabled with the same sentence ([ADR 0004](../../adr/0004-pdf-export-in-the-backend.md)).
+- Actions outside sheets (menu items such as Delete, switches): `PnToast.show()` with tone `warning` and the same sentence; nothing is saved, nothing is queued.
+- Signing out offline (Z04): the dialog names the consequences; switching household is blocked offline because it clears the cache.
+- Pages not loaded yet, offline: `pn-empty-state` with `icon="wifi-off"` “Not available offline” – “This page hasn’t been opened yet.”
+- The offline cache belongs to the signed-in user, is cleared on sign-out, session expiry and user change, and is discarded after 30 days.
+- Language and theme switches work offline (texts are bundled with the app) and stay on the device.
+
+## Errors
+
+- Saving failed (Z07): `pn-banner tone="danger"` “Not saved” – “Saving didn’t work. Your entries are kept.” with the action “Retry”, directly above the buttons in the sheet.
+- Field errors appear at the field (`error` of the Pane control, `aria-invalid`), not in a toast.
+- Session expired (401): the re-login dialog [D02](D02-dialog-sign-in-again.md) opens over the current page or sheet; the input stays in memory only and is saved after sign-in; if a different user signs in, the input is discarded, the caches are cleared and S01 opens (E5).
+- No permission (403): toast “You don’t have permission for this in this household.”
+- Not found or another household’s data (404): `pn-empty-state` “Not found” with a way back.
+- Too many attempts (429): message with the waiting time.

@@ -1,0 +1,43 @@
+# B10 · Update balance
+
+Source: screen catalogue → B10 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; opened with `PnSheet.open()`). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
+
+## Purpose
+
+Enter the balance.
+
+## Content
+
+- Text “Currently €8,450.00 on “Savings account”.”
+- New balance (“For an empty account, enter €0.00.”)
+
+## Action
+
+Primary action: “Save balance” (`filled lg block`).
+
+## Rules
+
+- Sets `balance_updated_at`; the badge “Check balance” disappears.
+- Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
+
+## Data
+
+- `PUT /api/accounts/:id/balance`
+
+## Pane components
+
+Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-text-field`.
+
+FinTrack-own: amount field (`pn-text-field` with `inputmode="decimal"`, parsed to cents by `parseAmountToCents()`, live hint in `hint`).
+
+Pane candidate: offline line in sheets (`wifi-off` + text above the buttons, primary disabled) – the rule is in `Sheet.md`, but Pane 0.1.0 has no input, slot or class for it; FinTrack-own until Pane ships it.
+
+## Elements in the prototype (English UI)
+
+- Heading: Update balance
+- Button: Close
+- Label: New balance
+- Field: input:text “0,00“
+- Button: Save balance (filled)

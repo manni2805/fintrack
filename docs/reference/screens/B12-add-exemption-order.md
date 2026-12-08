@@ -1,0 +1,53 @@
+# B12 · Add exemption order
+
+Source: screen catalogue → B12 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; opened with `PnSheet.open()`). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
+
+> **E2: UI proposal pending owner approval.** The tax exemption belongs to a person or a couple, not to the household ([ADR 0002](../../adr/0002-tax-exemption-per-person.md)). The data aspects below follow the per-person model; layout and flow are a proposal until the owner approves them.
+
+## Purpose
+
+Create or edit an exemption order for a bank.
+
+## Content
+
+- Text “Exemption 2026 · {holder} · allowance €1,000.00” (the allowance of the holder set: single or joint, from `exemption_allowance`)
+- Bank (`pn-select` of the banks of the household’s accounts plus “Other bank” with a name; “Banks with an order this year can’t be chosen.”). Orders belong to a bank, not to an account.
+- Order amount (hint “Already distributed to other banks: {0}. Still free: {1}.”)
+
+## Action
+
+Primary action: “Add order” (`filled lg block`).
+
+- In edit mode also “Delete order” (`variant="destructive"`, `lg block`; only without usages).
+
+## Rules
+
+- Sum of all orders of the exemption year ≤ its allowance; a bank only once per exemption year.
+- Only users linked to a holder and admins of the managing household (proposal).
+- Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
+
+## Data
+
+- `POST /api/exemption-years/:id/orders`
+- `PATCH /api/exemption-orders/:id`
+- `DELETE /api/exemption-orders/:id`
+
+## Pane components
+
+Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-select`, `pn-text-field`, `button[pnButton] variant="destructive"`.
+
+FinTrack-own: amount field (`pn-text-field` with `inputmode="decimal"`, parsed to cents by `parseAmountToCents()`, live hint in `hint`).
+
+Pane candidate: offline line in sheets (`wifi-off` + text above the buttons, primary disabled) – the rule is in `Sheet.md`, but Pane 0.1.0 has no input, slot or class for it; FinTrack-own until Pane ships it.
+
+## Elements in the prototype (English UI)
+
+- Heading: Add order
+- Button: Close
+- Label: Account
+- Field: select:select-one
+- Label: Order amount
+- Field: input:text “0,00“
+- Button: Add order (filled)

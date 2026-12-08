@@ -1,0 +1,363 @@
+# Entity relationship model of FinTrack. Rules and notes: docs/reference/data-model.md.
+# Money columns are integer cents (bigint). Every business table carries household_id; children
+# reference their parents with composite keys (household_id, parent_id).
+...@_style
+
+direction: right
+
+instance: Instance {
+  class: group
+
+  instance_settings: {
+    shape: sql_table
+    id: smallint {constraint: primary_key}
+    registration_mode: "text (open | invite | closed)"
+    setup_completed_at: timestamptz null
+    updated_at: timestamptz
+    updated_by: uuid null {constraint: foreign_key}
+  }
+
+  app_invitation: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    email: citext null
+    token_hash: bytea {constraint: unique}
+    created_by: uuid null {constraint: foreign_key}
+    created_at: timestamptz
+    expires_at: timestamptz
+    accepted_by: uuid null {constraint: foreign_key}
+    accepted_at: timestamptz null
+    revoked_at: timestamptz null
+  }
+}
+
+identity: Users and sessions {
+  class: group
+
+  app_user: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    name: text
+    username: citext null {constraint: unique}
+    email: citext {constraint: unique}
+    email_verified_at: timestamptz null
+    password_hash: text
+    password_pepper_id: smallint
+    password_changed_at: timestamptz
+    is_instance_admin: boolean
+    photo: bytea null
+    created_at: timestamptz
+  }
+
+  user_session: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    user_id: uuid null {constraint: foreign_key}
+    token_hash: bytea {constraint: unique}
+    csrf_token_hash: bytea
+    created_at: timestamptz
+    last_seen_at: timestamptz
+    idle_expires_at: timestamptz
+    absolute_expires_at: timestamptz
+    reauthenticated_at: timestamptz null
+    user_agent: text null
+  }
+
+  password_reset_token: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    user_id: uuid {constraint: foreign_key}
+    token_hash: bytea {constraint: unique}
+    origin: "text (self | admin | cli)"
+    created_by: uuid null {constraint: foreign_key}
+    created_at: timestamptz
+    expires_at: timestamptz
+    used_at: timestamptz null
+  }
+
+  user_preferences: {
+    shape: sql_table
+    user_id: uuid {constraint: [primary_key; foreign_key]}
+    active_household_id: uuid null {constraint: foreign_key}
+    theme: "text (system | light | dark)"
+    accent: "text (petrol | blue | violet | berry)"
+    palette: "text (default | soft)"
+    language: "text null (de | en)"
+    notifications: jsonb
+    page_views: jsonb
+    page_layouts: jsonb
+    updated_at: timestamptz
+  }
+
+  notification: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    user_id: uuid {constraint: foreign_key}
+    household_id: uuid null {constraint: foreign_key}
+    kind: text
+    params: jsonb
+    target: jsonb
+    created_at: timestamptz
+    read_at: timestamptz null
+  }
+
+  push_subscription: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    user_id: uuid {constraint: foreign_key}
+    endpoint: text
+    p256dh: text
+    auth: text
+    created_at: timestamptz
+  }
+
+  audit_event: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    at: timestamptz
+    actor_user_id: uuid null {constraint: foreign_key}
+    household_id: uuid null
+    action: text
+    target_type: text null
+    target_id: uuid null
+    meta: jsonb
+  }
+
+  rate_limit_counter: {
+    shape: sql_table
+    key_hash: bytea {constraint: primary_key}
+    window_start: timestamptz {constraint: primary_key}
+    hits: int
+  }
+}
+
+tenancy: Households {
+  class: group
+
+  household: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    name: text null
+    is_private: boolean
+    share_goals: boolean
+    share_rates: boolean
+    share_balances: boolean
+    share_exemption: boolean
+    created_by: uuid null {constraint: foreign_key}
+    created_at: timestamptz
+  }
+
+  household_member: {
+    shape: sql_table
+    household_id: uuid {constraint: [primary_key; foreign_key]}
+    user_id: uuid {constraint: [primary_key; foreign_key]}
+    role: "text (admin | member)"
+    can_edit: boolean
+    joined_at: timestamptz
+  }
+
+  household_invitation: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    household_id: uuid {constraint: foreign_key}
+    email: citext null
+    via: "text (email | link)"
+    token_hash: bytea {constraint: unique}
+    can_edit: boolean
+    created_by: uuid null {constraint: foreign_key}
+    created_at: timestamptz
+    expires_at: timestamptz
+    accepted_by: uuid null {constraint: foreign_key}
+    accepted_at: timestamptz null
+    revoked_at: timestamptz null
+  }
+
+  bank_logo: {
+    shape: sql_table
+    household_id: uuid {constraint: [primary_key; foreign_key]}
+    bank_key: text {constraint: primary_key}
+    image: bytea
+    uploaded_by: uuid null {constraint: foreign_key}
+    uploaded_at: timestamptz
+  }
+}
+
+saving: Saving {
+  class: group
+
+  account: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    household_id: uuid {constraint: foreign_key}
+    owner_id: uuid null {constraint: foreign_key}
+    name: text
+    type: "text (checking | savings | depot | cash)"
+    kind: "text (manual)"
+    bank_key: text null
+    bank_name: text null
+    balance_cents: bigint
+    balance_updated_at: timestamptz
+    attention_ignored_at: timestamptz null
+    created_by: uuid null {constraint: foreign_key}
+    created_at: timestamptz
+  }
+
+  goal: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    household_id: uuid {constraint: foreign_key}
+    account_id: uuid {constraint: foreign_key}
+    name: text
+    "icon": text
+    target_cents: bigint
+    due_date: date null
+    repeat: jsonb
+    cycle: int
+    cycle_started_at: date
+    reached_at: date null
+    created_by: uuid null {constraint: foreign_key}
+    created_at: timestamptz
+  }
+
+  goal_cycle: {
+    shape: sql_table
+    goal_id: uuid {constraint: [primary_key; foreign_key]}
+    cycle: int {constraint: primary_key}
+    household_id: uuid {constraint: foreign_key}
+    due_date: date null
+    paid_out_cents: bigint
+    ended_at: date
+  }
+
+  rate: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    household_id: uuid {constraint: foreign_key}
+    goal_id: uuid {constraint: foreign_key}
+    amount_cents: bigint
+    rhythm: jsonb
+    start_date: date
+    end_rule: jsonb
+    executed_count: int
+    last_run_on: date null
+    status: "text (active | ended)"
+    ended_at: date null
+    created_by: uuid null {constraint: foreign_key}
+    created_at: timestamptz
+  }
+
+  booking: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    household_id: uuid {constraint: foreign_key}
+    goal_id: uuid {constraint: foreign_key}
+    cycle: int
+    type: "text (in | out)"
+    amount_cents: bigint
+    booking_date: date
+    note: text
+    source: "text (manual | rate)"
+    rate_id: uuid null {constraint: foreign_key}
+    created_by: uuid null {constraint: foreign_key}
+    created_at: timestamptz
+    edited_at: timestamptz null
+  }
+}
+
+exemption: Tax exemption (per person, E2) {
+  class: group
+
+  person: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    household_id: uuid {constraint: foreign_key}
+    user_id: uuid null {constraint: [unique; foreign_key]}
+    display_name: text
+    created_by: uuid null {constraint: foreign_key}
+    created_at: timestamptz
+  }
+
+  exemption_allowance: {
+    shape: sql_table
+    tax_year: int {constraint: primary_key}
+    single_cents: bigint
+    joint_cents: bigint
+  }
+
+  exemption_year: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    household_id: uuid {constraint: foreign_key}
+    tax_year: int {constraint: foreign_key}
+    mode: "text (single | joint)"
+    rolled_over: boolean
+    created_at: timestamptz
+  }
+
+  exemption_holder: {
+    shape: sql_table
+    exemption_year_id: uuid {constraint: [primary_key; foreign_key]}
+    person_id: uuid {constraint: [primary_key; foreign_key]}
+    household_id: uuid {constraint: foreign_key}
+    tax_year: int
+    user_id: uuid null
+  }
+
+  exemption_order: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    household_id: uuid {constraint: foreign_key}
+    exemption_year_id: uuid {constraint: foreign_key}
+    bank_key: text null
+    bank_name: text null
+    amount_cents: bigint
+  }
+
+  exemption_usage: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    household_id: uuid {constraint: foreign_key}
+    order_id: uuid {constraint: foreign_key}
+    amount_cents: bigint
+    usage_date: date
+    note: text
+    account_id: uuid null {constraint: foreign_key}
+    created_by: uuid null {constraint: foreign_key}
+    created_at: timestamptz
+  }
+}
+
+# Relationships: child -> parent. Solid: required; dashed: optional. Crow's foot on the child side.
+# User references for created_by, uploaded_by and similar audit columns are not drawn.
+instance.app_invitation -> identity.app_user: accepted by {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
+identity.user_session -> identity.app_user: {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
+identity.password_reset_token -> identity.app_user: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+identity.user_preferences -> identity.app_user: {class: flow; source-arrowhead.shape: cf-one; target-arrowhead.shape: cf-one-required}
+identity.notification -> identity.app_user: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+identity.push_subscription -> identity.app_user: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+identity.audit_event -> identity.app_user: actor {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
+
+tenancy.household_member -> identity.app_user: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+tenancy.household_member -> tenancy.household: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+tenancy.household_invitation -> tenancy.household: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+tenancy.bank_logo -> tenancy.household: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+identity.user_preferences -> tenancy.household: active {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
+identity.notification -> tenancy.household: {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
+
+saving.account -> tenancy.household: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+saving.account -> identity.app_user: owner {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
+saving.goal -> saving.account: "(household_id, account_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+saving.goal_cycle -> saving.goal: "(household_id, goal_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+saving.rate -> saving.goal: "(household_id, goal_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+saving.booking -> saving.goal: "(household_id, goal_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+saving.booking -> saving.rate: "booked by (household_id, rate_id)" {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
+
+exemption.person -> tenancy.household: managed by {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.person -> identity.app_user: linked user {class: later; source-arrowhead.shape: cf-one; target-arrowhead.shape: cf-one}
+exemption.exemption_year -> tenancy.household: managed by {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.exemption_year -> exemption.exemption_allowance: tax_year {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.exemption_holder -> exemption.exemption_year: "(household_id, exemption_year_id, tax_year)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.exemption_holder -> exemption.person: "(household_id, person_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.exemption_order -> exemption.exemption_year: "(household_id, exemption_year_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.exemption_usage -> exemption.exemption_order: "(household_id, order_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.exemption_usage -> saving.account: "(household_id, account_id)" {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}

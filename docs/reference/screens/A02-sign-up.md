@@ -1,0 +1,64 @@
+# A02 · Sign up
+
+Source: screen catalogue → A02 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+|                  |                            |
+| ---------------- | -------------------------- |
+| Route (proposal) | `/register`                |
+| Navigation       | Sub-page of A01 with Back. |
+
+## Purpose
+
+Create an account; the private household is created automatically.
+
+## Layout
+
+- Sentence “With email and password. Your private household is created automatically.”
+- Fields Name, E-mail, Password with the rules as a checklist (12 to 128 characters, not a common password), “Show password”. No composition rules ([ADR 0012](../../adr/0012-passwords-and-sessions.md)).
+- Primary action “Create account”, below it “I already have an account” (`plain`).
+
+## Actions
+
+- Create account → home S01; afterwards a one-time install offer (B28). Biometric sign-in is not part of v1.
+- I already have an account → A03
+
+## Rules
+
+- Errors appear at the field (Pane: “form errors appear at the field”).
+- Available only in registration mode `open`, or with an invitation token from [A05](A05-accept-invitation.md) in mode `invite` ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)).
+- E-mail is unique; on a match: “There is already an account for this e-mail.” with a link to A03 (rate-limited; whether to use a generic response when SMTP is on is an open question).
+- Password 12 to 128 characters, any characters, paste allowed, checked against a list of common passwords; no composition rules (same as B25 and A00).
+- After creation: private household “Private” with the user as admin, and the user’s person for the tax exemption (E2).
+- The language chosen before sign-up is saved to `user_preferences.language`.
+
+## Data
+
+- `GET /api/auth/csrf` (pre-session CSRF token)
+- `POST /api/auth/register` → sets the session cookie
+
+Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
+
+## States
+
+Loading, empty, offline and error as in `states.md`.
+
+## Pane components
+
+Pane 0.1.0: `pn-text-field`, `pn-checkbox` (“Show password”), `button[pnButton]`.
+
+FinTrack-own: password rules checklist (list with `check` icons, linked with `aria-describedby`).
+
+## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
+
+- Button: Back
+- Heading: Create account
+- Label: Name
+- Field: input:text “First and last name“
+- Label: Email
+- Field: input:email “name@example.com“
+- Label: Password
+- Field: input:password
+- Label: Show password
+- Field: input:checkbox
+- Button: Create account (filled)
+- Button: I already have an account (plain)

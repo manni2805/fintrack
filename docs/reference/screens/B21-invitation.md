@@ -1,0 +1,53 @@
+# B21 · Invitation
+
+Source: screen catalogue → B21 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; opened with `PnSheet.open()`). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
+
+## Purpose
+
+View an open invitation.
+
+## Content
+
+- E-mail (or “Invitation by link”) and status badge (`pn-badge`)
+- Invited by, Sent, Valid until, Permission
+
+## Action
+
+Primary action: “Send again” (`filled lg block`).
+
+- “Revoke” (`variant="destructive"`, `lg block`).
+
+## Rules
+
+- “Send again” creates a new token, mails it and resets validity to 7 days; for an invitation by link the button is called “Renew link”, creates a new link and shows it once with “Copy link” (the old one becomes invalid).
+- The status line for a link invitation says “Link not retrievable – renew to copy it again”, because only the hash is stored.
+- Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
+
+## Data
+
+- `POST /api/households/:hid/invitations/:id/renew`
+- `DELETE /api/households/:hid/invitations/:id`
+
+## Pane components
+
+Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-list` / `pn-list-row`, `pn-badge`, `button[pnButton] variant="destructive"`.
+
+Pane candidate: offline line in sheets (`wifi-off` + text above the buttons, primary disabled) – the rule is in `Sheet.md`, but Pane 0.1.0 has no input, slot or class for it; FinTrack-own until Pane ships it.
+
+## Open points / notes
+
+- “Open link (simulation)” only in the prototype.
+
+## Elements in the prototype (English UI)
+
+- Heading: Invitation
+- Button: Close
+- Row: Invited by Demo User
+- Row: Sent 2 days ago, 08:46
+- Row: Valid until 5 December
+- Row: Right View only
+- Button: Send again (filled)
+- Button: Open link (simulation) (tinted)
+- Button: Withdraw (destructive)
