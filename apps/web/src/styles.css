@@ -14,3 +14,278 @@
   margin: 0 auto;
   padding: var(--space-6);
 }
+
+/* Section header (building-blocks/section-header): title on the left, at most one action on the
+   right. Spacing above the section belongs to the page. */
+.ft-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.ft-section-title {
+  margin: 0;
+  min-width: 0;
+  color: var(--ink);
+}
+
+/* Goal card (building-blocks/goal/goal-card): a pn-card that opens the goal. The name is the only
+   button; its ::after covers the card, so the whole card is the click area. */
+.ft-goal-card {
+  position: relative;
+  display: block;
+}
+
+.ft-goal-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ft-goal-card-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.ft-goal-card-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ft-goal-card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+}
+
+.ft-goal-card-open:focus-visible {
+  outline: none;
+}
+
+.ft-goal-card-open:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ft-goal-due {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.ft-goal-card-bar {
+  margin-top: var(--space-3);
+}
+
+.ft-goal-card-numbers {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-goal-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+
+/* The goal tile: the icon of a goal on accent-tint, as Pane's list row tile. */
+.ft-goal-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  border-radius: var(--radius-sm);
+  background: var(--accent-tint);
+  color: var(--ink);
+}
+
+/* Goal rows (building-blocks/goal/goal-list): the progress bar sits in the subtitle of a
+   pn-list-row, between the due line and the amounts. Pane clamps a subtitle to two lines, so each
+   text line stays on one line and ends in an ellipsis when it is too long; a wrapped due line
+   would otherwise hide the amounts without a sign. Screen readers get the full text. */
+/* Size containment keeps the one-line texts from widening the row's parents. */
+.ft-goal-row-sub {
+  display: block;
+  contain: inline-size;
+}
+
+.ft-goal-row-sub > * {
+  display: block;
+}
+
+.ft-goal-row-sub > .ft-goal-due,
+.ft-goal-row-sub > .ft-goal-amounts {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ft-goal-row-bar {
+  margin: var(--space-1) 0;
+}
+
+/* Goal header card (building-blocks/goal/goal-header-card): the half ring centred on the card,
+   zero and the target under the ends of the arc, then "Saved" and "Still missing". */
+.ft-goal-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ft-goal-header-cycle {
+  color: var(--ink-muted);
+}
+
+.ft-goal-header-arc {
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  margin: var(--space-2) auto 0;
+}
+
+/* As wide as the ring: the grid column takes the width of its widest item. */
+.ft-goal-header-ends {
+  display: flex;
+  justify-content: space-between;
+  justify-self: stretch;
+  gap: var(--space-4);
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-goal-header-figures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+}
+
+.ft-goal-header-figures dt {
+  color: var(--ink-muted);
+}
+
+.ft-goal-header-figures dd {
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Icon picker (building-blocks/icon-picker): one row of icons that scrolls sideways and snaps.
+   The padding keeps the focus ring of the first and last icon inside the scroll area. */
+/* Size containment: the long row never widens a grid or flex parent; it scrolls instead. */
+.ft-icon-picker {
+  display: block;
+  contain: inline-size;
+}
+
+.ft-icon-picker-row {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+/* With a mouse the row needs a visible scrollbar: a wheel alone does not scroll it sideways. */
+@media (pointer: fine) {
+  .ft-icon-picker-row {
+    scrollbar-width: thin;
+  }
+}
+
+.ft-icon-option {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  scroll-snap-align: center;
+}
+
+/* Selected: accent-tint like a selected row, with a 2px accent border, so it differs in shape
+   as well as colour. The second pixel is an inset shadow, so the icon does not move. */
+.ft-icon-option[aria-checked='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--accent-tint);
+}
+
+.ft-icon-option:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ft-icon-option:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+/* Password rules (building-blocks/password-rules): a checklist set like a field hint, below the
+   password field. A met rule shows Pane's check in success, an open one a dash. */
+.ft-rules {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-muted);
+}
+
+.ft-rule {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* pn-icon is display: contents, so the svg is the flex item (as in Pane's own `pn-icon > svg`). */
+.ft-rule pn-icon {
+  color: var(--ink-muted);
+}
+
+.ft-rule pn-icon > svg {
+  flex: none;
+}
+
+.ft-rule-met pn-icon {
+  color: var(--success);
+}
+
+/* Text for screen readers only. */
+.ft-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

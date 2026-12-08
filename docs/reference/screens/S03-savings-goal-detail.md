@@ -48,7 +48,7 @@ Loading, empty, offline and error as in `states.md`.
 
 Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-progress-ring shape="half"` (with `label`), `button[pnButton]`, `pn-list` / `pn-list-row`, `pn-badge`, `pn-menu`, `PnDialog.confirm()`.
 
-FinTrack-own: goal header card, section header (title + “Show all” `plain` or “Add …” `tinted sm`; Pane candidate `pn-section-header`, FinTrack-own until then).
+FinTrack-own: goal header card `ft-goal-header-card` (icon tile, cycle, `pn-progress-ring shape="half"` with the percent, zero and target below the ring ends, “Saved” and “Still missing” as a description list; “Still missing” never below zero), section header `ft-section-header` (heading level 2–6, title + “Show all” `plain sm` with the screen-reader label “Show all {what}” (German “Alle anzeigen: {what}”) or “Add …” `tinted sm`; Pane candidate `pn-section-header`, FinTrack-own until then).
 
 ## Open points / notes
 

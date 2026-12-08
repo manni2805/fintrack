@@ -26,7 +26,7 @@
     "done": "Fertig",
     "reset": "Zurücksetzen",
     "showAll": "Alle anzeigen",
-    "showAllLabel": "Alle {what} anzeigen",
+    "showAllLabel": "Alle anzeigen: {what}",
     "moreActions": "Weitere Aktionen",
     "export": "Exportieren",
     "later": "Später"
@@ -48,7 +48,13 @@
     "createAccount": "Konto erstellen",
     "wrongCredentials": "E-Mail oder Passwort stimmt nicht.",
     "offline": "Du bist offline. Zum Anmelden brauchst du eine Internetverbindung.",
-    "signedOut": "Du bist abgemeldet"
+    "signedOut": "Du bist abgemeldet",
+    "passwordRules": {
+      "length": "{min} bis {max} Zeichen",
+      "notCommon": "Kein häufiges Passwort",
+      "met": "(erfüllt)",
+      "notMet": "(nicht erfüllt)"
+    }
   },
   "household": {
     "privateName": "Privat",
@@ -76,7 +82,34 @@
     "saved": "Angespart",
     "reached": "Ziel erreicht",
     "cycle": "Durchlauf {n}",
-    "amountOfTarget": "{saved} von {target}"
+    "amountOfTarget": "{saved} von {target}",
+    "noTargetDate": "Kein Zieldatum",
+    "dueLine": "{date} · {due}",
+    "progressLabel": "Fortschritt von {name}",
+    "stillMissing": "Fehlt noch",
+    "icon": "Symbol",
+    "icons": {
+      "target": "Zielscheibe",
+      "plane": "Flugzeug",
+      "car": "Auto",
+      "bike": "Fahrrad",
+      "house": "Haus",
+      "gift": "Geschenk",
+      "shield": "Schild",
+      "umbrella": "Schirm",
+      "graduation-cap": "Doktorhut",
+      "laptop": "Laptop",
+      "heart": "Herz",
+      "star": "Stern",
+      "piggy-bank": "Sparschwein",
+      "music": "Musik",
+      "paw": "Pfote",
+      "sofa": "Sofa",
+      "shopping-bag": "Einkaufstasche",
+      "heart-pulse": "Gesundheit",
+      "camera": "Kamera",
+      "globe": "Globus"
+    }
   },
   "transaction": {
     "deposit": "Einzahlung",
@@ -132,7 +165,14 @@
     "withdrawal": {
       "exceedsSaved": "Höchstens {max} – so viel ist angespart."
     },
-    "required": "Pflichtfeld"
+    "required": "Pflichtfeld",
+    "amount": {
+      "invalid": "Gib einen Betrag ein, z. B. {example}.",
+      "required": "Gib einen Betrag ein.",
+      "positive": "Gib einen Betrag über {zero} ein.",
+      "min": "Gib mindestens {min} ein.",
+      "max": "Gib höchstens {max} ein."
+    }
   },
   "notification": {
     "goalReached": {
