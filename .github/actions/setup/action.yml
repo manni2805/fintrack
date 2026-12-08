@@ -1,0 +1,43 @@
+name: Setup
+description: >-
+  Install Node.js (version from .nvmrc), pnpm (exact version from packageManager, installed globally
+  with npm, no corepack) and the locked dependencies, with a cached pnpm store.
+
+runs:
+  using: composite
+  steps:
+    - name: Install Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .nvmrc
+        # The pnpm store is cached below; setup-node's own cache needs pnpm before it is installed.
+        package-manager-cache: false
+
+    - name: Install pnpm (version from packageManager)
+      shell: bash
+      run: |
+        version="$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').split('+')[0]")"
+        if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error file=package.json::packageManager must be pnpm@<exact version>"
+          exit 1
+        fi
+        # npm skips pnpm's install scripts (no allow-scripts); intended: pnpm runs without them.
+        npm install --global "pnpm@$version"
+        pnpm --version
+
+    - name: Locate the pnpm store
+      id: pnpm-store
+      shell: bash
+      run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache the pnpm store
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pnpm-store.outputs.path }}
+        key: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: |
+          pnpm-store-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
