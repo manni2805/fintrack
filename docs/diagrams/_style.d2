@@ -1,0 +1,122 @@
+# Shared look of every Pane diagram. Import it at the top of each diagram:
+#   ...@_style
+# Colours follow the Pane tokens (light theme, petrol accent); text is set in Geist (fonts passed by
+# tools/render-diagrams.mjs). Do not style single diagrams - change this file instead.
+
+vars: {
+  d2-config: {
+    layout-engine: tala
+    theme: 0
+    pad: 24
+    center: true
+    # Theme slots mapped to Pane tokens
+    theme-overrides: {
+      N1: "#10161c" # ink
+      N2: "#4d5863" # ink-muted
+      N3: "#5f6a75" # ink-subtle
+      N4: "#737e89" # outline
+      N5: "#c9d1d8" # separator on surface
+      N6: "#eef1f4" # bg
+      N7: "#ffffff" # surface
+      B1: "#0b6b70" # accent (petrol)
+      B2: "#0b6b70" # accent
+      B3: "#5f9ea0" # accent, muted
+      B4: "#cfe6e4" # accent-tint
+      B5: "#e3f0ef" # accent-tint, lighter
+      B6: "#f6f8fa" # surface-2
+      AA2: "#0159d6" # accent-blue
+      AA4: "#dbe7fb"
+      AA5: "#eef4fd"
+      AB4: "#ece4fb" # accent-violet tint
+      AB5: "#f6f2fd"
+    }
+  }
+}
+
+classes: {
+  # A building block of Pane or an app: opaque card on the page background.
+  block: {
+    style: {
+      fill: "#ffffff"
+      stroke: "#737e89"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#10161c"
+      font-size: 16
+    }
+  }
+  # The element a diagram is about: accent tint with accent outline.
+  focus: {
+    style: {
+      fill: "#cfe6e4"
+      stroke: "#0b6b70"
+      stroke-width: 2
+      border-radius: 12
+      font-color: "#10161c"
+      font-size: 16
+      bold: true
+    }
+  }
+  # Something outside the system (people, services, other repositories).
+  external: {
+    style: {
+      fill: "#f6f8fa"
+      stroke: "#737e89"
+      stroke-dash: 4
+      border-radius: 12
+      font-color: "#4d5863"
+      font-size: 16
+    }
+  }
+  # A person or role outside the system.
+  actor: {
+    shape: person
+    width: 56
+    height: 72
+    style: {
+      fill: "#f6f8fa"
+      stroke: "#737e89"
+      font-color: "#4d5863"
+      font-size: 14
+    }
+  }
+  # A file or generated artefact.
+  file: {
+    shape: page
+    style: {
+      fill: "#ffffff"
+      stroke: "#737e89"
+      font-color: "#10161c"
+      font-size: 14
+    }
+  }
+  # A grouping container.
+  group: {
+    style: {
+      fill: "#eef1f4"
+      stroke: "#c9d1d8"
+      border-radius: 16
+      font-color: "#4d5863"
+      font-size: 14
+      bold: true
+    }
+  }
+  # Default connection.
+  flow: {
+    style: {
+      stroke: "#4d5863"
+      stroke-width: 2
+      font-color: "#4d5863"
+      font-size: 13
+    }
+  }
+  # Optional or later connection.
+  later: {
+    style: {
+      stroke: "#737e89"
+      stroke-dash: 4
+      font-color: "#5f6a75"
+      font-size: 13
+    }
+  }
+}

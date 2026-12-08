@@ -22,11 +22,16 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Community and GitHub files: code of conduct (Contributor Covenant 3.0), security policy with private vulnerability reporting, support page, code owners, pull request template with the Definition of Done, issue forms for bugs, feature requests and questions or private contact requests that ask reporters to remove real financial and personal data, and `docs/github-settings.md` with the repository settings and the branch ruleset.
 - GitHub Actions CI for pull requests into and pushes to `develop` and `main`: pinning check, lint, commit messages, unit tests, build and diagrams, with a read-only token and actions pinned by commit SHA; shared setup action (Node from `.nvmrc`, pnpm from `packageManager`, cached store, frozen lockfile).
 - Dependabot: weekly grouped updates for npm and GitHub Actions into `develop`, with a 7-day cooldown and exact versions.
+- Architecture decision records 0001–0017 (`docs/adr/`): decisions E1–E6, stack and monorepo, Vitest with SWC for the API, AGPL license, instance setup and registration mode, household permissions and isolation, passwords and sessions (ASVS L2), CSP and security headers, read-only offline, the public health endpoint, API conventions, and the PDF library (pdfkit).
+- Complete arc42 architecture documentation (`docs/architecture/`) with D2 diagrams for context, building blocks, deployment and three runtime scenarios (sign-in, re-login during input, offline read).
+- Specification in `docs/reference/`: screen descriptions (imported from the groundwork, corrected for Pane 0.1.0, export online-only, tax exemption per person marked as a proposal), new pages for instance setup, accepting an invitation and the re-login dialog; data model with entity relationship diagram; REST API; i18n.
+- Diátaxis skeleton (`docs/tutorials/`, `docs/how-to/`, `docs/reference/`, `docs/explanation/`) with the planned pages, and a documentation index in `docs/README.md`.
 
 ### Changed
 
 - commitlint skips only real Dependabot commits (a `build|ci(deps)` bump header and the Dependabot sign-off as the last line) instead of every message that contains the sign-off.
 - License: FinTrack is licensed under the GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`) instead of Apache-2.0, before any release. Anyone who runs a modified version for others over a network must offer them its source code.
 - Repository protection: the six CI checks are required before merging into `main` and `develop`, and GitHub only runs actions pinned by full commit SHA. The ruleset is kept in `docs/github-ruleset.json`. CodeQL code scanning (default setup) analyses every pull request, every push to `main` and `develop`, and the repository weekly.
+- Diagrams are rendered with the font built into D2 instead of Geist: the published Pane package ships Geist only as a variable WOFF2 font, D2 embeds only TTF files, and no font files are committed (`docs/architecture/08-concepts.md`).
 
 [Unreleased]: https://github.com/manni2805/fintrack/commits/develop

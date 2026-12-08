@@ -1,0 +1,63 @@
+# B01 · Create savings goal
+
+Source: screen catalogue → B01 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; opened with `PnSheet.open()`). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
+
+## Purpose
+
+Create a new savings goal.
+
+## Content
+
+- Name (required)
+- Icon (swipeable row; the selected one is scrolled into view on open; FinTrack-own icon picker with radio semantics)
+- Target amount
+- Account (hint “This is where the money for this goal is kept.”)
+- Target date: chips 3 / 6 / 12 months, Choose date, No target date, in a `pn-field-group` (FinTrack keeps one selected value, because `pn-chip` toggles on its own); “Due on” (`pn-date-field`) appears with “Choose date”
+- Repeat (Don’t repeat, Weekly … Yearly, Custom “Every n days/weeks/months/years”) in a `pn-field-group`
+
+## Action
+
+Primary action: “Create savings goal” (`filled lg block`).
+
+## Rules
+
+- Name unique within the household.
+- Target amount > 0.
+- Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
+
+## Data
+
+- `POST /api/households/:hid/goals`
+
+## Pane components
+
+Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-text-field`, `pn-chip` (single choice kept by FinTrack), `pn-field-group`, `pn-date-field`, `pn-select`.
+
+FinTrack-own: amount field (`pn-text-field` with `inputmode="decimal"`, parsed to cents by `parseAmountToCents()`, live hint in `hint`). FinTrack-own: icon picker.
+
+Pane candidate: offline line in sheets (`wifi-off` + text above the buttons, primary disabled) – the rule is in `Sheet.md`, but Pane 0.1.0 has no input, slot or class for it; FinTrack-own until Pane ships it.
+
+## Elements in the prototype (English UI)
+
+- Heading: Create savings goal
+- Button: Close
+- Label: Name
+- Field: input:text “e.g. Holiday Portugal“
+- Label: Icon
+- Label: Target amount
+- Field: input:text “0,00“
+- Label: Account
+- Field: select:select-one
+- Label: Target date
+- Chip: 3 months
+- Chip: 6 months
+- Chip: 12 months
+- Chip: Choose date
+- Chip: No target date
+- Label: Due on
+- Field: input:date
+- Label: Repeat
+- Field: select:select-one
+- Button: Create savings goal (filled)

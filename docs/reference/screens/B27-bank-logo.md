@@ -1,0 +1,43 @@
+# B27 · Bank logo
+
+Source: screen catalogue → B27 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; opened with `PnSheet.open()`). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
+
+## Purpose
+
+A bank’s logo: see where it comes from, upload your own.
+
+## Content
+
+- Large logo or initials, “Source” (“Own logo” or “Initials”), trademark note
+
+## Action
+
+Primary action: “Upload logo” (`filled lg block`).
+
+## Rules
+
+- An own logo (PNG, JPEG or WebP, at most 2 MB; no SVG) is re-encoded on the server to a 128 px PNG without metadata; “Remove own logo”.
+- Admins only.
+- Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
+
+## Data
+
+- `PUT /api/households/:hid/bank-logos/:bankKey`
+- `DELETE /api/households/:hid/bank-logos/:bankKey`
+
+## Pane components
+
+Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `button[pnButton]` (`filled`, `destructive` for “Remove own logo”).
+
+FinTrack-own: `BankLogo`.
+
+Pane candidate: offline line in sheets (`wifi-off` + text above the buttons, primary disabled) – the rule is in `Sheet.md`, but Pane 0.1.0 has no input, slot or class for it; FinTrack-own until Pane ships it.
+
+## Elements in the prototype (English UI)
+
+- Heading: Sparkasse
+- Button: Close
+- Row: Placeholder There is no freely licensed logo for this bank. Upload your own if needed.
+- Button: Upload logo (filled)

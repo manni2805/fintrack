@@ -1,0 +1,52 @@
+# B25 · Change password
+
+Source: screen catalogue → B25 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; opened with `PnSheet.open()`). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
+
+## Purpose
+
+Change password.
+
+## Content
+
+- Current password
+- New password with the rules as a list (12 to 128 characters, not a common password; no composition rules)
+- Repeat new password
+- Show password
+
+## Action
+
+Primary action: “Change password” (`filled lg block`).
+
+## Rules
+
+- Other sessions are signed out; this session gets a new token ([ADR 0012](../../adr/0012-passwords-and-sessions.md)).
+- Wrong current password: field error; rate-limited.
+- Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
+
+## Data
+
+- `PUT /api/auth/password`
+
+## Pane components
+
+Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-text-field`, `pn-checkbox`.
+
+FinTrack-own: password rules checklist.
+
+Pane candidate: offline line in sheets (`wifi-off` + text above the buttons, primary disabled) – the rule is in `Sheet.md`, but Pane 0.1.0 has no input, slot or class for it; FinTrack-own until Pane ships it.
+
+## Elements in the prototype (English UI)
+
+- Heading: Change password
+- Button: Close
+- Label: Current password
+- Field: input:password
+- Label: New password
+- Field: input:password
+- Label: Repeat new password
+- Field: input:password
+- Label: Show password
+- Field: input:checkbox
+- Button: Change password (filled)

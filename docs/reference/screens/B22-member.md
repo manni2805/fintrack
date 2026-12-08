@@ -1,0 +1,45 @@
+# B22 · Member
+
+Source: screen catalogue → B22 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; opened with `PnSheet.open()`). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
+
+## Purpose
+
+Manage a member (admins only).
+
+## Content
+
+- Avatar, name, e-mail, permission since …
+- `pn-switch` “Can edit”
+
+## Action
+
+No primary action.
+
+- “Make manager” (`tinted`, `lg block`), “Remove member” (`variant="destructive"`, `lg block`). For another manager: “Make member” instead of “Make manager”.
+
+## Rules
+
+- “Make manager” adds an admin, it does not hand over; “Remove member” with `PnDialog.confirm()`.
+- The last admin cannot be demoted or removed.
+- Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
+
+## Data
+
+- `PATCH /api/households/:hid/members/:userId` (`role`, `canEdit`)
+- `DELETE /api/households/:hid/members/:userId`
+
+## Pane components
+
+Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-avatar`, `pn-list-row` with `pn-switch`, `button[pnButton]` (`tinted`, `destructive`), `PnDialog.confirm()`.
+
+Pane candidate: offline line in sheets (`wifi-off` + text above the buttons, primary disabled) – the rule is in `Sheet.md`, but Pane 0.1.0 has no input, slot or class for it; FinTrack-own until Pane ships it.
+
+## Elements in the prototype (English UI)
+
+- Heading: Member
+- Button: Close
+- Row: Can edit savings goals
+- Button: Make manager (tinted)
+- Button: Remove member (destructive)

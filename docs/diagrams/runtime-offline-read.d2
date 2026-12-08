@@ -1,0 +1,19 @@
+# arc42 section 6 - offline read from the per-user cache (ADR 0014).
+...@_style
+
+shape: sequence_diagram
+
+user: Person {class: actor}
+web: Web app {class: block}
+sw: Service worker\n(cache of the signed-in user) {class: block}
+api: API {class: focus}
+
+user -> web: open a page
+web -> sw: GET /api/... {class: flow}
+sw -> api: network first {class: flow}
+api -> sw: no connection {class: later}
+sw -> sw: entry of this user, younger than 30 days? {class: flow}
+sw -> web: cached response + "as of" time {class: flow}
+web -> user: page with offline banner, write actions disabled
+user -> web: export or save
+web -> user: disabled: "You are offline" (export is online-only)

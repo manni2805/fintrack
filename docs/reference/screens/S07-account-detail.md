@@ -1,0 +1,73 @@
+# S07 · Account detail
+
+Source: screen catalogue → S07 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+|                  |                                                                                |
+| ---------------- | ------------------------------------------------------------------------------ |
+| Route (proposal) | `/accounts/:id`                                                                |
+| Navigation       | Sub-page in the Accounts tab; title = account name; `pn-icon-group` (bell, …). |
+
+## Purpose
+
+One account: keep the balance up to date, see its savings goals and bookings.
+
+## Layout
+
+- `pn-banner tone="warning"` “Check balance” (when older than 30 days) with `action` “Change balance” and `secondaryAction` “Ignore”.
+- `pn-card` “Balance” with the amount and “Last changed …”; below it the primary action “Change balance”.
+- Section “Details”: account type, bank.
+- Section “Savings goals using this account”: per goal saved of target.
+- Section “Recent transactions” with “Show all”.
+
+## Actions
+
+- Change balance → B10
+- … → Edit account (B09 in edit mode), Change balance (B10), View (B23), Layout (B24), Delete account (`PnDialog.confirm()`; owner or admin only)
+- Savings goal → S03
+- Show all → S08 filtered to the account
+
+## Rules
+
+- “View” and “Layout” in the menu apply to all account pages (decision 29 Nov 2026).
+- An account can only be deleted when no savings goal points to it; otherwise the dialog explains which goals must be moved (`409 ACCOUNT_HAS_GOALS`).
+- “Ignore” stores `attention_ignored_at`: no “Check balance” for another 30 days (proposal; the groundwork had nowhere to store it).
+- Changing the account itself (name, settings) and deleting it only for the account’s owner or an admin; setting the balance and “Ignore” for the owner, an admin or members with `can_edit` ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)).
+
+## Data
+
+- `GET /api/accounts/:id`, `GET /api/accounts/:id/goals`, `GET /api/households/:hid/bookings?accountId=…&pageSize=5`
+- `PUT /api/accounts/:id/balance`
+- `POST /api/accounts/:id/attention/ignore`
+
+Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
+
+## States
+
+Loading, empty, offline and error as in `states.md`.
+
+## Pane components
+
+Pane 0.1.0: `pn-nav-bar mode="inline"`, `pn-banner` (`action`, `secondaryAction`), `pn-card`, `pn-amount`, `button[pnButton]`, `pn-list` / `pn-list-row`, `pn-menu`, `PnDialog.confirm()`.
+
+FinTrack-own: section header (title + “Show all” `plain` or “Add …” `tinted sm`; Pane candidate `pn-section-header`, FinTrack-own until then).
+
+## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
+
+- Button: Back
+- Heading: Savings account
+- Button: Bell (count 3)
+- Button: More actions
+- Banner: Check balance The balance has not been changed for more than 30 days. Check whether it is still correct. Update balance Ignore
+- Button: Update balance (filled)
+- Heading: Details
+- Row: Account type Savings account
+- Row: Bank ING
+- Heading: Savings goals using this account
+- Row: Holiday Portugal €1,630.00 of €2,400.00
+- Row: Emergency fund €2,860.00 of €10,000.00
+- Heading: Recent transactions
+- Button: Show all (plain)
+- Row: Emergency fund 26 November · Savings rate Deposit + €10.00
+- Row: Emergency fund 15 November · Savings rate Deposit + €150.00
+- Row: Emergency fund 12 November · Savings rate Deposit + €10.00
+- Row: Holiday Portugal 1 November · Savings rate Deposit + €200.00

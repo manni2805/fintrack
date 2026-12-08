@@ -1,0 +1,29 @@
+# arc42 section 7 - deployment: the Docker Compose stack in a home lab.
+...@_style
+
+direction: right
+
+device: Device\n(browser or installed PWA) {class: actor}
+
+host: Home lab host {
+  class: group
+
+  proxy: Reverse proxy of the self-hoster\n(TLS, not part of FinTrack) {class: external}
+
+  compose: Docker Compose project {
+    class: group
+    web: web\n(static PWA, security headers,\nproxies /api) {class: focus}
+    api: api\n(NestJS, jobs, CLI) {class: focus}
+    postgres: postgres\n(volume, port not published) {shape: cylinder; class: block}
+    mailpit: mailpit\n(development only) {class: external}
+  }
+}
+
+smtp: SMTP server\n(optional) {class: external}
+
+device -> host.proxy: HTTPS {class: flow}
+host.proxy -> host.compose.web: HTTP {class: flow}
+host.compose.web -> host.compose.api: /api {class: flow}
+host.compose.api -> host.compose.postgres: SQL {class: flow}
+host.compose.api -> smtp: SMTP (production) {class: later}
+host.compose.api -> host.compose.mailpit: SMTP (development) {class: later}
