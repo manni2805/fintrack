@@ -5,6 +5,28 @@
     <title>FinTrack</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Appearance from the device cache before the body renders (ADR 0003). autoCsp hashes this
+         script; ThemeService takes over in Angular. Known values only, never throws. -->
+    <script>
+      (function () {
+        var cached = {};
+        try {
+          cached = JSON.parse(localStorage.getItem('fintrack-appearance') || '{}') || {};
+        } catch (e) {}
+        try {
+          var root = document.documentElement;
+          var theme = cached.theme;
+          if (theme !== 'light' && theme !== 'dark') {
+            theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          root.setAttribute('data-theme', theme);
+          if (['blue', 'violet', 'berry'].indexOf(cached.accent) >= 0) {
+            root.setAttribute('data-accent', cached.accent);
+          }
+          if (cached.palette === 'soft') root.setAttribute('data-palette', 'soft');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <ft-root></ft-root>
