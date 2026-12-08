@@ -51,4 +51,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Repository protection: the eight CI checks (including "Integration tests" and "Docker build") are required before merging into `main` and `develop`, and GitHub only runs actions pinned by full commit SHA. The ruleset is kept in `docs/github-ruleset.json`. CodeQL code scanning (default setup) analyses every pull request, every push to `main` and `develop`, and the repository weekly.
 - Diagrams are rendered with the font built into D2 instead of Geist: the published Pane package ships Geist only as a variable WOFF2 font, D2 embeds only TTF files, and no font files are committed (`docs/architecture/08-concepts.md`).
 
+### Security
+
+- Development only: `glob` 10.5.0 and `minimatch` 9.0.9 (through Testcontainers → archiver → archiver-utils) are replaced by `glob` 14.0.6 and `minimatch` 11.0.10 with a pnpm override (GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). The production images never contained them.
+
 [Unreleased]: https://github.com/manni2805/fintrack/commits/develop

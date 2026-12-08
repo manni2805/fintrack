@@ -14,6 +14,15 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@manni2805/pane'
 
+# Security overrides for transitive dependencies, each pinned exactly and as narrow as possible.
+overrides:
+  # testcontainers 12.2.2 → archiver 7 → archiver-utils 5.0.2 asks for glob ^10, which has
+  # GHSA-3g3m-2fjr-6pw4 and GHSA-c6wh-w8c3-cv3g and pulls in minimatch 9 (GHSA-g3hv-75wg-m249,
+  # GHSA-c859-jr93-m5j4). The fixes exist only from glob 14.0.6 on. archiver-utils only requires
+  # glob for file.expand(), which neither archiver 7 nor testcontainers call. Remove this entry
+  # when testcontainers uses archiver 8, which no longer depends on archiver-utils.
+  'archiver-utils>glob': 14.0.6
+
 # Install scripts are disabled unless a package is explicitly allowed here.
 allowBuilds:
   '@parcel/watcher': false
