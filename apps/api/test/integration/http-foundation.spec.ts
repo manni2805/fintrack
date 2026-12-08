@@ -40,6 +40,11 @@ class TestController {
     // Nothing to delete.
   }
 
+  @Get('ping')
+  ping(): { pong: true } {
+    return { pong: true };
+  }
+
   @Get('boom')
   boom(): never {
     throw new Error('internal detail: connection to /srv/db refused');
@@ -221,14 +226,14 @@ describe('HTTP foundation', () => {
     it('answers RATE_LIMITED with Retry-After once a client exceeds the global limit', async () => {
       const ip = clientIp();
       for (let i = 0; i < GLOBAL_RATE_LIMIT.limit; i++) {
-        const response = await request(server).get('/api/health').set('X-Forwarded-For', ip);
+        const response = await request(server).get('/api/test/ping').set('X-Forwarded-For', ip);
         expect(response.status).toBe(200);
       }
-      const limited = await request(server).get('/api/health').set('X-Forwarded-For', ip);
+      const limited = await request(server).get('/api/test/ping').set('X-Forwarded-For', ip);
       expectProblem(limited, 429, ErrorCode.RATE_LIMITED);
       expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
 
-      const other = await request(server).get('/api/health').set('X-Forwarded-For', clientIp());
+      const other = await request(server).get('/api/test/ping').set('X-Forwarded-For', clientIp());
       expect(other.status).toBe(200);
     });
 
@@ -236,11 +241,11 @@ describe('HTTP foundation', () => {
       const ip = clientIp();
       for (let i = 0; i < GLOBAL_RATE_LIMIT.limit; i++) {
         await request(server)
-          .get('/api/health')
+          .get('/api/test/ping')
           .set('X-Forwarded-For', `198.51.100.${i % 250}, ${ip}`);
       }
       const forged = await request(server)
-        .get('/api/health')
+        .get('/api/test/ping')
         .set('X-Forwarded-For', `192.0.2.77, ${ip}`);
       expect(forged.status).toBe(429);
     });

@@ -28,16 +28,6 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "RATE_LIMITED: too many requests from this client.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
           }
         },
         "summary": "Liveness check",

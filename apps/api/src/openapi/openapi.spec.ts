@@ -8,7 +8,7 @@ describe('createOpenApiDocument', () => {
     expect(document.info).toMatchObject({ title: 'FinTrack API', version: '1.2.3' });
   });
 
-  it('documents GET /api/health with its minimal body and the problem responses', async () => {
+  it('documents GET /api/health with its minimal body', async () => {
     const document = await createOpenApiDocument('0.0.0');
     const health = document.paths['/api/health']?.get;
     expect(health?.operationId).toBe('getHealth');
@@ -25,11 +25,7 @@ describe('createOpenApiDocument', () => {
         },
       },
     });
-    expect(health?.responses['429']).toMatchObject({
-      content: {
-        'application/problem+json': { schema: { $ref: '#/components/schemas/ProblemDetails' } },
-      },
-    });
+    expect(Object.keys(health?.responses ?? {})).toEqual(['200']);
   });
 
   it('defines ProblemDetails with every error code', async () => {

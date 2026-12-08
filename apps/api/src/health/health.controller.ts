@@ -1,14 +1,16 @@
 import type { HealthResponse } from '@fintrack/shared';
 import { Controller, Get } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { problemResponse } from '../openapi/problem-response.js';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @ApiTags('health')
+// Monitoring and the Docker healthcheck must never lock themselves out (ADR 0015).
+@SkipThrottle()
 @Controller('health')
 export class HealthController {
   /**
    * Liveness check for Docker and monitoring (ADR 0015): public, minimal answer, no version or
-   * dependency details. It does not touch the database.
+   * dependency details. It never touches the database and is not rate limited.
    */
   @Get()
   @ApiOperation({
@@ -23,10 +25,6 @@ export class HealthController {
       additionalProperties: false,
       properties: { status: { type: 'string', enum: ['ok'] } },
     },
-  })
-  @ApiResponse({
-    status: 429,
-    ...problemResponse('RATE_LIMITED: too many requests from this client.'),
   })
   getHealth(): HealthResponse {
     return { status: 'ok' };
