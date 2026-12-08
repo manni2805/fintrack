@@ -3,10 +3,12 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   forwardRef,
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
@@ -113,6 +115,15 @@ export class AmountField implements ControlValueAccessor, Validator {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.subscription?.unsubscribe());
+    // After a language switch, show an amount in the new language ("1.234,50" → "1,234.50"). The
+    // value stays the same cents; text that is no amount stays as typed.
+    let shownIn = this.pane.lang();
+    effect(() => {
+      const lang = this.pane.lang();
+      if (lang === shownIn) return;
+      shownIn = lang;
+      untracked(() => this.reformat());
+    });
   }
 
   /** Moves the focus to the input. */
@@ -153,6 +164,12 @@ export class AmountField implements ControlValueAccessor, Validator {
   protected blurred(): void {
     this.onTouched();
     this.sync();
+  }
+
+  private reformat(): void {
+    const text = this.text();
+    const cents = text.trim() === '' ? null : parseAmountToCents(text);
+    if (cents !== null) this.text.set(this.format.amountText(cents));
   }
 
   private isAmountText(text: string): boolean {
