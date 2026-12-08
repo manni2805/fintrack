@@ -26,6 +26,8 @@ COPY apps/web/nginx/security-headers.conf apps/web/nginx/api-error-headers.conf 
 COPY --from=build /out/csp.conf /etc/nginx/fintrack/csp.conf
 COPY --chmod=0755 apps/web/nginx/15-trusted-proxies.sh /docker-entrypoint.d/15-trusted-proxies.sh
 COPY --from=build /repo/apps/web/dist/web/browser /usr/share/nginx/html
+# Licences of the bundled npm packages, served next to licenses/lucide.txt (NOTICE).
+COPY --from=build /repo/apps/web/dist/web/3rdpartylicenses.txt /usr/share/nginx/html/licenses/3rdpartylicenses.txt
 USER 101
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

@@ -26,7 +26,9 @@ Every release section starts with **Notes for self-hosters**: database migration
 - OpenAPI document `docs/reference/api/openapi.json` generated from the controllers (`pnpm api:openapi`, `pnpm api:openapi:check`).
 - Integration tests against PostgreSQL with Testcontainers (`pnpm test:integration`); CI jobs "Integration tests" and "Docker build", OpenAPI drift check in "Build"; Dependabot for Docker images.
 - Self-hosting guides (install, configuration), configuration reference, ADRs 0018–0022.
-- Web core services: `FormatService` for amounts, signed bookings, percent, dates and relative days in `de-DE` / `en-GB` (EUR, locale from Pane's `PnI18n`); `parseAmountToCents()` for typed amounts in both languages, without floating-point arithmetic and up to €999,999,999.99; `ThemeService` for theme (`system` / `light` / `dark`), accent and chart palette, cached on the device and applied before the first render (E3); FinTrack's own icons registered with Pane (`PN_ICONS`), derived from Lucide (ISC, see `NOTICE`).
+- Web core services: `FormatService` for amounts, signed bookings, percent, dates, relative days, due texts and times in `de-DE` / `en-GB` (EUR, locale from Pane's `PnI18n`); `parseAmountToCents()` for typed amounts in both languages, without floating-point arithmetic and up to €999,999,999.99; `ThemeService` for theme (`system` / `light` / `dark`), accent and chart palette, cached on the device, with an inline script in `index.html` (hashed by `autoCsp`) that applies the cached choice before the body renders (E3); FinTrack's own icons registered with Pane (`PN_ICONS`), derived from Lucide (ISC, see `NOTICE`).
+- Translations are evaluated as ICU messages (placeholders and plurals) by FormatJS `intl-messageformat` 12.2.1 behind an own Transloco transpiler, without `eval` (ADR 0023); a test checks that every message parses and that German and English use the same placeholders.
+- The web image serves the licence texts of what it ships: `/licenses/3rdpartylicenses.txt` (npm packages in the bundle) and `/licenses/lucide.txt`.
 - ESLint fails on component `styles`, `styleUrl` and `styleUrls` in `apps/web`, which the CSP would block (ADR 0021).
 
 - Repository bootstrap: Apache-2.0 license, NOTICE, line ending and editor settings, pinned Node.js version.
@@ -47,6 +49,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Diátaxis skeleton (`docs/tutorials/`, `docs/how-to/`, `docs/reference/`, `docs/explanation/`) with the planned pages, and a documentation index in `docs/README.md`.
 
 ### Changed
+
+- ADRs 0003 and 0013, S16: the appearance script that runs before the body renders is an inline script hashed by `autoCsp`, not an external file (`autoCsp` loads external scripts dynamically, so they would not block rendering). The palette values are Pane's `standard` / `soft` (data model, ADR 0003).
 
 - commitlint skips only real Dependabot commits (a `build|ci(deps)` bump header and the Dependabot sign-off as the last line) instead of every message that contains the sign-off.
 - License: FinTrack is licensed under the GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`) instead of Apache-2.0, before any release. Anyone who runs a modified version for others over a network must offer them its source code.
