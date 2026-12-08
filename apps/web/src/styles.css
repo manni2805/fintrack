@@ -14,3 +14,19 @@
   margin: 0 auto;
   padding: var(--space-6);
 }
+
+/* Section header (building-blocks/section-header): title on the left, at most one action on the
+   right. Spacing above the section belongs to the page. */
+.ft-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.ft-section-title {
+  margin: 0;
+  min-width: 0;
+  color: var(--ink);
+}

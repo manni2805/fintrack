@@ -26,7 +26,7 @@
     "done": "Fertig",
     "reset": "Zurücksetzen",
     "showAll": "Alle anzeigen",
-    "showAllLabel": "Alle {what} anzeigen",
+    "showAllLabel": "Alle anzeigen: {what}",
     "moreActions": "Weitere Aktionen",
     "export": "Exportieren",
     "later": "Später"
