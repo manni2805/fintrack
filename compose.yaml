@@ -51,6 +51,9 @@ services:
   # Applies the database migrations, then exits. `api` starts only after it succeeded.
   migrate:
     <<: *hardening
+    # The API image (built once for both services, never pulled from a registry).
+    image: fintrack-api:local
+    pull_policy: build
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -68,6 +71,8 @@ services:
 
   api:
     <<: *hardening
+    image: fintrack-api:local
+    pull_policy: build
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -103,6 +108,8 @@ services:
 
   web:
     <<: *hardening
+    image: fintrack-web:local
+    pull_policy: build
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -124,7 +131,14 @@ networks:
   # No route to the outside: only migrate and api reach PostgreSQL.
   backend:
     internal: true
+  # Fixed addresses: a reverse proxy on the same host reaches `web` through the gateway 10.91.80.1,
+  # the value for TRUSTED_PROXIES (docs/how-to/self-hosting/configuration.md). If the range collides
+  # with one of your networks, change it in compose.override.yaml.
   frontend:
+    ipam:
+      config:
+        - subnet: 10.91.80.0/24
+          gateway: 10.91.80.1
 
 secrets:
   db_password:

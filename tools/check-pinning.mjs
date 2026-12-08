@@ -120,21 +120,40 @@ export function checkWorkflow(text, file) {
   return findings;
 }
 
+const indentOf = (line) => /^\s*/.exec(line)[0].length;
+
+/**
+ * True if the `image:` on line `index` names an image that Compose builds itself and never pulls:
+ * a sibling key `pull_policy: build` in the same service.
+ */
+function isBuiltByCompose(lines, index) {
+  const indent = indentOf(lines[index]);
+  const inBlock = (line) => line.trim() === '' || indentOf(line) >= indent;
+  let start = index;
+  while (start > 0 && inBlock(lines[start - 1])) start--;
+  let end = index;
+  while (end < lines.length - 1 && inBlock(lines[end + 1])) end++;
+  return lines
+    .slice(start, end + 1)
+    .some((line) => indentOf(line) === indent && /^\s*pull_policy:\s*build\s*(?:#.*)?$/.test(line));
+}
+
 /**
  * Container images need a digest: workflow and Compose `image:`/`container:`, Dockerfile `FROM` and
- * `COPY --from=`, JSON `"image"`. In a Dockerfile, a reference to an earlier build stage
- * (`FROM build`, `COPY --from=build`) is not an image.
+ * `COPY --from=`, JSON `"image"`. Exceptions: a reference to an earlier Dockerfile build stage
+ * (`FROM build`, `COPY --from=build`), and a Compose image built locally (`pull_policy: build`).
  */
 export function checkImages(text, file) {
   const findings = [];
   const stages = new Set();
+  const lines = text.split(/\r?\n/);
   const patterns = [
     /^\s*(?:-\s*)?(?:image|container):\s*([^\s#{}]+)\s*(?:#.*)?$/,
     /^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?/i,
     /^\s*COPY\s+(?:--\S+\s+)*?--from=(\S+)/i,
     /"image"\s*:\s*"([^"]+)"/,
   ];
-  text.split(/\r?\n/).forEach((line, index) => {
+  lines.forEach((line, index) => {
     for (const pattern of patterns) {
       const match = pattern.exec(line);
       if (!match) continue;
@@ -143,7 +162,8 @@ export function checkImages(text, file) {
         image === 'scratch' ||
         stages.has(image.toLowerCase()) ||
         /^\d+$/.test(image) || // COPY --from=<stage index>
-        /@sha256:[0-9a-f]{64}$/.test(image);
+        /@sha256:[0-9a-f]{64}$/.test(image) ||
+        isBuiltByCompose(lines, index);
       if (!pinned) {
         findings.push(`${file}:${index + 1}: image "${image}" is not pinned by digest (@sha256:…)`);
       }

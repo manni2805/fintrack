@@ -48,7 +48,7 @@ services:
     image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     user: '1000:1000'
     ports:
-      # SMTP (SMTP_HOST=localhost, SMTP_PORT=1025, SMTP_SECURITY=none) and the web UI.
+      # SMTP (SMTP_HOST=localhost, SMTP_PORT=1025, SMTP_TLS_MODE=none) and the web UI.
       - '127.0.0.1:1025:1025'
       - '127.0.0.1:8025:8025'
     read_only: true

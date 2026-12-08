@@ -12,10 +12,11 @@
 .cache
 docs
 e2e
-secrets
+**/secrets
 .data
-.env
-.env.*
+**/.env
+**/.env.*
+!.env.example
 **/*.pem
 **/*.key
 **/*.log
