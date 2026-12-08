@@ -44,6 +44,8 @@ describe('createOpenApiDocument', () => {
             'RATE_LIMITED',
             'BAD_REQUEST',
             'INTERNAL_ERROR',
+            'INVALID_CREDENTIALS',
+            'SETUP_ALREADY_COMPLETED',
           ],
         },
       },

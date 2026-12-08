@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
 import { SessionTokenCheck } from './csrf/session-token.check.js';
 import {
   BUNDLED_COMMON_PASSWORDS_FILE,
@@ -27,6 +28,7 @@ import { SessionService } from './session/session.service.js';
       useFactory: () => loadCommonPasswords(BUNDLED_COMMON_PASSWORDS_FILE),
     },
     PasswordStartupCheck,
+    AuthService,
     SessionService,
     SessionTokenCheck,
     AuthGuard,

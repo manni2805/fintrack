@@ -13,6 +13,7 @@ import {
   type CommonPasswordCheck,
   loadCommonPasswords,
 } from '../../src/auth/password/common-passwords.js';
+import { PasswordHasher } from '../../src/auth/password/password-hasher.js';
 import { SESSION_COOKIE } from '../../src/auth/session/session-cookie.js';
 import { configureApp } from '../../src/app.setup.js';
 import { CLOCK, type Clock } from '../../src/common/clock.js';
@@ -194,3 +195,71 @@ export const withSession = (session: BrowserSession, ip?: string): Record<string
   'X-CSRF-Token': session.csrfToken,
   ...(ip === undefined ? {} : { 'X-Forwarded-For': ip }),
 });
+
+export interface SeededUser {
+  id: string;
+  householdId: string;
+  email: string;
+  password: string;
+}
+
+/**
+ * A user with a private household, membership and preferences, as setup or sign-up creates them,
+ * written directly to the database (sign-up arrives in a later slice).
+ */
+export async function seedUser(
+  app: NestExpressApplication,
+  options: { email: string; password?: string; name?: string; pepperId?: number; hash?: string },
+): Promise<SeededUser> {
+  const dataSource = app.get(DataSource);
+  const password = options.password ?? 'a long and quiet morning by the lake';
+  const stored =
+    options.hash === undefined
+      ? await app.get(PasswordHasher).hash(password)
+      : { hash: options.hash, pepperId: options.pepperId ?? 1 };
+  const id = randomUUID();
+  const householdId = randomUUID();
+  await dataSource.transaction(async (manager) => {
+    await manager.query(
+      `INSERT INTO app_user (id, name, email, password_hash, password_pepper_id, password_changed_at)
+       VALUES ($1, $2, $3, $4, $5, now())`,
+      [
+        id,
+        options.name ?? 'Max Mustermann',
+        options.email,
+        stored.hash,
+        options.pepperId ?? stored.pepperId,
+      ],
+    );
+    await manager.query(
+      `INSERT INTO household (id, is_private, created_by) VALUES ($1, true, $2)`,
+      [householdId, id],
+    );
+    await manager.query(
+      `INSERT INTO household_member (household_id, user_id, role, can_edit) VALUES ($1, $2, 'admin', true)`,
+      [householdId, id],
+    );
+    await manager.query(
+      `INSERT INTO user_preferences (user_id, active_household_id) VALUES ($1, $2)`,
+      [id, householdId],
+    );
+  });
+  return { id, householdId, email: options.email, password };
+}
+
+/** Signs in through the API like the web app: pre-session, then POST /api/auth/login. */
+export async function signIn(
+  server: App,
+  credentials: { email: string; password: string },
+  ip?: string,
+): Promise<BrowserSession> {
+  const pre = await fetchCsrf(server, { ip });
+  const response = await request(server)
+    .post('/api/auth/login')
+    .set(withSession(pre, ip))
+    .send({ email: credentials.email, password: credentials.password });
+  if (response.status !== 204) throw new Error(`POST /api/auth/login answered ${response.status}`);
+  const token = sessionCookieOf(response);
+  if (token === undefined) throw new Error('POST /api/auth/login set no session cookie');
+  return fetchCsrf(server, { token, ip });
+}

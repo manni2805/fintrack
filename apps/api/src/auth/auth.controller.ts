@@ -1,16 +1,32 @@
-import { Controller, Get, Header, Req, Res } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
+import {
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { problemResponse } from '../openapi/problem-response.js';
+import { AuthService } from './auth.service.js';
 import { CsrfResponseDto } from './dto/csrf-response.dto.js';
+import { LoginRequestDto } from './dto/login-request.dto.js';
+import { MeResponseDto } from './dto/me-response.dto.js';
+import { SignedIn, type SignedInSession } from './session/auth.guard.js';
 import { Public } from './session/public.decorator.js';
-import { SessionService, setSessionCookie } from './session/session.service.js';
+import { SessionService, clearSessionCookie, setSessionCookie } from './session/session.service.js';
 import { deriveCsrfToken } from './session/tokens.js';
+
+const unauthenticated = problemResponse('UNAUTHENTICATED: no signed-in session.');
+const csrfInvalid = problemResponse('CSRF_INVALID: wrong origin or missing CSRF token.');
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly sessions: SessionService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly sessions: SessionService,
+  ) {}
 
   /**
    * The CSRF token of the current session (ADR 0012). Without a valid session it creates an
@@ -26,7 +42,7 @@ export class AuthController {
   })
   @ApiOkResponse({ type: CsrfResponseDto })
   @ApiResponse({ status: 429, ...problemResponse('RATE_LIMITED: too many new pre-sessions.') })
-  async csrf(
+  async getCsrfToken(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<CsrfResponseDto> {
@@ -38,5 +54,56 @@ export class AuthController {
       session = started;
     }
     return { csrfToken: deriveCsrfToken(session.token) };
+  }
+
+  /** Sign-in with e-mail and password; a new session replaces the current one (rotation). */
+  @Public()
+  @Post('login')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Sign in',
+    description:
+      'Public; needs the CSRF token of the current (pre-)session. Sets a new `__Host-fintrack_session`; afterwards fetch the new CSRF token.',
+  })
+  @ApiNoContentResponse({ description: 'Signed in.' })
+  @ApiResponse({ status: 400, ...problemResponse('VALIDATION_FAILED') })
+  @ApiResponse({
+    status: 401,
+    ...problemResponse('INVALID_CREDENTIALS: the same answer for any wrong e-mail or password.'),
+  })
+  @ApiResponse({ status: 403, ...csrfInvalid })
+  @ApiResponse({ status: 429, ...problemResponse('RATE_LIMITED, with Retry-After.') })
+  async login(
+    @Body() dto: LoginRequestDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const session = await this.auth.login(dto, request);
+    setSessionCookie(response, session);
+    this.sessions.replaceCurrent(request, session);
+  }
+
+  /** Sign-out: the session row is deleted, the cookie and the browser's HTTP cache are cleared. */
+  @Post('logout')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Sign out' })
+  @ApiNoContentResponse({ description: 'Signed out; `Clear-Site-Data: "cache"`.' })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...csrfInvalid })
+  async logout(
+    @SignedIn() session: SignedInSession,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.sessions.end(session.id);
+    clearSessionCookie(response);
+    response.setHeader('Clear-Site-Data', '"cache"');
+  }
+
+  @Get('me')
+  @ApiOperation({ summary: 'The signed-in user, preferences and households' })
+  @ApiOkResponse({ type: MeResponseDto })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  getMe(@SignedIn() session: SignedInSession): Promise<MeResponseDto> {
+    return this.auth.me(session.userId);
   }
 }

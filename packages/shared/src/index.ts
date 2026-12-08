@@ -1,4 +1,18 @@
-export type { CsrfResponse } from './auth.js';
+export { LANGUAGES, REGISTRATION_MODES } from './auth.js';
+export type {
+  Accent,
+  ConfigResponse,
+  CsrfResponse,
+  HouseholdRole,
+  Language,
+  LoginRequest,
+  MeHousehold,
+  MeResponse,
+  Palette,
+  RegistrationMode,
+  SetupRequest,
+  Theme,
+} from './auth.js';
 export { ErrorCode, isErrorCode } from './error-code.js';
 export type { HealthResponse } from './health.js';
 export {

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { REGISTRATION_MODES, type RegistrationMode } from '@fintrack/shared';
 
 /**
  * Configuration of the API, read once from environment variables at startup (ADR 0018). Every
@@ -6,8 +7,7 @@ import { readFileSync } from 'node:fs';
  * configuration stops the process with a list of problems; the list never contains a value.
  */
 
-export const REGISTRATION_MODES = ['open', 'invite', 'closed'] as const;
-export type RegistrationMode = (typeof REGISTRATION_MODES)[number];
+export { REGISTRATION_MODES, type RegistrationMode };
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'verbose'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];

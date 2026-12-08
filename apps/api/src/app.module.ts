@@ -14,6 +14,7 @@ import {
   SYNCHRONIZER_TOKEN_CHECK,
 } from './http/cross-site-request.guard.js';
 import { rateLimitOptions } from './http/rate-limit.js';
+import { InstanceModule } from './instance/instance.module.js';
 
 @Module({})
 export class AppModule {
@@ -27,6 +28,7 @@ export class AppModule {
         DatabaseModule,
         ThrottlerModule.forRoot(rateLimitOptions),
         AuthModule,
+        InstanceModule,
       ],
       controllers: [HealthController],
       providers: [
