@@ -32,7 +32,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - ESLint fails on component `styles`, `styleUrl` and `styleUrls` in `apps/web`, which the CSP would block (ADR 0021).
 - Web building blocks (`apps/web/src/app/building-blocks/`): amount field (`ft-amount-field`, a form control in cents with messages for invalid, required, minimum and maximum), section header (`ft-section-header`), goal card (`ft-goal-card`), goal rows for the overview (`ft-goal-list`), goal header card (`ft-goal-header-card`), icon picker (`ft-icon-picker`), password rules checklist (`ft-password-rules`), loading-delay helper (`delayedLoading()`) and the globe language switch for the pages before sign-in (`ft-language-switch`); `FormatService.amountText()` for amounts in input fields.
 
-- Repository bootstrap: Apache-2.0 license, NOTICE, line ending and editor settings, pinned Node.js version.
+- Repository bootstrap: AGPL-3.0-or-later license (ADR 0009), NOTICE, line ending and editor settings, pinned Node.js version.
 - Claude Code setup: `CLAUDE.md` working agreement, permission rules and format hook, project skills (`prepare-commit`, `feature-pr`, `release-start`, `release-finish`, `hotfix`, `check-pinning`, `pane-conformance`, `new-feature-tdd`, `new-migration`, `new-endpoint`, `delegate-task`) and a read-only PR reviewer agent.
 - Contributing guide, development documentation for Windows and Linux, and this changelog.
 - pnpm workspace (`apps/*`, `packages/*`) with exact versions, a 7-day minimum release age, disabled install scripts, ESLint, Prettier and a shared strict TypeScript configuration; scripts `lint`, `format`, `test`, `build`, `check:pinning`, `docs:diagrams`, `docs:diagrams:check` and `lint:commits`.
