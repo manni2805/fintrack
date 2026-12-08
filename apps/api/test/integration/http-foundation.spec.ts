@@ -1,5 +1,6 @@
 import { ErrorCode, PROBLEM_CONTENT_TYPE } from '@fintrack/shared';
 import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Put } from '@nestjs/common';
+import { DataSource } from 'typeorm';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { IsString, MaxLength } from 'class-validator';
 import request from 'supertest';
@@ -19,6 +20,15 @@ class EchoDto {
 /** Routes for the tests only; the API has no state-changing endpoint yet. */
 @Controller('test')
 class TestController {
+  constructor(private readonly dataSource: DataSource) {}
+
+  /** A PostgreSQL error whose message contains a value of the request (SQLSTATE 22P02). */
+  @Get('db-error')
+  async dbError(): Promise<never> {
+    await this.dataSource.query('SELECT $1::uuid', ['not-a-uuid-request-value']);
+    throw new Error('unreachable');
+  }
+
   @Post('echo')
   create(@Body() dto: EchoDto): EchoDto {
     return { name: dto.name };
@@ -195,9 +205,23 @@ describe('HTTP foundation', () => {
       expect(response.status).toBe(200);
     });
 
-    it('lets a POST without Origin and Sec-Fetch-Site pass (no browser, no ambient cookies)', async () => {
-      const response = await request(server).post('/api/test/echo').send({ name: 'Urlaub' });
-      expect(response.status).toBe(201);
+    it.each([
+      ['without Origin and Sec-Fetch-Site', {}],
+      ['without Origin', { 'Sec-Fetch-Site': 'same-origin' }],
+      [
+        'from the app origin with Sec-Fetch-Site same-site',
+        { Origin: APP_ORIGIN, 'Sec-Fetch-Site': 'same-site' },
+      ],
+      [
+        'from the app origin with Sec-Fetch-Site none',
+        { Origin: APP_ORIGIN, 'Sec-Fetch-Site': 'none' },
+      ],
+    ])('rejects a POST %s', async (_name, headers) => {
+      const response = await request(server)
+        .post('/api/test/echo')
+        .set(headers)
+        .send({ name: 'Urlaub' });
+      expectProblem(response, 403, ErrorCode.CSRF_INVALID);
     });
   });
 
@@ -260,6 +284,33 @@ describe('HTTP foundation', () => {
   });
 
   describe('logging', () => {
+    it('logs an unexpected error with its name, SQLSTATE and stack frames, never its message', async () => {
+      const logs = await captureLogs(async () => {
+        await request(server).get('/api/test/db-error');
+        await request(server).get('/api/test/boom');
+      });
+      const records = logs
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line) as { message?: string; params?: Record<string, unknown> });
+      const errors = records.filter((record) => record.message === 'Unexpected error');
+      expect(errors.map((record) => record.params?.['errorName'])).toEqual([
+        'QueryFailedError',
+        'Error',
+      ]);
+      expect(errors[0]?.params?.['sqlState']).toBe('22P02');
+      expect(errors[1]?.params?.['sqlState']).toBeUndefined();
+      for (const record of errors) {
+        const stack = record.params?.['stack'];
+        expect(Array.isArray(stack)).toBe(true);
+        expect((stack as string[]).every((frame) => frame.startsWith('at '))).toBe(true);
+      }
+      expect(logs).not.toContain('not-a-uuid-request-value');
+      expect(logs).not.toContain('invalid input syntax');
+      expect(logs).not.toContain('internal detail');
+      expect(logs).not.toContain('/srv/db');
+    });
+
     it('writes one JSON line per request without cookies, authorization, bodies or query strings', async () => {
       const logs = await captureLogs(async () => {
         await request(server)

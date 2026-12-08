@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, loadConfig, loadDatabaseConfig, type ReadFile } from './app-config.js';
+import {
+  ConfigError,
+  configWarnings,
+  loadConfig,
+  loadDatabaseConfig,
+  type ReadFile,
+} from './app-config.js';
 
 // Test values only; none of them is a real secret.
 const PEPPER = 'test-pepper-0123456789abcdefghijklmnopqrstuvwxyz';
@@ -292,5 +298,23 @@ describe('loadDatabaseConfig', () => {
       'DATABASE_HOST is required',
       'DATABASE_PASSWORD or DATABASE_PASSWORD_FILE is required',
     ]);
+  });
+});
+
+describe('configWarnings', () => {
+  const smtp = { SMTP_HOST: 'relay.internal', SMTP_FROM: 'FinTrack <fintrack@example.org>' };
+
+  it('warns about SMTP without TLS, naming no value', () => {
+    const warnings = configWarnings(
+      loadConfig({ ...valid(), ...smtp, SMTP_TLS_MODE: 'none' }, noFiles),
+    );
+    expect(warnings).toEqual([
+      'SMTP_TLS_MODE=none: mail is sent without TLS. Use it only for a relay on the same host or a trusted local network.',
+    ]);
+    expect(warnings.join()).not.toContain('relay.internal');
+  });
+
+  it.each([{}, smtp, { ...smtp, SMTP_TLS_MODE: 'implicit' }])('has no warning for %j', (env) => {
+    expect(configWarnings(loadConfig({ ...valid(), ...env }, noFiles))).toEqual([]);
   });
 });

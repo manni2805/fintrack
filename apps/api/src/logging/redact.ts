@@ -2,11 +2,31 @@
 export const REDACTED = '[REDACTED]';
 
 /**
- * Property names whose values never reach the log, matched anywhere in the name and in any case:
- * credentials and session data (`password`, `newPassword`, `resetToken`, `cookie`, `set-cookie`,
- * `authorization`, `pepper`, `secret`) and request bodies (`body`), which may hold personal data.
+ * Property names whose values never reach the log (ADR 0019), matched anywhere in the name and in
+ * any case: credentials and session data (`newPassword`, `passwordHash`, `resetToken`, `set-cookie`,
+ * `sessionId`, `credentials`), personal and financial data (`newEmail`, `iban`, `amountCents`),
+ * forwarding headers and request bodies, which may hold any of them.
  */
-const SENSITIVE_KEY = /password|passwd|secret|token|pepper|cookie|authorization|body/i;
+const SENSITIVE_SUBSTRING =
+  /password|passwd|secret|token|pepper|cookie|authorization|session|credential|hash|e-?mail|iban|amount|forwarded|body/i;
+
+/**
+ * Short names matched only as a whole word of the property name (`clientIp`, `x-real-ip`,
+ * `apiKey`, `api_key`), so that `description`, `zip` or `monkey` stay readable.
+ */
+const SENSITIVE_WORDS: ReadonlySet<string> = new Set(['ip', 'key', 'apikey']);
+
+/** Words of a property name: split at non-alphanumerics and camelCase boundaries. */
+const wordsOf = (key: string): string[] =>
+  key
+    .split(/[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/)
+    .filter((word) => word !== '')
+    .map((word) => word.toLowerCase());
+
+/** True if the value of a property with this name must be masked. */
+export function isSensitiveKey(key: string): boolean {
+  return SENSITIVE_SUBSTRING.test(key) || wordsOf(key).some((word) => SENSITIVE_WORDS.has(word));
+}
 
 const isPlainObject = (value: object): value is Record<string, unknown> => {
   const prototype: unknown = Object.getPrototypeOf(value);
@@ -32,7 +52,7 @@ function redact(value: unknown, ancestors: Set<object>): unknown {
     return Object.fromEntries(
       Object.entries(value).map(([key, item]) => [
         key,
-        SENSITIVE_KEY.test(key) ? REDACTED : redact(item, ancestors),
+        isSensitiveKey(key) ? REDACTED : redact(item, ancestors),
       ]),
     );
   } finally {

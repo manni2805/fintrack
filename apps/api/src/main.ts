@@ -5,7 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DataSource } from 'typeorm';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
-import { type AppConfig, ConfigError, loadConfig } from './config/app-config.js';
+import { type AppConfig, ConfigError, configWarnings, loadConfig } from './config/app-config.js';
 import { assertSchemaUpToDate, SchemaNotUpToDateError } from './database/migrate.js';
 import { createLogger } from './logging/logger.js';
 
@@ -27,6 +27,7 @@ async function bootstrap(): Promise<void> {
     logger: createLogger(config.logLevel),
   });
   configureApp(app);
+  for (const warning of configWarnings(config)) new Logger('Config').warn(warning);
   // Migrations run before the API (compose.yaml: the migrate service); never serve an old schema.
   try {
     await assertSchemaUpToDate(app.get(DataSource));

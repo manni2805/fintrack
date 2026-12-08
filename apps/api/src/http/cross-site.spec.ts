@@ -17,12 +17,18 @@ describe('isCrossSiteRequest', () => {
   it.each([
     ['same-origin request of the web app', { origin: APP_ORIGIN, secFetchSite: 'same-origin' }],
     ['request with the matching Origin only', { origin: APP_ORIGIN }],
-    ['request without browser headers', {}],
   ])('allows a %s', (_name, headers) => {
     expect(isCrossSiteRequest(headers, APP_ORIGIN)).toBe(false);
   });
 
   it.each([
+    ['a request without Origin and Sec-Fetch-Site', {}],
+    ['a request without Origin', { secFetchSite: 'same-origin' }],
+    [
+      'the app Origin with Sec-Fetch-Site same-site',
+      { origin: APP_ORIGIN, secFetchSite: 'same-site' },
+    ],
+    ['the app Origin with Sec-Fetch-Site none', { origin: APP_ORIGIN, secFetchSite: 'none' }],
     ['Sec-Fetch-Site cross-site', { origin: APP_ORIGIN, secFetchSite: 'cross-site' }],
     ['Sec-Fetch-Site same-site', { secFetchSite: 'same-site' }],
     ['Sec-Fetch-Site none (typed or bookmarked)', { secFetchSite: 'none' }],

@@ -20,8 +20,50 @@ describe('redactSensitive', () => {
     'clientSecret',
     'body',
     'requestBody',
+    'session',
+    'sessionId',
+    'session_id',
+    'email',
+    'newEmail',
+    'e-mail',
+    'iban',
+    'IBAN',
+    'amount',
+    'amountCents',
+    'ip',
+    'clientIp',
+    'ipAddress',
+    'x-real-ip',
+    'forwarded',
+    'x-forwarded-for',
+    'key',
+    'apiKey',
+    'api_key',
+    'privateKey',
+    'credential',
+    'credentials',
+    'hash',
+    'passwordHash',
+    'tokenHash',
   ])('masks the property %s', (key) => {
     expect(redactSensitive({ [key]: 'value' })).toEqual({ [key]: REDACTED });
+  });
+
+  it.each([
+    'method',
+    'route',
+    'status',
+    'durationMs',
+    'errorName',
+    'sqlState',
+    'stack',
+    'description',
+    'zip',
+    'recipe',
+    'monkey',
+    'keyboard',
+  ])('keeps the harmless property %s', (key) => {
+    expect(redactSensitive({ [key]: 'value' })).toEqual({ [key]: 'value' });
   });
 
   it('masks at any depth, also inside arrays', () => {

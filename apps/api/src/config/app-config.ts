@@ -276,6 +276,19 @@ export function loadConfig(env: Env, readFile: ReadFile = readUtf8): AppConfig {
   return config;
 }
 
+/**
+ * Settings that are valid but weaken security; logged as warnings at start, without values.
+ */
+export function configWarnings(config: AppConfig): string[] {
+  const warnings: string[] = [];
+  if (config.smtp?.tlsMode === 'none') {
+    warnings.push(
+      'SMTP_TLS_MODE=none: mail is sent without TLS. Use it only for a relay on the same host or a trusted local network.',
+    );
+  }
+  return warnings;
+}
+
 /** Only the `DATABASE_*` variables: for the migration command, which needs nothing else. */
 export function loadDatabaseConfig(env: Env, readFile: ReadFile = readUtf8): DatabaseConfig {
   const reader = new Reader(env, readFile);
