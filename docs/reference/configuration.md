@@ -35,7 +35,7 @@ Every setting of FinTrack is an environment variable. This page is the single so
 | `SMTP_FROM`                                | – (required with `SMTP_HOST`) | Sender address, e.g. `FinTrack <fintrack@example.org>`; a single line.                                                                                                                                                                                                      |
 | `LOG_LEVEL`                                | `info`                        | `fatal`, `error`, `warn`, `info`, `debug` or `verbose`. Logs are JSON lines on stdout/stderr and never contain cookies, tokens, passwords, request bodies, client addresses or error messages (only error name, SQLSTATE and stack frames).                                 |
 
-Only these variables configure FinTrack; the API ignores others. `PEPPER_ID`, `PEPPER_PREVIOUS*` and `HOUSEHOLD_INVITE_SIGNUP` are validated now and used by the sign-in and household features when they arrive.
+Only these variables configure FinTrack; the API ignores others. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` are stored in the database at the first start; `HOUSEHOLD_INVITE_SIGNUP` takes effect with household invitations when they arrive.
 
 ## `web` container
 
@@ -43,7 +43,7 @@ Only these variables configure FinTrack; the API ignores others. `PEPPER_ID`, `P
 | ----------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TRUSTED_PROXIES` | – (empty) | Addresses or CIDR ranges of your reverse proxy, separated by commas or spaces (e.g. `10.91.80.1` – the gateway of the `frontend` network, for a reverse proxy on the same host – or `192.168.1.10, fd00::/64`). Only from these peers does `web` take the client address from `X-Forwarded-For` (the rightmost address that is not trusted). Empty: the direct peer is the client and `X-Forwarded-For` is ignored; `web` logs a warning at start. An invalid address or a too broad range (`0.0.0.0/0`, `::/0`, IPv4 shorter than `/8`, IPv6 shorter than `/16`) stops the container with a message naming the entry. |
 
-`web` always passes exactly one address to the API (`X-Forwarded-For` and `X-Real-IP` are overwritten, `Forwarded` and `X-Forwarded-Host/Proto` are removed); the API trusts exactly this one hop. The client address is used for rate limits and, later, the audit log.
+`web` always passes exactly one address to the API (`X-Forwarded-For` and `X-Real-IP` are overwritten, `Forwarded` and `X-Forwarded-Host/Proto` are removed); the API trusts exactly this one hop. The client address is used for rate limits and recorded in the audit log, never in log lines.
 
 ## Docker Compose (`compose.yaml`)
 

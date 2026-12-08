@@ -1,6 +1,6 @@
 # REST API
 
-Imported on 2026-12-08 from the groundwork API draft of 30 Nov 2026 and updated to ADRs [0010](../adr/0010-instance-setup-and-registration-mode.md), [0011](../adr/0011-household-permissions-and-isolation.md), [0012](../adr/0012-passwords-and-sessions.md), [0014](../adr/0014-offline-read-only.md), [0015](../adr/0015-public-health-endpoint.md) and [0017](../adr/0017-api-conventions.md) and to the [data model](data-model.md). It is the plan for the endpoints; the binding contract of an implemented endpoint is the OpenAPI document generated from NestJS. Only `GET /api/health` exists so far.
+Imported on 2026-12-08 from the groundwork API draft of 30 Nov 2026 and updated to ADRs [0010](../adr/0010-instance-setup-and-registration-mode.md), [0011](../adr/0011-household-permissions-and-isolation.md), [0012](../adr/0012-passwords-and-sessions.md), [0014](../adr/0014-offline-read-only.md), [0015](../adr/0015-public-health-endpoint.md) and [0017](../adr/0017-api-conventions.md) and to the [data model](data-model.md). It is the plan for the endpoints; the binding contract of an implemented endpoint is the OpenAPI document generated from NestJS. Implemented so far: `GET /api/health`, `GET /api/config`, `POST /api/setup` and the sign-in endpoints `GET /api/auth/csrf`, `POST /api/auth/login`, `POST /api/auth/logout` and `GET /api/auth/me`.
 
 ## Principles
 
@@ -17,7 +17,7 @@ The conventions of [ADR 0017](../adr/0017-api-conventions.md) apply to every end
 - Another household's data answers **404**; a visible action without permission answers **403** ([ADR 0011](../adr/0011-household-permissions-and-isolation.md)).
 - DTO whitelist validation; unknown fields are rejected; server-owned fields are never accepted.
 - Responses carry `Cache-Control: private, no-cache` (exports and tokens: `no-store`) and an `ETag` on reads. The service worker caches only successful `GET /api/**` responses of the signed-in user; it never caches exports ([ADR 0014](../adr/0014-offline-read-only.md)).
-- Rate limits per IP and per account on every unauthenticated endpoint except `GET /api/health`, and on sign-in, sign-up, setup, password reset, invitations, password change, account deletion, export and the test notification; `429` with `Retry-After`. The client IP comes from the `web` container, the only proxy hop the API trusts ([ADR 0012](../adr/0012-passwords-and-sessions.md)).
+- Rate limits per IP and per account on every unauthenticated endpoint except `GET /api/health`, and on sign-in, sign-up, setup, password reset, invitations, password change, account deletion, export and the test notification; `429` with `Retry-After`. The client IP comes from the `web` container, the only proxy hop the API trusts ([ADR 0012](../adr/0012-passwords-and-sessions.md)). The limits in force are listed under [rate limits](#rate-limits).
 
 ## Language
 
@@ -50,20 +50,33 @@ The permission matrix is in [ADR 0011](../adr/0011-household-permissions-and-iso
 
 Every endpoint has a test for access from another household (404, writes change nothing). E2 has additional cross-household tests, see [tax exemption](#tax-exemption-e2).
 
+## Rate limits
+
+Every route except `GET /api/health` shares the global limit of **300 requests per minute per client address** (counters in memory, [ADR 0020](../adr/0020-client-address-and-rate-limits.md)). On top of it these limits count in PostgreSQL (`rate_limit_counter`, fixed windows; [ADR 0012](../adr/0012-passwords-and-sessions.md)):
+
+| Endpoint                                        | Per            | Limit                                        | Notes                                                                                                                                                        |
+| ----------------------------------------------- | -------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/auth/csrf`, when it creates a session | client address | 30 per 15 minutes                            | reading the token of an existing session is not counted                                                                                                      |
+| `POST /api/auth/login`                          | client address | 20 per 15 minutes                            | every attempt; checked first, a refused attempt does not count for the account                                                                               |
+| `POST /api/auth/login`                          | account        | 5 per minute, 10 per 15 minutes, 20 per hour | the normalised e-mail address as typed, whether an account exists or not; every attempt counts, a successful sign-in clears the counters (progressive delay) |
+| `POST /api/setup`                               | client address | 10 per 15 minutes                            |                                                                                                                                                              |
+
+A refused request answers `429 RATE_LIMITED` with `Retry-After` in seconds until the longest exceeded window ends; the body is the same for every limit and for known and unknown accounts. Only requests that pass the CSRF check are counted. The first refusal per window and key is written to the audit log (`rateLimit.exceeded`).
+
 ## Endpoints
 
 ### Configuration and health
 
 | Method | Path          | Purpose                                                                                                                                                   | Who    | Page          |
 | ------ | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------- |
-| GET    | `/api/config` | `{ setupRequired, registrationMode, mailEnabled, pushEnabled, sourceUrl }`; no versions or secrets                                                        | public | app start     |
+| GET    | `/api/config` | `{ setupRequired, registrationMode, mailEnabled }`; no versions or secrets. `pushEnabled` and `sourceUrl` are added with Web Push and the About page      | public | app start     |
 | GET    | `/api/health` | `200 {"status":"ok"}`; no version or dependency details; never touches the database; not rate-limited ([ADR 0015](../adr/0015-public-health-endpoint.md)) | public | Docker, tests |
 
 ### Setup, registration and invitations
 
 | Method | Path                                       | Purpose                                                                                                                                                                                                                                                                                                                                                                                     | Who            | Page       |
 | ------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ---------- |
-| POST   | `/api/setup`                               | create the instance admin (name, e-mail, password, language) and its private household; sign in. Only while no user exists, otherwise `409 SETUP_ALREADY_COMPLETED`                                                                                                                                                                                                                         | public         | A00        |
+| POST   | `/api/setup`                               | create the instance admin (name 1–100 characters, e-mail, password, language) and its private household; sign in (`204`, new session cookie). Only while no user exists, otherwise `409 SETUP_ALREADY_COMPLETED`; password field errors `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_TOO_COMMON`                                                                                    | public         | A00        |
 | POST   | `/api/auth/register`                       | sign up with display name, e-mail, password and language (the name is not a login). Allowed in `open` mode; in `invite` mode with an app invitation token; in `invite` or `closed` mode with a household invitation token while `household_invite_signup` is on (the new account joins the household; an e-mail invitation needs exactly that address). `403 REGISTRATION_CLOSED` otherwise | public         | A02, A05   |
 | POST   | `/api/invitations/preview`                 | `{ token }` → kind (`app` / `household`), household name, inviter's name, permission, expiry, whether it is bound to an e-mail address (the address is not returned) and `signupAllowed` (whether a signed-out visitor may create an account with it); `404 INVITATION_INVALID` for unknown, expired, used or revoked tokens                                                                | public         | A05        |
 | POST   | `/api/invitations/accept`                  | `{ token }` → join the household (signed in). An e-mail invitation is accepted only by the account with exactly that address (compared case-insensitively after normalisation), otherwise `403 INVITATION_EMAIL_MISMATCH`. App invitations are used during sign-up                                                                                                                          | user           | A05        |
@@ -85,20 +98,20 @@ The registration mode and `household_invite_signup` are changed in the admin scr
 
 ### Authentication and account
 
-| Method    | Path                         | Purpose                                                                                                                                                           | Who    | Page                    |
-| --------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------- |
-| GET       | `/api/auth/csrf`             | CSRF token of the current session; creates an anonymous pre-session if there is none – the one deliberate `GET` with a side effect (rate-limited, no data change) | public | app start, D02          |
-| POST      | `/api/auth/login`            | sign in with e-mail and password (no username); new session (rotation); uniform error `INVALID_CREDENTIALS`                                                       | public | A03, D02                |
-| POST      | `/api/auth/logout`           | delete the session; `Clear-Site-Data: "cache"`                                                                                                                    | user   | D01                     |
-| GET       | `/api/auth/me`               | user, preferences (theme, accent, palette, language), households, active household, `isInstanceAdmin`                                                             | user   | app start               |
-| POST      | `/api/auth/password/forgot`  | request a reset mail (only with SMTP); always the same response                                                                                                   | public | A04                     |
-| POST      | `/api/auth/password/reset`   | `{ token, password }`; ends all sessions                                                                                                                          | public | A04                     |
-| PUT       | `/api/auth/password`         | change password (current password required); ends all other sessions                                                                                              | user   | B25                     |
-| DELETE    | `/api/auth/account`          | delete own account (password required)                                                                                                                            | user   | B26                     |
-| GET       | `/api/me/sessions`           | own active sessions, identified by `publicId` (the internal session id is never sent)                                                                             | user   | S15                     |
-| DELETE    | `/api/me/sessions/:publicId` | end one session; `DELETE /api/me/sessions` ends all others                                                                                                        | user   | S15                     |
-| PATCH     | `/api/me`                    | name, username, photo; e-mail only with the current password                                                                                                      | user   | S15                     |
-| GET/PATCH | `/api/me/preferences`        | active household, theme, accent, palette, language, notifications, view, layout (merged per page key)                                                             | user   | S16, S19, B17, B23, B24 |
+| Method    | Path                         | Purpose                                                                                                                                                                      | Who    | Page                    |
+| --------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------- |
+| GET       | `/api/auth/csrf`             | CSRF token of the current session; creates an anonymous pre-session if there is none – the one deliberate `GET` with a side effect (rate-limited, no data change)            | public | app start, D02          |
+| POST      | `/api/auth/login`            | sign in with e-mail and password (no username); `204` with a new session (rotation), then fetch the new CSRF token; uniform `401 INVALID_CREDENTIALS`                        | public | A03, D02                |
+| POST      | `/api/auth/logout`           | delete the session; `204`, cookie cleared, `Clear-Site-Data: "cache"`                                                                                                        | user   | D01                     |
+| GET       | `/api/auth/me`               | `{ user: { id, name, email, isInstanceAdmin }, preferences: { theme, accent, palette, language }, households: [{ id, name, isPrivate, role, canEdit }], activeHouseholdId }` | user   | app start               |
+| POST      | `/api/auth/password/forgot`  | request a reset mail (only with SMTP); always the same response                                                                                                              | public | A04                     |
+| POST      | `/api/auth/password/reset`   | `{ token, password }`; ends all sessions                                                                                                                                     | public | A04                     |
+| PUT       | `/api/auth/password`         | change password (current password required); ends all other sessions                                                                                                         | user   | B25                     |
+| DELETE    | `/api/auth/account`          | delete own account (password required)                                                                                                                                       | user   | B26                     |
+| GET       | `/api/me/sessions`           | own active sessions, identified by `publicId` (the internal session id is never sent)                                                                                        | user   | S15                     |
+| DELETE    | `/api/me/sessions/:publicId` | end one session; `DELETE /api/me/sessions` ends all others                                                                                                                   | user   | S15                     |
+| PATCH     | `/api/me`                    | name, username, photo; e-mail only with the current password                                                                                                                 | user   | S15                     |
+| GET/PATCH | `/api/me/preferences`        | active household, theme, accent, palette, language, notifications, view, layout (merged per page key)                                                                        | user   | S16, S19, B17, B23, B24 |
 
 ### Households
 
@@ -254,7 +267,7 @@ X-CSRF-Token: …
 
 ## Error codes
 
-`ErrorCode` in `packages/shared` holds the codes that exist (`VALIDATION_FAILED`, `NOT_FOUND`, `UNAUTHENTICATED`, `CSRF_INVALID`, `RATE_LIMITED`). Codes named in this document but not yet in `ErrorCode` (`FORBIDDEN`, `INVALID_CREDENTIALS`, `SETUP_ALREADY_COMPLETED`, `REGISTRATION_CLOSED`, `INVITATION_INVALID`, `INVITATION_EMAIL_MISMATCH`, `ACCOUNT_HAS_GOALS`, `WITHDRAWAL_EXCEEDS_SAVED` …) are added with the endpoint that returns them, together with their German and English texts.
+`ErrorCode` in `packages/shared` holds the codes that exist (`VALIDATION_FAILED`, `NOT_FOUND`, `UNAUTHENTICATED`, `CSRF_INVALID`, `RATE_LIMITED`, `INVALID_CREDENTIALS`, `SETUP_ALREADY_COMPLETED`); their German and English texts arrive with the screens that show them. Codes named in this document but not yet in `ErrorCode` (`FORBIDDEN`, `REGISTRATION_CLOSED`, `INVITATION_INVALID`, `INVITATION_EMAIL_MISMATCH`, `ACCOUNT_HAS_GOALS`, `WITHDRAWAL_EXCEEDS_SAVED` …) are added with the endpoint that returns them, together with their German and English texts.
 
 ## Open
 

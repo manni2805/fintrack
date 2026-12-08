@@ -117,13 +117,13 @@ Server-side sessions ([ADR 0012](../adr/0012-passwords-and-sessions.md)). A row 
 | public_id           | uuid unique          | random UUID (v4), the only id the client sees: `GET/DELETE /api/me/sessions/:publicId` |
 | user_id             | uuid null → app_user | `ON DELETE CASCADE`; null for a pre-session                                            |
 | token_hash          | bytea unique         | SHA-256 of the 256-bit cookie value                                                    |
-| csrf_token_hash     | bytea                | SHA-256 of the synchronizer token                                                      |
+| csrf_token_hash     | bytea                | SHA-256 of the synchronizer token (derived from the session token, ADR 0012)           |
 | created_at          | timestamptz          |                                                                                        |
 | last_seen_at        | timestamptz          | updated at most once a minute                                                          |
 | idle_expires_at     | timestamptz          | `last_seen_at` + 14 days                                                               |
 | absolute_expires_at | timestamptz          | `created_at` + 30 days                                                                 |
 | reauthenticated_at  | timestamptz null     | last password confirmation, for sensitive actions                                      |
-| user_agent          | text null            | shortened, for the session list                                                        |
+| user_agent          | text null            | shortened, for the session list; filled from the session list's pull request on        |
 
 Index: (`user_id`). A changed password ends every other session of the user.
 
@@ -190,11 +190,13 @@ The client renders the text in the reader's current language from `notification.
 | target_id     | uuid null            |                                                                    |
 | meta          | jsonb                | no passwords, tokens, amounts, notes or e-mail addresses           |
 
-Retention: 180 days (proposal).
+Actions so far: `setup.completed`, `auth.signIn.succeeded` and `auth.signOut` (actor, `meta.ip`), `auth.signIn.failed` (no actor; target `app_user` when the account exists; `meta.reason` `unknown_account` / `wrong_password` / `unknown_pepper` and `meta.ip`, never the address typed), `auth.password.rehashed` (`meta.reason` `pepper` / `parameters`) and `rateLimit.exceeded` (`meta.limiter`, `meta.ip`; once per window and key). Ids are UUID v7.
+
+Retention: 180 days (proposal; not enforced yet).
 
 ### rate_limit_counter
 
-`key_hash` (bytea, SHA-256 of the limiter name plus IP or account), `window_start` (timestamptz), `hits` (int); PK (`key_hash`, `window_start`). Expired windows are deleted by a job. `GET /api/health` has no counter ([ADR 0015](../adr/0015-public-health-endpoint.md)).
+`key_hash` (bytea, SHA-256 of `<limiter name> NUL <subject>`; the subject is the client address or the normalised, lower-cased e-mail address), `window_start` (timestamptz, a multiple of the window length), `hits` (int); PK (`key_hash`, `window_start`). Fixed windows, one upsert per limit and request; the limits are listed in the [API reference](api.md#rate-limits). Windows older than the longest limit (1 hour) are deleted by `cleanup.security`. `GET /api/health` has no counter ([ADR 0015](../adr/0015-public-health-endpoint.md)).
 
 ## Households
 
@@ -490,6 +492,8 @@ The only reference across households is `exemption_share.holder_id`; the guard r
 | `goals.restart`            | on payout                                | close the cycle, write `goal_cycle`, `cycle_no + 1`, move the due date on                                        |
 | `cleanup.security`         | hourly                                   | delete expired sessions, pre-sessions, reset tokens, rate-limit windows; audit events older than the retention   |
 | `cleanup.deleted`          | hourly                                   | purge bookings and usages whose `deleted_at` is older than 24 hours                                              |
+
+Until pg-boss arrives, `cleanup.security` runs as a timer in the API process (at start, then hourly) and deletes expired sessions, pre-sessions and rate-limit windows; an expired session is also deleted when it is presented.
 
 ## From the prototype to the seed
 

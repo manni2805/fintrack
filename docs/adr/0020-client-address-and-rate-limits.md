@@ -24,6 +24,7 @@ Chosen option 2, as ADR 0012 requires.
 - **Checked:** `tools/check-web-proxy.mjs` (CI job "Docker build") runs the web image against a stub API: a forged header from an untrusted peer does not change the address; behind a trusted proxy the address that proxy appended is used, not the forged leftmost one; too broad entries stop the container. The API side (forged header cannot escape the limit) is an integration test.
 - **Global rate limit:** `@nestjs/throttler` with 300 requests per minute per client address for every route, `429 RATE_LIMITED` with `Retry-After`. `GET /api/health` is exempt ([ADR 0015](0015-public-health-endpoint.md)).
 - **Counters in memory** for this global limit – accepted (owner review of PR 9): FinTrack runs exactly one API instance, and a restart resetting a per-minute window is harmless. This applies only to the global limit. The stricter per-route and per-account limits of ADR 0012 (sign-in, reset, invitations) are decided and built in the authentication slice, with their counters in PostgreSQL as ADR 0012 says.
+- **Per-route and per-account limits** (authentication slice, 2026-12-08): new pre-sessions, sign-in (per address and per account in three tiers) and setup count in PostgreSQL (`rate_limit_counter`), keyed by the SHA-256 of limiter name and subject, in fixed windows; expired windows are deleted hourly. They answer the same `429 RATE_LIMITED` with `Retry-After` as the global limit and come on top of it. Values and reasons: [ADR 0012](0012-passwords-and-sessions.md#implementation-authentication-api-part-1-2026-12-08), table in the [API reference](../reference/api.md#rate-limits). The client address is also recorded in the audit log (`meta.ip`), never in log lines.
 
 ### Consequences
 
@@ -34,4 +35,4 @@ Chosen option 2, as ADR 0012 requires.
 
 ## More information
 
-- `apps/api/src/app.setup.ts`, `apps/api/src/http/rate-limit.ts`, `apps/web/nginx/`, `tools/check-web-proxy.mjs`; [configuration guide](../how-to/self-hosting/configuration.md#reverse-proxy-and-client-address)
+- `apps/api/src/app.setup.ts`, `apps/api/src/http/rate-limit.ts`, `apps/api/src/auth/rate-limit/`, `apps/web/nginx/`, `tools/check-web-proxy.mjs`; [configuration guide](../how-to/self-hosting/configuration.md#reverse-proxy-and-client-address)

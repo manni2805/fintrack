@@ -26,7 +26,7 @@ FinTrack does not terminate TLS. Your reverse proxy does, and forwards to `web` 
 - **Do not cache** responses below `/api/`.
 - `WEB_BIND_ADDRESS` stays `127.0.0.1` when the proxy runs on the same host. Set it to an address of the host only if the proxy runs elsewhere, and then firewall the port so that only the proxy reaches it.
 
-**Client address.** Rate limits (and later the audit log) need the real client address. `web` takes it from `X-Forwarded-For` **only** when the request comes from an address in `TRUSTED_PROXIES`; from any other peer the header is ignored, so nobody can fake an address by sending the header. `web` then passes exactly that one address to the API, which trusts only `web` ([ADR 0020](../../adr/0020-client-address-and-rate-limits.md)).
+**Client address.** Rate limits and the audit log need the real client address. `web` takes it from `X-Forwarded-For` **only** when the request comes from an address in `TRUSTED_PROXIES`; from any other peer the header is ignored, so nobody can fake an address by sending the header. `web` then passes exactly that one address to the API, which trusts only `web` ([ADR 0020](../../adr/0020-client-address-and-rate-limits.md)).
 
 What to put into `TRUSTED_PROXIES` (comma-separated addresses or CIDR ranges):
 
@@ -41,6 +41,8 @@ Docker hands connections to a published port on `127.0.0.1` through the gateway 
 Only list your proxy: anything in `TRUSTED_PROXIES` can choose the client address FinTrack records. `web` refuses to start with an entry that would trust everyone or a huge range (`0.0.0.0/0`, `::/0`, IPv4 ranges shorter than `/8`, IPv6 ranges shorter than `/16`) or that is not an address; `docker compose logs web` names the entry. With an empty list `web` logs a warning at start: every request then counts as coming from your proxy, so all users share one rate limit.
 
 If your proxy is behind another proxy (e.g. a CDN), list both; `web` takes the rightmost address that is not trusted.
+
+**Rate limits.** Per client address, sign-in allows 20 attempts and setup 10 attempts per 15 minutes, and 30 new browser sessions may start per 15 minutes; per account, sign-in slows down after 5 attempts in a minute, 10 in 15 minutes and 20 in an hour (all limits: [API reference](../../reference/api.md#rate-limits)). A refused request tells the browser how long to wait; nothing needs to be unlocked by hand. If `TRUSTED_PROXIES` is wrong, all users share the proxy's address and therefore these limits.
 
 ## Registration
 
@@ -68,7 +70,18 @@ Put the password into `secrets/smtp_password` (without it, leave `SMTP_USER` emp
 
 ## Pepper and its rotation
 
-The pepper (`secrets/pepper`, at least 32 characters) is mixed into every password hash and never stored in the database ([ADR 0012](../../adr/0012-passwords-and-sessions.md)). A database dump alone is therefore useless for cracking passwords – and **without the pepper no password works**. Back it up separately from the database dump.
+The pepper (`secrets/pepper`, 32–1024 characters) is mixed into every password hash and never stored in the database ([ADR 0012](../../adr/0012-passwords-and-sessions.md)). A database dump alone is therefore useless for cracking passwords – and **without the pepper no password works**. Back it up separately from the database dump, and restore a dump only together with the pepper (and `PEPPER_ID`) that were in use when it was made.
+
+Create it once, before the first start (the [installation guide](install.md#2-create-the-secrets) does this):
+
+```sh
+openssl rand -base64 48 | tr -d '
+' > secrets/pepper
+```
+
+> **A lost or changed pepper locks every user out.** FinTrack cannot detect a wrong pepper with the same `PEPPER_ID`: every sign-in simply fails. If the pepper is lost, every user needs a password reset (reset links created by the instance admin or the CLI arrive with the password-reset feature). Never replace `secrets/pepper` except as part of the rotation below.
+
+At every start the API logs how many users have a hash with a pepper id that is neither `PEPPER_ID` nor `PEPPER_PREVIOUS_ID`; those users cannot sign in until their password is reset.
 
 To rotate it (e.g. after the file may have leaked):
 

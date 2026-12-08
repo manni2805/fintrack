@@ -18,14 +18,14 @@ Transloco holds FinTrack's texts as ICU messages, evaluated by FormatJS `intl-me
 
 Target OWASP ASVS 5.0 Level 2.
 
-- Authentication, sessions, CSRF, one-time tokens, rate limits: [ADR 0012](../adr/0012-passwords-and-sessions.md).
+- Authentication, sessions, CSRF, one-time tokens, rate limits: [ADR 0012](../adr/0012-passwords-and-sessions.md). Every route needs a signed-in session unless it is marked public (health, config, setup, CSRF token, sign-in); the order of the checks is global rate limit, session (`401`), origin and CSRF token (`403`). Per-route and per-account limits count in PostgreSQL; the global limit counts in memory ([ADR 0020](../adr/0020-client-address-and-rate-limits.md)).
 - Authorisation and household isolation: [ADR 0011](../adr/0011-household-permissions-and-isolation.md), with one documented exception: tax exemption data shared into another household through `exemption_share`, read-only there.
 - Browser hardening: [ADR 0013](../adr/0013-csp-and-security-headers.md). Styles come only from files (`style-src 'self'`): FinTrack components keep their styles in global stylesheets, because runtime-injected styles would need a nonce that conflicts with the service worker (spike and result: [ADR 0021](../adr/0021-styles-without-nonce.md)).
 - Client IP for rate limits and audit: the API trusts one hop, `web`; `web` derives the address with nginx `real_ip` from `TRUSTED_PROXIES` ([ADR 0012](../adr/0012-passwords-and-sessions.md), [ADR 0020](../adr/0020-client-address-and-rate-limits.md), [§7](07-deployment.md)).
 - Input: DTO whitelist validation ([ADR 0017](../adr/0017-api-conventions.md)); uploads (profile photo, bank logo) limited in size, checked by magic bytes, re-encoded to PNG/WebP, no SVG.
 - Output: problem+json without internals; CSV formula-injection protection; exports `no-store`.
 - Secrets only from environment variables or files (`*_FILE`), never in the repository or the database.
-- Audit log (`audit_event`) for security events: sign-in success and failure, sign-out, password change and reset, reset links created, session revocation, invitations, role and sharing changes, member removal, household and account deletion, exports.
+- Audit log (`audit_event`) for security events: sign-in success and failure, sign-out, password change and reset, reset links created, session revocation, invitations, role and sharing changes, member removal, household and account deletion, exports. Written so far: setup, sign-in success and failure, sign-out, rehash, rate limit exceeded ([data model](../reference/data-model.md#audit_event)).
 
 ## Logging and privacy
 
@@ -41,7 +41,7 @@ The API answers `application/problem+json` with a code from `@fintrack/shared` a
 
 ## Jobs
 
-pg-boss in PostgreSQL runs the daily savings-rate booking (06:00 Europe/Berlin, catching up missed dates), reminders, the "Check balance" check and clean-up of expired sessions and tokens. Jobs are idempotent (unique keys per rate and date).
+pg-boss in PostgreSQL runs the daily savings-rate booking (06:00 Europe/Berlin, catching up missed dates), reminders, the "Check balance" check and clean-up of expired sessions and tokens. Jobs are idempotent (unique keys per rate and date). Until pg-boss arrives, the security clean-up (expired sessions, pre-sessions, rate-limit windows) runs at start and then hourly as a timer in the API process; it is enough for the single API instance.
 
 ## Testing
 

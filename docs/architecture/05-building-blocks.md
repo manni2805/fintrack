@@ -25,11 +25,13 @@ Source: [`docs/diagrams/building-blocks.d2`](../diagrams/building-blocks.d2)
 
 ## Level 2 – API
 
-| Block                          | Content                                                                                                                           |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Auth, CSRF and household guard | session lookup, CSRF and origin check, rate limits, membership and permission policy                                              |
-| Feature modules                | setup and config, auth and account, households and invitations, accounts, goals, rates, bookings, exemption, notifications, banks |
-| Jobs (pg-boss)                 | book savings rates, reminders, "Check balance", clean-up of sessions and tokens                                                   |
-| Export                         | CSV and PDF in the user's language ([ADR 0004](../adr/0004-pdf-export-in-the-backend.md), [ADR 0016](../adr/0016-pdf-library.md)) |
-| Persistence                    | TypeORM entities, household-scoped repositories, migrations                                                                       |
-| CLI                            | reset link, instance admin tasks; runs in the `api` container                                                                     |
+| Block                          | Content                                                                                                                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth, CSRF and household guard | session lookup (lazy, once per request), session guard, CSRF and origin check, rate limits with counters in PostgreSQL, audit log; membership and permission policy with the households API |
+| Feature modules                | setup and config, auth and account, households and invitations, accounts, goals, rates, bookings, exemption, notifications, banks                                                           |
+| Jobs (pg-boss)                 | book savings rates, reminders, "Check balance", clean-up of sessions and tokens (until pg-boss arrives, the security clean-up is an hourly timer in the API)                                |
+| Export                         | CSV and PDF in the user's language ([ADR 0004](../adr/0004-pdf-export-in-the-backend.md), [ADR 0016](../adr/0016-pdf-library.md))                                                           |
+| Persistence                    | TypeORM entities, household-scoped repositories, migrations                                                                                                                                 |
+| CLI                            | reset link, instance admin tasks; runs in the `api` container                                                                                                                               |
+
+Implemented so far in the API: `auth` (password hashing, sessions, CSRF token, sign-in and sign-out, rate limits, security clean-up), `instance` (instance settings, `GET /api/config`, setup), `audit` (security events), `identity` and `households` (entities only), `http` (problem+json, security headers, origin check, global rate limit, access log) and `health`.
