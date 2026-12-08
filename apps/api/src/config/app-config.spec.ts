@@ -52,6 +52,7 @@ describe('loadConfig', () => {
       },
       pepper: { id: 1, value: PEPPER, previous: null },
       registrationMode: 'invite',
+      householdInviteSignup: false,
       smtp: null,
       logLevel: 'info',
     });
@@ -66,6 +67,7 @@ describe('loadConfig', () => {
         DATABASE_NAME: 'ft',
         DATABASE_USER: 'ft_app',
         REGISTRATION_MODE: 'closed',
+        HOUSEHOLD_INVITE_SIGNUP: 'true',
         LOG_LEVEL: 'debug',
         SMTP_HOST: 'mail.example.org',
         SMTP_PORT: '465',
@@ -79,6 +81,7 @@ describe('loadConfig', () => {
     expect(config.port).toBe(8080);
     expect(config.database).toMatchObject({ port: 5433, name: 'ft', user: 'ft_app' });
     expect(config.registrationMode).toBe('closed');
+    expect(config.householdInviteSignup).toBe(true);
     expect(config.logLevel).toBe('debug');
     expect(config.smtp).toEqual({
       host: 'mail.example.org',
@@ -201,6 +204,9 @@ describe('loadConfig', () => {
       'PEPPER_PREVIOUS must be at least 32 characters long',
     ],
     [{ REGISTRATION_MODE: 'everyone' }, 'REGISTRATION_MODE must be one of: open, invite, closed'],
+    [{ HOUSEHOLD_INVITE_SIGNUP: 'yes' }, 'HOUSEHOLD_INVITE_SIGNUP must be one of: true, false'],
+    [{ HOUSEHOLD_INVITE_SIGNUP: 'TRUE' }, 'HOUSEHOLD_INVITE_SIGNUP must be one of: true, false'],
+    [{ HOUSEHOLD_INVITE_SIGNUP: '1' }, 'HOUSEHOLD_INVITE_SIGNUP must be one of: true, false'],
     [{ LOG_LEVEL: 'loud' }, 'LOG_LEVEL must be one of: fatal, error, warn, info, debug, verbose'],
     [{ SMTP_FROM: 'a@example.org' }, 'SMTP_HOST is required when another SMTP_* variable is set'],
     [{ SMTP_HOST: 'mail' }, 'SMTP_FROM is required when SMTP_HOST is set'],

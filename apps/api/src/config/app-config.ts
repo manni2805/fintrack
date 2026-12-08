@@ -61,6 +61,12 @@ export interface AppConfig {
   pepper: PepperConfig;
   /** Initial registration mode; the database value wins once it exists. */
   registrationMode: RegistrationMode;
+  /**
+   * Initial value of the instance setting: may a household invitation create a new account while
+   * the registration mode is `invite` or `closed`? No effect in `open`. The database value wins once
+   * it exists.
+   */
+  householdInviteSignup: boolean;
   /** `null` when no SMTP server is configured (decision E1): mail is enabled iff SMTP_HOST is set. */
   smtp: SmtpConfig | null;
   logLevel: LogLevel;
@@ -261,6 +267,8 @@ export function loadConfig(env: Env, readFile: ReadFile = readUtf8): AppConfig {
     database: readDatabase(reader),
     pepper: readPepper(reader),
     registrationMode: reader.oneOf('REGISTRATION_MODE', REGISTRATION_MODES, 'invite'),
+    householdInviteSignup:
+      reader.oneOf('HOUSEHOLD_INVITE_SIGNUP', ['true', 'false'], 'false') === 'true',
     smtp: readSmtp(reader),
     logLevel: reader.oneOf('LOG_LEVEL', LOG_LEVELS, 'info'),
   };

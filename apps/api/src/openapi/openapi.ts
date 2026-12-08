@@ -18,6 +18,7 @@ const PREVIEW_CONFIG: AppConfig = {
   database: { host: 'unused', port: 5432, name: 'unused', user: 'unused', password: 'unused' },
   pepper: { id: 1, value: 'unused-in-preview-mode-unused-in-preview-mode', previous: null },
   registrationMode: 'invite',
+  householdInviteSignup: false,
   smtp: null,
   logLevel: 'error',
 };
