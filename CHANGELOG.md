@@ -32,6 +32,9 @@ Every release section starts with **Notes for self-hosters**: database migration
 - ESLint fails on component `styles`, `styleUrl` and `styleUrls` in `apps/web`, which the CSP would block (ADR 0021).
 - Web building blocks (`apps/web/src/app/building-blocks/`): amount field (`ft-amount-field`, a form control in cents with messages for invalid, required, minimum and maximum), section header (`ft-section-header`), goal card (`ft-goal-card`), goal rows for the overview (`ft-goal-list`), goal header card (`ft-goal-header-card`), icon picker (`ft-icon-picker`), password rules checklist (`ft-password-rules`), loading-delay helper (`delayedLoading()`) and the globe language switch for the pages before sign-in (`ft-language-switch`); `FormatService.amountText()` for amounts in input fields.
 
+- Web building blocks, part 2: household switcher (`ft-household-switcher`, the active household below the page title or in the sidebar header, opening B17 “Switch household”), collapsible filter bar (`ft-filter-bar`, the layout of S08's filters with the “Filters · n” disclosure) and bank logo tile (`ft-bank-logo`, the household's own logo or the bank's initials).
+- The language chosen before sign-in is remembered on the device (`localStorage` key `fintrack-lang`) and used at the next start before the device language.
+
 - Repository bootstrap: AGPL-3.0-or-later license (ADR 0009), NOTICE, line ending and editor settings, pinned Node.js version.
 - Claude Code setup: `CLAUDE.md` working agreement, permission rules and format hook, project skills (`prepare-commit`, `feature-pr`, `release-start`, `release-finish`, `hotfix`, `check-pinning`, `pane-conformance`, `new-feature-tdd`, `new-migration`, `new-endpoint`, `delegate-task`) and a read-only PR reviewer agent.
 - Contributing guide, development documentation for Windows and Linux, and this changelog.
@@ -58,6 +61,10 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Repository protection: the eight CI checks (including "Integration tests" and "Docker build") are required before merging into `main` and `develop`, and GitHub only runs actions pinned by full commit SHA. The ruleset is kept in `docs/github-ruleset.json`. CodeQL code scanning (default setup) analyses every pull request, every push to `main` and `develop`, and the repository weekly.
 - Diagrams are rendered with the font built into D2 instead of Geist: the published Pane package ships Geist only as a variable WOFF2 font, D2 embeds only TTF files, and no font files are committed (`docs/architecture/08-concepts.md`).
 - Pane 0.2.1 instead of 0.1.0 (0.2.0 never reached npm). Pane components bring no component styles any more, so all of them work with the strict CSP (`style-src 'self'`, no nonce, ADR 0021); the web unit tests load Pane's `tokens.css` and `components.css` as the app does. The specification names the new Pane API instead of FinTrack-own interim solutions: the offline line in sheets (`PnSheetOffline`), `lang` per `pn-segmented` option for the language switch, and the currency sign of the amount field as `prefix` / `suffix` of `pn-text-field`.
+
+### Fixed
+
+- The amount field shows its amount in the new language after a language switch instead of keeping the old format.
 
 ### Security
 
