@@ -48,18 +48,18 @@ export function inspectIndexHtml(html) {
 }
 
 /**
- * The header policy: scripts only through the hashed autoCsp loader ('strict-dynamic' lets it load
- * the bundles; 'self' is the fallback for browsers without CSP 3), styles only from stylesheet files
- * of the app's own origin – no 'unsafe-inline', no nonce (ADR 0021).
+ * The header policy of ADR 0013: scripts only from the app's origin and the hashed autoCsp loader,
+ * styles only from stylesheet files of the origin – no 'unsafe-inline', no nonce (ADR 0021).
+ * `base-uri 'self'` instead of ADR 0013's 'none': Angular's `<base href="/">` needs it (ADR 0021).
  */
 export function buildContentSecurityPolicy(scriptHashes) {
   if (scriptHashes.length === 0)
     throw new Error('no script hash: index.html has no autoCsp loader');
   return [
     "default-src 'self'",
-    `script-src 'self' 'strict-dynamic' ${scriptHashes.join(' ')}`,
+    `script-src 'self' ${scriptHashes.join(' ')}`,
     "style-src 'self'",
-    "img-src 'self'",
+    "img-src 'self' data: blob:",
     "font-src 'self'",
     "connect-src 'self'",
     "manifest-src 'self'",
@@ -68,6 +68,7 @@ export function buildContentSecurityPolicy(scriptHashes) {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    'upgrade-insecure-requests',
   ].join('; ');
 }
 

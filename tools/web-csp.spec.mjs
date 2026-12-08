@@ -60,13 +60,13 @@ describe('inspectIndexHtml', () => {
 });
 
 describe('buildContentSecurityPolicy', () => {
-  it('allows scripts by hash only and styles from stylesheet files only', () => {
+  it('is the policy of ADR 0013: scripts by hash or from the origin, styles from files only', () => {
     expect(buildContentSecurityPolicy(["'sha256-abc='"])).toBe(
       [
         "default-src 'self'",
-        "script-src 'self' 'strict-dynamic' 'sha256-abc='",
+        "script-src 'self' 'sha256-abc='",
         "style-src 'self'",
-        "img-src 'self'",
+        "img-src 'self' data: blob:",
         "font-src 'self'",
         "connect-src 'self'",
         "manifest-src 'self'",
@@ -75,6 +75,7 @@ describe('buildContentSecurityPolicy', () => {
         "base-uri 'self'",
         "form-action 'self'",
         "frame-ancestors 'none'",
+        'upgrade-insecure-requests',
       ].join('; '),
     );
   });
