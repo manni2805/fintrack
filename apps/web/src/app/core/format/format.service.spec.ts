@@ -1,0 +1,309 @@
+import { computed } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import de from '../../../../public/i18n/de.json';
+import en from '../../../../public/i18n/en.json';
+import { type AppLang, LanguageService } from '../../i18n/language.service';
+import { provideIcuTranspiler } from '../../i18n/icu-transpiler';
+import { translocoConfig } from '../../i18n/transloco-config';
+import { CLOCK } from '../clock';
+import { FormatService } from './format.service';
+
+/** Narrow no-break space (between sign and amount) and no-break space (from Intl). */
+const NNBSP = ' ';
+const NBSP = ' ';
+const MINUS = '−';
+
+/** "Now" in every test: Tuesday, 8 December 2026, 10:30 local time. */
+const NOW = new Date(2026, 11, 8, 10, 30);
+
+describe('FormatService', () => {
+  const setup = (lang: AppLang) => {
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { de, en },
+          translocoConfig,
+          preloadLangs: true,
+        }),
+      ],
+      providers: [provideIcuTranspiler(), { provide: CLOCK, useValue: () => new Date(NOW) }],
+    });
+    TestBed.inject(LanguageService).use(lang);
+    return TestBed.inject(FormatService);
+  };
+
+  afterEach(() => document.documentElement.setAttribute('lang', 'en'));
+
+  // Every row of the Formats table in docs/reference/i18n.md, in both languages.
+  describe.each<[AppLang, Record<string, string>]>([
+    [
+      'de',
+      {
+        amount: `1.234,56${NBSP}€`,
+        deposit: `+${NNBSP}45,00${NBSP}€`,
+        withdrawal: `${MINUS}${NNBSP}45,00${NBSP}€`,
+        percent: `80${NBSP}%`,
+        dateCurrentYear: '28. November',
+        dateOtherYear: '28. November 2025',
+        today: 'Heute',
+        yesterday: 'Gestern',
+        dayBeforeYesterday: 'Vorgestern',
+        tomorrow: 'Morgen',
+        daysLeft: 'noch 15 Tage',
+        monthsLeft: 'noch 5 Monate',
+        overdue: 'seit 3 Tagen fällig',
+        time: '00:59 Uhr',
+      },
+    ],
+    [
+      'en',
+      {
+        amount: '€1,234.56',
+        deposit: `+${NNBSP}€45.00`,
+        withdrawal: `${MINUS}${NNBSP}€45.00`,
+        percent: '80%',
+        dateCurrentYear: '28 November',
+        dateOtherYear: '28 November 2025',
+        today: 'Today',
+        yesterday: 'Yesterday',
+        dayBeforeYesterday: '2 days ago',
+        tomorrow: 'Tomorrow',
+        daysLeft: '15 days left',
+        monthsLeft: '5 months left',
+        overdue: 'due 3 days ago',
+        time: '00:59',
+      },
+    ],
+  ])('Formats table in %s', (lang, expected) => {
+    it('Amount', () => {
+      expect(setup(lang).money(123456)).toBe(expected['amount']);
+    });
+
+    it('Signed booking: deposit', () => {
+      expect(setup(lang).signedMoney(4500, 'in')).toBe(expected['deposit']);
+    });
+
+    it('Signed booking: withdrawal', () => {
+      expect(setup(lang).signedMoney(4500, 'out')).toBe(expected['withdrawal']);
+    });
+
+    it('Percent', () => {
+      expect(setup(lang).percent(0.8)).toBe(expected['percent']);
+    });
+
+    it('Date (current year)', () => {
+      expect(setup(lang).date('2026-11-28', 'long')).toBe(expected['dateCurrentYear']);
+    });
+
+    it('Date (other year)', () => {
+      expect(setup(lang).date('2025-11-28', 'long')).toBe(expected['dateOtherYear']);
+    });
+
+    it.each([
+      ['today', '2026-12-08'],
+      ['yesterday', '2026-12-07'],
+      ['dayBeforeYesterday', '2026-12-06'],
+      ['tomorrow', '2026-12-09'],
+    ])('Relative: %s', (key, day) => {
+      expect(setup(lang).relativeDay(day)).toBe(expected[key]);
+    });
+
+    it.each([
+      ['daysLeft', '2026-12-23'],
+      ['monthsLeft', '2027-05-08'],
+      ['overdue', '2026-12-05'],
+    ])('Due: %s', (key, day) => {
+      expect(setup(lang).due(day)).toBe(expected[key]);
+    });
+
+    it('Time', () => {
+      expect(setup(lang).time(new Date(2026, 11, 8, 0, 59))).toBe(expected['time']);
+    });
+  });
+
+  describe('due', () => {
+    it.each<[AppLang, string, string]>([
+      ['de', '2026-12-08', 'heute fällig'],
+      ['en', '2026-12-08', 'due today'],
+      ['de', '2026-12-09', 'noch 1 Tag'],
+      ['en', '2026-12-09', '1 day left'],
+      ['de', '2027-01-21', 'noch 44 Tage'],
+      // From 45 days on: whole calendar months, rounded down.
+      ['de', '2027-01-22', 'noch 1 Monat'],
+      ['en', '2027-01-22', '1 month left'],
+      ['de', '2027-02-07', 'noch 1 Monat'],
+      ['de', '2027-02-08', 'noch 2 Monate'],
+      ['en', '2028-12-08', '24 months left'],
+      // Overdue: always days.
+      ['de', '2026-12-07', 'seit 1 Tag fällig'],
+      ['en', '2026-12-07', 'due 1 day ago'],
+      ['de', '2025-11-03', 'seit 400 Tagen fällig'],
+    ])('%s: due on %s → %j', (lang, day, text) => {
+      expect(setup(lang).due(day)).toBe(text);
+    });
+
+    it('counts calendar months at the end of a month', () => {
+      TestBed.overrideProvider(CLOCK, { useValue: () => new Date(2027, 0, 31, 12, 0) });
+      const format = setup('en');
+      // 45 days: 31 January → 17 March is one whole month (to 28 February) and some days.
+      expect(format.due('2027-03-17')).toBe('1 month left');
+      expect(format.due('2027-03-31')).toBe('2 months left');
+    });
+  });
+
+  describe('time', () => {
+    it.each<[AppLang, Date | string, string]>([
+      ['de', new Date(2026, 11, 8, 23, 5), '23:05 Uhr'],
+      ['en', new Date(2026, 11, 8, 23, 5), '23:05'],
+      ['en', new Date(2026, 11, 8, 9, 7), '09:07'],
+      ['de', new Date(2026, 11, 8, 13, 45).toISOString(), '13:45 Uhr'],
+    ])('%s: %s → %j (24-hour clock)', (lang, value, text) => {
+      expect(setup(lang).time(value)).toBe(text);
+    });
+  });
+
+  describe('money', () => {
+    it.each<[AppLang, number, string]>([
+      ['de', 0, `0,00${NBSP}€`],
+      ['en', 0, '€0.00'],
+      ['de', 1, `0,01${NBSP}€`],
+      ['en', 99, '€0.99'],
+      ['de', 123456789, `1.234.567,89${NBSP}€`],
+      ['en', 123456789, '€1,234,567.89'],
+      ['de', 99_999_999_999, `999.999.999,99${NBSP}€`],
+    ])('%s: %i cents → %j', (lang, cents, text) => {
+      expect(setup(lang).money(cents)).toBe(text);
+    });
+
+    it.each<[AppLang, string]>([
+      ['de', `${MINUS}45,00${NBSP}€`],
+      ['en', `${MINUS}€45.00`],
+    ])('%s: a negative amount gets a typographic minus', (lang, text) => {
+      expect(setup(lang).money(-4500)).toBe(text);
+    });
+
+    it.each([1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1])(
+      'refuses %d, which is not a whole number of cents',
+      (cents) => {
+        expect(() => setup('de').money(cents)).toThrow(RangeError);
+      },
+    );
+
+    it('follows a language switch', () => {
+      const format = setup('de');
+      expect(format.money(4500)).toBe(`45,00${NBSP}€`);
+      TestBed.inject(LanguageService).use('en');
+      expect(format.money(4500)).toBe('€45.00');
+    });
+  });
+
+  describe('signedMoney', () => {
+    it.each<[AppLang, 'in' | 'out', string]>([
+      ['de', 'in', `+${NNBSP}0,00${NBSP}€`],
+      ['en', 'out', `${MINUS}${NNBSP}€1,234.56`],
+    ])('%s %s', (lang, type, text) => {
+      expect(setup(lang).signedMoney(type === 'in' ? 0 : 123456, type)).toBe(text);
+    });
+
+    it('takes the direction from the type, not from the sign of the amount', () => {
+      expect(setup('en').signedMoney(-4500, 'in')).toBe(`+${NNBSP}€45.00`);
+    });
+  });
+
+  describe('percent', () => {
+    it.each<[AppLang, number, string]>([
+      ['de', 0, `0${NBSP}%`],
+      ['en', 1, '100%'],
+      ['de', 0.625, `63${NBSP}%`],
+      ['en', 0.004, '0%'],
+      ['en', 1.5, '150%'],
+    ])('%s: %d → %j (whole percent)', (lang, ratio, text) => {
+      expect(setup(lang).percent(ratio)).toBe(text);
+    });
+  });
+
+  describe('date', () => {
+    it.each<[AppLang, string, 'short' | 'long', string]>([
+      ['de', '2026-11-28', 'short', '28. Nov.'],
+      ['en', '2026-11-28', 'short', '28 Nov'],
+      ['de', '2025-03-03', 'short', '3. März 2025'],
+      ['en', '2025-03-03', 'short', '3 Mar 2025'],
+      ['de', '2027-01-01', 'long', '1. Januar 2027'],
+      ['en', '2026-01-01', 'long', '1 January'],
+      ['en', '2026-12-31', 'long', '31 December'],
+    ])('%s: %s %s → %j', (lang, day, style, text) => {
+      expect(setup(lang).date(day, style)).toBe(text);
+    });
+
+    it('uses the long style by default', () => {
+      expect(setup('en').date('2026-11-28')).toBe('28 November');
+    });
+
+    it('reads an ISO date as a calendar day, not as midnight UTC', () => {
+      // `new Date('2026-12-01')` is midnight UTC, which is 30 November west of Greenwich.
+      expect(setup('en').date('2026-12-01')).toBe('1 December');
+    });
+
+    it('takes Date objects and ISO timestamps in local time', () => {
+      const format = setup('de');
+      expect(format.date(new Date(2026, 10, 28, 23, 59))).toBe('28. November');
+      expect(format.date(new Date(2026, 10, 28, 23, 59).toISOString())).toBe('28. November');
+    });
+
+    it.each(['28.11.2026', 'November 28, 2026', '2026-02-31', '2026-13-01', ''])(
+      'refuses %j, which is not an ISO date',
+      (value) => {
+        expect(() => setup('de').date(value)).toThrow(RangeError);
+      },
+    );
+  });
+
+  describe('relativeDay', () => {
+    it.each<[AppLang, string, string]>([
+      ['de', '2026-12-05', '5. Dezember'],
+      ['en', '2026-12-10', '10 December'],
+      ['de', '2025-12-08', '8. Dezember 2025'],
+    ])('%s: %s is not near today → the date (%j)', (lang, day, text) => {
+      expect(setup(lang).relativeDay(day)).toBe(text);
+    });
+
+    it('compares calendar days, not 24-hour periods', () => {
+      const format = setup('en');
+      expect(format.relativeDay(new Date(2026, 11, 7, 23, 59))).toBe('Yesterday');
+      expect(format.relativeDay(new Date(2026, 11, 8, 0, 0))).toBe('Today');
+      expect(format.relativeDay(new Date(2026, 11, 9, 0, 1))).toBe('Tomorrow');
+    });
+
+    it('works across a year boundary', () => {
+      TestBed.overrideProvider(CLOCK, { useValue: () => new Date(2027, 0, 1, 9, 0) });
+      const format = setup('de');
+      expect(format.relativeDay('2026-12-31')).toBe('Gestern');
+      expect(format.relativeDay('2026-12-30')).toBe('Vorgestern');
+    });
+
+    it('follows a language switch', () => {
+      const format = setup('de');
+      expect(format.relativeDay('2026-12-08')).toBe('Heute');
+      TestBed.inject(LanguageService).use('en');
+      expect(format.relativeDay('2026-12-08')).toBe('Today');
+    });
+  });
+
+  describe('in a computed signal', () => {
+    it.each<[string, (format: FormatService) => string, string, string]>([
+      ['money', (f) => f.money(4500), `45,00${NBSP}€`, '€45.00'],
+      ['date', (f) => f.date('2026-11-28'), '28. November', '28 November'],
+      ['relativeDay (word)', (f) => f.relativeDay('2026-12-08'), 'Heute', 'Today'],
+      ['relativeDay (date)', (f) => f.relativeDay('2026-12-01'), '1. Dezember', '1 December'],
+      ['due', (f) => f.due('2026-12-23'), 'noch 15 Tage', '15 days left'],
+      ['time', (f) => f.time(new Date(2026, 11, 8, 0, 59)), '00:59 Uhr', '00:59'],
+    ])('%s updates after a language switch', (_, read, german, english) => {
+      const format = setup('de');
+      const text = computed(() => read(format));
+      expect(text()).toBe(german);
+      TestBed.inject(LanguageService).use('en');
+      expect(text()).toBe(english);
+    });
+  });
+});

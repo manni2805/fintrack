@@ -18,6 +18,7 @@ Appearance, language and app options.
 - “Language”: `pn-segmented` Deutsch / English; footer “On first start, the device language is used.”
 - “App”: Install app, Notifications, Banks & logos.
 - “About”: version and a link to the source code of the running version (AGPL section 13, [ADR 0009](../../adr/0009-license-agpl.md); URL from `GET /api/config` → `sourceUrl`).
+  - Note (2026-12-08): “About” also links the licence texts the web app serves – `/licenses/3rdpartylicenses.txt` (npm packages in the bundle) and `/licenses/lucide.txt` (FinTrack's icons); see `NOTICE`. Built with the settings slice.
 
 ## Actions
 
@@ -28,7 +29,7 @@ Appearance, language and app options.
 
 ## Rules
 
-- Theme, accent and palette are account settings in `user_preferences`, synced and cached on the device for the first paint ([ADR 0003](../../adr/0003-theme-and-accent-as-account-setting.md)). An external start-up script sets `data-theme`, `data-accent` and `data-palette` on `<html>` before Angular starts; the FinTrack `ThemeService` resolves “System” (Pane has no `prefers-color-scheme` rule). `pn-appearance-settings` only acts while it is rendered.
+- Theme, accent and palette are account settings in `user_preferences`, synced and cached on the device for the first paint ([ADR 0003](../../adr/0003-theme-and-accent-as-account-setting.md)). An inline script in `index.html`, hashed by `autoCsp`, sets `data-theme`, `data-accent` and `data-palette` on `<html>` before the body renders; then the FinTrack `ThemeService` takes over and keeps “System” in sync (Pane has no `prefers-color-scheme` rule). Palette values are Pane's: `standard` / `soft`. `pn-appearance-settings` only acts while it is rendered.
 - Language: `PnI18n.setLang()` sets `<html lang>`, Pane’s texts and formats; setting `<html lang>` by hand does not update Pane. Language is a user setting with a device fallback.
 - Changed offline: theme, accent and language apply on the device only; no deferred server write.
 

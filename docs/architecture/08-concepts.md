@@ -8,11 +8,11 @@ Households own accounts, savings goals (with cycles, savings rates and bookings)
 
 - Integer cents everywhere: `bigint` in PostgreSQL, `number` in TypeScript (safe up to about €90 trillion; a TypeORM column transformer converts the string TypeORM returns and checks `Number.isSafeInteger`), fields ending in `Cents`.
 - No floating-point arithmetic on money; percentages and shares are computed from cents with explicit rounding.
-- Input accepts `1.234,5`, `1234,50` and `1234.5` in both languages and is parsed to cents in the web app; output is formatted only in the UI (`FormatService`, `de-DE` / `en-GB`, EUR) and in exports.
+- Input accepts `1.234,5`, `1234,50` and `1234.5` in both languages and is parsed to cents in the web app (`parseAmountToCents`, on the digits as text, at most €999,999,999.99); output is formatted only in the UI (`FormatService`, `de-DE` / `en-GB`, EUR) and in exports. Rules: [i18n](../reference/i18n.md#implementation-details).
 
 ## Internationalisation
 
-Transloco holds FinTrack's texts; Pane's built-in texts and formats follow `PnI18n`. One `LanguageService` is the only writer of the language: it calls `transloco.setActiveLang()` and `PnI18n.setLang()` together. The API returns codes and parameters, never sentences. Details: [i18n reference](../reference/i18n.md).
+Transloco holds FinTrack's texts as ICU messages, evaluated by FormatJS `intl-messageformat` without `eval` ([ADR 0023](../adr/0023-icu-messages-without-eval.md)); Pane's built-in texts and formats follow `PnI18n`. One `LanguageService` is the only writer of the language: it calls `transloco.setActiveLang()` and `PnI18n.setLang()` together. The API returns codes and parameters, never sentences. Details: [i18n reference](../reference/i18n.md).
 
 ## Security
 
@@ -50,6 +50,12 @@ Test first. Unit tests for domain logic; API tests for every endpoint including 
 ## UI and Pane
 
 Pane components first; FinTrack-own building blocks only for app-specific composition; anything generic that Pane lacks is reported as a Pane candidate, never rebuilt silently. Every UI change gets a conformance check (`pane-conformance` skill). The screen descriptions mark FinTrack-own parts and Pane candidates.
+
+FinTrack's own icons (savings goals and a few UI icons, derived from Lucide) are registered with Pane through `PN_ICONS` (`provideFinTrackIcons()`) and drawn by `pn-icon` like Pane's own; their names never collide with Pane's. `GOAL_ICONS` lists the icons a savings goal can have.
+
+## Appearance
+
+Theme (`system` / `light` / `dark`), accent and chart palette are an account setting cached on the device (E3, [ADR 0003](../adr/0003-theme-and-accent-as-account-setting.md)). The `ThemeService` applies them through Pane's attributes on `<html>` – `data-theme`, `data-accent` (absent for petrol), `data-palette` (absent for the standard palette) – and resolves `system` itself with `prefers-color-scheme`, because Pane's CSS has no such rule. The first paint comes from a small inline script in `index.html` (hashed by `autoCsp`, listed in the header policy by `tools/web-csp.mjs`) that reads the device cache (`localStorage` key `fintrack-appearance`) and sets the attributes before the body renders; `provideAppearance()` then runs the `ThemeService` as the first app initializer, which applies the same rules and follows the operating system. Choices on the device are cached at once; the account setting from the server replaces the cache (`useAccountAppearance()`, wired up with sign-in and settings).
 
 ## Diagrams
 

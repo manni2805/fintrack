@@ -36,7 +36,7 @@ Chosen option 1, because the spike shows it works and it keeps the service worke
 - Good: no `'unsafe-inline'`, no nonce, `index.html` stays a static, hash-checked service worker asset; works offline.
 - Bad: no Angular component styles in FinTrack; style isolation is by naming convention.
 - Bad: 27 Pane components are unusable under this policy until Pane moves their styles into its global stylesheet.
-- Suggested, not built: an ESLint rule (`no-restricted-syntax` on `styles`/`styleUrl`/`styleUrls` in `@Component` of `apps/web`) to enforce the first rule.
+- Enforced since 2026-12-08: an ESLint rule (`no-restricted-syntax` on `styles`/`styleUrl`/`styleUrls` in `@Component` of `apps/web`, `eslint.config.mjs`) fails on component styles; `tools/eslint-config.spec.mjs` proves it fires.
 
 ## More information
 
