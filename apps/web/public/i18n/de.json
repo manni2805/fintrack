@@ -38,7 +38,9 @@
     "tomorrow": "Morgen",
     "daysLeft": "{n, plural, one {noch # Tag} other {noch # Tage}}",
     "monthsLeft": "{n, plural, one {noch # Monat} other {noch # Monate}}",
-    "overdue": "{n, plural, one {seit # Tag fällig} other {seit # Tagen fällig}}"
+    "overdue": "{n, plural, one {seit # Tag fällig} other {seit # Tagen fällig}}",
+    "dueToday": "heute fällig",
+    "time": "{time} Uhr"
   },
   "auth": {
     "signIn": "Anmelden",

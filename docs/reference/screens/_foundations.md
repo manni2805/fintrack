@@ -38,6 +38,7 @@ Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (pro
 | Time                | `00:59 Uhr`                                                      | `00:59`                                       |
 
 - Currency is always EUR; `en-GB` keeps the date order and 24-hour time familiar.
+- Due texts: on the day “heute fällig” / “due today”; from 45 days on whole calendar months, rounded down; overdue always in days.
 - Internally whole cents. `pn-amount` does not format: FinTrack's `FormatService` (reading `PnI18n.locale()`) produces the string, `pn-amount` only shows the cents small and muted. Charts and share bars get a EUR `format` function.
 - Input accepts “1.234,5”, “1234,50”, “1234.5” in both languages (the last separator followed by 1–2 digits is the decimal separator), up to €999,999,999.99; details in [i18n](../i18n.md#implementation-details).
 

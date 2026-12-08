@@ -4,6 +4,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import de from '../../../../public/i18n/de.json';
 import en from '../../../../public/i18n/en.json';
 import { type AppLang, LanguageService } from '../../i18n/language.service';
+import { provideIcuTranspiler } from '../../i18n/icu-transpiler';
 import { translocoConfig } from '../../i18n/transloco-config';
 import { CLOCK } from '../clock';
 import { FormatService } from './format.service';
@@ -26,7 +27,7 @@ describe('FormatService', () => {
           preloadLangs: true,
         }),
       ],
-      providers: [{ provide: CLOCK, useValue: () => new Date(NOW) }],
+      providers: [provideIcuTranspiler(), { provide: CLOCK, useValue: () => new Date(NOW) }],
     });
     TestBed.inject(LanguageService).use(lang);
     return TestBed.inject(FormatService);
@@ -49,6 +50,10 @@ describe('FormatService', () => {
         yesterday: 'Gestern',
         dayBeforeYesterday: 'Vorgestern',
         tomorrow: 'Morgen',
+        daysLeft: 'noch 15 Tage',
+        monthsLeft: 'noch 5 Monate',
+        overdue: 'seit 3 Tagen fällig',
+        time: '00:59 Uhr',
       },
     ],
     [
@@ -64,6 +69,10 @@ describe('FormatService', () => {
         yesterday: 'Yesterday',
         dayBeforeYesterday: '2 days ago',
         tomorrow: 'Tomorrow',
+        daysLeft: '15 days left',
+        monthsLeft: '5 months left',
+        overdue: 'due 3 days ago',
+        time: '00:59',
       },
     ],
   ])('Formats table in %s', (lang, expected) => {
@@ -98,6 +107,59 @@ describe('FormatService', () => {
       ['tomorrow', '2026-12-09'],
     ])('Relative: %s', (key, day) => {
       expect(setup(lang).relativeDay(day)).toBe(expected[key]);
+    });
+
+    it.each([
+      ['daysLeft', '2026-12-23'],
+      ['monthsLeft', '2027-05-08'],
+      ['overdue', '2026-12-05'],
+    ])('Due: %s', (key, day) => {
+      expect(setup(lang).due(day)).toBe(expected[key]);
+    });
+
+    it('Time', () => {
+      expect(setup(lang).time(new Date(2026, 11, 8, 0, 59))).toBe(expected['time']);
+    });
+  });
+
+  describe('due', () => {
+    it.each<[AppLang, string, string]>([
+      ['de', '2026-12-08', 'heute fällig'],
+      ['en', '2026-12-08', 'due today'],
+      ['de', '2026-12-09', 'noch 1 Tag'],
+      ['en', '2026-12-09', '1 day left'],
+      ['de', '2027-01-21', 'noch 44 Tage'],
+      // From 45 days on: whole calendar months, rounded down.
+      ['de', '2027-01-22', 'noch 1 Monat'],
+      ['en', '2027-01-22', '1 month left'],
+      ['de', '2027-02-07', 'noch 1 Monat'],
+      ['de', '2027-02-08', 'noch 2 Monate'],
+      ['en', '2028-12-08', '24 months left'],
+      // Overdue: always days.
+      ['de', '2026-12-07', 'seit 1 Tag fällig'],
+      ['en', '2026-12-07', 'due 1 day ago'],
+      ['de', '2025-11-03', 'seit 400 Tagen fällig'],
+    ])('%s: due on %s → %j', (lang, day, text) => {
+      expect(setup(lang).due(day)).toBe(text);
+    });
+
+    it('counts calendar months at the end of a month', () => {
+      TestBed.overrideProvider(CLOCK, { useValue: () => new Date(2027, 0, 31, 12, 0) });
+      const format = setup('en');
+      // 45 days: 31 January → 17 March is one whole month (to 28 February) and some days.
+      expect(format.due('2027-03-17')).toBe('1 month left');
+      expect(format.due('2027-03-31')).toBe('2 months left');
+    });
+  });
+
+  describe('time', () => {
+    it.each<[AppLang, Date | string, string]>([
+      ['de', new Date(2026, 11, 8, 23, 5), '23:05 Uhr'],
+      ['en', new Date(2026, 11, 8, 23, 5), '23:05'],
+      ['en', new Date(2026, 11, 8, 9, 7), '09:07'],
+      ['de', new Date(2026, 11, 8, 13, 45).toISOString(), '13:45 Uhr'],
+    ])('%s: %s → %j (24-hour clock)', (lang, value, text) => {
+      expect(setup(lang).time(value)).toBe(text);
     });
   });
 
@@ -234,6 +296,8 @@ describe('FormatService', () => {
       ['date', (f) => f.date('2026-11-28'), '28. November', '28 November'],
       ['relativeDay (word)', (f) => f.relativeDay('2026-12-08'), 'Heute', 'Today'],
       ['relativeDay (date)', (f) => f.relativeDay('2026-12-01'), '1. Dezember', '1 December'],
+      ['due', (f) => f.due('2026-12-23'), 'noch 15 Tage', '15 days left'],
+      ['time', (f) => f.time(new Date(2026, 11, 8, 0, 59)), '00:59 Uhr', '00:59'],
     ])('%s updates after a language switch', (_, read, german, english) => {
       const format = setup('de');
       const text = computed(() => read(format));

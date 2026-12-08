@@ -2,6 +2,9 @@
  * The largest amount FinTrack accepts as input: €999,999,999.99. Far above any savings goal or
  * account balance of a household, far below `Number.MAX_SAFE_INTEGER`, so sums of many amounts
  * stay exact integers.
+ *
+ * TODO(first API that validates amounts): move this constant to `packages/shared`, so the API's DTO
+ * validation and the web app use the same limit.
  */
 export const MAX_AMOUNT_CENTS = 99_999_999_999;
 

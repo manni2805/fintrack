@@ -16,6 +16,8 @@ const MINUS = '−';
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Due dates this many days away or more are counted in months (i18n.md → Formats). */
+const MONTHS_FROM_DAYS = 45;
 
 /** Relative day → Transloco key (`date.*`); other days are shown as a date. */
 const RELATIVE_DAYS = new Map<number, string>([
@@ -84,11 +86,44 @@ export class FormatService {
     }).format(day);
   }
 
+  /**
+   * How far away a due date is (i18n.md → Formats): `heute fällig` / `due today` on the day,
+   * `noch 15 Tage` / `15 days left` up to 44 days, from 45 days on whole calendar months rounded
+   * down (`noch 5 Monate` / `5 months left`), and when overdue always days
+   * (`seit 3 Tagen fällig` / `due 3 days ago`).
+   */
+  due(value: DateInput): string {
+    const today = this.now();
+    const day = toDate(value);
+    const days = daysBetween(today, day);
+    if (days < 0) return this.text('date.overdue', { n: -days });
+    if (days === 0) return this.text('date.dueToday');
+    if (days < MONTHS_FROM_DAYS) return this.text('date.daysLeft', { n: days });
+    return this.text('date.monthsLeft', { n: wholeMonthsBetween(today, day) });
+  }
+
+  /** A time on the 24-hour clock: `00:59 Uhr` / `00:59`. */
+  time(value: DateInput): string {
+    const time = new Intl.DateTimeFormat(this.pane.locale(), {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(toDate(value));
+    return this.text('date.time', { time });
+  }
+
   /** Today, Yesterday, the day before yesterday and Tomorrow in words, any other day as `date()`. */
   relativeDay(value: DateInput): string {
     const key = RELATIVE_DAYS.get(daysBetween(this.now(), toDate(value)));
-    // Reading the language signal makes a computed() or template update after a language switch.
-    return key ? this.transloco.translate(key, {}, this.pane.lang()) : this.date(value);
+    return key ? this.text(key) : this.date(value);
+  }
+
+  /**
+   * A text from Transloco in the active language. Reading Pane's language signal makes a
+   * computed() or template update after a language switch (`translate()` itself is not reactive).
+   */
+  private text(key: string, params: Record<string, unknown> = {}): string {
+    return this.transloco.translate(key, params, this.pane.lang());
   }
 }
 
@@ -110,6 +145,12 @@ function toDate(value: DateInput): Date {
   }
   if (Number.isNaN(date.getTime())) throw new RangeError(`Not a date: ${String(value)}`);
   return date;
+}
+
+/** Whole calendar months from `from` to `to`, rounded down: 8 Dec → 7 Feb is one month. */
+function wholeMonthsBetween(from: Date, to: Date): number {
+  const months = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
+  return to.getDate() < from.getDate() ? months - 1 : months;
 }
 
 /** Whole calendar days from `from` to `to` in local time; daylight saving time does not matter. */
