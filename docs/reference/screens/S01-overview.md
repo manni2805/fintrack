@@ -16,7 +16,7 @@ State of the active household at a glance and a quick way into deposit/withdraw.
 - Header: large title “Overview” (`pn-nav-bar mode="large"`), below it the household link (“Private ⌄”, opens B17) in the `[pnSubtitle]` slot. On the right a `pn-icon-group`: bell with the unread count, “More actions” (…).
 - “More actions” menu (S01m): Deposit, Withdraw, Create savings goal, Add account, View, Layout.
 - Section “Key figures”: large card “Total balance · All accounts” with the amount (`pn-amount` with the string from `FormatService`) and “Oldest balance from …”; below it a `StatGroup` with “Saved” (sum of the goals, “In n savings goals”) and “Paid in” (current month, “Since 1 …”). Stacked at 320 px.
-- Section “Goals coming due” with “Show all”: up to three goals by due date, each with name, date, “n days left”, progress bar (with a `label`), amount of target, percent. A list row with a progress bar is not expressible with `pn-list-row` (Pane candidate “progress in a list row”).
+- Section “Goals coming due” with “Show all”: up to three goals by due date, each with name, date, “n days left”, progress bar (with a `label`), amount of target, percent. `pn-list-row` has no progress slot, so `ft-goal-list` composes the bar into the row's `[pnSubtitle]` slot instead of building its own row (Pane candidate “progress in a list row”). The percent is rounded down, so 100 % appears only when the target is reached.
 - Section “Recent transactions” with “Show all”: five newest bookings (goal, date · source, signed amount).
 - Further sections only when enabled under “View” (e.g. deposits per month, development, savings rates per month, forecast).
 
@@ -55,7 +55,7 @@ Loading: skeleton (Z05). Empty: `pn-empty-state` “Welcome to FinTrack” with 
 
 Pane 0.2.1: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-icon-group` with `button[pnIconButton]`, `pn-menu`, `pn-card`, `pn-amount` (formatted string), `pn-stat-group` / `pn-stat`, `pn-progress-bar` (with `label`), `pn-list` / `pn-list-row` (navigation through `(click)`), `pn-skeleton`, `pn-empty-state`, `pn-banner`.
 
-FinTrack-own: household switcher in `[pnSubtitle]`, section header (title + “Show all” `plain` or “Add …” `tinted sm`; Pane candidate `pn-section-header`, FinTrack-own until then), goal row with progress.
+FinTrack-own: household switcher in `[pnSubtitle]`, section header `ft-section-header` (heading level 2–6, title + “Show all” `plain sm` with the screen-reader label “Show all: {what}” or “Add …” `tinted sm`; Pane candidate `pn-section-header`, FinTrack-own until then), goal rows `ft-goal-list` (one `pn-list-row` per goal with icon and chevron; the `[pnSubtitle]` slot holds the due line, a `pn-progress-bar` and “saved of target”, `[pnValue]` the percent; Pane candidate “progress bar inside a list row”).
 
 Pane candidates: progress bar inside a list row (lower confidence; until then ask Pane before building a custom row); section header.
 

@@ -34,7 +34,7 @@ Primary action: “Save deposit / Save withdrawal” (`filled lg block`).
 
 Pane 0.2.1: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-segmented`, `pn-chip`, `pn-field-group`, `pn-date-field`, `pn-select`, `pn-text-field`, `pn-banner`.
 
-FinTrack-own: amount field (`pn-text-field` with `inputmode="decimal"` and “€” as `prefix` in English or `suffix` in German, parsed to cents by `parseAmountToCents()`, live hint in `hint`).
+FinTrack-own: amount field `ft-amount-field` (a form control around `pn-text-field` with `inputmode="decimal"` and “€” as `prefix` in English or `suffix` in German; the value is whole cents parsed by `parseAmountToCents()`; required, minimum and maximum are Angular validators in cents on the control, and the field shows their messages once touched; live hint in `hint`).
 
 Offline line: `PnSheetOffline` – `<p pnSheetOffline id="…">` first in `.pn-sheet-actions` (`<p pnActions pnSheetOffline>` in a declarative `pn-sheet`); the disabled primary action points at it with `aria-describedby`.
 

@@ -43,7 +43,7 @@ Empty: “No savings goals yet” with “Create savings goal” (Z09).
 
 Pane 0.2.1: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-icon-group`, `pn-segmented`, `pn-card`, `pn-progress-bar` (with `label`), `pn-badge tone="neutral"`, `pn-empty-state`.
 
-FinTrack-own: goal card (composition of `pn-card`, `pn-icon`, `pn-progress-bar`, `pn-badge`), household switcher.
+FinTrack-own: goal card `ft-goal-card` (composition of `pn-card`, `pn-icon`, `pn-progress-bar`, `pn-badge tone="neutral"`; the name is a button in a heading whose hit area covers the card), household switcher.
 
 ## Open points / notes
 

@@ -33,7 +33,7 @@ Primary action: “Change password” (`filled lg block`).
 
 Pane 0.2.1: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-text-field`, `pn-checkbox`.
 
-FinTrack-own: password rules checklist.
+FinTrack-own: password rules checklist `ft-password-rules`, as on [A02](A02-sign-up.md).
 
 Offline line: `PnSheetOffline` – `<p pnSheetOffline id="…">` first in `.pn-sheet-actions` (`<p pnActions pnSheetOffline>` in a declarative `pn-sheet`); the disabled primary action points at it with `aria-describedby`.
 

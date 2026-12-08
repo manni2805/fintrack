@@ -4,7 +4,7 @@ Source: screen catalogue → group “States” (Z01–Z13) and the prototype (b
 
 ## Loading
 
-- Show nothing for the first second; afterwards a `pn-skeleton` in the shape of the content (Z05, Z06); the area sets `aria-busy`. Buttons show `loading` after 300 ms.
+- Show nothing for the first second; afterwards a `pn-skeleton` in the shape of the content (Z05, Z06); the area sets `aria-busy`. Buttons show `loading` after 300 ms. Once shown, a loading state stays at least 500 ms so it does not flash (FinTrack's choice; `delayedLoading()` with `LOADING_DELAY.content` / `LOADING_DELAY.button`).
 - With a connection, data always comes fresh from the server; the service worker keeps the last state of the signed-in user for offline reading.
 
 ## Empty

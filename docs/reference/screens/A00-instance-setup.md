@@ -49,4 +49,4 @@ Loading, offline and error as in `states.md`.
 
 Pane 0.2.1: `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-banner`.
 
-FinTrack-own: password rules checklist. Language switch as on [A01](A01-welcome.md).
+FinTrack-own: password rules checklist (`ft-password-rules`, see [A02](A02-sign-up.md)). Language switch: the globe button `ft-language-switch` as on [A01](A01-welcome.md) (owner decision of 2026-12-08).

@@ -46,7 +46,7 @@ Loading, empty, offline and error as in `states.md`.
 
 Pane 0.2.1: `button[pnButton]` (`filled`, `tinted`, `plain`), `pn-banner`.
 
-Language switch: `button[pnButton]` (`plain`, `icon="globe"`) labelled with the other language in its own spelling and carrying that language's `lang` attribute, as the brand book asks for the switch; it calls `LanguageService` (FinTrack-own). Pane 0.2.1 also offers the switch as `pn-segmented` with `lang` per option (as on S16, Pane how-to “Switch the language”); whether A01 shows both languages that way instead of one button is open for the owner.
+Language switch (decided by the owner on 2026-12-08: a globe button, not a `pn-segmented`): FinTrack's `ft-language-switch`, a `button[pnButton]` (`plain`, `icon="globe"`) whose visible text is the other language in its own spelling and which carries that language's `lang` attribute, as the brand book asks for a language switch. No `aria-label` and no tooltip: the visible text is its name (a tooltip never appears on touch). It calls `LanguageService.use()`, which switches Transloco, Pane and `<html lang>` together. S16 keeps its `pn-segmented`.
 
 ## Open points / notes
 

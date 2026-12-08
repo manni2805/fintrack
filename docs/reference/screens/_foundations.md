@@ -19,7 +19,7 @@ Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (pro
 
 - German and English. All UI text comes from the Transloco files (`apps/web/public/i18n/de.json`, `en.json`); no hard-coded strings in templates. Details: [i18n](../i18n.md).
 - First launch: device language (`navigator.languages[0]` starts with `de` → German, otherwise English).
-- Switch: Settings (S16, `pn-segmented` Deutsch / English with `lang` per option) and the welcome page (A01, globe button with the `lang` of the language it shows). Takes effect immediately without a reload.
+- Switch: Settings (S16, `pn-segmented` Deutsch / English with `lang` per option) and the pages before sign-in (A01, A00: the globe button `ft-language-switch` with the `lang` of the language it shows, decided by the owner on 2026-12-08). Takes effect immediately without a reload.
 - Stored: before sign-in on the device (`localStorage` key `fintrack-lang`), after sign-in in `user_preferences.language_code` (wins over the device).
 - The `LanguageService` switches Transloco and Pane together through **`PnI18n.setLang()`**, which also sets `<html lang>`. Setting `<html lang>` by hand does not update Pane.
 - User data (names of goals, notes, households) is never translated.
@@ -69,7 +69,17 @@ Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (pro
 
 FinTrack-own (stay in FinTrack): goal card, goal header card, section header (until Pane has one), amount field (`pn-text-field` with “€” as `prefix` / `suffix`, parsed by `parseAmountToCents()`), bank logo tile, household switcher, collapsible filter bar, icon picker, password rules checklist, `FormatService`, `LanguageService`, `ThemeService`, loading-delay helper.
 
-Pane candidates (reported to the owner, never rebuilt silently): section header; reorderable list (B24, deferred); progress bar inside a list row (lower confidence); static Geist TTF files for diagrams.
+The building blocks live in `apps/web/src/app/building-blocks/`, each a standalone `OnPush` component with an `ft-` selector and its styles in `styles.css` ([ADR 0021](../../adr/0021-styles-without-nonce.md)). Decisions the pages left open:
+
+- **Amount field** (`ft-amount-field`): a form control whose value is whole cents (`null` while empty or unreadable). Required, minimum and maximum are Angular validators in cents on the control; the field adds the error `amount` for text that is no amount and shows one message (invalid, required, “more than €0.00”, minimum, maximum) once the field was left. An `error` set by the page wins. A value set by the page is shown with two decimals in the current language.
+- **Section header** (`ft-section-header`): heading level 2–6 (default 2); “Show all” is `plain sm` with the screen-reader label “Show all: {what}”, “Add …” is `tinted sm`.
+- **Goal card, goal rows, goal header card** (`ft-goal-card`, `ft-goal-list`, `ft-goal-header-card`): the percent is rounded down, so 100 % appears only when the target is reached; the bar is full from there on. The due line is “date · n days left”, or “No target date”. The goal rows compose the `pn-progress-bar` into the `[pnSubtitle]` slot of `pn-list-row` (no own row). The goal card's name is a button inside a heading whose hit area covers the card.
+- **Icon picker** (`ft-icon-picker`): a radio group of 20 icon buttons (each named by its translation), one tab stop, arrow keys with wrap-around, Home and End; the page wraps it in a `pn-field-group`.
+- **Password rules checklist** (`ft-password-rules`): the two rules of [ADR 0012](../../adr/0012-passwords-and-sessions.md); characters are counted as code points; a met rule shows `check`, an open rule `minus`, and each rule says “(met)” / “(not met)” to screen readers.
+- **Loading delay** (`delayedLoading()`): 1 s for page areas, 300 ms for buttons ([states](states.md)); once shown, a loading state stays at least 500 ms.
+- **Language switch** (`ft-language-switch`): see Language above; its visible text is its name, without a tooltip.
+
+Pane candidates (reported to the owner, never rebuilt silently): section header; reorderable list (B24, deferred); progress bar inside a list row (lower confidence; composed in the `[pnSubtitle]` slot until then); extra `aria-describedby` ids on `pn-text-field` (to link the password rules checklist); static Geist TTF files for diagrams.
 
 Resolved by Pane 0.2.1 (specification 3.18.0), used through the Pane API:
 
