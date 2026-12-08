@@ -1,0 +1,22 @@
+# arc42 section 6 - E5: the session expires while a form is open (ADR 0005).
+...@_style
+
+shape: sequence_diagram
+
+user: Person {class: actor}
+form: Sheet with form\n(input in memory) {class: block}
+web: Session service {class: block}
+api: API {class: focus}
+
+user -> form: save
+form -> api: POST with client UUID {class: flow}
+api -> form: 401 UNAUTHENTICATED {class: flow}
+form -> web: open re-login dialog over the sheet {class: flow}
+user -> web: password (e-mail pre-filled)
+web -> api: POST /api/auth/login {class: flow}
+api -> web: new session cookie and user id {class: flow}
+web -> api: GET /api/auth/csrf (new token) {class: flow}
+web -> form: same user: replay {class: flow}
+form -> api: POST again with the same client UUID {class: flow}
+api -> form: 201 (or 200 for an identical replay) {class: flow}
+web -> form: different user: discard input, clear caches, go to S01 {class: later}

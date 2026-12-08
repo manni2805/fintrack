@@ -1,0 +1,64 @@
+# 8 Cross-cutting concepts
+
+## Domain model
+
+Households own accounts, savings goals (with cycles, savings rates and bookings), exemption years with orders and usages, and own bank logos. Users are members of households; persons (E2) may or may not be users. Full model: [data model](../reference/data-model.md), diagram [`erm.d2`](../diagrams/erm.d2).
+
+## Money
+
+- Integer cents everywhere: `bigint` in PostgreSQL, `number` in TypeScript (safe up to about €90 trillion), fields ending in `Cents`.
+- No floating-point arithmetic on money; percentages and shares are computed from cents with explicit rounding.
+- Input accepts `1.234,5`, `1234,50` and `1234.5` in both languages and is parsed to cents in the web app; output is formatted only in the UI (`FormatService`, `de-DE` / `en-GB`, EUR) and in exports.
+
+## Internationalisation
+
+Transloco holds FinTrack's texts; Pane's built-in texts and formats follow `PnI18n`. One `LanguageService` is the only writer of the language: it calls `transloco.setActiveLang()` and `PnI18n.setLang()` together. The API returns codes and parameters, never sentences. Details: [i18n reference](../reference/i18n.md).
+
+## Security
+
+Target OWASP ASVS 5.0 Level 2.
+
+- Authentication, sessions, CSRF, one-time tokens, rate limits: [ADR 0012](../adr/0012-passwords-and-sessions.md).
+- Authorisation and household isolation: [ADR 0011](../adr/0011-household-permissions-and-isolation.md).
+- Browser hardening: [ADR 0013](../adr/0013-csp-and-security-headers.md).
+- Input: DTO whitelist validation ([ADR 0017](../adr/0017-api-conventions.md)); uploads (profile photo, bank logo) limited in size, checked by magic bytes, re-encoded to PNG/WebP, no SVG.
+- Output: problem+json without internals; CSV formula-injection protection; exports `no-store`.
+- Secrets only from environment variables or files (`*_FILE`), never in the repository or the database.
+- Audit log (`audit_event`) for security events: sign-in success and failure, sign-out, password change and reset, reset links created, session revocation, invitations, role and sharing changes, member removal, household and account deletion, exports.
+
+## Logging and privacy
+
+Structured JSON logs with a request id. No personal data, amounts, notes, tokens or passwords in logs. Notifications store a kind and parameters and are rendered in the reader's language.
+
+## Offline
+
+Read-only, cache per user, at most 30 days, cleared on sign-out, session expiry and user change; no write queue; export online-only ([ADR 0014](../adr/0014-offline-read-only.md)).
+
+## Error handling
+
+The API answers `application/problem+json` with a code from `@fintrack/shared` and parameters; the client shows field errors at the field, "Not saved" banners in sheets and toasts for actions outside sheets ([states](../reference/screens/states.md)). A 401 during input opens the re-login dialog (E5).
+
+## Jobs
+
+pg-boss in PostgreSQL runs the daily savings-rate booking (06:00 Europe/Berlin, catching up missed dates), reminders, the "Check balance" check and clean-up of expired sessions and tokens. Jobs are idempotent (unique keys per rate and date).
+
+## Testing
+
+Test first. Unit tests for domain logic; API tests for every endpoint including error codes, unauthenticated access and **access from another household**; integration tests against a real PostgreSQL with Testcontainers (no database mocks); Playwright E2E in German and English. Vitest everywhere ([ADR 0008](../adr/0008-vitest-with-swc-for-the-api.md)).
+
+## UI and Pane
+
+Pane components first; FinTrack-own building blocks only for app-specific composition; anything generic that Pane lacks is reported as a Pane candidate, never rebuilt silently. Every UI change gets a conformance check (`pane-conformance` skill). The screen descriptions mark FinTrack-own parts and Pane candidates.
+
+## Diagrams
+
+All diagrams are D2 files in [`docs/diagrams/`](../diagrams/README.md) that import Pane's `_style.d2` unchanged; `pnpm docs:diagrams` renders them with TALA and a fixed seed.
+
+**Font (decided 2026-12-08):** the diagrams use the font built into D2, not Geist.
+
+- D2 embeds only TTF files (`--font-regular` etc. reject other formats).
+- The pinned `@manni2805/pane` 0.1.0 ships Geist only as variable WOFF2 (`fonts/Geist-Variable.woff2`); there are no TTF files to take from it.
+- The npm package `geist` (which Pane's own repository uses for its diagrams) declares Next.js as a peer dependency and pulled Next.js into the lockfile; it was removed for that reason before this decision.
+- Committing font files is not allowed.
+
+D2's built-in font is part of the pinned, checksum-verified D2 binary, so renders are identical on Windows and Linux and need no font files in the repository or extra dependencies. When Pane ships static Geist TTF files in its package, `tools/render-diagrams.mjs` can pass them again (a Pane candidate, see [§11](11-risks.md)).
