@@ -1,10 +1,13 @@
 import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { DataSource } from 'typeorm';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
 import { type AppConfig, ConfigError, loadConfig } from './config/app-config.js';
-import { assertSchemaUpToDate } from './database/migrate.js';
-import { DataSource } from 'typeorm';
+import { assertSchemaUpToDate, SchemaNotUpToDateError } from './database/migrate.js';
+import { createLogger } from './logging/logger.js';
 
 /** Validates the configuration first: an invalid one stops the process before anything starts. */
 function readConfig(): AppConfig {
@@ -20,9 +23,19 @@ function readConfig(): AppConfig {
 
 async function bootstrap(): Promise<void> {
   const config = readConfig();
-  const app = configureApp(await NestFactory.create(AppModule.register(config)));
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config), {
+    logger: createLogger(config.logLevel),
+  });
+  configureApp(app);
   // Migrations run before the API (compose.yaml: the migrate service); never serve an old schema.
-  await assertSchemaUpToDate(app.get(DataSource));
+  try {
+    await assertSchemaUpToDate(app.get(DataSource));
+  } catch (error) {
+    if (!(error instanceof SchemaNotUpToDateError)) throw error;
+    new Logger('Bootstrap').fatal(error.message);
+    await app.close();
+    process.exit(1);
+  }
   app.enableShutdownHooks();
   await app.listen(config.port);
 }

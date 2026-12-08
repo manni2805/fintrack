@@ -1,7 +1,14 @@
 import { randomUUID } from 'node:crypto';
+import type { Type } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
-import { inject } from 'vitest';
+import { inject, vi } from 'vitest';
+import { AppModule } from '../../src/app.module.js';
+import { configureApp } from '../../src/app.setup.js';
 import type { AppConfig, DatabaseConfig } from '../../src/config/app-config.js';
+import { createDataSourceOptions } from '../../src/database/data-source-options.js';
+import { createLogger } from '../../src/logging/logger.js';
 
 /** Creates an empty database for one test file and returns its connection settings. */
 export async function createTestDatabase(): Promise<DatabaseConfig> {
@@ -54,4 +61,47 @@ export async function publicTables(dataSource: DataSource): Promise<string[]> {
     `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`,
   );
   return rows.map((row) => row.table_name);
+}
+
+/**
+ * The API as main.ts builds it (same module, logger and settings), with extra controllers for the
+ * tests. The schema is migrated first, as in production.
+ */
+export async function createTestApp(
+  config: AppConfig,
+  controllers: Type[] = [],
+): Promise<NestExpressApplication> {
+  const migrator = new DataSource(createDataSourceOptions(config.database));
+  await migrator.initialize();
+  await migrator.runMigrations({ transaction: 'each' });
+  await migrator.destroy();
+
+  const moduleRef = await Test.createTestingModule({
+    imports: [AppModule.register(config)],
+    controllers,
+  }).compile();
+  const app = moduleRef.createNestApplication<NestExpressApplication>({
+    logger: createLogger(config.logLevel),
+  });
+  configureApp(app);
+  await app.init();
+  return app;
+}
+
+/** Everything the process writes to stdout and stderr while `action` runs. */
+export async function captureLogs(action: () => Promise<void>): Promise<string> {
+  const chunks: string[] = [];
+  const capture = (chunk: unknown): boolean => {
+    chunks.push(typeof chunk === 'string' ? chunk : String(chunk));
+    return true;
+  };
+  const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(capture);
+  const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(capture);
+  try {
+    await action();
+  } finally {
+    stdout.mockRestore();
+    stderr.mockRestore();
+  }
+  return chunks.join('');
 }
