@@ -1,0 +1,61 @@
+# B06 · Add savings rate
+
+Source: screen catalogue → B06 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
+
+Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; opened with `PnSheet.open()`). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
+
+## Purpose
+
+Create a savings rate for a goal.
+
+## Content
+
+- Text “For “Car insurance”. Deposits are booked automatically on the due date.”
+- Amount per deposit
+- Rhythm (like repeat)
+- First deposit (date)
+- End: Never / When the goal is reached / On a date / After a number of deposits (`pn-radio-group` with a `label`)
+- Footer with a preview (“Ends automatically once €540.00 is saved.”)
+
+## Action
+
+Primary action: “Add savings rate” (`filled lg block`).
+
+## Rules
+
+- The background job (pg-boss) books due rates on the due date at 06:00 (Europe/Berlin) and catches up on missed dates; unique (`rate_id`, `booking_date`) prevents double bookings.
+- Notifications “Savings rate tomorrow” and “Savings rate booked” according to the settings.
+- Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
+
+## Data
+
+- `POST /api/goals/:id/rates`
+
+## Pane components
+
+Pane 0.1.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-text-field`, `pn-select`, `pn-date-field`, `pn-radio-group`, `pn-field-group`.
+
+FinTrack-own: amount field (`pn-text-field` with `inputmode="decimal"`, parsed to cents by `parseAmountToCents()`, live hint in `hint`).
+
+Pane candidate: offline line in sheets (`wifi-off` + text above the buttons, primary disabled) – the rule is in `Sheet.md`, but Pane 0.1.0 has no input, slot or class for it; FinTrack-own until Pane ships it.
+
+## Elements in the prototype (English UI)
+
+- Heading: Add savings rate
+- Button: Close
+- Label: Amount per deposit
+- Field: input:text “0,00“
+- Label: Rhythm
+- Field: select:select-one
+- Label: First deposit
+- Field: input:date
+- Label: End
+- Label: Never
+- Field: input:radio
+- Label: When the goal is reached
+- Field: input:radio
+- Label: On a date
+- Field: input:radio
+- Label: After a number of deposits
+- Field: input:radio
+- Button: Add savings rate (filled)

@@ -1,0 +1,52 @@
+# A00 · Instance setup
+
+New page (2026-12-08), not in the prototype. Decision: [ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md).
+
+|                  |                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Route (proposal) | `/setup`                                                                                                                       |
+| Navigation       | Only while no user exists: every route redirects here. No tab bar, no sidebar, no Back. Afterwards the route redirects to A01. |
+
+## Purpose
+
+Create the instance admin of a fresh FinTrack: the first account, with its private household.
+
+## Layout
+
+- App icon and the name “FinTrack”, title “Set up FinTrack”.
+- Text: “You are the first person here. The account you create now manages this FinTrack: it can create reset links and invite people.”
+- `pn-banner tone="warning"`: “Finish the setup before other people can reach this address. Whoever completes it first becomes the administrator.”
+- Fields Name, E-mail, Password (rules as on A02), “Show password”.
+- Primary action “Create administrator account” (`filled`, `lg block`).
+- Footer: language switch as on A01.
+
+## Actions
+
+- Create administrator account → signed in, home S01 (empty state), afterwards the one-time install offer (B28).
+
+## Rules
+
+- Available only while no user exists (`GET /api/config` → `setupRequired: true`). If someone else finished the setup in the meantime, the API answers `409 SETUP_ALREADY_COMPLETED`; the page shows “This FinTrack is already set up.” and leads to A03.
+- No one-time code (owner decision). The risk and the advice to finish the setup first are in the self-hosting guide and [arc42 §11](../../architecture/11-risks.md).
+- Password: 12 to 128 characters, not a common password, no composition rules ([ADR 0012](../../adr/0012-passwords-and-sessions.md)).
+- The account gets `is_instance_admin = true`, a private household and its person (E2); the language chosen on this page is saved to `user_preferences.language_code`.
+- The registration mode starts with the value of `REGISTRATION_MODE` (default `invite`); the page shows it as a short note (“New accounts: only with an invitation.”). Changing it needs the admin screens (later).
+- Offline: banner “You are offline. You need an internet connection to set up FinTrack.”; the button is disabled.
+
+## Data
+
+- `GET /api/config`
+- `GET /api/auth/csrf` (pre-session CSRF token)
+- `POST /api/setup`
+
+Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
+
+## States
+
+Loading, offline and error as in `states.md`.
+
+## Pane components
+
+Pane 0.1.0: `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-banner`.
+
+FinTrack-own: password rules checklist, language switch.

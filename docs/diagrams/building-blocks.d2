@@ -1,0 +1,38 @@
+# arc42 section 5 - building blocks of the monorepo and how they depend on each other.
+...@_style
+
+direction: down
+
+web: apps/web - Angular 22 PWA {
+  class: group
+  features: Features\n(goals, accounts, exemption, household, auth) {class: block}
+  blocks: FinTrack building blocks\n(amount field, goal card, section header) {class: block}
+  core: Core services\n(Language, Format, Theme, Session, offline cache) {class: block}
+  sw: Service worker\n(read-only cache per user) {class: block}
+}
+
+api: apps/api - NestJS 12 {
+  class: group
+  guard: Auth, CSRF and household guard {class: focus}
+  modules: Feature modules\n(goals, accounts, exemption, households, auth) {class: block}
+  jobs: Jobs\n(savings rates, notifications) {class: block}
+  export: Export\n(CSV, PDF) {class: block}
+  persistence: TypeORM repositories and migrations {class: block}
+}
+
+shared: packages/shared\n(API types, error codes, enums, permission policy) {class: focus}
+pane: "@manni2805/pane" {class: external}
+db: PostgreSQL {shape: cylinder; class: block}
+
+web.features -> web.blocks: {class: flow}
+web.features -> web.core: {class: flow}
+web.features -> pane: components {class: flow}
+web.blocks -> pane: composed from {class: flow}
+web.core -> api.guard: JSON over HTTPS {class: flow}
+api.guard -> api.modules: {class: flow}
+api.modules -> api.persistence: {class: flow}
+api.jobs -> api.persistence: {class: flow}
+api.export -> api.persistence: {class: flow}
+api.persistence -> db: SQL {class: flow}
+web.core -> shared: {class: flow}
+api.modules -> shared: {class: flow}

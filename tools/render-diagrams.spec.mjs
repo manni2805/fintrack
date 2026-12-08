@@ -28,15 +28,10 @@ describe('listDiagrams', () => {
 });
 
 describe('d2Args', () => {
-  it('renders with TALA, the Geist fonts and no random seed', () => {
-    const fonts = { regular: 'R.ttf', italic: 'I.ttf', bold: 'B.ttf', semibold: 'S.ttf' };
-    expect(d2Args('in.d2', 'out.svg', fonts)).toEqual([
+  it('renders with TALA and a fixed seed, in the font built into D2', () => {
+    expect(d2Args('in.d2', 'out.svg')).toEqual([
       '--layout=tala',
       '--tala-seeds=1',
-      '--font-regular=R.ttf',
-      '--font-italic=I.ttf',
-      '--font-bold=B.ttf',
-      '--font-semibold=S.ttf',
       '--omit-version',
       'in.d2',
       'out.svg',

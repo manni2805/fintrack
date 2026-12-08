@@ -1,6 +1,8 @@
 // Renders every D2 diagram in docs/diagrams to an SVG next to it (pnpm docs:diagrams), or
 // checks that the committed SVGs match their sources (pnpm docs:diagrams:check, used in CI).
 // Files starting with "_" (such as _style.d2) are shared imports, not diagrams.
+// Text is set in the font built into D2: the published Pane package ships Geist only as a
+// variable WOFF2, and D2 embeds TTF files only (see docs/architecture/08-concepts.md).
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -10,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 import { ensureD2, ROOT } from './d2.mjs';
 
 const DIAGRAMS = path.join(ROOT, 'docs', 'diagrams');
-const GEIST = path.join(ROOT, 'node_modules', 'geist', 'dist', 'fonts', 'geist-sans');
 
 /** All .d2 sources below `dir`, sorted, without shared files starting with "_"; none if `dir` is missing. */
 export function listDiagrams(dir) {
@@ -28,18 +29,8 @@ export function listDiagrams(dir) {
 }
 
 /** Command line arguments for one deterministic render. */
-export function d2Args(input, output, fonts) {
-  return [
-    '--layout=tala',
-    '--tala-seeds=1',
-    `--font-regular=${fonts.regular}`,
-    `--font-italic=${fonts.italic}`,
-    `--font-bold=${fonts.bold}`,
-    `--font-semibold=${fonts.semibold}`,
-    '--omit-version',
-    input,
-    output,
-  ];
+export function d2Args(input, output) {
+  return ['--layout=tala', '--tala-seeds=1', '--omit-version', input, output];
 }
 
 const normalise = (svg) => svg.replace(/\r\n/g, '\n');
@@ -56,15 +47,8 @@ export function findStale(committed, rendered) {
   return findings.sort((a, b) => a.localeCompare(b, 'en'));
 }
 
-const geistFonts = () => ({
-  regular: path.join(GEIST, 'Geist-Regular.ttf'),
-  italic: path.join(GEIST, 'Geist-Italic.ttf'),
-  bold: path.join(GEIST, 'Geist-Bold.ttf'),
-  semibold: path.join(GEIST, 'Geist-SemiBold.ttf'),
-});
-
 function render(d2, input, output) {
-  const result = spawnSync(d2, d2Args(input, output, geistFonts()), {
+  const result = spawnSync(d2, d2Args(input, output), {
     cwd: path.dirname(input),
     encoding: 'utf8',
   });

@@ -1,0 +1,23 @@
+# arc42 section 3 - context: who uses FinTrack and what FinTrack talks to.
+...@_style
+
+direction: right
+
+members: Household members {class: actor}
+admin: Instance admin (self-hoster) {class: actor}
+
+fintrack: FinTrack\n(self-hosted PWA and API) {class: focus}
+
+smtp: SMTP server\n(optional, E1) {class: external}
+push: Web Push services\n(optional) {class: external}
+browser: Browser / installed PWA\n(per-user offline cache) {class: external}
+pane: Pane\n@manni2805/pane {class: external}
+contributors: Contributors and Claude Code {class: actor}
+
+members -> browser: use {class: flow}
+admin -> fintrack: set up instance, reset links, CLI {class: flow}
+browser -> fintrack: HTTPS, one origin (/ and /api) {class: flow}
+fintrack -> smtp: invitations, password reset {class: later}
+fintrack -> push: notifications {class: later}
+fintrack -> pane: design system (build time) {class: flow}
+contributors -> fintrack: pull requests {class: flow}

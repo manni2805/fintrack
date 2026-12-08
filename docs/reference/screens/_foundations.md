@@ -1,0 +1,71 @@
+# Foundations for all pages
+
+Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (prototype “FinTrack – Referenz v1”, written against Pane specification 3.17.0), corrected on 2026-12-08 for the published package **`@manni2805/pane` 0.1.0** (specification 3.17.4). Where a page and the Pane package disagree, the package wins.
+
+## Navigation
+
+- Shell: `pn-app-shell` with `PnNavItem`s – tab bar below 840 px, narrow rail 840–1199 px, expanded sidebar from 1200 px. “More” is `desktop: false`; Household and Settings are `mobile: false`.
+- Phone (< 840 px): tab bar with Overview, Savings goals, Accounts, Tax exemption, More. Badge on “Accounts” = accounts with “Check balance”.
+- 840–1199 px: narrow sidebar (icons only, hover label); switching household as on the phone, below the page title.
+- From 1200 px: sidebar with the household switcher at the top (`[pnHeader]`), groups “Manage” (Household) and “App” (Settings), profile at the bottom (`[pnFooter]`).
+- Tab roots: `pn-nav-bar mode="large"` (`h1`); FinTrack switches to the compact bar on scroll. Sub-pages: `pn-nav-bar mode="inline"` with Back, centred title, actions on the right; the bar surface fades in after ~24 px of scrolling.
+- The household switcher on the phone and the rail sits in the nav bar's `[pnSubtitle]` slot below the large title (FinTrack-own content).
+- Always a `pn-icon-group` on the right of the header: bell (notifications, count as `badge`) plus at most one more icon (“+”, “…” More actions, or Export). Edit lives in the “More actions” `pn-menu`.
+- List rows that navigate use `(click)` with `Router.navigate` (`pn-list-row` does not detect `routerLink`).
+- Sheets have no route of their own; detail pages do (deep links from notifications). Opening a record of a household that is not active switches the active household first (online only).
+- Before sign-in: while no user exists, every route leads to [A00](A00-instance-setup.md); invitation links lead to [A05](A05-accept-invitation.md).
+
+## Language
+
+- German and English. All UI text comes from the Transloco files (`apps/web/public/i18n/de.json`, `en.json`); no hard-coded strings in templates. Details: [i18n](../i18n.md).
+- First launch: device language (`navigator.languages[0]` starts with `de` → German, otherwise English).
+- Switch: Settings (S16, `pn-segmented` Deutsch / English) and the welcome page (A01, globe button). Takes effect immediately without a reload.
+- Stored: before sign-in on the device (`localStorage` key `fintrack-lang`), after sign-in in `user_preferences.language_code` (wins over the device).
+- The `LanguageService` switches Transloco and Pane together through **`PnI18n.setLang()`**, which also sets `<html lang>`. Setting `<html lang>` by hand does not update Pane.
+- User data (names of goals, notes, households) is never translated.
+
+## Formats
+
+|                     | German (`de-DE`)                                                 | English (`en-GB`)                             |
+| ------------------- | ---------------------------------------------------------------- | --------------------------------------------- |
+| Amount              | `1.234,56 €`                                                     | `€1,234.56`                                   |
+| Signed booking      | `+ 45,00 €` / `− 45,00 €` (narrow no-break space)                | `+ €45.00` / `− €45.00`                       |
+| Percent             | `80 %`                                                           | `80%`                                         |
+| Date (current year) | `28. November`                                                   | `28 November`                                 |
+| Date (other year)   | `28. November 2025`                                              | `28 November 2025`                            |
+| Relative            | Heute, Gestern, Vorgestern, Morgen                               | Today, Yesterday, 2 days ago, Tomorrow        |
+| Due                 | noch 15 Tage · noch 5 Monate (ab 45 Tagen) · seit 3 Tagen fällig | 15 days left · 5 months left · due 3 days ago |
+| Time                | `00:59 Uhr`                                                      | `00:59`                                       |
+
+- Currency is always EUR; `en-GB` keeps the date order and 24-hour time familiar.
+- Internally whole cents. `pn-amount` does not format: FinTrack's `FormatService` (reading `PnI18n.locale()`) produces the string, `pn-amount` only shows the cents small and muted. Charts and share bars get a EUR `format` function.
+- Input accepts “1.234,5”, “1234,50”, “1234.5” in both languages (the last separator followed by 1–2 digits is the decimal separator).
+
+## Permissions in households
+
+- Private household: everything allowed.
+- Shared household: the matrix in [ADR 0011](../../adr/0011-household-permissions-and-isolation.md). Admins (“Manager”) can do everything; members with `can_edit` manage goals, rates, bookings and balances of the shared areas; accounts are changed only by their owner or an admin; a sharing switch (`share_*`) that is off hides that area from non-admins.
+- Without permission the changing actions are missing (hidden, not disabled) – unlike offline, where they are disabled. The API answers 403 for a visible action without permission and 404 for another household's data.
+
+## Feedback
+
+- Done: `PnToast.show()` (e.g. “Deposit saved”), after deleting with an “Undo” action. One `pn-toaster` in the app; on the phone its `bottom` is `size-tabbar` + `space-6` (above the tab bar).
+- Irreversible: `PnDialog.confirm()` (alertdialog) with the safe action first; destructive actions use `variant="destructive"` – Pane has no red or filled-red button.
+- Sheets: buttons stacked, all `lg block`, primary first, in `.pn-sheet-actions` (or `[pnActions]`). A sheet opened with `PnSheet.open()` keeps its title until it closes, also after a language switch.
+- Form controls such as chips, `pn-segmented`, `pn-radio-group` sit in a `pn-field-group` with a label. Chips used as a single choice: FinTrack keeps one selected value.
+- `pn-empty-state` has one action.
+- States: [states.md](states.md).
+
+## Accessibility
+
+- Exactly one level-1 heading per page (`pn-nav-bar` `heading`, default true).
+- Icon buttons (`button[pnIconButton]`) with `label` and `pn-tooltip`; “Show all” with a unique screen-reader label.
+- `pn-progress-bar`, `pn-progress-ring`, `pn-switch`, `pn-radio-group` and charts need a `label`.
+- Touch targets 44 px (`--size-touch`).
+- English texts are usually shorter, German ones longer: test layouts at 320 px in German.
+
+## FinTrack-own building blocks and Pane candidates
+
+FinTrack-own (stay in FinTrack): goal card, goal header card, section header (until Pane has one), amount field with `parseAmountToCents()`, bank logo tile, household switcher, collapsible filter bar, icon picker, password rules checklist, `FormatService`, `LanguageService`, `ThemeService`, loading-delay helper, language switch on A01.
+
+Pane candidates (reported to the owner, never rebuilt silently): offline line in sheets; `lang` per `Segmented` option; section header; reorderable list (B24, deferred); progress bar inside a list row (lower confidence); currency affix in `TextField` (lower confidence); static Geist TTF files for diagrams.

@@ -1,0 +1,23 @@
+# arc42 section 6 - sign-in with session cookie and CSRF token (ADR 0012).
+...@_style
+
+shape: sequence_diagram
+
+user: Person {class: actor}
+web: Web app {class: block}
+api: API {class: focus}
+db: PostgreSQL {class: block}
+
+user -> web: e-mail and password
+web -> api: GET /api/auth/csrf {class: flow}
+api -> db: create anonymous pre-session if none (the one GET with a side effect) {class: flow}
+api -> web: pre-session CSRF token {class: flow}
+web -> api: POST /api/auth/login + X-CSRF-Token, Origin {class: flow}
+api -> api: check Origin / Sec-Fetch-Site, CSRF token, rate limit {class: flow}
+api -> db: load user by e-mail, verify Argon2id hash with pepper {class: flow}
+api -> db: replace pre-session with a new session (SHA-256 of the 256-bit token) {class: flow}
+api -> web: "Set-Cookie: __Host-fintrack_session; HttpOnly; Secure; SameSite=Lax" {class: flow}
+web -> api: GET /api/auth/csrf {class: flow}
+api -> web: new CSRF token bound to the session {class: flow}
+web -> api: GET /api/auth/me (user, preferences, households) {class: flow}
+web -> user: start page of the last active household
