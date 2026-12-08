@@ -50,7 +50,7 @@ describe('loadConfig', () => {
         user: 'fintrack',
         password: DB_PASSWORD,
       },
-      pepper: PEPPER,
+      pepper: { id: 1, value: PEPPER, previous: null },
       registrationMode: 'invite',
       smtp: null,
       logLevel: 'info',
@@ -126,7 +126,21 @@ describe('loadConfig', () => {
       files({ '/run/secrets/db': `${DB_PASSWORD}\n`, '/run/secrets/pepper': `${PEPPER}\r\n` }),
     );
     expect(config.database.password).toBe(DB_PASSWORD);
-    expect(config.pepper).toBe(PEPPER);
+    expect(config.pepper.value).toBe(PEPPER);
+  });
+
+  it('reads the pepper id and, during a rotation, the previous pepper', () => {
+    const previous = 'previous-test-pepper-0123456789abcdefghijklmn';
+    const config = loadConfig(
+      {
+        ...valid(),
+        PEPPER_ID: '2',
+        PEPPER_PREVIOUS_FILE: '/run/secrets/pepper_previous',
+        PEPPER_PREVIOUS_ID: '1',
+      },
+      files({ '/run/secrets/pepper_previous': `${previous}\n` }),
+    );
+    expect(config.pepper).toEqual({ id: 2, value: PEPPER, previous: { id: 1, value: previous } });
   });
 
   it('treats empty values as unset', () => {
@@ -167,6 +181,25 @@ describe('loadConfig', () => {
     [{ DATABASE_PASSWORD: undefined }, 'DATABASE_PASSWORD or DATABASE_PASSWORD_FILE is required'],
     [{ PEPPER: undefined }, 'PEPPER or PEPPER_FILE is required'],
     [{ PEPPER: 'too-short' }, 'PEPPER must be at least 32 characters long'],
+    [{ PEPPER_ID: '0' }, 'PEPPER_ID must be an integer between 1 and 2147483647'],
+    [{ PEPPER_ID: 'v2' }, 'PEPPER_ID must be an integer between 1 and 2147483647'],
+    [
+      { PEPPER_PREVIOUS: PEPPER.toUpperCase() },
+      'PEPPER_PREVIOUS and PEPPER_PREVIOUS_ID must be set together',
+    ],
+    [{ PEPPER_PREVIOUS_ID: '1' }, 'PEPPER_PREVIOUS and PEPPER_PREVIOUS_ID must be set together'],
+    [
+      { PEPPER_PREVIOUS: PEPPER.toUpperCase(), PEPPER_PREVIOUS_ID: '1' },
+      'PEPPER_PREVIOUS_ID must differ from PEPPER_ID',
+    ],
+    [
+      { PEPPER_ID: '2', PEPPER_PREVIOUS: PEPPER, PEPPER_PREVIOUS_ID: '1' },
+      'PEPPER_PREVIOUS must differ from PEPPER',
+    ],
+    [
+      { PEPPER_ID: '2', PEPPER_PREVIOUS: 'short', PEPPER_PREVIOUS_ID: '1' },
+      'PEPPER_PREVIOUS must be at least 32 characters long',
+    ],
     [{ REGISTRATION_MODE: 'everyone' }, 'REGISTRATION_MODE must be one of: open, invite, closed'],
     [{ LOG_LEVEL: 'loud' }, 'LOG_LEVEL must be one of: fatal, error, warn, info, debug, verbose'],
     [{ SMTP_FROM: 'a@example.org' }, 'SMTP_HOST is required when another SMTP_* variable is set'],

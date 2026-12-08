@@ -16,7 +16,7 @@ const PREVIEW_CONFIG: AppConfig = {
   port: 0,
   appOrigin: 'https://fintrack.invalid',
   database: { host: 'unused', port: 5432, name: 'unused', user: 'unused', password: 'unused' },
-  pepper: 'unused-in-preview-mode-unused-in-preview-mode',
+  pepper: { id: 1, value: 'unused-in-preview-mode-unused-in-preview-mode', previous: null },
   registrationMode: 'invite',
   smtp: null,
   logLevel: 'error',

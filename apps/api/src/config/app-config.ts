@@ -36,6 +36,20 @@ export interface SmtpConfig {
   from: string;
 }
 
+export interface Pepper {
+  /** Recorded with every password hash, so a hash can name the pepper it was made with. */
+  id: number;
+  value: string;
+}
+
+/**
+ * The pepper for password hashing (rule 8). During a rotation the previous pepper is still accepted
+ * for verifying; it is removed once every hash uses the current one.
+ */
+export interface PepperConfig extends Pepper {
+  previous: Pepper | null;
+}
+
 export interface AppConfig {
   /** `NODE_ENV=production` (set in the Docker image). */
   production: boolean;
@@ -44,7 +58,7 @@ export interface AppConfig {
   appOrigin: string;
   database: DatabaseConfig;
   /** Read and validated now; used for password hashing by the authentication slice. */
-  pepper: string;
+  pepper: PepperConfig;
   /** Initial registration mode; the database value wins once it exists. */
   registrationMode: RegistrationMode;
   /** `null` when no SMTP server is configured (decision E1): mail is enabled iff SMTP_HOST is set. */
@@ -60,6 +74,7 @@ export const APP_CONFIG = Symbol('APP_CONFIG');
 
 export const MIN_PEPPER_LENGTH = 32;
 const MAX_PEPPER_LENGTH = 1024;
+const MAX_PEPPER_ID = 2_147_483_647;
 
 export class ConfigError extends Error {
   constructor(readonly problems: readonly string[]) {
@@ -164,15 +179,49 @@ function readAppOrigin(reader: Reader, production: boolean): string {
   return url.origin;
 }
 
-function readPepper(reader: Reader): string {
-  const pepper = reader.required('PEPPER', true);
-  if (pepper !== '' && pepper.length < MIN_PEPPER_LENGTH) {
-    reader.problems.push(`PEPPER must be at least ${MIN_PEPPER_LENGTH} characters long`);
+function checkPepperValue(reader: Reader, name: string, value: string): void {
+  if (value !== '' && value.length < MIN_PEPPER_LENGTH) {
+    reader.problems.push(`${name} must be at least ${MIN_PEPPER_LENGTH} characters long`);
   }
-  if (pepper.length > MAX_PEPPER_LENGTH) {
-    reader.problems.push(`PEPPER must be at most ${MAX_PEPPER_LENGTH} characters long`);
+  if (value.length > MAX_PEPPER_LENGTH) {
+    reader.problems.push(`${name} must be at most ${MAX_PEPPER_LENGTH} characters long`);
   }
-  return pepper;
+}
+
+function readPepperId(
+  reader: Reader,
+  name: string,
+  fallback: number | undefined,
+): number | undefined {
+  const value = reader.optional(name);
+  if (value === undefined) return fallback;
+  const id = /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!Number.isInteger(id) || id < 1 || id > MAX_PEPPER_ID) {
+    reader.problems.push(`${name} must be an integer between 1 and ${MAX_PEPPER_ID}`);
+    return fallback;
+  }
+  return id;
+}
+
+function readPepper(reader: Reader): PepperConfig {
+  const value = reader.required('PEPPER', true);
+  checkPepperValue(reader, 'PEPPER', value);
+  const id = readPepperId(reader, 'PEPPER_ID', 1) ?? 1;
+
+  const previousValue = reader.optional('PEPPER_PREVIOUS');
+  const previousId = readPepperId(reader, 'PEPPER_PREVIOUS_ID', undefined);
+  const hasPreviousId =
+    previousId !== undefined || reader.problems.some((p) => p.startsWith('PEPPER_PREVIOUS_ID'));
+  if ((previousValue === undefined) !== !hasPreviousId) {
+    reader.problems.push('PEPPER_PREVIOUS and PEPPER_PREVIOUS_ID must be set together');
+    return { id, value, previous: null };
+  }
+  if (previousValue === undefined || previousId === undefined) return { id, value, previous: null };
+
+  checkPepperValue(reader, 'PEPPER_PREVIOUS', previousValue);
+  if (previousId === id) reader.problems.push('PEPPER_PREVIOUS_ID must differ from PEPPER_ID');
+  if (previousValue === value) reader.problems.push('PEPPER_PREVIOUS must differ from PEPPER');
+  return { id, value, previous: { id: previousId, value: previousValue } };
 }
 
 function readSmtp(reader: Reader): SmtpConfig | null {

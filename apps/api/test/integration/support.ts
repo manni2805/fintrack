@@ -47,7 +47,7 @@ export function testConfig(
     port: 0,
     appOrigin: 'https://fintrack.test',
     database,
-    pepper: 'integration-test-pepper-0123456789abcdef',
+    pepper: { id: 1, value: 'integration-test-pepper-0123456789abcdef', previous: null },
     registrationMode: 'invite',
     smtp: null,
     logLevel: 'info',
