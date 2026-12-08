@@ -16,4 +16,6 @@ Issues are public: never post real financial or personal data.
 
 ## License
 
-Apache License 2.0 – see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`) – see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+You may use, change and share FinTrack freely. If you distribute a modified version, or run one for other people over a network, you must make its source code available to them under the same license.
