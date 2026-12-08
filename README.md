@@ -6,6 +6,14 @@ FinTrack is the first app of a collection of self-hostable everyday apps and use
 
 > **Status:** early setup. Nothing is runnable yet; versions `0.x` are not stable.
 
+## Contributing and support
+
+- [Contributing guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md)
+- [Support](SUPPORT.md) – where to find answers and how to ask
+- [Security policy](SECURITY.md) – report vulnerabilities privately, never in a public issue
+
+Issues are public: never post real financial or personal data.
+
 ## License
 
 Apache License 2.0 – see [LICENSE](LICENSE) and [NOTICE](NOTICE).
