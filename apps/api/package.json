@@ -14,7 +14,9 @@
     "migration:revert": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/database/migrate.js revert",
     "migration:show": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/database/migrate.js show",
     "migration:generate": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env node_modules/typeorm/cli.js migration:generate -d dist/database/data-source.js",
-    "migration:create": "node node_modules/typeorm/cli.js migration:create"
+    "migration:create": "node node_modules/typeorm/cli.js migration:create",
+    "openapi": "node dist/openapi/generate.js write",
+    "openapi:check": "node dist/openapi/generate.js check"
   },
   "dependencies": {
     "@fintrack/shared": "workspace:*",

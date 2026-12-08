@@ -24,6 +24,8 @@
     "lint:commits": "commitlint --from origin/develop --to HEAD --verbose",
     "prepare": "lefthook install",
     "check:pinning": "node tools/check-pinning.mjs",
+    "api:openapi": "pnpm --filter ./apps/api... run build && pnpm --filter ./apps/api run openapi",
+    "api:openapi:check": "pnpm --filter ./apps/api... run build && pnpm --filter ./apps/api run openapi:check",
     "docs:diagrams": "node tools/render-diagrams.mjs",
     "docs:diagrams:check": "node tools/render-diagrams.mjs --check"
   },
