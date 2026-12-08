@@ -46,7 +46,7 @@ One ruleset (ID `28970717`, ✅ active) for the branches `main` and `develop`:
 | Block force pushes                    | on                                                                                                                 |
 | Require a pull request before merging | on, **0 required approvals**, dismiss stale reviews off, code owner review off, require conversation resolution on |
 | Allowed merge methods                 | merge commit only                                                                                                  |
-| Require status checks to pass         | on, six CI checks – see [Required status checks](#required-status-checks)                                          |
+| Require status checks to pass         | on, eight CI checks – see [Required status checks](#required-status-checks)                                        |
 | Require linear history                | **off** (merge commits are required by Git Flow)                                                                   |
 | Require signed commits                | off                                                                                                                |
 | Bypass list                           | none                                                                                                               |
@@ -72,18 +72,20 @@ GitHub adds default parameters to the answer that the JSON file leaves out (`req
 
 ✅ Active since 2026-12-08. A pull request into `main` or `develop` can only be merged when these jobs of the CI workflow (`.github/workflows/ci.yml`) have passed. All of them come from GitHub Actions (`integration_id` 15368).
 
-| Check               | Job          | Runs on                  |
-| ------------------- | ------------ | ------------------------ |
-| Pinning check       | `pinning`    | pull requests and pushes |
-| Lint                | `lint`       | pull requests and pushes |
-| Commit messages     | `commitlint` | pull requests only       |
-| Unit tests          | `test`       | pull requests and pushes |
-| Build               | `build`      | pull requests and pushes |
-| Diagrams up to date | `diagrams`   | pull requests and pushes |
+| Check               | Job           | Runs on                  |
+| ------------------- | ------------- | ------------------------ |
+| Pinning check       | `pinning`     | pull requests and pushes |
+| Lint                | `lint`        | pull requests and pushes |
+| Commit messages     | `commitlint`  | pull requests only       |
+| Unit tests          | `test`        | pull requests and pushes |
+| Build               | `build`       | pull requests and pushes |
+| Diagrams up to date | `diagrams`    | pull requests and pushes |
+| Integration tests   | `integration` | pull requests and pushes |
+| Docker build        | `docker`      | pull requests and pushes |
 
 Branches do **not** have to be up to date with the base branch before merging (`strict_required_status_checks_policy: false`). This saves CI runs while several pull requests are open; GitHub still reports conflicts, and every push to `develop` runs the full CI again.
 
-The job names are part of the ruleset: rename a job only together with `github-ruleset.json`, and re-apply it in the same step. New required jobs (integration tests, E2E, Docker build) are added here when their pull requests are merged.
+The job names are part of the ruleset: rename a job only together with `github-ruleset.json`, and re-apply it in the same step. New required jobs (E2E) are added here when their pull requests are merged. "Integration tests" and "Docker build" became required on 2026-12-08.
 
 ## Security
 

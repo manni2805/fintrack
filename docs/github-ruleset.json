@@ -33,7 +33,9 @@
           { "context": "Commit messages", "integration_id": 15368 },
           { "context": "Unit tests", "integration_id": 15368 },
           { "context": "Build", "integration_id": 15368 },
-          { "context": "Diagrams up to date", "integration_id": 15368 }
+          { "context": "Diagrams up to date", "integration_id": 15368 },
+          { "context": "Integration tests", "integration_id": 15368 },
+          { "context": "Docker build", "integration_id": 15368 }
         ]
       }
     }
