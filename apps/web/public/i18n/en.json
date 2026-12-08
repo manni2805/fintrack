@@ -64,6 +64,10 @@
       "admin": "Manager",
       "member": "Member"
     },
+    "membersWithRole": "{members} · {role}",
+    "switch": "Switch household",
+    "switchLabel": "{name}, switch household",
+    "create": "Create household",
     "canEditGoals": "Can edit savings goals"
   },
   "account": {

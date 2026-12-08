@@ -277,6 +277,27 @@
   color: var(--success);
 }
 
+/* Household switcher (building-blocks/household-switcher): a plain sm button with the active
+   household's name. Below the page title its text lines up with the title (the button's own
+   padding moves out to the left); from 1200 px the expanded sidebar shows it instead, never both
+   (Pane Sidebar). In the narrow rail Pane hides every header element after the first. The grid
+   with a minmax(0, …) track lets a long name shrink and end in Pane's ellipsis. */
+.ft-household-switcher {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  min-width: 0;
+}
+
+.ft-household-switcher-title {
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
+@media (min-width: 1200px) {
+  .ft-household-switcher-title {
+    display: none;
+  }
+}
+
 /* Bank logo (building-blocks/bank-logo): a square tile with the household's own logo or the bank's
    initials. Neutral tokens, not the accent (S06): surface-2 with ink, which also holds on the
    accent-tint of a selected row. By default it fills Pane's [pnIcon] tile of a list row. */

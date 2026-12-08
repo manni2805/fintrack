@@ -64,6 +64,10 @@
       "admin": "Verwalter",
       "member": "Mitglied"
     },
+    "membersWithRole": "{members} · {role}",
+    "switch": "Haushalt wechseln",
+    "switchLabel": "{name}, Haushalt wechseln",
+    "create": "Haushalt erstellen",
     "canEditGoals": "Darf Sparziele bearbeiten"
   },
   "account": {
