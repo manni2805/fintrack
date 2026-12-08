@@ -124,7 +124,8 @@ const indentOf = (line) => /^\s*/.exec(line)[0].length;
 
 /**
  * True if the `image:` on line `index` names an image that Compose builds itself and never pulls:
- * a sibling key `pull_policy: build` in the same service.
+ * a sibling key `pull_policy: build` (or `never`, for a service reusing the image another service
+ * builds) in the same service.
  */
 function isBuiltByCompose(lines, index) {
   const indent = indentOf(lines[index]);
@@ -133,15 +134,17 @@ function isBuiltByCompose(lines, index) {
   while (start > 0 && inBlock(lines[start - 1])) start--;
   let end = index;
   while (end < lines.length - 1 && inBlock(lines[end + 1])) end++;
+  const neverPulled = /^\s*pull_policy:\s*(?:build|never)\s*(?:#.*)?$/;
   return lines
     .slice(start, end + 1)
-    .some((line) => indentOf(line) === indent && /^\s*pull_policy:\s*build\s*(?:#.*)?$/.test(line));
+    .some((line) => indentOf(line) === indent && neverPulled.test(line));
 }
 
 /**
  * Container images need a digest: workflow and Compose `image:`/`container:`, Dockerfile `FROM` and
  * `COPY --from=`, JSON `"image"`. Exceptions: a reference to an earlier Dockerfile build stage
- * (`FROM build`, `COPY --from=build`), and a Compose image built locally (`pull_policy: build`).
+ * (`FROM build`, `COPY --from=build`), and a Compose image built locally and never pulled
+ * (`pull_policy: build` or `never`).
  */
 export function checkImages(text, file) {
   const findings = [];

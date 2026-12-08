@@ -51,12 +51,9 @@ services:
   # Applies the database migrations, then exits. `api` starts only after it succeeded.
   migrate:
     <<: *hardening
-    # The API image (built once for both services, never pulled from a registry).
+    # The image the api service builds: built once, never pulled from a registry.
     image: fintrack-api:local
-    pull_policy: build
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
+    pull_policy: never
     command: ['node', 'dist/database/migrate.js', 'run']
     restart: 'no'
     environment:

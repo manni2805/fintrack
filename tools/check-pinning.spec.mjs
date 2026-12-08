@@ -351,7 +351,7 @@ describe('checkImages', () => {
     ]);
   });
 
-  it('accepts the name of an image Compose builds itself (pull_policy: build)', () => {
+  it('accepts the name of an image Compose builds itself and never pulls (pull_policy: build or never)', () => {
     const compose = [
       'services:',
       '  api:',
@@ -360,7 +360,7 @@ describe('checkImages', () => {
       '    build:',
       '      context: .',
       '  migrate:',
-      '    pull_policy: build',
+      '    pull_policy: never',
       '    image: fintrack-api:local',
       '  web:',
       '    image: fintrack-web:local',
