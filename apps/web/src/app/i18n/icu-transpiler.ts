@@ -13,7 +13,9 @@ import { languageFromLocale } from './language.service';
  * to code: the CSP has no `'unsafe-eval'` (ADRs 0013, 0021), which rules out MessageFormat
  * compilers that use `new Function`, such as `@messageformat/core`.
  *
- * Numbers in `#` and plural rules follow the active language (`de-DE` / `en-GB`). Tags are text.
+ * Numbers in `#` and plural rules follow Transloco's active language (`de-DE` / `en-GB`), set
+ * through `onLangChanged`; the `lang` argument of `translate()` picks the file but not the number
+ * and plural locale. `LanguageService` keeps Transloco and Pane on the same language. Tags are text.
  */
 @Injectable()
 export class IcuTranspiler implements TranslocoTranspiler {
