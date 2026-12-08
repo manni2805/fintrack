@@ -1,0 +1,102 @@
+# Configure FinTrack
+
+FinTrack is configured with environment variables in `.env` (read by Docker Compose) and secret files in `./secrets/`. The full list with defaults and rules is the [configuration reference](../../reference/configuration.md); this guide explains the decisions you make as a self-hoster. After changing `.env`, run `docker compose up -d` again.
+
+If a value is invalid, the API does not start: `docker compose logs api` lists every problem by variable name (never the value).
+
+## Where values go
+
+| Kind                                              | Where                                           | Example                                |
+| ------------------------------------------------- | ----------------------------------------------- | -------------------------------------- |
+| Settings                                          | `.env` (copy of `.env.example`)                 | `APP_URL=https://fintrack.example.org` |
+| Secrets: database password, pepper, SMTP password | files in `./secrets/`, passed as Docker secrets | `secrets/pepper`                       |
+
+Never put a secret into `.env` or `compose.yaml`: they end up in `docker inspect` output and shell histories. The API reads `X_FILE` for every variable `X`; `compose.yaml` already points `DATABASE_PASSWORD_FILE`, `PEPPER_FILE` and `SMTP_PASSWORD_FILE` at the secret files. Keep `secrets/` at mode `700` and the files at `644` (the containers' non-root users must read them).
+
+## Public address (`APP_URL`)
+
+`APP_URL` is the address users type, e.g. `https://fintrack.example.org`: `https`, no path. FinTrack builds links in mails from it (never from the `Host` header) and rejects state-changing requests whose `Origin` differs from it. If FinTrack answers every form with an error, check that `APP_URL` matches the address in the browser exactly, including the port.
+
+## Reverse proxy and client address
+
+FinTrack does not terminate TLS. Your reverse proxy does, and forwards to `web` (`127.0.0.1:8080` by default).
+
+- **Pass:** `Host`, and `X-Forwarded-For` with the client address.
+- **Do not remove** the headers FinTrack sends: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Cache-Control`.
+- **Do not cache** responses below `/api/`.
+- `WEB_BIND_ADDRESS` stays `127.0.0.1` when the proxy runs on the same host. Set it to an address of the host only if the proxy runs elsewhere, and then firewall the port so that only the proxy reaches it.
+
+**Client address.** Rate limits (and later the audit log) need the real client address. `web` takes it from `X-Forwarded-For` **only** when the request comes from an address in `TRUSTED_PROXIES`; from any other peer the header is ignored, so nobody can fake an address by sending the header. `web` then passes exactly that one address to the API, which trusts only `web` ([ADR 0020](../../adr/0020-client-address-and-rate-limits.md)).
+
+What to put into `TRUSTED_PROXIES` (comma-separated addresses or CIDR ranges):
+
+| Your reverse proxy                                                 | `TRUSTED_PROXIES`                                                                                                                                                          |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| on the same host, connecting to `127.0.0.1:8080`                   | the gateway address of the `fintrack_frontend` network: `docker network inspect fintrack_frontend --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}'`, e.g. `172.18.0.1` |
+| on another machine                                                 | that machine's address, e.g. `192.168.1.10`                                                                                                                                |
+| none (clients connect directly – not recommended, there is no TLS) | empty                                                                                                                                                                      |
+
+Docker hands connections to a published port on `127.0.0.1` through its gateway, so `web` sees the gateway, not `127.0.0.1`. The network keeps its gateway while it exists; check the value again after `docker compose down` (which removes the network). Only list your proxy: anything in `TRUSTED_PROXIES` can choose the client address FinTrack records.
+
+If your proxy is behind another proxy (e.g. a CDN), list both; `web` takes the rightmost address that is not trusted.
+
+## Registration
+
+`REGISTRATION_MODE` (`open`, `invite`, `closed`; default `invite`) and `HOUSEHOLD_INVITE_SIGNUP` (`true`/`false`; default `false`) are **initial values** ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)): FinTrack stores them in the database on the first start, and from then on they are changed in the app. Changing the variables later has no effect.
+
+- `open`: anyone who can reach FinTrack can create an account.
+- `invite` (recommended): new accounts only with an invitation from the instance admin.
+- `closed`: no new accounts.
+
+`HOUSEHOLD_INVITE_SIGNUP=true` lets a household invitation create a new account even in `invite` or `closed` mode (in `open` it changes nothing). **Security note:** with `true`, every household member can effectively bring new users onto your instance. Leave it `false` unless you trust every member of every household with that.
+
+## Mail (SMTP)
+
+Mail is optional ([ADR 0001](../../adr/0001-optional-smtp-mail.md)). Without `SMTP_HOST`, FinTrack runs without mail: invitation links are copied by hand, and password resets use a link created by the instance admin. Mail is enabled exactly when `SMTP_HOST` is set.
+
+```dotenv
+SMTP_HOST=smtp.example.org
+SMTP_PORT=587
+SMTP_TLS_MODE=starttls
+SMTP_USER=fintrack@example.org
+SMTP_FROM=FinTrack <fintrack@example.org>
+```
+
+Put the password into `secrets/smtp_password` (without it, leave `SMTP_USER` empty too). `SMTP_TLS_MODE`: `starttls` (port 587, upgrade required), `implicit` (port 465) or `none` – only for a relay in your own network, never across the internet. Without `SMTP_HOST`, leave every other `SMTP_*` variable unset; the API refuses half a configuration.
+
+## Pepper and its rotation
+
+The pepper (`secrets/pepper`, at least 32 characters) is mixed into every password hash and never stored in the database ([ADR 0012](../../adr/0012-passwords-and-sessions.md)). A database dump alone is therefore useless for cracking passwords – and **without the pepper no password works**. Back it up separately from the database dump.
+
+To rotate it (e.g. after the file may have leaked):
+
+1. Copy `secrets/pepper` to `secrets/pepper_previous`.
+2. Write a new pepper to `secrets/pepper`.
+3. In `.env`, raise `PEPPER_ID` (e.g. from `1` to `2`).
+4. Create `compose.override.yaml` next to `compose.yaml` (Compose reads it automatically; it is yours, updates never touch it):
+
+   ```yaml
+   services:
+     api:
+       environment:
+         PEPPER_PREVIOUS_FILE: /run/secrets/pepper_previous
+         PEPPER_PREVIOUS_ID: '1' # the old PEPPER_ID
+       secrets:
+         - pepper_previous
+   secrets:
+     pepper_previous:
+       file: ./secrets/pepper_previous
+   ```
+
+5. `docker compose up -d`. Users are moved to the new pepper when they sign in.
+6. Once every user has signed in (or after a period you choose), delete `compose.override.yaml` and `secrets/pepper_previous` and run `docker compose up -d` again.
+
+`PEPPER_PREVIOUS*` and `PEPPER_PREVIOUS_ID` must be set together, with an id and a value different from the current ones.
+
+## Logs
+
+`LOG_LEVEL` (default `info`) sets the API's verbosity. The API writes one JSON line per event to stdout; each request is logged with method, route pattern (no IDs or query), status and duration. Logs never contain cookies, tokens, passwords, the pepper, request bodies or client addresses. `web` logs time, method, path, status, size and duration – no addresses, no query strings, no user agent.
+
+## Container hardening
+
+You do not need to configure this; it is listed so you can check it. Every container runs as a non-root user with a read-only root filesystem, `no-new-privileges` and no Linux capabilities. PostgreSQL is on an internal network without a route to the outside and publishes no port; only `web` publishes one, on `127.0.0.1` by default. Images are pinned by digest.

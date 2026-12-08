@@ -8,13 +8,14 @@ Source: [`docs/diagrams/deployment.d2`](../diagrams/deployment.d2)
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Reverse proxy    | Run by the self-hoster (not part of FinTrack): TLS termination, forwards to `web` with `X-Forwarded-For`. Must not strip the security headers. Its addresses go into `TRUSTED_PROXIES`.                                                          |
 | `web`            | Serves the PWA, sets CSP and security headers ([ADR 0013](../adr/0013-csp-and-security-headers.md)), proxies `/api` to `api` (one origin). Derives the client IP with nginx `real_ip` from `TRUSTED_PROXIES` and passes exactly that address on. |
-| `api`            | NestJS API, jobs and CLI; runs migrations on start; needs `APP_URL`, database settings, the pepper variables, optional SMTP; trusts only `web` as a proxy hop.                                                                                   |
+| `migrate`        | One-shot service with the `api` image: applies the database migrations after `postgres` is healthy, then exits; `api` starts only after it succeeded ([ADR 0022](../adr/0022-container-images-and-migrations.md)).                               |
+| `api`            | NestJS API, jobs and CLI; refuses to start while migrations are pending; needs `APP_URL`, database settings, the pepper variables, optional SMTP; trusts only `web` as a proxy hop.                                                              |
 | `postgres`       | PostgreSQL (15 or newer; the stack pins a newer version by digest) with a volume; the port is not published.                                                                                                                                     |
-| `mailpit`        | Development profile only: catches mails, web UI for tests.                                                                                                                                                                                       |
+| `mailpit`        | Development only (`compose.dev.yaml`): catches mails, web UI for tests.                                                                                                                                                                          |
 
-- Images are pinned by digest; containers run as non-root with a read-only filesystem.
+- Images are pinned by digest; containers run as non-root with a read-only filesystem, `no-new-privileges` and no capabilities ([ADR 0022](../adr/0022-container-images-and-migrations.md)). `postgres` is on an internal network; only `web` publishes a port (`127.0.0.1:8080` by default).
 
-**Security-relevant settings** (names fixed here; defaults, `.env.example` and Compose come with the infrastructure pull request):
+**Security-relevant settings** (all variables, defaults and rules: [configuration reference](../reference/configuration.md)):
 
 | Variable                                   | Container | Meaning                                                                                                                                                                 |
 | ------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -28,4 +29,4 @@ Source: [`docs/diagrams/deployment.d2`](../diagrams/deployment.d2)
 
 The client IP matters for rate limits and the audit log: the API trusts exactly one hop (`web`), and `web` trusts only the addresses in `TRUSTED_PROXIES`.
 
-- Install, configuration (environment variables, secrets, SMTP), backup and restore, and update are described in the self-hosting how-to guides (planned, see [how-to](../how-to/README.md)); the Compose files and `.env.example` come with the infrastructure pull request.
+- [Install](../how-to/self-hosting/install.md) and [configuration](../how-to/self-hosting/configuration.md) (environment variables, secrets, reverse proxy, SMTP) are self-hosting how-to guides; backup and restore and update follow ([how-to](../how-to/README.md)). Compose files: `compose.yaml` (self-hosting), `compose.dev.yaml` (development).

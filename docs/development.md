@@ -41,18 +41,20 @@ pnpm install --frozen-lockfile
 
 The commands are **introduced step by step** during the initial setup. Until a command exists, its status is _planned_.
 
-| Command                          | Purpose                                                          | Status    |
-| -------------------------------- | ---------------------------------------------------------------- | --------- |
-| `pnpm install --frozen-lockfile` | install exactly the locked dependencies                          | available |
-| `pnpm lint` / `pnpm format`      | ESLint and Prettier check / Prettier write                       | available |
-| `pnpm test`                      | unit tests of all packages and of `tools/`                       | available |
-| `pnpm test:integration`          | API integration tests against a real PostgreSQL (Testcontainers) | planned   |
-| `pnpm test:e2e`                  | Playwright end-to-end tests (one project per language)           | planned   |
-| `pnpm build`                     | build all packages                                               | available |
-| `pnpm check:pinning`             | fail on version ranges or unpinned actions, images and tools     | available |
-| `pnpm docs:diagrams`             | render all `.d2` files to SVG with D2 and TALA                   | available |
-| `pnpm docs:diagrams:check`       | fail if a committed SVG differs from its source                  | available |
-| `pnpm lint:commits`              | commitlint for the commits since `origin/develop`                | available |
+| Command                          | Purpose                                                           | Status    |
+| -------------------------------- | ----------------------------------------------------------------- | --------- |
+| `pnpm install --frozen-lockfile` | install exactly the locked dependencies                           | available |
+| `pnpm lint` / `pnpm format`      | ESLint and Prettier check / Prettier write                        | available |
+| `pnpm test`                      | unit tests of all packages and of `tools/`                        | available |
+| `pnpm test:integration`          | API integration tests against a real PostgreSQL (Testcontainers)  | available |
+| `pnpm test:e2e`                  | Playwright end-to-end tests (one project per language)            | planned   |
+| `pnpm build`                     | build all packages                                                | available |
+| `pnpm check:pinning`             | fail on version ranges or unpinned actions, images and tools      | available |
+| `pnpm docs:diagrams`             | render all `.d2` files to SVG with D2 and TALA                    | available |
+| `pnpm docs:diagrams:check`       | fail if a committed SVG differs from its source                   | available |
+| `pnpm lint:commits`              | commitlint for the commits since `origin/develop`                 | available |
+| `pnpm api:openapi`               | write `docs/reference/api/openapi.json` from the Nest controllers | available |
+| `pnpm api:openapi:check`         | fail if the committed OpenAPI document differs from the code      | available |
 
 Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps/web`, `./packages/shared`, `./e2e`). Every package has `build` and `test`; `apps/web` also has `start` (`ng serve`, <http://localhost:4200>) and `apps/api` has `start` (`node dist/main.js` after `build`; port from `PORT`, default 3000; every route below `/api`).
 
@@ -69,16 +71,48 @@ Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps
 | `tools/`           | cross-platform Node scripts (pinning check, D2, release checks)                             |
 | `docs/`            | Diátaxis docs, arc42 architecture, ADRs, reference, diagrams                                |
 
-## Local development stack (planned)
+## Local development stack
 
-- `compose.dev.yaml` starts PostgreSQL and Mailpit (SMTP on port 1025, web UI on port 8025) for development; the API and the web app run on the host with hot reload.
-- Configuration comes from environment variables. Copy `.env.example` to `.env` and fill in local values. `.env` is ignored by Git and is never committed, read by tools or printed.
-- The database schema is created only by migrations (`synchronize` is never used). Seeds contain invented German and English sample data.
+`compose.dev.yaml` starts PostgreSQL and Mailpit for development; the API and the web app run on the host with hot reload. Both containers listen on `127.0.0.1` only.
+
+```powershell
+docker compose -f compose.dev.yaml up -d     # PostgreSQL 127.0.0.1:5432, Mailpit SMTP 1025, UI http://localhost:8025
+pnpm --filter ./apps/api run migration:run    # apply the migrations
+pnpm --filter ./apps/api run build; pnpm --filter ./apps/api start
+pnpm --filter ./apps/web start                # http://localhost:4200; /api is proxied to port 3000
+docker compose -f compose.dev.yaml down       # stop; add -v to delete the database volume
+```
+
+- The API reads its configuration from environment variables ([configuration reference](reference/configuration.md)). The scripts of `apps/api` load `.env` from the repository root if it exists (`node --env-file-if-exists`). Copy `.env.example` to `.env` and set development values: `APP_URL=http://localhost:4200`, `DATABASE_HOST=localhost`, `DATABASE_PASSWORD=fintrack-dev` (the default of `compose.dev.yaml`, development only), a `PEPPER` of at least 32 random characters, and for Mailpit `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_TLS_MODE=none`, `SMTP_FROM=FinTrack <fintrack@localhost>`. `.env` is ignored by Git and is never committed, read by tools or printed.
+- The API refuses to start with an invalid configuration (it lists every problem by name, never a value) and while migrations are pending.
+- Seeds will contain invented German and English sample data.
+
+### Database migrations
+
+The schema is created only by TypeORM migrations in `apps/api/src/database/migrations/` (`synchronize` is never used). Tables and columns are `snake_case`; applied migrations are recorded in `typeorm_migrations`.
+
+| Script (`pnpm --filter ./apps/api run …`)           | Purpose                                                           |
+| --------------------------------------------------- | ----------------------------------------------------------------- |
+| `migration:run`                                     | apply all pending migrations                                      |
+| `migration:revert`                                  | revert the last applied migration                                 |
+| `migration:show`                                    | list the migrations; exit code 1 if some are pending              |
+| `migration:generate src/database/migrations/<Name>` | generate a migration from entity changes against the dev database |
+| `migration:create src/database/migrations/<Name>`   | create an empty migration                                         |
+
+Register every new migration in `apps/api/src/database/migrations/index.ts` and every entity in `entities.ts`; the lists are explicit, so the build needs no globs. Every migration has a working `down()`: the integration tests run all migrations up, down to an empty schema and up again. In production the `migrate` service of `compose.yaml` applies them before the API starts ([ADR 0022](adr/0022-container-images-and-migrations.md)).
+
+### OpenAPI
+
+`docs/reference/api/openapi.json` is generated from the Nest controllers and DTOs (`@nestjs/swagger` in Nest's preview mode: no server, no database). After changing an endpoint, run `pnpm api:openapi` and commit the result; `pnpm api:openapi:check` (CI job `Build`) fails on drift. The document carries the version of the root `package.json`, so release PRs regenerate it.
+
+### Container images
+
+`docker build -f apps/api/Dockerfile .` and `docker build -f apps/web/Dockerfile .` build the images from the repository root; `node tools/check-web-proxy.mjs <web image>` checks the client address handling of the web image. To try the full stack, follow the [install guide](how-to/self-hosting/install.md) with throwaway secrets in a folder outside the repository.
 
 ## Tests
 
 - **Unit tests** (`pnpm test`): Vitest everywhere – through the Angular builder `@angular/build:unit-test` (jsdom) for `apps/web`; with `unplugin-swc` for `apps/api`, because Vite's default esbuild transform cannot emit the decorator metadata that Nest's dependency injection needs; plain Vitest for `packages/shared` and `tools/`.
-- **Integration tests** (`pnpm test:integration`): the API against a real PostgreSQL started by Testcontainers, with the same image digest as in Compose. Docker must be running. There are no database mocks.
+- **Integration tests** (`pnpm test:integration`, `apps/api/test/integration/`): the API against a real PostgreSQL started by Testcontainers, with the image digest read from `compose.dev.yaml`; one container per run, one database per test file. Docker must be running. There are no database mocks.
 - **End-to-end tests** (`pnpm test:e2e`): Playwright against the running stack, in German and English.
 - New behaviour is written test-first; the failing run is shown in the report, not committed.
 
@@ -105,24 +139,27 @@ Never skip the hooks (`--no-verify`); fix the finding instead.
 
 GitHub Actions (`.github/workflows/ci.yml`) run on every pull request into `develop` and `main` and on every push to both. Every job runs on Linux (`ubuntu-24.04`) and uses the composite action `.github/actions/setup`: Node.js from `.nvmrc`, pnpm installed globally with npm in the exact `packageManager` version (no corepack), a cached pnpm store and `pnpm install --frozen-lockfile`.
 
-| Job (status check)    | Runs                                                                             |
-| --------------------- | -------------------------------------------------------------------------------- |
-| `Pinning check`       | `node tools/check-pinning.mjs` (Node built-ins only, no install)                 |
-| `Lint`                | `pnpm lint`                                                                      |
-| `Commit messages`     | commitlint for every commit of the pull request (base..head); pull requests only |
-| `Unit tests`          | `pnpm test` (all packages and `tools/`)                                          |
-| `Build`               | `pnpm build`                                                                     |
-| `Diagrams up to date` | `pnpm docs:diagrams:check`; passes while `docs/diagrams/` has no `.d2` files     |
+| Job (status check)    | Runs                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------- |
+| `Pinning check`       | `node tools/check-pinning.mjs` (Node built-ins only, no install)                               |
+| `Lint`                | `pnpm lint`                                                                                    |
+| `Commit messages`     | commitlint for every commit of the pull request (base..head); pull requests only               |
+| `Unit tests`          | `pnpm test` (all packages and `tools/`)                                                        |
+| `Build`               | `pnpm build`, `pnpm api:openapi:check`                                                         |
+| `Diagrams up to date` | `pnpm docs:diagrams:check`; passes while `docs/diagrams/` has no `.d2` files                   |
+| `Integration tests`   | `pnpm test:integration` (Testcontainers on the runner's Docker)                                |
+| `Docker build`        | both Compose files validated, both images built, `tools/check-web-proxy.mjs` (no pnpm install) |
 
 The job names are the required status checks of the branch ruleset; rename a job only together with the ruleset.
 
 - The workflow token is read-only (`contents: read`), the checkout keeps no credentials, every job has a timeout, and `pull_request_target` is never used. A new push to a pull request cancels its running checks; pushes to `develop` and `main` are never cancelled.
 - Every action is pinned by commit SHA with the version as a comment; `pnpm check:pinning` also checks `.github/actions/`.
-- **Planned:** integration tests against PostgreSQL (Testcontainers), Playwright E2E tests and the Docker image build join the CI with the PRs that introduce them. CodeQL is a repository setting decided later.
+- `Integration tests` and `Docker build` are not yet required checks; adding them to the ruleset is a repository setting for the owner.
+- **Planned:** Playwright E2E tests join the CI with the PR that introduces them. CodeQL is a repository setting decided later.
 
 ### Dependabot
 
-`.github/dependabot.yml` opens weekly update PRs into `develop` for npm (the whole pnpm workspace from the root) and for GitHub Actions (workflows and `.github/actions/*`). A cooldown of 7 days matches `minimumReleaseAge`; Pane is exempt, as in `pnpm-workspace.yaml`. Versions stay exact (`versioning-strategy: increase`). Related packages are grouped (Angular, NestJS, lint, test, Git hooks, all actions). Commit messages start with `build(deps):` or `ci(deps):`; commitlint skips a Dependabot commit (its body has long link lines) only when the header matches `^(build|ci)\(deps(-dev)?\): bump ` and the last line is exactly `Signed-off-by: dependabot[bot] <support@github.com>` (`tools/commitlint-ignore.mjs`). The owner approves every update PR. Docker images join Dependabot once a Dockerfile or Compose file exists.
+`.github/dependabot.yml` opens weekly update PRs into `develop` for npm (the whole pnpm workspace from the root) and for GitHub Actions (workflows and `.github/actions/*`). A cooldown of 7 days matches `minimumReleaseAge`; Pane is exempt, as in `pnpm-workspace.yaml`. Versions stay exact (`versioning-strategy: increase`). Related packages are grouped (Angular, NestJS, lint, test, Git hooks, all actions). Commit messages start with `build(deps):` or `ci(deps):`; commitlint skips a Dependabot commit (its body has long link lines) only when the header matches `^(build|ci)\(deps(-dev)?\): bump ` and the last line is exactly `Signed-off-by: dependabot[bot] <support@github.com>` (`tools/commitlint-ignore.mjs`). The owner approves every update PR. Two more entries update Docker images: `docker` for the base images of `apps/api/Dockerfile` and `apps/web/Dockerfile`, `docker-compose` for the images in `compose.yaml` and `compose.dev.yaml`. A new Node major also needs `.nvmrc` and `engines`; a PostgreSQL major needs a dump and restore and notes for self-hosters.
 
 ## Scripts must be cross-platform
 
