@@ -79,6 +79,9 @@ describe('LanguageService', () => {
     };
   };
 
+  // Specs share the jsdom localStorage, and use() writes to it: start every test without a choice.
+  beforeEach(() => localStorage.clear());
+
   afterEach(() => {
     document.documentElement.setAttribute('lang', 'en');
     localStorage.clear();
