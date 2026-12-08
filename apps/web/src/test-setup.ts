@@ -7,6 +7,8 @@
 declare const process: {
   getBuiltinModule(id: 'node:fs'): { readFileSync(path: string, encoding: 'utf8'): string };
 };
+export {};
+
 const fs = process.getBuiltinModule('node:fs');
 for (const file of ['tokens.css', 'components.css']) {
   const style = document.createElement('style');
