@@ -22,4 +22,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 - GitHub Actions CI for pull requests into and pushes to `develop` and `main`: pinning check, lint, commit messages, unit tests, build and diagrams, with a read-only token and actions pinned by commit SHA; shared setup action (Node from `.nvmrc`, pnpm from `packageManager`, cached store, frozen lockfile).
 - Dependabot: weekly grouped updates for npm and GitHub Actions into `develop`, with a 7-day cooldown and exact versions.
 
+### Changed
+
+- commitlint skips only real Dependabot commits (a `build|ci(deps)` bump header and the Dependabot sign-off as the last line) instead of every message that contains the sign-off.
+
 [Unreleased]: https://github.com/manni2805/fintrack/commits/develop

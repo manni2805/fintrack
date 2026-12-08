@@ -1,8 +1,10 @@
 // Conventional Commits with a required body (CLAUDE.md rule 2).
+import { isDependabotCommit } from './tools/commitlint-ignore.mjs';
+
 export default {
   extends: ['@commitlint/config-conventional'],
   // Dependabot writes its own bodies (long lines with links); its PRs are reviewed by the owner.
-  ignores: [(message) => message.includes('Signed-off-by: dependabot[bot]')],
+  ignores: [isDependabotCommit],
   rules: {
     'body-empty': [2, 'never'],
     'body-min-length': [2, 'always', 20],

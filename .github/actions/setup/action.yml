@@ -21,6 +21,7 @@ runs:
           echo "::error file=package.json::packageManager must be pnpm@<exact version>"
           exit 1
         fi
+        # npm skips pnpm's install scripts (no allow-scripts); intended: pnpm runs without them.
         npm install --global "pnpm@$version"
         pnpm --version
 

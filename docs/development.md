@@ -122,7 +122,7 @@ The job names are the required status checks of the branch ruleset; rename a job
 
 ### Dependabot
 
-`.github/dependabot.yml` opens weekly update PRs into `develop` for npm (the whole pnpm workspace from the root) and for GitHub Actions (workflows and `.github/actions/*`). A cooldown of 7 days matches `minimumReleaseAge`; Pane is exempt, as in `pnpm-workspace.yaml`. Versions stay exact (`versioning-strategy: increase`). Related packages are grouped (Angular, NestJS, lint, test, Git hooks, all actions). Commit messages start with `build(deps):` or `ci(deps):`; Dependabot's bodies (long link lines) are exempted from commitlint by the `Signed-off-by: dependabot[bot]` trailer. The owner approves every update PR. Docker images join Dependabot once a Dockerfile or Compose file exists.
+`.github/dependabot.yml` opens weekly update PRs into `develop` for npm (the whole pnpm workspace from the root) and for GitHub Actions (workflows and `.github/actions/*`). A cooldown of 7 days matches `minimumReleaseAge`; Pane is exempt, as in `pnpm-workspace.yaml`. Versions stay exact (`versioning-strategy: increase`). Related packages are grouped (Angular, NestJS, lint, test, Git hooks, all actions). Commit messages start with `build(deps):` or `ci(deps):`; commitlint skips a Dependabot commit (its body has long link lines) only when the header matches `^(build|ci)\(deps(-dev)?\): bump ` and the last line is exactly `Signed-off-by: dependabot[bot] <support@github.com>` (`tools/commitlint-ignore.mjs`). The owner approves every update PR. Docker images join Dependabot once a Dockerfile or Compose file exists.
 
 ## Scripts must be cross-platform
 
