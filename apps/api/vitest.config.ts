@@ -8,7 +8,8 @@ export default defineConfig({
   plugins: [swc.vite({ module: { type: 'es6' } })],
   resolve: { alias: sharedSourceAlias },
   test: {
-    include: ['src/**/*.spec.ts'],
+    // Unit tests of the sources, and of helpers of the integration tests that need no Docker.
+    include: ['src/**/*.spec.ts', 'test/**/*.unit.spec.ts'],
     environment: 'node',
   },
 });

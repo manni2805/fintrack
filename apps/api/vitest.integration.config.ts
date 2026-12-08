@@ -10,6 +10,7 @@ export default defineConfig({
   resolve: { alias: sharedSourceAlias },
   test: {
     include: ['test/integration/**/*.spec.ts'],
+    exclude: ['test/**/*.unit.spec.ts'],
     environment: 'node',
     globalSetup: ['test/integration/global-setup.ts'],
     // Pulling and starting the container takes a while on the first run.
