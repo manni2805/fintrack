@@ -64,7 +64,7 @@ All diagrams are D2 files in [`docs/diagrams/`](../diagrams/README.md) that impo
 **Font (decided 2026-12-08):** the diagrams use the font built into D2, not Geist.
 
 - D2 embeds only TTF files (`--font-regular` etc. reject other formats).
-- The pinned `@manni2805/pane` (0.1.0 then, still 0.2.1) ships Geist only as variable WOFF2 (`fonts/Geist-Variable.woff2`); there are no TTF files to take from it.
+- The pinned `@manni2805/pane` (0.1.0 at the time of the decision; still true for 0.2.1) ships Geist only as variable WOFF2 (`fonts/Geist-Variable.woff2`); there are no TTF files to take from it.
 - The npm package `geist` (which Pane's own repository uses for its diagrams) declares Next.js as a peer dependency and pulled Next.js into the lockfile; it was removed for that reason before this decision.
 - Committing font files is not allowed.
 
