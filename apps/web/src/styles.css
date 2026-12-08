@@ -171,3 +171,52 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+
+/* Icon picker (building-blocks/icon-picker): one row of icons that scrolls sideways and snaps.
+   The padding keeps the focus ring of the first and last icon inside the scroll area. */
+.ft-icon-picker {
+  display: block;
+}
+
+.ft-icon-picker-row {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.ft-icon-option {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  scroll-snap-align: center;
+}
+
+/* Selected: accent-tint like a selected row, with a 2px accent border, so it differs in shape
+   as well as colour. */
+.ft-icon-option[aria-checked='true'] {
+  border: 2px solid var(--accent);
+  background: var(--accent-tint);
+}
+
+.ft-icon-option:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ft-icon-option:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}

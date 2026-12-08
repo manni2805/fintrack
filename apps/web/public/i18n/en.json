@@ -80,7 +80,30 @@
     "noTargetDate": "No target date",
     "dueLine": "{date} · {due}",
     "progressLabel": "Progress of {name}",
-    "stillMissing": "Still missing"
+    "stillMissing": "Still missing",
+    "icon": "Icon",
+    "icons": {
+      "target": "Target",
+      "plane": "Plane",
+      "car": "Car",
+      "bike": "Bike",
+      "house": "House",
+      "gift": "Gift",
+      "shield": "Shield",
+      "umbrella": "Umbrella",
+      "graduation-cap": "Graduation cap",
+      "laptop": "Laptop",
+      "heart": "Heart",
+      "star": "Star",
+      "piggy-bank": "Piggy bank",
+      "music": "Music",
+      "paw": "Paw",
+      "sofa": "Sofa",
+      "shopping-bag": "Shopping bag",
+      "heart-pulse": "Health",
+      "camera": "Camera",
+      "globe": "Globe"
+    }
   },
   "transaction": {
     "deposit": "Deposit",

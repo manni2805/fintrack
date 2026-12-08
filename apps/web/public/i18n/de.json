@@ -80,7 +80,30 @@
     "noTargetDate": "Kein Zieldatum",
     "dueLine": "{date} · {due}",
     "progressLabel": "Fortschritt von {name}",
-    "stillMissing": "Fehlt noch"
+    "stillMissing": "Fehlt noch",
+    "icon": "Symbol",
+    "icons": {
+      "target": "Zielscheibe",
+      "plane": "Flugzeug",
+      "car": "Auto",
+      "bike": "Fahrrad",
+      "house": "Haus",
+      "gift": "Geschenk",
+      "shield": "Schild",
+      "umbrella": "Schirm",
+      "graduation-cap": "Doktorhut",
+      "laptop": "Laptop",
+      "heart": "Herz",
+      "star": "Stern",
+      "piggy-bank": "Sparschwein",
+      "music": "Musik",
+      "paw": "Pfote",
+      "sofa": "Sofa",
+      "shopping-bag": "Einkaufstasche",
+      "heart-pulse": "Gesundheit",
+      "camera": "Kamera",
+      "globe": "Globus"
+    }
   },
   "transaction": {
     "deposit": "Einzahlung",
