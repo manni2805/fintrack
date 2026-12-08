@@ -154,7 +154,7 @@ CodeQL default setup for JavaScript/TypeScript and GitHub Actions, on pull reque
 
 ## Labels
 
-The issue forms use `bug` and `enhancement` (✅ both present, GitHub defaults).
+The bug and feature request forms use `bug` and `enhancement`; the question and contact form sets no label (✅ both present, GitHub defaults).
 
 ## Community files
 

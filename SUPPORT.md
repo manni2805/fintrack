@@ -11,7 +11,8 @@
 
 - **Bugs:** use the bug report form.
 - **Ideas and missing features:** use the feature request form.
-- **Questions about using or self-hosting FinTrack:** GitHub Discussions are not enabled yet. Until then, use the bug report form if something does not work as documented, or the feature request form if the documentation is missing something.
+- **Questions about using or self-hosting FinTrack:** use the **Question or private contact request** form (GitHub Discussions are not enabled yet).
+- **Private contact with a maintainer**, for example about the [code of conduct](CODE_OF_CONDUCT.md): use the same form without any details; a maintainer arranges a private channel with you.
 - **Security problems:** never in public – see [SECURITY.md](SECURITY.md).
 - **Problems with the design system:** in the [Pane](https://github.com/manni2805/pane) repository.
 

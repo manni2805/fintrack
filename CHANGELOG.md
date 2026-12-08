@@ -19,6 +19,6 @@ Every release section starts with **Notes for self-hosters**: database migration
 - `packages/shared` (`@fintrack/shared`) with the first API error codes and the health response type.
 - `apps/api`: NestJS 12 API with the global prefix `/api` and `GET /api/health`.
 - `apps/web`: Angular 22 PWA shell with Pane 0.1.0, Transloco (German and English, starting in the device language) and a service worker in production builds.
-- Community and GitHub files: code of conduct (Contributor Covenant 3.0), security policy with private vulnerability reporting, support page, code owners, pull request template with the Definition of Done, issue forms for bugs and feature requests that ask reporters to remove real financial and personal data, and `docs/github-settings.md` with the repository settings and the branch ruleset.
+- Community and GitHub files: code of conduct (Contributor Covenant 3.0), security policy with private vulnerability reporting, support page, code owners, pull request template with the Definition of Done, issue forms for bugs, feature requests and questions or private contact requests that ask reporters to remove real financial and personal data, and `docs/github-settings.md` with the repository settings and the branch ruleset.
 
 [Unreleased]: https://github.com/manni2805/fintrack/commits/develop

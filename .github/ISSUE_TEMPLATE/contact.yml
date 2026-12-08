@@ -1,0 +1,24 @@
+name: Question or private contact request
+description: Ask a question about FinTrack, or ask a maintainer for a private channel (for example about the code of conduct).
+title: '[Contact] '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. **Never paste real financial or personal data.**
+        For a private contact request (for example a code of conduct incident), **do not describe the incident here** – a maintainer will arrange a private channel with you.
+        Security problems are not reported here – see SECURITY.md and use the private vulnerability report.
+  - type: textarea
+    id: message
+    attributes:
+      label: Your question or request
+      description: Keep it short. For a private contact request, one sentence without details is enough.
+    validations:
+      required: true
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Data protection
+      options:
+        - label: I did not include real financial or personal data.
+          required: true
