@@ -156,7 +156,10 @@ let nextId = 0;
 export class HouseholdSwitcher {
   /** The user's households in the order of `GET /api/households`. */
   readonly households = input.required<readonly HouseholdView[]>();
-  /** Id of the active household (`user_preferences.active_household_id`). */
+  /**
+   * Id of the active household (`user_preferences.active_household_id`); one of `households`, or
+   * the button shows no name.
+   */
   readonly activeId = input.required<string>();
   readonly placement = input<HouseholdSwitcherPlacement>('title');
   /** Offline: switching and creating need a connection (B17). */

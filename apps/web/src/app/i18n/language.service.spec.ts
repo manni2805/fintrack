@@ -187,6 +187,8 @@ describe('LanguageService', () => {
 });
 
 describe('LANGUAGE_STORAGE', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("is the browser's localStorage", () => {
     expect(TestBed.inject(LANGUAGE_STORAGE)).toBe(localStorage);
   });
@@ -196,7 +198,6 @@ describe('LANGUAGE_STORAGE', () => {
       throw new DOMException('blocked', 'SecurityError');
     });
     expect(TestBed.inject(LANGUAGE_STORAGE)).toBeUndefined();
-    vi.restoreAllMocks();
   });
 });
 
