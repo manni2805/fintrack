@@ -1,0 +1,32 @@
+# FinTrack web: the Angular build served by unprivileged nginx, which sets the CSP and the security
+# headers and proxies /api to the `api` service (ADRs 0013, 0020, 0021, 0022).
+# Build from the repository root: docker build -f apps/web/Dockerfile .
+
+FROM node:26.13.1-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
+WORKDIR /repo
+RUN npm install --global --ignore-scripts pnpm@12.23.0
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc .nvmrc tsconfig.base.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY packages/shared/package.json packages/shared/
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter "@fintrack/web..."
+COPY packages/shared packages/shared
+COPY apps/web apps/web
+COPY tools/web-csp.mjs tools/
+RUN pnpm --filter @fintrack/shared run build \
+  && pnpm --filter @fintrack/web run build \
+  && node tools/web-csp.mjs apps/web/dist/web/browser /out/csp.conf
+
+FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+# The image's defaults are replaced: its access log would record client addresses, and its
+# default site would answer instead of FinTrack.
+COPY apps/web/nginx/nginx.conf /etc/nginx/nginx.conf
+COPY apps/web/nginx/fintrack.conf /etc/nginx/conf.d/default.conf
+COPY apps/web/nginx/security-headers.conf /etc/nginx/fintrack/security-headers.conf
+COPY --from=build /out/csp.conf /etc/nginx/fintrack/csp.conf
+COPY --chmod=0755 apps/web/nginx/15-trusted-proxies.sh /docker-entrypoint.d/15-trusted-proxies.sh
+COPY --from=build /repo/apps/web/dist/web/browser /usr/share/nginx/html
+USER 101
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
