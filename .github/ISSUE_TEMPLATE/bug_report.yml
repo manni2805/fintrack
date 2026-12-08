@@ -1,0 +1,84 @@
+name: Bug report
+description: Something in FinTrack does not work or does not match the documentation.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Security problems are not reported here** – see SECURITY.md and use the private vulnerability report.
+
+        Issues are public. **Never paste real financial or personal data**: no real account numbers or IBANs, balances, tax IDs, names, e-mail addresses, invitation or reset links, cookies, tokens or `.env` contents. Use made-up values and check screenshots and logs before you upload them.
+  - type: input
+    id: version
+    attributes:
+      label: FinTrack version
+      description: Shown in the app, or the image tag you run.
+      placeholder: '0.1.0'
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment
+      options:
+        - Docker Compose as documented
+        - Docker Compose, changed
+        - Other
+        - Local development setup
+    validations:
+      required: true
+  - type: input
+    id: deployment-details
+    attributes:
+      label: Deployment details
+      description: Only if you changed the documented setup or use something else – reverse proxy, PostgreSQL version, SMTP on or off.
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: 'Safari 19 on iOS 19, installed as app; Firefox 150 on Windows 11 …'
+    validations:
+      required: true
+  - type: checkboxes
+    id: language
+    attributes:
+      label: Language
+      description: In which language does it happen?
+      options:
+        - label: German (de)
+        - label: English (en)
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happens?
+      description: Describe the problem. Screenshots help – with made-up data only.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. …
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error messages
+      description: Only the relevant lines from the browser console or `docker compose logs`, with personal data removed.
+      render: text
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Data protection
+      options:
+        - label: I removed real financial and personal data from this report, including screenshots and logs.
+          required: true

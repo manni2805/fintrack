@@ -4,6 +4,8 @@ Thank you for helping with FinTrack, a self-hostable app for saving and the firs
 
 > **Status:** early setup. The workspace, the scripts and the CI are introduced step by step; where something below does not exist yet, it is marked as planned.
 
+Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md). Questions and where to ask them: [SUPPORT.md](SUPPORT.md).
+
 Everything in this repository is written in **English** – code, comments, commit messages, branch names, PRs, issues and docs. The only exceptions are product texts: German translations, German test data and seeds. Do not put personal names into the repository.
 
 ## Setup
@@ -50,8 +52,9 @@ and the list screen with German and English texts.
 ## Pull requests
 
 - Target `develop` (releases and hotfixes target `main`).
-- Fill in the PR checklist (Definition of Done): tests written first, access from another household tested for every endpoint, Pane conformance, docs, diagrams, changelog incl. notes for self-hosters, breaking changes, pinned versions, security decisions with their ADR.
+- Fill in the checklist of the [pull request template](.github/pull_request_template.md) (Definition of Done): tests written first, access from another household tested for every endpoint, Pane conformance, docs, diagrams, changelog incl. notes for self-hosters, breaking changes, pinned versions, security decisions with their ADR.
 - CI must be green.
+- The code owners ([`.github/CODEOWNERS`](.github/CODEOWNERS)) are requested for review automatically. The branch rules are documented in [docs/github-settings.md](docs/github-settings.md).
 
 ## Tests (TDD)
 
@@ -66,7 +69,7 @@ New behaviour is written **test-first** (red → green → refactor):
 
 FinTrack manages financial data and aims at OWASP ASVS Level 2. The baseline is in [CLAUDE.md](CLAUDE.md) (rule 8): household isolation, hashed passwords and tokens, CSRF protection, a strict CSP, no personal data in logs, no secrets in the repository (only `.env.example` is tracked). Every security decision is recorded in an ADR.
 
-Do not report vulnerabilities in public issues. A security policy (`SECURITY.md`) with the private reporting channel is planned.
+Do not report vulnerabilities in public issues: follow the [security policy](SECURITY.md) and report them privately. Issues, pull requests, screenshots and logs must never contain real financial or personal data.
 
 ## Design system
 

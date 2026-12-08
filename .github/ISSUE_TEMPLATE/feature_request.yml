@@ -1,0 +1,50 @@
+name: Feature request
+description: Suggest a new feature or an improvement to FinTrack or its documentation.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. **Never paste real financial or personal data** – describe your situation with made-up values.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Savings goals and savings rates
+        - Accounts and balances
+        - Tax exemption orders
+        - Households and sharing
+        - Sign-in and account settings
+        - Export
+        - Self-hosting and operations
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can you not do today, and in which situation?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should change? Who in a household would use it?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: What else did you consider, or how do you work around it today?
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Data protection
+      options:
+        - label: I did not include real financial or personal data.
+          required: true
