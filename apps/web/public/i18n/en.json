@@ -76,7 +76,10 @@
     "saved": "Saved",
     "reached": "Goal reached",
     "cycle": "Cycle {n}",
-    "amountOfTarget": "{saved} of {target}"
+    "amountOfTarget": "{saved} of {target}",
+    "noTargetDate": "No target date",
+    "dueLine": "{date} · {due}",
+    "progressLabel": "Progress of {name}"
   },
   "transaction": {
     "deposit": "Deposit",

@@ -76,7 +76,10 @@
     "saved": "Angespart",
     "reached": "Ziel erreicht",
     "cycle": "Durchlauf {n}",
-    "amountOfTarget": "{saved} von {target}"
+    "amountOfTarget": "{saved} von {target}",
+    "noTargetDate": "Kein Zieldatum",
+    "dueLine": "{date} · {due}",
+    "progressLabel": "Fortschritt von {name}"
   },
   "transaction": {
     "deposit": "Einzahlung",

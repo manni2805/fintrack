@@ -30,3 +30,95 @@
   min-width: 0;
   color: var(--ink);
 }
+
+/* Goal card (building-blocks/goal/goal-card): a pn-card that opens the goal. The name is the only
+   button; its ::after covers the card, so the whole card is the click area. */
+.ft-goal-card {
+  position: relative;
+  display: block;
+}
+
+.ft-goal-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ft-goal-card-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.ft-goal-card-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ft-goal-card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+}
+
+.ft-goal-card-open:focus-visible {
+  outline: none;
+}
+
+.ft-goal-card-open:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ft-goal-due {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.ft-goal-card-bar {
+  margin-top: var(--space-3);
+}
+
+.ft-goal-card-numbers {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-goal-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+
+/* The goal tile: the icon of a goal on accent-tint, as Pane's list row tile. */
+.ft-goal-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  border-radius: var(--radius-sm);
+  background: var(--accent-tint);
+  color: var(--ink);
+}
+
+/* Goal rows (building-blocks/goal/goal-list): the progress bar sits in the subtitle of a
+   pn-list-row, between the due line and the amounts. */
+.ft-goal-row-sub > * {
+  display: block;
+}
+
+.ft-goal-row-bar {
+  margin: var(--space-1) 0;
+}
