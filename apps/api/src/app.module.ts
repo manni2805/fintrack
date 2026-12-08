@@ -2,13 +2,15 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
+import { SessionTokenCheck } from './auth/csrf/session-token.check.js';
+import { AuthGuard } from './auth/session/auth.guard.js';
+import { ClockModule } from './common/clock.module.js';
 import type { AppConfig } from './config/app-config.js';
 import { ConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import {
   CrossSiteRequestGuard,
-  NoSessionsYetTokenCheck,
   SYNCHRONIZER_TOKEN_CHECK,
 } from './http/cross-site-request.guard.js';
 import { rateLimitOptions } from './http/rate-limit.js';
@@ -21,16 +23,19 @@ export class AppModule {
       module: AppModule,
       imports: [
         ConfigModule.register(config),
+        ClockModule,
         DatabaseModule,
         ThrottlerModule.forRoot(rateLimitOptions),
         AuthModule,
       ],
       controllers: [HealthController],
       providers: [
-        // Global guards run in this order for every route.
+        // Global guards run in this order for every route: the global rate limit, the session
+        // (401 for routes that need a signed-in user), then origin and CSRF token.
         { provide: APP_GUARD, useClass: ThrottlerGuard },
+        { provide: APP_GUARD, useExisting: AuthGuard },
         { provide: APP_GUARD, useClass: CrossSiteRequestGuard },
-        { provide: SYNCHRONIZER_TOKEN_CHECK, useClass: NoSessionsYetTokenCheck },
+        { provide: SYNCHRONIZER_TOKEN_CHECK, useExisting: SessionTokenCheck },
       ],
     };
   }

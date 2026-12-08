@@ -1,15 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { isCrossSiteRequest, isSafeMethod } from './cross-site.js';
+import { isCrossSiteRequest, isCsrfExempt, isSafeMethod } from './cross-site.js';
 
 const APP_ORIGIN = 'https://fintrack.example.org';
 
 describe('isSafeMethod', () => {
-  it.each(['GET', 'HEAD', 'OPTIONS'])('treats %s as safe', (method) => {
+  // HEAD is answered by the GET handler without a body.
+  it.each(['GET', 'HEAD'])('treats %s as safe', (method) => {
     expect(isSafeMethod(method)).toBe(true);
   });
 
-  it.each(['POST', 'PUT', 'PATCH', 'DELETE', 'get', 'TRACE'])('treats %s as unsafe', (method) => {
-    expect(isSafeMethod(method)).toBe(false);
+  it.each(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'get', 'TRACE'])(
+    'treats %s as unsafe',
+    (method) => {
+      expect(isSafeMethod(method)).toBe(false);
+    },
+  );
+});
+
+describe('isCsrfExempt', () => {
+  it.each([
+    ['GET', '/api/auth/me'],
+    ['HEAD', '/api/config'],
+    ['GET', '/api/health'],
+    ['POST', '/api/health'],
+  ])('exempts %s %s', (method, path) => {
+    expect(isCsrfExempt(method, path)).toBe(true);
+  });
+
+  it.each([
+    ['POST', '/api/auth/login'],
+    ['DELETE', '/api/auth/me'],
+    ['OPTIONS', '/api/auth/login'],
+    ['POST', '/api/health/'],
+    ['POST', '/api/healthz'],
+  ])('checks %s %s', (method, path) => {
+    expect(isCsrfExempt(method, path)).toBe(false);
   });
 });
 

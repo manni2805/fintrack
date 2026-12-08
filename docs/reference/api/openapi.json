@@ -35,6 +35,39 @@
           "health"
         ]
       }
+    },
+    "/api/auth/csrf": {
+      "get": {
+        "description": "Public. Creates an anonymous pre-session and sets `__Host-fintrack_session` when the request has no valid session; changes no user data.",
+        "operationId": "csrf",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsrfResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many new pre-sessions.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "CSRF token of the current session",
+        "tags": [
+          "auth"
+        ]
+      }
     }
   },
   "info": {
@@ -51,6 +84,19 @@
   "servers": [],
   "components": {
     "schemas": {
+      "CsrfResponseDto": {
+        "type": "object",
+        "properties": {
+          "csrfToken": {
+            "type": "string",
+            "description": "Synchronizer token of the current session; send it as `X-CSRF-Token`.",
+            "example": "q3T0W8m0bZr3o2c9Hc8b7E5uQd1hJ0x4lKk2vN6sYpA"
+          }
+        },
+        "required": [
+          "csrfToken"
+        ]
+      },
       "ProblemDetails": {
         "type": "object",
         "required": [

@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
+import { AuthController } from './auth.controller.js';
+import { SessionTokenCheck } from './csrf/session-token.check.js';
 import {
   BUNDLED_COMMON_PASSWORDS_FILE,
   COMMON_PASSWORDS,
@@ -7,9 +9,13 @@ import {
 } from './password/common-passwords.js';
 import { PasswordHasher } from './password/password-hasher.js';
 import { PasswordStartupCheck } from './password/password-startup-check.js';
+import { AuthGuard } from './session/auth.guard.js';
+import { SecurityCleanup } from './session/security-cleanup.js';
+import { SessionService } from './session/session.service.js';
 
 /** Passwords, sessions, CSRF and sign-in (ADR 0012). */
 @Module({
+  controllers: [AuthController],
   providers: [
     {
       provide: PasswordHasher,
@@ -21,7 +27,11 @@ import { PasswordStartupCheck } from './password/password-startup-check.js';
       useFactory: () => loadCommonPasswords(BUNDLED_COMMON_PASSWORDS_FILE),
     },
     PasswordStartupCheck,
+    SessionService,
+    SessionTokenCheck,
+    AuthGuard,
+    SecurityCleanup,
   ],
-  exports: [PasswordHasher, COMMON_PASSWORDS],
+  exports: [PasswordHasher, COMMON_PASSWORDS, SessionService, SessionTokenCheck, AuthGuard],
 })
 export class AuthModule {}

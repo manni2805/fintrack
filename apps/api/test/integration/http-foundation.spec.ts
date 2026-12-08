@@ -7,7 +7,16 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GLOBAL_RATE_LIMIT } from '../../src/http/rate-limit.js';
-import { captureLogs, createTestApp, createTestDatabase, testConfig } from './support.js';
+import { Public } from '../../src/auth/session/public.decorator.js';
+import {
+  captureLogs,
+  cookieHeader,
+  createTestApp,
+  createTestDatabase,
+  fetchCsrf,
+  testConfig,
+  withSession,
+} from './support.js';
 
 const APP_ORIGIN = 'https://fintrack.test';
 
@@ -18,6 +27,8 @@ class EchoDto {
 }
 
 /** Routes for the tests only; the API has no state-changing endpoint yet. */
+/** Public, so the tests need no signed-in user; state-changing routes still need a CSRF token. */
+@Public()
 @Controller('test')
 class TestController {
   constructor(private readonly dataSource: DataSource) {}
@@ -61,8 +72,9 @@ class TestController {
   }
 }
 
-/** Headers of a same-origin request from the web app. */
-const sameOrigin = { Origin: APP_ORIGIN, 'Sec-Fetch-Site': 'same-origin' };
+/** Headers of a same-origin request of the web app with its pre-session (set in beforeAll). */
+let sameOrigin: Record<string, string>;
+let sessionToken: string;
 
 let ipCounter = 0;
 /** A client address of its own, so the rate limit of one test does not affect another. */
@@ -75,6 +87,9 @@ describe('HTTP foundation', () => {
   beforeAll(async () => {
     app = await createTestApp(testConfig(await createTestDatabase()), [TestController]);
     server = app.getHttpServer() as App;
+    const session = await fetchCsrf(server);
+    sameOrigin = withSession(session);
+    sessionToken = session.token;
   });
 
   afterAll(async () => {
@@ -316,7 +331,7 @@ describe('HTTP foundation', () => {
         await request(server)
           .post('/api/test/echo')
           .set(sameOrigin)
-          .set('Cookie', '__Host-session=cookie-secret-value')
+          .set('Cookie', `__Host-session=cookie-secret-value; ${cookieHeader(sessionToken)}`)
           .set('Authorization', 'Bearer authorization-secret-value')
           .set('X-Forwarded-For', '203.0.113.250')
           .send({ name: 'body-secret' });
