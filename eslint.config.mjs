@@ -42,6 +42,16 @@ export default tseslint.config(
       ],
       '@angular-eslint/prefer-on-push-component-change-detection': 'error',
       '@angular-eslint/prefer-signals': 'error',
+      // Angular injects component styles as <style> elements, which the CSP blocks (ADR 0021).
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "Decorator > CallExpression[callee.name='Component'] > ObjectExpression > Property:matches([key.name=/^(styles|styleUrls?)$/], [key.value=/^(styles|styleUrls?)$/])",
+          message:
+            'FinTrack components define no component styles (styles, styleUrl, styleUrls): put them in src/styles.css (ADR 0021).',
+        },
+      ],
     },
   },
   {
