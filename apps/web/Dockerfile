@@ -22,7 +22,7 @@ FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24@sha256:f5116ed4606f3eb015dd4a
 # default site would answer instead of FinTrack.
 COPY apps/web/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY apps/web/nginx/fintrack.conf /etc/nginx/conf.d/default.conf
-COPY apps/web/nginx/security-headers.conf /etc/nginx/fintrack/security-headers.conf
+COPY apps/web/nginx/security-headers.conf apps/web/nginx/api-error-headers.conf /etc/nginx/fintrack/
 COPY --from=build /out/csp.conf /etc/nginx/fintrack/csp.conf
 COPY --chmod=0755 apps/web/nginx/15-trusted-proxies.sh /docker-entrypoint.d/15-trusted-proxies.sh
 COPY --from=build /repo/apps/web/dist/web/browser /usr/share/nginx/html
