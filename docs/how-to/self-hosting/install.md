@@ -43,7 +43,7 @@ cp .env.example .env
 Edit `.env`:
 
 - `APP_URL`: the address users open, e.g. `https://fintrack.example.org` (no path).
-- `TRUSTED_PROXIES`: the address your reverse proxy connects from (see [Reverse proxy](configuration.md#reverse-proxy-and-client-address)).
+- `TRUSTED_PROXIES`: the address your reverse proxy connects from – `10.91.80.1` for a reverse proxy on the same host (see [Reverse proxy](configuration.md#reverse-proxy-and-client-address)).
 - Optional: `REGISTRATION_MODE`, `HOUSEHOLD_INVITE_SIGNUP`, SMTP. Everything else can stay as it is.
 
 ## 4. Start

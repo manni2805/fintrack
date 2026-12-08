@@ -107,7 +107,7 @@ Register every new migration in `apps/api/src/database/migrations/index.ts` and 
 
 ### Container images
 
-`docker build -f apps/api/Dockerfile .` and `docker build -f apps/web/Dockerfile .` build the images from the repository root; `node tools/check-web-proxy.mjs <web image>` checks the client address handling of the web image. To try the full stack, follow the [install guide](how-to/self-hosting/install.md) with throwaway secrets in a folder outside the repository.
+`docker build -f apps/api/Dockerfile .` and `docker build -f apps/web/Dockerfile .` build the images from the repository root; `node tools/check-web-proxy.mjs <web image>` checks the web image against a stub API: client address handling, `TRUSTED_PROXIES` validation, security headers, nginx's own errors and runtime resolution of `api`. To try the full stack, follow the [install guide](how-to/self-hosting/install.md) with throwaway secrets in a folder outside the repository.
 
 ## Tests
 

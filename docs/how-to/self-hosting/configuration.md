@@ -30,13 +30,15 @@ FinTrack does not terminate TLS. Your reverse proxy does, and forwards to `web` 
 
 What to put into `TRUSTED_PROXIES` (comma-separated addresses or CIDR ranges):
 
-| Your reverse proxy                                                 | `TRUSTED_PROXIES`                                                                                                                                                          |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| on the same host, connecting to `127.0.0.1:8080`                   | the gateway address of the `fintrack_frontend` network: `docker network inspect fintrack_frontend --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}'`, e.g. `172.18.0.1` |
-| on another machine                                                 | that machine's address, e.g. `192.168.1.10`                                                                                                                                |
-| none (clients connect directly – not recommended, there is no TLS) | empty                                                                                                                                                                      |
+| Your reverse proxy                                                 | `TRUSTED_PROXIES`                           |
+| ------------------------------------------------------------------ | ------------------------------------------- |
+| on the same host, connecting to `127.0.0.1:8080`                   | `10.91.80.1`                                |
+| on another machine                                                 | that machine's address, e.g. `192.168.1.10` |
+| none (clients connect directly – not recommended, there is no TLS) | empty                                       |
 
-Docker hands connections to a published port on `127.0.0.1` through its gateway, so `web` sees the gateway, not `127.0.0.1`. The network keeps its gateway while it exists; check the value again after `docker compose down` (which removes the network). Only list your proxy: anything in `TRUSTED_PROXIES` can choose the client address FinTrack records.
+Docker hands connections to a published port on `127.0.0.1` through the gateway of the `frontend` network, so `web` sees the gateway, not `127.0.0.1`. `compose.yaml` fixes that network to `10.91.80.0/24` with the gateway `10.91.80.1`. If this range collides with one of your networks, change `networks.frontend.ipam` in a `compose.override.yaml` and use the new gateway.
+
+Only list your proxy: anything in `TRUSTED_PROXIES` can choose the client address FinTrack records. `web` refuses to start with an entry that would trust everyone or a huge range (`0.0.0.0/0`, `::/0`, IPv4 ranges shorter than `/8`, IPv6 ranges shorter than `/16`) or that is not an address; `docker compose logs web` names the entry. With an empty list `web` logs a warning at start: every request then counts as coming from your proxy, so all users share one rate limit.
 
 If your proxy is behind another proxy (e.g. a CDN), list both; `web` takes the rightmost address that is not trusted.
 
@@ -62,7 +64,7 @@ SMTP_USER=fintrack@example.org
 SMTP_FROM=FinTrack <fintrack@example.org>
 ```
 
-Put the password into `secrets/smtp_password` (without it, leave `SMTP_USER` empty too). `SMTP_TLS_MODE`: `starttls` (port 587, upgrade required), `implicit` (port 465) or `none` – only for a relay in your own network, never across the internet. Without `SMTP_HOST`, leave every other `SMTP_*` variable unset; the API refuses half a configuration.
+Put the password into `secrets/smtp_password` (without it, leave `SMTP_USER` empty too). `SMTP_TLS_MODE`: `starttls` (port 587, upgrade required), `implicit` (port 465) or `none`. `none` sends mail and the SMTP password unencrypted: it is acceptable only for a relay on the same host or in a network you control (such as Mailpit in development), never across the internet. The API logs a warning at every start while it is set. Without `SMTP_HOST`, leave every other `SMTP_*` variable unset; the API refuses half a configuration.
 
 ## Pepper and its rotation
 
@@ -95,7 +97,7 @@ To rotate it (e.g. after the file may have leaked):
 
 ## Logs
 
-`LOG_LEVEL` (default `info`) sets the API's verbosity. The API writes one JSON line per event to stdout; each request is logged with method, route pattern (no IDs or query), status and duration. Logs never contain cookies, tokens, passwords, the pepper, request bodies or client addresses. `web` logs time, method, path, status, size and duration – no addresses, no query strings, no user agent.
+`LOG_LEVEL` (default `info`) sets the API's verbosity. The API writes one JSON line per event to stdout; each request is logged with method, route pattern (no IDs or query), status and duration. Logs never contain cookies, tokens, passwords, the pepper, request bodies or client addresses; properties named like session ids, e-mail addresses, IBANs, amounts, IP addresses, keys, credentials or hashes are masked. An unexpected error is logged with its name, the SQLSTATE of a database error and its stack frames – never its message, which can quote values of the request. `web` logs time, method, path, status, size and duration – no addresses, no query strings, no user agent.
 
 ## Container hardening
 
