@@ -5,13 +5,15 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import { describeError } from '../../http/problem-details.filter.js';
+import { RateLimiter } from '../rate-limit/rate-limiter.js';
 import { SessionService } from './session.service.js';
 
 /** How often expired rows are deleted (data model: job `cleanup.security`, hourly). */
 export const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
- * Deletes expired sessions and pre-sessions at start and then every hour, in the API process.
+ * Deletes expired sessions, pre-sessions and rate-limit windows at start and then every hour, in
+ * the API process.
  * pg-boss arrives later; until then a timer is enough for a single API instance. Expired sessions
  * that are presented are also deleted on access (`SessionService`).
  */
@@ -20,7 +22,10 @@ export class SecurityCleanup implements OnApplicationBootstrap, OnApplicationShu
   private readonly logger = new Logger('Cleanup');
   private timer: NodeJS.Timeout | undefined;
 
-  constructor(private readonly sessions: SessionService) {}
+  constructor(
+    private readonly sessions: SessionService,
+    private readonly limiter: RateLimiter,
+  ) {}
 
   async onApplicationBootstrap(): Promise<void> {
     await this.run();
@@ -38,6 +43,8 @@ export class SecurityCleanup implements OnApplicationBootstrap, OnApplicationShu
     try {
       const sessions = await this.sessions.deleteExpired();
       if (sessions > 0) this.logger.log('Deleted expired sessions', { count: sessions });
+      const windows = await this.limiter.deleteExpired();
+      if (windows > 0) this.logger.log('Deleted expired rate-limit windows', { count: windows });
     } catch (error) {
       this.logger.error('Clean-up failed', describeError(error));
     }

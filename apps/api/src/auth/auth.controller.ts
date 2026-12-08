@@ -7,11 +7,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { clientAddress } from '../http/client-address.js';
 import { problemResponse } from '../openapi/problem-response.js';
 import { AuthService } from './auth.service.js';
 import { CsrfResponseDto } from './dto/csrf-response.dto.js';
 import { LoginRequestDto } from './dto/login-request.dto.js';
 import { MeResponseDto } from './dto/me-response.dto.js';
+import { RateLimiter } from './rate-limit/rate-limiter.js';
+import { RATE_LIMITS } from './rate-limit/rate-limits.js';
 import { SignedIn, type SignedInSession } from './session/auth.guard.js';
 import { Public } from './session/public.decorator.js';
 import { SessionService, clearSessionCookie, setSessionCookie } from './session/session.service.js';
@@ -26,6 +29,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessions: SessionService,
+    private readonly limiter: RateLimiter,
   ) {}
 
   /**
@@ -41,13 +45,20 @@ export class AuthController {
       'Public. Creates an anonymous pre-session and sets `__Host-fintrack_session` when the request has no valid session; changes no user data.',
   })
   @ApiOkResponse({ type: CsrfResponseDto })
-  @ApiResponse({ status: 429, ...problemResponse('RATE_LIMITED: too many new pre-sessions.') })
+  @ApiResponse({
+    status: 429,
+    ...problemResponse(
+      'RATE_LIMITED: too many new pre-sessions from this address, with Retry-After.',
+    ),
+  })
   async getCsrfToken(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<CsrfResponseDto> {
     let session = await this.sessions.current(request);
     if (session === null) {
+      const ip = clientAddress(request);
+      await this.limiter.consume([{ limit: RATE_LIMITS.preSessionIp, subject: ip }], ip);
       const started = await this.sessions.start(null);
       setSessionCookie(response, started);
       this.sessions.replaceCurrent(request, started);
@@ -92,9 +103,10 @@ export class AuthController {
   @ApiResponse({ status: 403, ...csrfInvalid })
   async logout(
     @SignedIn() session: SignedInSession,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    await this.sessions.end(session.id);
+    await this.auth.logout(session, request);
     clearSessionCookie(response);
     response.setHeader('Clear-Site-Data', '"cache"');
   }

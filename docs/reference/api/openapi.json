@@ -53,7 +53,7 @@
             }
           },
           "429": {
-            "description": "RATE_LIMITED: too many new pre-sessions.",
+            "description": "RATE_LIMITED: too many new pre-sessions from this address, with Retry-After.",
             "content": {
               "application/problem+json": {
                 "schema": {

@@ -2,30 +2,48 @@ import { ErrorCode, type Language } from '@fintrack/shared';
 import { Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { DataSource } from 'typeorm';
+import { AuditService, type SignInFailure } from '../audit/audit.service.js';
 import { ApiException } from '../http/api-exception.js';
+import { clientAddress } from '../http/client-address.js';
 import { AppUser } from '../identity/app-user.entity.js';
 import type { LoginRequestDto } from './dto/login-request.dto.js';
 import type { MeHouseholdDto, MeResponseDto } from './dto/me-response.dto.js';
 import { PasswordHasher } from './password/password-hasher.js';
+import { type RateLimitCheck, RateLimiter } from './rate-limit/rate-limiter.js';
+import { RATE_LIMITS } from './rate-limit/rate-limits.js';
+import type { SignedInSession } from './session/auth.guard.js';
 import { SessionService, type StartedSession } from './session/session.service.js';
 
 const invalidCredentials = () => new ApiException(401, ErrorCode.INVALID_CREDENTIALS);
 
-/** Sign-in and the current user (ADR 0012). */
+/** The per-account sign-in limits for an address as typed (lower-case, like the citext column). */
+const accountChecks = (email: string): RateLimitCheck[] =>
+  RATE_LIMITS.signInAccount.map((limit) => ({ limit, subject: email.toLowerCase() }));
+
+/** Sign-in, sign-out and the current user (ADR 0012). */
 @Injectable()
 export class AuthService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly hasher: PasswordHasher,
     private readonly sessions: SessionService,
+    private readonly limiter: RateLimiter,
+    private readonly audit: AuditService,
   ) {}
 
   /**
    * Checks e-mail and password and starts a new session; the request's previous session (usually
    * the pre-session) ends. Unknown address, wrong password and a hash of an unknown pepper all
-   * answer 401 INVALID_CREDENTIALS after the same amount of hashing work.
+   * answer 401 INVALID_CREDENTIALS after the same amount of hashing work. Rate-limited per client
+   * address first, then per account; an attempt refused for its address does not count for the
+   * account.
    */
   async login(dto: LoginRequestDto, request: Request): Promise<StartedSession> {
+    const ip = clientAddress(request);
+    await this.limiter.consume([{ limit: RATE_LIMITS.signInIp, subject: ip }], ip);
+    const account = accountChecks(dto.email);
+    await this.limiter.consume(account, ip);
+
     const user = await this.dataSource
       .getRepository(AppUser)
       .createQueryBuilder('user')
@@ -33,26 +51,65 @@ export class AuthService {
       .getOne();
     if (user === null) {
       await this.hasher.verifyDummy(dto.password);
+      await this.recordFailure('unknown_account', null, ip);
       throw invalidCredentials();
     }
     const stored = { hash: user.passwordHash, pepperId: user.passwordPepperId };
     const result = await this.hasher.verify(stored, dto.password);
-    if (!result.valid) throw invalidCredentials();
+    if (!result.valid) {
+      await this.recordFailure(
+        result.unknownPepper === true ? 'unknown_pepper' : 'wrong_password',
+        user.id,
+        ip,
+      );
+      throw invalidCredentials();
+    }
 
     if (result.needsRehash) {
       const rehashed = await this.hasher.hash(dto.password);
-      await this.dataSource
-        .getRepository(AppUser)
-        .update(
-          { id: user.id },
-          { passwordHash: rehashed.hash, passwordPepperId: rehashed.pepperId },
+      await this.dataSource.transaction(async (manager) => {
+        await manager
+          .getRepository(AppUser)
+          .update(
+            { id: user.id },
+            { passwordHash: rehashed.hash, passwordPepperId: rehashed.pepperId },
+          );
+        await this.audit.record(
+          {
+            action: 'auth.password.rehashed',
+            actorUserId: user.id,
+            target: { type: 'app_user', id: user.id },
+            meta: { reason: stored.pepperId === rehashed.pepperId ? 'parameters' : 'pepper' },
+          },
+          manager,
         );
+      });
     }
 
     const previous = await this.sessions.current(request);
     return this.dataSource.transaction(async (manager) => {
       if (previous !== null) await this.sessions.end(previous.id, manager);
+      await this.limiter.reset(account, manager);
+      await this.audit.record(
+        { action: 'auth.signIn.succeeded', actorUserId: user.id, meta: { ip } },
+        manager,
+      );
       return this.sessions.start(user.id, manager);
+    });
+  }
+
+  /** Ends the signed-in session and records the sign-out. */
+  async logout(session: SignedInSession, request: Request): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await this.sessions.end(session.id, manager);
+      await this.audit.record(
+        {
+          action: 'auth.signOut',
+          actorUserId: session.userId,
+          meta: { ip: clientAddress(request) },
+        },
+        manager,
+      );
     });
   }
 
@@ -107,6 +164,14 @@ export class AuthService {
       households,
       activeHouseholdId: active?.id ?? null,
     };
+  }
+  /** A failed sign-in for the audit log: the account if known, never the address typed. */
+  private recordFailure(reason: SignInFailure, userId: string | null, ip: string): Promise<void> {
+    return this.audit.record({
+      action: 'auth.signIn.failed',
+      target: userId === null ? null : { type: 'app_user', id: userId },
+      meta: { reason, ip },
+    });
   }
 }
 

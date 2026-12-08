@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuditModule } from '../audit/audit.module.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
@@ -10,12 +11,14 @@ import {
 } from './password/common-passwords.js';
 import { PasswordHasher } from './password/password-hasher.js';
 import { PasswordStartupCheck } from './password/password-startup-check.js';
+import { RateLimiter } from './rate-limit/rate-limiter.js';
 import { AuthGuard } from './session/auth.guard.js';
 import { SecurityCleanup } from './session/security-cleanup.js';
 import { SessionService } from './session/session.service.js';
 
-/** Passwords, sessions, CSRF and sign-in (ADR 0012). */
+/** Passwords, sessions, CSRF, sign-in and its rate limits (ADR 0012). */
 @Module({
+  imports: [AuditModule],
   controllers: [AuthController],
   providers: [
     {
@@ -32,8 +35,16 @@ import { SessionService } from './session/session.service.js';
     SessionService,
     SessionTokenCheck,
     AuthGuard,
+    RateLimiter,
     SecurityCleanup,
   ],
-  exports: [PasswordHasher, COMMON_PASSWORDS, SessionService, SessionTokenCheck, AuthGuard],
+  exports: [
+    PasswordHasher,
+    COMMON_PASSWORDS,
+    SessionService,
+    SessionTokenCheck,
+    AuthGuard,
+    RateLimiter,
+  ],
 })
 export class AuthModule {}

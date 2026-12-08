@@ -1,6 +1,7 @@
 import { PROBLEM_CONTENT_TYPE } from '@fintrack/shared';
 import { type ArgumentsHost, Catch, type ExceptionFilter, Logger } from '@nestjs/common';
 import type { Response } from 'express';
+import { ApiException } from './api-exception.js';
 import { toProblem } from './problem.js';
 
 /**
@@ -45,6 +46,10 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       this.logger.error('Unexpected error', describeError(exception));
     }
     if (response.headersSent) return;
+    if (exception instanceof ApiException) {
+      for (const [name, value] of Object.entries(exception.headers))
+        response.setHeader(name, value);
+    }
     response.status(problem.status).type(PROBLEM_CONTENT_TYPE).send(JSON.stringify(problem));
   }
 }

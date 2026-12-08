@@ -2,13 +2,17 @@ import { ErrorCode } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { DataSource } from 'typeorm';
+import { AuditService } from '../audit/audit.service.js';
 import { COMMON_PASSWORDS, type CommonPasswordCheck } from '../auth/password/common-passwords.js';
 import { PasswordHasher } from '../auth/password/password-hasher.js';
 import { passwordPolicyError } from '../auth/password/password-policy.js';
+import { RateLimiter } from '../auth/rate-limit/rate-limiter.js';
+import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
 import { SessionService, type StartedSession } from '../auth/session/session.service.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { uuidv7 } from '../common/uuid.js';
 import { ApiException } from '../http/api-exception.js';
+import { clientAddress } from '../http/client-address.js';
 import type { SetupRequestDto } from './dto/setup-request.dto.js';
 import { InstanceSettingsService } from './instance-settings.service.js';
 
@@ -23,6 +27,8 @@ export class SetupService {
     private readonly hasher: PasswordHasher,
     @Inject(COMMON_PASSWORDS) private readonly commonPasswords: CommonPasswordCheck,
     private readonly sessions: SessionService,
+    private readonly limiter: RateLimiter,
+    private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -30,9 +36,11 @@ export class SetupService {
    * Creates the instance admin with its private household, membership and preferences, records
    * the setup and signs the admin in with a new session – all in one transaction that holds a lock
    * on `instance_settings`, so of two concurrent requests exactly one succeeds. Answers 409
-   * SETUP_ALREADY_COMPLETED as soon as any user exists.
+   * SETUP_ALREADY_COMPLETED as soon as any user exists. Rate-limited per client address.
    */
   async setUp(dto: SetupRequestDto, request: Request): Promise<StartedSession> {
+    const ip = clientAddress(request);
+    await this.limiter.consume([{ limit: RATE_LIMITS.setupIp, subject: ip }], ip);
     // Cheap answers first; the transaction below checks again under the lock.
     if (!(await this.settings.setupRequired())) throw alreadyCompleted();
     const policyError = passwordPolicyError(dto.password, this.commonPasswords);
@@ -80,6 +88,14 @@ export class SetupService {
       );
       // Rotation: the pre-session that carried the CSRF token ends, a new session begins.
       if (previous !== null) await this.sessions.end(previous.id, manager);
+      await this.audit.record(
+        { action: 'setup.completed', actorUserId: userId, meta: { ip } },
+        manager,
+      );
+      await this.audit.record(
+        { action: 'auth.signIn.succeeded', actorUserId: userId, meta: { ip } },
+        manager,
+      );
       return this.sessions.start(userId, manager);
     });
   }
