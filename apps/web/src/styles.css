@@ -277,6 +277,41 @@
   color: var(--success);
 }
 
+/* Bank logo (building-blocks/bank-logo): a square tile with the household's own logo or the bank's
+   initials. Neutral tokens, not the accent (S06): surface-2 with ink, which also holds on the
+   accent-tint of a selected row. By default it fills Pane's [pnIcon] tile of a list row. */
+.ft-bank-logo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--ink);
+  user-select: none;
+}
+
+.ft-bank-logo-lg {
+  width: var(--size-avatar-lg);
+  height: var(--size-avatar-lg);
+}
+
+.ft-bank-logo-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ft-bank-logo-initials {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* Text for screen readers only. */
 .ft-visually-hidden {
   position: absolute;
