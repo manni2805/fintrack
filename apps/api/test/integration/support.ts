@@ -1,10 +1,16 @@
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import type { Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import { inject, vi } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
+import {
+  COMMON_PASSWORDS,
+  type CommonPasswordCheck,
+  loadCommonPasswords,
+} from '../../src/auth/password/common-passwords.js';
 import { configureApp } from '../../src/app.setup.js';
 import type { AppConfig, DatabaseConfig } from '../../src/config/app-config.js';
 import { createDataSourceOptions } from '../../src/database/data-source-options.js';
@@ -64,6 +70,16 @@ export async function publicTables(dataSource: DataSource): Promise<string[]> {
   return rows.map((row) => row.table_name);
 }
 
+/** The tiny list of common passwords of the tests (`passwordpassword`, `qwertyuiopasdf`, …). */
+export const testCommonPasswords = (): CommonPasswordCheck =>
+  loadCommonPasswords(fileURLToPath(new URL('../fixtures/common-passwords.txt', import.meta.url)));
+
+/** Providers the tests replace. */
+export interface TestOverrides {
+  /** Default: the fixture list, so the tests do not depend on the bundled list. */
+  commonPasswords?: CommonPasswordCheck;
+}
+
 /**
  * The API as main.ts builds it (same module, logger and settings), with extra controllers for the
  * tests. The schema is migrated first, as in production.
@@ -71,6 +87,7 @@ export async function publicTables(dataSource: DataSource): Promise<string[]> {
 export async function createTestApp(
   config: AppConfig,
   controllers: Type[] = [],
+  overrides: TestOverrides = {},
 ): Promise<NestExpressApplication> {
   const migrator = new DataSource(createDataSourceOptions(config.database));
   await migrator.initialize();
@@ -80,7 +97,10 @@ export async function createTestApp(
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule.register(config)],
     controllers,
-  }).compile();
+  })
+    .overrideProvider(COMMON_PASSWORDS)
+    .useValue(overrides.commonPasswords ?? testCommonPasswords())
+    .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     logger: createLogger(config.logLevel),
   });
