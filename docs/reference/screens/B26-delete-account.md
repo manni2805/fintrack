@@ -21,7 +21,7 @@ Primary action: “Delete account” (`variant="destructive"`, `lg block`; Pane 
 
 ## Rules
 
-- Cannot be undone. All sessions, tokens, notifications and push subscriptions are deleted; the person for the tax exemption stays without a linked user (E2).
+- Cannot be undone. All sessions, tokens, notifications and push subscriptions are deleted, and the private household with all tax exemption data the user manages (persons, holders, years, orders, usages, shares). Persons in other users’ households linked to the user stay without a linked user (E2).
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Data

@@ -8,14 +8,14 @@ Imported on 2026-12-08 from the groundwork data model of 30 Nov 2026 (derived fr
 
 ## Rules
 
-- PostgreSQL only, access via TypeORM, schema changes only through migrations (never `synchronize`). Constraint and index names are explicit.
-- **No SQL reserved words as names.** Renamed against the groundwork: see [Renamed names](#renamed-names).
-- Money as integer cents: column type `bigint`, `number` in code, names end in `_cents` (`Cents` in the API).
-- **Every business table carries `household_id`** (the tenant, indexed). Parent tables have a unique key `(household_id, id)`; children reference it with **composite foreign keys** `(household_id, parent_id) → parent(household_id, id)`, so the database rejects references across households ([ADR 0011](../adr/0011-household-permissions-and-isolation.md)). Composite keys use `MATCH SIMPLE`: an optional reference (`NULL`) is not checked.
+- **PostgreSQL 15 or newer** (the Compose stack pins a newer version), access via TypeORM, schema changes only through migrations (never `synchronize`). Constraint and index names are explicit. Version 15 is the minimum because optional composite foreign keys use `ON DELETE SET NULL (column)`.
+- **No SQL keywords as names.** Criterion: a table or column name must not be a reserved or non-reserved keyword in the SQL standard or in PostgreSQL ([PostgreSQL appendix C](https://www.postgresql.org/docs/current/sql-keywords-appendix.html)). Exceptions, kept on purpose: `id`, `name`, `type`, `role`, `action`, `source` and `target` – non-reserved in both, accepted by PostgreSQL without quoting and clearer than any replacement. Renamed against the groundwork: see [Renamed names](#renamed-names).
+- Money as integer cents: column type `bigint`, names end in `_cents` (`Cents` in the API). TypeORM returns `bigint` as a string; every money column uses a column transformer that converts it to `number` and throws unless `Number.isSafeInteger` holds (writing checks the same).
+- **Every business table carries `household_id`** (the tenant, indexed). Parent tables have a unique key `(household_id, id)`; children reference it with **composite foreign keys** `(household_id, parent_id) → parent(household_id, id)`, so the database rejects references across households ([ADR 0011](../adr/0011-household-permissions-and-isolation.md)). Composite keys use `MATCH SIMPLE`: an optional reference (`NULL`) is not checked. Optional composite references clear only their own column when the parent goes: `ON DELETE SET NULL (rate_id)`, `ON DELETE SET NULL (account_id)` – never `household_id`.
 - IDs of records that users create are UUID v7, generated on the device; the server checks version, time window and that the id is new ([ADR 0017](../adr/0017-api-conventions.md)). Server-created rows (sessions, tokens, audit events) get server-generated UUID v7.
 - Timestamps as `timestamptz`; plain dates (booking date, due date) as `date`.
-- Deleting is a hard delete. "Undo" in a toast re-inserts the deleted record with the same id through the normal create path (same authorisation); it is offered only for leaf records (bookings, usages).
-- User references that must survive account deletion (`created_by`, `owner_id`, `uploaded_by`, `person.user_id`) are `ON DELETE SET NULL` and shown as “Deleted user”. Everything that belongs to the user alone (sessions, tokens, preferences, notifications, memberships, push subscriptions) is `ON DELETE CASCADE`.
+- **Undo by soft delete** for leaf records (bookings, usages): deleting sets `deleted_at`; every read, sum and uniqueness rule ignores such rows (partial indexes `WHERE deleted_at IS NULL`). "Undo" in the toast calls `POST …/restore`, which clears `deleted_at` within the undo window (10 minutes after the delete, same authorisation as the delete). Restore is not bound by the ±24 h rule for client-generated ids. The job `cleanup.deleted` purges rows whose `deleted_at` is older than 24 hours. Everything else is a hard delete without undo.
+- User references that must survive account deletion (`created_by`, `owner_id`, `uploaded_by`, `person.user_id`, `exemption_share.shared_by`) are `ON DELETE SET NULL` and shown as “Deleted user”. Everything that belongs to the user alone (sessions, tokens, preferences, notifications, memberships, push subscriptions) is `ON DELETE CASCADE`.
 - Children of a household are `ON DELETE CASCADE` from `household`.
 
 ## Renamed names
@@ -32,6 +32,10 @@ Imported on 2026-12-08 from the groundwork data model of 30 Nov 2026 (derived fr
 | `rate.last_run`                                                   | `rate.last_run_on`                                     | clarity (a date)                                                   |
 | `exemption_year.year`                                             | `exemption_year.tax_year`                              | `YEAR` is an SQL keyword                                           |
 | `exemption_usage.date`                                            | `exemption_usage.usage_date`                           | `DATE` is a type name and SQL keyword                              |
+| `goal.repeat`                                                     | `goal.repeat_rule`                                     | clarity: a rule object, like `rate.end_rule`                       |
+| `goal.cycle`, `goal_cycle.cycle`, `booking.cycle`                 | `cycle_no`                                             | `CYCLE` is reserved in the SQL standard                            |
+| `audit_event.at`                                                  | `audit_event.occurred_at`                              | `AT` is reserved in the SQL standard                               |
+| `user_preferences.language`                                       | `user_preferences.language_code`                       | `LANGUAGE` is reserved in the SQL standard (API field `language`)  |
 | `invite`                                                          | `household_invitation`                                 | distinguishes it from the new `app_invitation`                     |
 | `invite.status`                                                   | derived from `accepted_at`, `revoked_at`, `expires_at` | the stored status could disagree with the timestamps               |
 | `account.bank_id`, `exemption_order.bank_id`, `bank_logo.bank_id` | `bank_key`                                             | it is a catalogue key (`sparkasse`, `ing`), not a UUID             |
@@ -46,8 +50,10 @@ app_user ─┬─< household_member >── household ─┬─< account ─< g
           ├─< user_session                    │                    └─< goal_cycle
           ├─< password_reset_token            ├─< household_invitation
           ├─< notification                    ├─< bank_logo
-          ├─< push_subscription               └─< person ─< exemption_holder >─ exemption_year ─┬─< exemption_order ─< exemption_usage
-          └─< audit_event                                                         exemption_allowance ─┘
+          ├─< push_subscription               ├─< person ─< exemption_holder ─< exemption_year ─< exemption_order ─< exemption_usage
+          └─< audit_event                     │                   │               └─< exemption_year_person
+                                              └─< exemption_share >┘   (shares a holder into another household)
+exemption_allowance (reference data, looked up by tax year)
 ```
 
 ## Instance
@@ -56,13 +62,14 @@ app_user ─┬─< household_member >── household ─┬─< account ─< g
 
 One row (`id = 1`, `CHECK (id = 1)`).
 
-| Column             | Type                 | Note                                                                                                                                                                   |
-| ------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| id                 | smallint PK          | always 1                                                                                                                                                               |
-| registration_mode  | text                 | `open` / `invite` / `closed`; created from `REGISTRATION_MODE` (default `invite`) on the first start ([ADR 0010](../adr/0010-instance-setup-and-registration-mode.md)) |
-| setup_completed_at | timestamptz null     | set by `POST /api/setup`; while null and no user exists, setup is open                                                                                                 |
-| updated_at         | timestamptz          |                                                                                                                                                                        |
-| updated_by         | uuid null → app_user | `ON DELETE SET NULL`                                                                                                                                                   |
+| Column                  | Type                 | Note                                                                                                                                                                                                                                 |
+| ----------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| id                      | smallint PK          | always 1                                                                                                                                                                                                                             |
+| registration_mode       | text                 | `open` / `invite` / `closed`; created from `REGISTRATION_MODE` (default `invite`) on the first start ([ADR 0010](../adr/0010-instance-setup-and-registration-mode.md))                                                               |
+| setup_completed_at      | timestamptz null     | set by `POST /api/setup`; while null and no user exists, setup is open                                                                                                                                                               |
+| household_invite_signup | boolean              | whether a household invitation may create a new account in `invite` and `closed` mode; created from `HOUSEHOLD_INVITE_SIGNUP` (default `false`) on the first start ([ADR 0010](../adr/0010-instance-setup-and-registration-mode.md)) |
+| updated_at              | timestamptz          |                                                                                                                                                                                                                                      |
+| updated_by              | uuid null → app_user | `ON DELETE SET NULL`                                                                                                                                                                                                                 |
 
 ### app_invitation
 
@@ -86,36 +93,37 @@ Status is derived: revoked → accepted → expired → pending.
 
 ### app_user
 
-| Column              | Type               | Note                                                                                  |
-| ------------------- | ------------------ | ------------------------------------------------------------------------------------- |
-| id                  | uuid PK            |                                                                                       |
-| name                | text               |                                                                                       |
-| username            | citext null unique | 3–20 characters, a–z, 0–9, dot, underscore; display only (open question: drop for v1) |
-| email               | citext unique      |                                                                                       |
-| email_verified_at   | timestamptz null   | set when a mail link was used (SMTP only)                                             |
-| password_hash       | text               | Argon2id encoded hash (parameters and salt inside)                                    |
-| password_pepper_id  | smallint           | which pepper produced the hash; rehash on sign-in when it is not the current one      |
-| password_changed_at | timestamptz        |                                                                                       |
-| is_instance_admin   | boolean            | true for the user created during setup; more via CLI                                  |
-| photo               | bytea null         | re-encoded PNG/WebP, at most 2 MB before re-encoding                                  |
-| created_at          | timestamptz        |                                                                                       |
+| Column              | Type               | Note                                                                                                 |
+| ------------------- | ------------------ | ---------------------------------------------------------------------------------------------------- |
+| id                  | uuid PK            |                                                                                                      |
+| name                | text               | display name, not a login                                                                            |
+| username            | citext null unique | 3–20 characters, a–z, 0–9, dot, underscore; display only, never a login (open question: drop for v1) |
+| email               | citext unique      | the only sign-in identifier; stored normalised (trimmed, Unicode NFC)                                |
+| email_verified_at   | timestamptz null   | set when a mail link was used (SMTP only)                                                            |
+| password_hash       | text               | Argon2id encoded hash (parameters and salt inside)                                                   |
+| password_pepper_id  | smallint           | which pepper produced the hash; rehash on sign-in when it is not the current one                     |
+| password_changed_at | timestamptz        |                                                                                                      |
+| is_instance_admin   | boolean            | true for the user created during setup; more via CLI                                                 |
+| photo               | bytea null         | re-encoded PNG/WebP, at most 2 MB before re-encoding                                                 |
+| created_at          | timestamptz        |                                                                                                      |
 
 ### user_session
 
 Server-side sessions ([ADR 0012](../adr/0012-passwords-and-sessions.md)). A row with `user_id = null` is an **anonymous pre-session** that carries the CSRF token for sign-in, sign-up, setup and reset forms; it expires after 2 hours.
 
-| Column              | Type                 | Note                                              |
-| ------------------- | -------------------- | ------------------------------------------------- |
-| id                  | uuid PK              | internal; never sent to the client                |
-| user_id             | uuid null → app_user | `ON DELETE CASCADE`; null for a pre-session       |
-| token_hash          | bytea unique         | SHA-256 of the 256-bit cookie value               |
-| csrf_token_hash     | bytea                | SHA-256 of the synchronizer token                 |
-| created_at          | timestamptz          |                                                   |
-| last_seen_at        | timestamptz          | updated at most once a minute                     |
-| idle_expires_at     | timestamptz          | `last_seen_at` + 14 days                          |
-| absolute_expires_at | timestamptz          | `created_at` + 30 days                            |
-| reauthenticated_at  | timestamptz null     | last password confirmation, for sensitive actions |
-| user_agent          | text null            | shortened, for the session list                   |
+| Column              | Type                 | Note                                                                                   |
+| ------------------- | -------------------- | -------------------------------------------------------------------------------------- |
+| id                  | uuid PK              | internal; never sent to the client                                                     |
+| public_id           | uuid unique          | random UUID (v4), the only id the client sees: `GET/DELETE /api/me/sessions/:publicId` |
+| user_id             | uuid null → app_user | `ON DELETE CASCADE`; null for a pre-session                                            |
+| token_hash          | bytea unique         | SHA-256 of the 256-bit cookie value                                                    |
+| csrf_token_hash     | bytea                | SHA-256 of the synchronizer token                                                      |
+| created_at          | timestamptz          |                                                                                        |
+| last_seen_at        | timestamptz          | updated at most once a minute                                                          |
+| idle_expires_at     | timestamptz          | `last_seen_at` + 14 days                                                               |
+| absolute_expires_at | timestamptz          | `created_at` + 30 days                                                                 |
+| reauthenticated_at  | timestamptz null     | last password confirmation, for sensitive actions                                      |
+| user_agent          | text null            | shortened, for the session list                                                        |
 
 Index: (`user_id`). A changed password ends every other session of the user.
 
@@ -142,7 +150,7 @@ One row per user (`user_id` PK → `app_user`, `ON DELETE CASCADE`). JSON column
 | theme               | text                  | `system` (default) / `light` / `dark` ([ADR 0003](../adr/0003-theme-and-accent-as-account-setting.md))                                                                                          |
 | accent              | text                  | `petrol` (default) / `blue` / `violet` / `berry` (Pane accents)                                                                                                                                 |
 | palette             | text                  | `default` / `soft` (softer chart colours)                                                                                                                                                       |
-| language            | text null             | `de` / `en`; null until chosen (the device language applies); set on sign-up from the language used before                                                                                      |
+| language_code       | text null             | `de` / `en`; null until chosen (the device language applies); set on sign-up from the language used before                                                                                      |
 | notifications       | jsonb                 | `rateReminder {on, lead}`, `rateExecuted`, `goalDue {on, lead}`, `goalReached`, `exemption80`, `householdActivity`, `accountAttention`, `lockScreen` (`full` / `noAmounts` default / `minimal`) |
 | page_views          | jsonb                 | per household and page (`home`, `account`, `exemption`): visible sections                                                                                                                       |
 | page_layouts        | jsonb                 | per household and page: order of the sections                                                                                                                                                   |
@@ -163,7 +171,7 @@ One row per user (`user_id` PK → `app_user`, `ON DELETE CASCADE`). JSON column
 | created_at   | timestamptz           |                                                                                                                  |
 | read_at      | timestamptz null      |                                                                                                                  |
 
-The client renders the text in the reader's current language from `notification.<kind>.title` / `.body`. Web Push needs the text at send time: the server renders it in `user_preferences.language` (fallback `en`). Retention: the newest 80 per user. `householdActivity` is shown only while the recipient is a member of that household; it is deleted when the member leaves. `exemption80` goes only to users linked to a holder of the exemption year.
+The client renders the text in the reader's current language from `notification.<kind>.title` / `.body`. Web Push needs the text at send time: the server renders it in `user_preferences.language_code` (fallback `en`). Retention: the newest 80 per user. `householdActivity` is shown only while the recipient is a member of that household; it is deleted when the member leaves. `exemption80` goes only to users linked to a person of the exemption year’s holder.
 
 ### push_subscription
 
@@ -174,7 +182,7 @@ The client renders the text in the reader's current language from `notification.
 | Column        | Type                 | Note                                                               |
 | ------------- | -------------------- | ------------------------------------------------------------------ |
 | id            | uuid PK              |                                                                    |
-| at            | timestamptz          |                                                                    |
+| occurred_at   | timestamptz          |                                                                    |
 | actor_user_id | uuid null → app_user | `ON DELETE SET NULL`                                               |
 | household_id  | uuid null            | no foreign key: events outlive the household                       |
 | action        | text                 | e.g. `auth.signIn.failed`, `invitation.accepted`, `export.created` |
@@ -186,7 +194,7 @@ Retention: 180 days (proposal).
 
 ### rate_limit_counter
 
-`key_hash` (bytea, SHA-256 of the limiter name plus IP or account), `window_start` (timestamptz), `hits` (int); PK (`key_hash`, `window_start`). Expired windows are deleted by a job.
+`key_hash` (bytea, SHA-256 of the limiter name plus IP or account), `window_start` (timestamptz), `hits` (int); PK (`key_hash`, `window_start`). Expired windows are deleted by a job. `GET /api/health` has no counter ([ADR 0015](../adr/0015-public-health-endpoint.md)).
 
 ## Households
 
@@ -197,7 +205,7 @@ Retention: 180 days (proposal).
 | id                                                        | uuid PK              |                                                                                                                                                                     |
 | name                                                      | text null            | at most 30 characters; `CHECK (is_private OR name IS NOT NULL)`; null = the untouched private household, rendered as `household.privateName` (“Privat” / “Private”) |
 | is_private                                                | boolean              | exactly one private household per user, created on sign-up, cannot be shared or deleted                                                                             |
-| share_goals, share_rates, share_balances, share_exemption | boolean              | sharing switches; always true in the private household                                                                                                              |
+| share_goals, share_rates, share_balances, share_exemption | boolean              | sharing switches; always true in the private household. `share_exemption` in a shared household shows the exemption data members shared into it (`exemption_share`) |
 | created_by                                                | uuid null → app_user | `ON DELETE SET NULL`                                                                                                                                                |
 | created_at                                                | timestamptz          |                                                                                                                                                                     |
 
@@ -207,20 +215,20 @@ PK (`household_id`, `user_id`); `household_id` → `household` (`ON DELETE CASCA
 
 ### household_invitation
 
-| Column       | Type                 | Note                                                                  |
-| ------------ | -------------------- | --------------------------------------------------------------------- |
-| id           | uuid PK              |                                                                       |
-| household_id | uuid → household     | never a private household                                             |
-| email        | citext null          | null for an invitation by link                                        |
-| via          | text                 | `email` / `link`                                                      |
-| token_hash   | bytea unique         | SHA-256; the link is shown once after creation                        |
-| can_edit     | boolean              | permission granted on acceptance                                      |
-| created_by   | uuid null → app_user | `ON DELETE SET NULL`                                                  |
-| created_at   | timestamptz          |                                                                       |
-| expires_at   | timestamptz          | 7 days; “Send again” / “Renew link” creates a new token and resets it |
-| accepted_by  | uuid null → app_user | `ON DELETE SET NULL`                                                  |
-| accepted_at  | timestamptz null     |                                                                       |
-| revoked_at   | timestamptz null     |                                                                       |
+| Column       | Type                 | Note                                                                                                                                                                        |
+| ------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id           | uuid PK              |                                                                                                                                                                             |
+| household_id | uuid → household     | never a private household                                                                                                                                                   |
+| email        | citext null          | set for an invitation by e-mail and bound: only the account with this address (case-insensitive after normalisation) can accept; null for an invitation by link (not bound) |
+| via          | text                 | `email` / `link`                                                                                                                                                            |
+| token_hash   | bytea unique         | SHA-256; the link is shown once after creation                                                                                                                              |
+| can_edit     | boolean              | permission granted on acceptance                                                                                                                                            |
+| created_by   | uuid null → app_user | `ON DELETE SET NULL`                                                                                                                                                        |
+| created_at   | timestamptz          |                                                                                                                                                                             |
+| expires_at   | timestamptz          | 7 days; “Send again” / “Renew link” creates a new token and resets it                                                                                                       |
+| accepted_by  | uuid null → app_user | `ON DELETE SET NULL`                                                                                                                                                        |
+| accepted_at  | timestamptz null     |                                                                                                                                                                             |
+| revoked_at   | timestamptz null     |                                                                                                                                                                             |
 
 Status is derived: `revoked` (revoked_at) → `accepted` (accepted_at) → `expired` (expires_at < now) → `pending`.
 
@@ -259,8 +267,8 @@ Own logos of a household: PK (`household_id`, `bank_key`), `image` (bytea, PNG 1
 | icon             | text                 | icon name (`GOAL_ICONS`)                                                                                    |
 | target_cents     | bigint               | > 0                                                                                                         |
 | due_date         | date null            |                                                                                                             |
-| repeat           | jsonb                | `{type: none, weekly, monthly, quarterly, halfyearly, yearly, custom; every; unit: day, week, month, year}` |
-| cycle            | int                  | current cycle, starts at 1; server-owned                                                                    |
+| repeat_rule      | jsonb                | `{type: none, weekly, monthly, quarterly, halfyearly, yearly, custom; every; unit: day, week, month, year}` |
+| cycle_no         | int                  | current cycle, starts at 1; server-owned                                                                    |
 | cycle_started_at | date                 |                                                                                                             |
 | reached_at       | date null            | set when the cycle's balance reaches the target                                                             |
 | created_by       | uuid null → app_user | `ON DELETE SET NULL`                                                                                        |
@@ -268,27 +276,28 @@ Own logos of a household: PK (`household_id`, `bank_key`), `image` (bytea, PNG 1
 
 ### goal_cycle
 
-One row per completed cycle: PK (`goal_id`, `cycle`); `household_id`; FK (`household_id`, `goal_id`) → goal; `due_date` null, `paid_out_cents`, `ended_at`.
+One row per completed cycle: PK (`goal_id`, `cycle_no`); `household_id`; FK (`household_id`, `goal_id`) → goal; `due_date` null, `paid_out_cents`, `ended_at`.
 
 ### booking (formerly `transaction`)
 
-| Column       | Type                 | Note                                           |
-| ------------ | -------------------- | ---------------------------------------------- |
-| id           | uuid PK              | from the device                                |
-| household_id | uuid → household     |                                                |
-| goal_id      | uuid                 | FK (`household_id`, `goal_id`) → goal          |
-| cycle        | int                  | the goal's cycle at booking time; server-owned |
-| type         | text                 | `in` / `out`                                   |
-| amount_cents | bigint               | > 0; the direction is in `type`                |
-| booking_date | date                 |                                                |
-| note         | text                 | at most 140 characters                         |
-| source       | text                 | `manual` / `rate`; server-owned                |
-| rate_id      | uuid null            | FK (`household_id`, `rate_id`) → rate          |
-| created_by   | uuid null → app_user | `ON DELETE SET NULL` (“Deleted user”)          |
-| created_at   | timestamptz          |                                                |
-| edited_at    | timestamptz null     |                                                |
+| Column       | Type                 | Note                                                                  |
+| ------------ | -------------------- | --------------------------------------------------------------------- |
+| id           | uuid PK              | from the device                                                       |
+| household_id | uuid → household     |                                                                       |
+| goal_id      | uuid                 | FK (`household_id`, `goal_id`) → goal                                 |
+| cycle_no     | int                  | the goal's cycle at booking time; server-owned                        |
+| type         | text                 | `in` / `out`                                                          |
+| amount_cents | bigint               | > 0; the direction is in `type`                                       |
+| booking_date | date                 |                                                                       |
+| note         | text                 | at most 140 characters                                                |
+| source       | text                 | `manual` / `rate`; server-owned                                       |
+| rate_id      | uuid null            | FK (`household_id`, `rate_id`) → rate, `ON DELETE SET NULL (rate_id)` |
+| created_by   | uuid null → app_user | `ON DELETE SET NULL` (“Deleted user”)                                 |
+| created_at   | timestamptz          |                                                                       |
+| edited_at    | timestamptz null     |                                                                       |
+| deleted_at   | timestamptz null     | soft delete for Undo (see [Rules](#rules))                            |
 
-Indexes: (`household_id`, `booking_date` desc), (`goal_id`, `cycle`), (`rate_id`). Unique (`rate_id`, `booking_date`) prevents a savings rate from being booked twice.
+Indexes: (`household_id`, `booking_date` desc), (`goal_id`, `cycle_no`), (`rate_id`). Unique (`rate_id`, `booking_date`) prevents a savings rate from being booked twice; it includes soft-deleted rows, so the job does not book a deleted rate booking again.
 
 ### rate (savings rate)
 
@@ -298,7 +307,7 @@ Indexes: (`household_id`, `booking_date` desc), (`goal_id`, `cycle`), (`rate_id`
 | household_id   | uuid → household     |                                                 |
 | goal_id        | uuid                 | FK (`household_id`, `goal_id`) → goal           |
 | amount_cents   | bigint               | > 0                                             |
-| rhythm         | jsonb                | like `goal.repeat`                              |
+| rhythm         | jsonb                | like `goal.repeat_rule`                         |
 | start_date     | date                 | first deposit; determines all dates             |
 | end_rule       | jsonb                | `{type: never, goal, date, count; date; count}` |
 | executed_count | int                  | number of executed dates; server-owned          |
@@ -310,49 +319,80 @@ Indexes: (`household_id`, `booking_date` desc), (`goal_id`, `cycle`), (`rate_id`
 
 ## Tax exemption (E2)
 
-German _Freistellungsaufträge_: an instruction to a bank not to withhold capital-gains tax up to an amount; the total across all banks is capped by the saver's allowance (_Sparer-Pauschbetrag_). Since [ADR 0002](../adr/0002-tax-exemption-per-person.md) the holder is a **person or a couple**, not the household. The structure below follows the review sketch; the screens are a UI proposal pending the owner's approval.
+German _Freistellungsaufträge_: an instruction to a bank not to withhold capital-gains tax up to an amount; the total across all banks is capped by the saver's allowance (_Sparer-Pauschbetrag_). Since [ADR 0002](../adr/0002-tax-exemption-per-person.md) the holder is a **person or a couple**, not the household. The screens are a UI proposal pending the owner's approval.
+
+**Ownership.** All exemption data of one holder – the holder, its persons, years, orders and usages – lives in **one household: the private household of the user who manages it** (the managing user, the only member and admin of that household). All these tables share `household_id`, so the composite foreign keys hold. Other households see the data only through an explicit share (`exemption_share`) while their `share_exemption` switch is on; reads through such a household are read-only ([ADR 0011](../adr/0011-household-permissions-and-isolation.md#exception-tax-exemption-shared-into-another-household)).
 
 ### person
 
-| Column       | Type                        | Note                                                     |
-| ------------ | --------------------------- | -------------------------------------------------------- |
-| id           | uuid PK                     | unique (`household_id`, `id`)                            |
-| household_id | uuid → household            | the managing household                                   |
-| user_id      | uuid null unique → app_user | the linked user; `ON DELETE SET NULL` (the person stays) |
-| display_name | text                        |                                                          |
-| created_by   | uuid null → app_user        | `ON DELETE SET NULL`                                     |
-| created_at   | timestamptz                 |                                                          |
+| Column       | Type                 | Note                                                                                  |
+| ------------ | -------------------- | ------------------------------------------------------------------------------------- |
+| id           | uuid PK              | unique (`household_id`, `id`)                                                         |
+| household_id | uuid → household     | the owning household; always a private household (checked in the service)             |
+| user_id      | uuid null → app_user | optional link “this person is that app user”; `ON DELETE SET NULL` (the person stays) |
+| display_name | text                 |                                                                                       |
+| created_by   | uuid null → app_user | `ON DELETE SET NULL`                                                                  |
+| created_at   | timestamptz          |                                                                                       |
 
-Every user gets a person in their private household on sign-up. Persons without an account (a child, a partner who does not use the app) can be created in any household.
+Unique (`household_id`, `user_id`) where `user_id` is not null: a user appears at most once per household, but may be represented in several households (their own private household and a partner's). Every user gets a person linked to themselves in their private household on sign-up. Further persons are created by the managing user: persons without an account (a child, a partner who does not use the app) or a person linked to the partner's app user. How the partner confirms such a link is open (see [defaults](#proposed-defaults-for-open-e2-questions)).
+
+### exemption_holder
+
+The holder of exemption years: one person (single assessment) or a couple (joint assessment).
+
+| Column            | Type                 | Note                                                                        |
+| ----------------- | -------------------- | --------------------------------------------------------------------------- |
+| id                | uuid PK              | unique (`household_id`, `id`)                                               |
+| household_id      | uuid → household     | the owning household                                                        |
+| person_id         | uuid                 | FK (`household_id`, `person_id`) → person                                   |
+| partner_person_id | uuid null            | FK (`household_id`, `partner_person_id`) → person; set for a couple (joint) |
+| created_by        | uuid null → app_user | `ON DELETE SET NULL`                                                        |
+| created_at        | timestamptz          |                                                                             |
+
+`CHECK (partner_person_id IS NULL OR partner_person_id <> person_id)`. Unique per household and set of persons (expression index on `least` / `greatest` of the two person ids). Both persons are in the same household by the composite keys. A person with holders cannot be deleted (`ON DELETE NO ACTION`). The assessment (`single` / `joint`) is derived: joint when `partner_person_id` is set.
+
+### exemption_share
+
+Shares a holder's exemption data into another household. The one deliberate reference across households ([ADR 0011](../adr/0011-household-permissions-and-isolation.md#exception-tax-exemption-shared-into-another-household)).
+
+| Column       | Type                    | Note                                                                                            |
+| ------------ | ----------------------- | ----------------------------------------------------------------------------------------------- |
+| household_id | uuid → household        | the household that may read the data (never the owning one, never private); `ON DELETE CASCADE` |
+| holder_id    | uuid → exemption_holder | plain foreign key to `exemption_holder(id)` on purpose; `ON DELETE CASCADE`                     |
+| shared_by    | uuid null → app_user    | `ON DELETE SET NULL`                                                                            |
+| created_at   | timestamptz             |                                                                                                 |
+
+PK (`household_id`, `holder_id`). Only the managing user (the admin of the owning household) creates or removes a share, and only into a shared household they are a member of. When the managing user leaves or is removed from that household, their shares into it are deleted. The data is visible in the household only while the share exists **and** the household's `share_exemption` is on.
 
 ### exemption_allowance
 
-Reference data, not tenant data: `tax_year` (int PK), `single_cents`, `joint_cents`. Seeded by a migration: up to 2022 `80100` / `160200`, from 2023 `100000` / `200000`. A missing year uses the latest earlier row.
+Reference data, not tenant data: `tax_year` (int PK), `single_cents`, `joint_cents`. Seeded by a migration: up to 2022 `80100` / `160200`, from 2023 `100000` / `200000`. There is no foreign key from `exemption_year`: the service uses the latest row with `tax_year` ≤ the year's tax year, so a new year needs no new row unless the amounts change.
 
 ### exemption_year
 
 | Column       | Type             | Note                                                                 |
 | ------------ | ---------------- | -------------------------------------------------------------------- |
 | id           | uuid PK          | unique (`household_id`, `id`) and (`household_id`, `id`, `tax_year`) |
-| household_id | uuid → household | managing household                                                   |
-| tax_year     | int              |                                                                      |
-| mode         | text             | `single` / `joint`                                                   |
+| household_id | uuid → household | the owning household                                                 |
+| holder_id    | uuid             | FK (`household_id`, `holder_id`) → exemption_holder                  |
+| tax_year     | int              | no foreign key to `exemption_allowance`                              |
 | rolled_over  | boolean          | orders were carried over into the next year                          |
 | created_at   | timestamptz      |                                                                      |
 
-No unique (`household_id`, `tax_year`): a household can manage several holder sets in one year. The allowance is `single_cents` or `joint_cents` of `exemption_allowance` for `tax_year`, by `mode`.
+Unique (`holder_id`, `tax_year`). The allowance is `single_cents` or `joint_cents` of the applicable `exemption_allowance` row, by the holder's assessment.
 
-### exemption_holder
+### exemption_year_person
 
-| Column            | Type      | Note                                                                                   |
-| ----------------- | --------- | -------------------------------------------------------------------------------------- |
-| household_id      | uuid      |                                                                                        |
-| exemption_year_id | uuid      | FK (`household_id`, `exemption_year_id`, `tax_year`) → exemption_year                  |
-| person_id         | uuid      | FK (`household_id`, `person_id`) → person                                              |
-| tax_year          | int       | copied from the year, kept equal by the composite key                                  |
-| user_id           | uuid null | copied from the person (`ON UPDATE CASCADE` through (`person_id`, `user_id`) → person) |
+One row per person of the year's holder (one for single, two for joint), written by the service in the same transaction as the year; a deferred constraint trigger checks that the rows match the holder.
 
-PK (`exemption_year_id`, `person_id`). Unique (`person_id`, `tax_year`): a person has one allowance per year. Unique (`user_id`, `tax_year`) where `user_id` is not null: also across households. A deferred constraint trigger checks `single` ⇒ exactly 1 holder, `joint` ⇒ exactly 2.
+| Column            | Type | Note                                                                  |
+| ----------------- | ---- | --------------------------------------------------------------------- |
+| household_id      | uuid |                                                                       |
+| exemption_year_id | uuid | FK (`household_id`, `exemption_year_id`, `tax_year`) → exemption_year |
+| person_id         | uuid | FK (`household_id`, `person_id`) → person                             |
+| tax_year          | int  | copied from the year, kept equal by the composite key                 |
+
+PK (`exemption_year_id`, `person_id`). Unique (`person_id`, `tax_year`): a person has one allowance per year (a person cannot be in a single and a joint year of the same tax year). The check is per owning household; FinTrack does not look into other households to compare linked users.
 
 ### exemption_order
 
@@ -365,69 +405,78 @@ PK (`exemption_year_id`, `person_id`). Unique (`person_id`, `tax_year`): a perso
 | bank_name         | text null | own bank; `CHECK (bank_key IS NOT NULL OR bank_name IS NOT NULL)` |
 | amount_cents      | bigint    | ≥ 0                                                               |
 
-Unique index (`exemption_year_id`, `coalesce(bank_key, lower(bank_name))`): a bank only once per year. The sum of the orders of a year must not exceed its allowance (checked in the service). An order references a **bank**, legally correct because orders are per bank; the B12 picker lists the banks of the household's accounts plus “Other bank”.
+Unique index (`exemption_year_id`, `coalesce(bank_key, lower(bank_name))`): a bank only once per year. The sum of the orders of a year must not exceed its allowance (checked in the service). An order references a **bank**, legally correct because orders are per bank; the B12 picker lists the banks of the owning household's accounts plus “Other bank”.
 
 ### exemption_usage
 
-| Column       | Type                 | Note                                                       |
-| ------------ | -------------------- | ---------------------------------------------------------- |
-| id           | uuid PK              | from the device                                            |
-| household_id | uuid                 |                                                            |
-| order_id     | uuid                 | FK (`household_id`, `order_id`) → exemption_order          |
-| amount_cents | bigint               | > 0                                                        |
-| usage_date   | date                 |                                                            |
-| note         | text                 | at most 140 characters                                     |
-| account_id   | uuid null            | informational; FK (`household_id`, `account_id`) → account |
-| created_by   | uuid null → app_user | `ON DELETE SET NULL`                                       |
-| created_at   | timestamptz          |                                                            |
+| Column       | Type                 | Note                                                                                          |
+| ------------ | -------------------- | --------------------------------------------------------------------------------------------- |
+| id           | uuid PK              | from the device                                                                               |
+| household_id | uuid                 |                                                                                               |
+| order_id     | uuid                 | FK (`household_id`, `order_id`) → exemption_order                                             |
+| amount_cents | bigint               | > 0                                                                                           |
+| usage_date   | date                 |                                                                                               |
+| note         | text                 | at most 140 characters                                                                        |
+| account_id   | uuid null            | informational; FK (`household_id`, `account_id`) → account, `ON DELETE SET NULL (account_id)` |
+| created_by   | uuid null → app_user | `ON DELETE SET NULL`                                                                          |
+| created_at   | timestamptz          |                                                                                               |
+| deleted_at   | timestamptz null     | soft delete for Undo (see [Rules](#rules))                                                    |
 
-The groundwork's `exemption_year_id` on the usage is dropped (it was redundant with `order_id` and could disagree).
+The groundwork's `exemption_year_id` on the usage is dropped (it was redundant with `order_id` and could disagree). `account_id` can only point to an account of the owning (private) household.
 
 ### Proposed defaults for open E2 questions
 
-Until the owner decides, the implementation follows these defaults from the review:
+Until the owner decides, the implementation follows these defaults:
 
-1. Who edits an exemption year: users linked to a holder, plus admins of the managing household; everyone else sees it read-only where `share_exemption` is on.
-2. Switching single → joint mid-year: B15 merges both single years into one joint year; orders at the same bank are summed after a confirmation.
+1. Who edits: only the managing user, in the owning private household. Households the holder is shared into see it read-only.
+2. Switching single → joint mid-year (B15): the year moves to the couple's holder (created if needed); if the partner person has a single year of the same tax year in this household, both are merged after a confirmation and orders at the same bank are summed. Shares belong to the holder, so B15 shows where the new holder is shared.
 3. Separation or death mid-year: no mid-year split; the rollover into the next year forces the choice “split into two single years”.
 4. A joint year has only joint orders; individual orders under joint assessment are out of scope.
 5. Usages are not split per person within a joint year.
-6. Children: allowed as persons without an account, single mode only; _NV-Bescheinigung_ out of scope.
-7. Exemption data lives in the managing household and appears elsewhere only through `share_exemption`; never duplicated.
-8. Account deletion or leaving: the person stays with `user_id = null`.
-9. `exemption80` goes to users linked to the holders only.
-10. Prototype data (exemption per household) maps to the person of the household's creator.
+6. Children: allowed as persons without an account, single assessment only; _NV-Bescheinigung_ out of scope.
+7. Exemption data is never copied into another household; it appears there only through `exemption_share` plus `share_exemption`.
+8. Account deletion deletes the private household and with it all exemption data the user manages (persons, holders, years, orders, usages, shares). Persons in other users' households that were linked to the user keep existing with `user_id = null`.
+9. `exemption80` goes to users linked to a person of the holder.
+10. Prototype data (exemption per household) maps to a single holder of the household creator's person, in the creator's private household.
+11. Open: how a partner's app user confirms being linked to a person in someone else's private household (proposal: the partner accepts a link request; until then only persons without an account are created for partners).
 
 ## Household isolation
 
 Composite foreign keys (each parent has a unique key on (`household_id`, `id`)):
 
-| Child            | Columns                                           | Parent          |
-| ---------------- | ------------------------------------------------- | --------------- |
-| goal             | (`household_id`, `account_id`)                    | account         |
-| goal_cycle       | (`household_id`, `goal_id`)                       | goal            |
-| rate             | (`household_id`, `goal_id`)                       | goal            |
-| booking          | (`household_id`, `goal_id`)                       | goal            |
-| booking          | (`household_id`, `rate_id`)                       | rate            |
-| exemption_holder | (`household_id`, `exemption_year_id`, `tax_year`) | exemption_year  |
-| exemption_holder | (`household_id`, `person_id`)                     | person          |
-| exemption_order  | (`household_id`, `exemption_year_id`)             | exemption_year  |
-| exemption_usage  | (`household_id`, `order_id`)                      | exemption_order |
-| exemption_usage  | (`household_id`, `account_id`)                    | account         |
+| Child                 | Columns                                           | Parent           | On delete                       |
+| --------------------- | ------------------------------------------------- | ---------------- | ------------------------------- |
+| goal                  | (`household_id`, `account_id`)                    | account          | no action                       |
+| goal_cycle            | (`household_id`, `goal_id`)                       | goal             | cascade                         |
+| rate                  | (`household_id`, `goal_id`)                       | goal             | cascade                         |
+| booking               | (`household_id`, `goal_id`)                       | goal             | cascade                         |
+| booking               | (`household_id`, `rate_id`)                       | rate             | `SET NULL (rate_id)`            |
+| exemption_holder      | (`household_id`, `person_id`)                     | person           | no action                       |
+| exemption_holder      | (`household_id`, `partner_person_id`)             | person           | no action                       |
+| exemption_year        | (`household_id`, `holder_id`)                     | exemption_holder | cascade                         |
+| exemption_year_person | (`household_id`, `exemption_year_id`, `tax_year`) | exemption_year   | cascade                         |
+| exemption_year_person | (`household_id`, `person_id`)                     | person           | no action                       |
+| exemption_order       | (`household_id`, `exemption_year_id`)             | exemption_year   | cascade                         |
+| exemption_usage       | (`household_id`, `order_id`)                      | exemption_order  | no action (only without usages) |
+| exemption_usage       | (`household_id`, `account_id`)                    | account          | `SET NULL (account_id)`         |
 
-Plain foreign keys to `household(id)`: `account`, `goal`, `goal_cycle`, `rate`, `booking`, `person`, `exemption_year`, `exemption_order`, `exemption_usage`, `household_member`, `household_invitation`, `bank_logo`, `notification`.
+“No action” (not `RESTRICT`) is checked at the end of the statement, so deleting a whole household cascades cleanly through the plain `household_id` keys. Deleting an order first purges its soft-deleted usages.
+
+Plain foreign keys to `household(id)` (`ON DELETE CASCADE`): `account`, `goal`, `goal_cycle`, `rate`, `booking`, `person`, `exemption_holder`, `exemption_year`, `exemption_year_person`, `exemption_order`, `exemption_usage`, `exemption_share`, `household_member`, `household_invitation`, `bank_logo`, `notification`.
+
+The only reference across households is `exemption_share.holder_id`; the guard rule for it is in [ADR 0011](../adr/0011-household-permissions-and-isolation.md#exception-tax-exemption-shared-into-another-household).
 
 ## Derived values (not stored)
 
 | Value                          | Calculation                                                                                     |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Saved amount of a goal         | sum `in` − sum `out` of the bookings with `goal.cycle`                                          |
+| Saved amount of a goal         | sum `in` − sum `out` of the bookings with `goal.cycle_no` (not deleted)                         |
 | Progress                       | saved / target, clamped to 0–100 %                                                              |
 | Total balance                  | sum of `balance_cents` of the household's accounts                                              |
 | Oldest balance                 | smallest `balance_updated_at` of the accounts                                                   |
 | Next date of a savings rate    | from `start_date`, `rhythm`, `last_run_on`; month ends clamp to the last day (31st → 30th/28th) |
-| Exemption used                 | sum of the usages per order or per year                                                         |
-| Allowance of an exemption year | `exemption_allowance` of `tax_year`, by `mode`                                                  |
+| Exemption used                 | sum of the usages (not deleted) per order or per year                                           |
+| Allowance of an exemption year | latest `exemption_allowance` row with `tax_year` ≤ the year, by the holder’s assessment         |
 | Invitation status              | from `revoked_at`, `accepted_at`, `expires_at`                                                  |
 
 ## Background jobs (pg-boss)
@@ -438,8 +487,9 @@ Plain foreign keys to `household(id)`: `account`, `goal`, `goal_cycle`, `rate`, 
 | `notify.rate-reminder`     | daily                                    | “Savings rate tomorrow” according to `lead`                                                                      |
 | `notify.goal-due`          | daily                                    | due date according to `lead`                                                                                     |
 | `notify.account-attention` | daily                                    | accounts with a balance older than 30 days (and not ignored)                                                     |
-| `goals.restart`            | on payout                                | close the cycle, write `goal_cycle`, `cycle + 1`, move the due date on                                           |
+| `goals.restart`            | on payout                                | close the cycle, write `goal_cycle`, `cycle_no + 1`, move the due date on                                        |
 | `cleanup.security`         | hourly                                   | delete expired sessions, pre-sessions, reset tokens, rate-limit windows; audit events older than the retention   |
+| `cleanup.deleted`          | hourly                                   | purge bookings and usages whose `deleted_at` is older than 24 hours                                              |
 
 ## From the prototype to the seed
 
@@ -451,5 +501,5 @@ The prototype's demo data (German) is the source for the seed; the seed itself c
 4. `prefs` → `user_preferences`, `shares` → `share_*`, `history` → `goal_cycle`, account types as above; the private household “Privat” → `name = null`.
 5. Invitation `status` → timestamps (`expired` → `expires_at` in the past); tokens are stored hashed, a test API returns the plain token once.
 6. Notifications `title` / `body` → `kind` + `params`.
-7. Exemption years of the household → years of the creator's person (single).
+7. Exemption years of the household → years of a single holder of the creator's person, in the creator's private household.
 8. Demo data per language (`SEED_LANG=en` maps the German demo names to English). Demo passwords must pass the password policy (12+ characters, not on the common-password list).

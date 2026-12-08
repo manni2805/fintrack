@@ -23,7 +23,8 @@ Primary action: “Add usage” (`filled lg block`).
 
 ## Rules
 
-- From 80 % usage: notification to the users linked to the holders.
+- From 80 % usage: notification to the users linked to the holder’s persons.
+- Only the managing user, in the owning private household.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Data

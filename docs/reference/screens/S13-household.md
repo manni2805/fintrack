@@ -16,7 +16,7 @@ Manage the active household: members, invitations, sharing.
 - `pn-card` with the household name, “Private · only for you” or the member count, button “Switch household”.
 - Section “Members”: avatar, name, role (“Manager” / “Member”; DB `admin` / `member`), “Can edit” or “View only”.
 - Section “Invitations” (shared, admins only): open invitations with the derived status (`pn-badge`).
-- Section “Sharing”: savings goals, savings rates, balances, exemption as `pn-switch` (each with a `label`, admins only); in the private household an explanatory text. A switch that is off hides the area from non-admins.
+- Section “Sharing”: savings goals, savings rates, balances, exemption as `pn-switch` (each with a `label`, admins only); in the private household an explanatory text. A switch that is off hides the area from non-admins. The exemption switch only allows what members shared into the household themselves (from S09); when it is off, shared exemption data is hidden from everyone, admins included.
 
 ## Actions
 

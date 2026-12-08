@@ -20,24 +20,25 @@ Chosen option: "central guard, scoped repositories and composite foreign keys".
 
 **Permission matrix** (shared household; in the private household the user is admin and everything is shared)
 
-| Area and action                                             | Admin                  | Member with `can_edit` | Member, view only     |
-| ----------------------------------------------------------- | ---------------------- | ---------------------- | --------------------- |
-| Read goals and bookings                                     | ✓                      | if `share_goals`       | if `share_goals`      |
-| Create, edit, delete goals and bookings                     | ✓                      | if `share_goals`       | –                     |
-| Read savings rates                                          | ✓                      | if `share_rates`       | if `share_rates`      |
-| Create, edit, end savings rates                             | ✓                      | if `share_rates`       | –                     |
-| Read accounts and balances                                  | ✓                      | if `share_balances`    | if `share_balances`   |
-| Set a balance                                               | ✓                      | if `share_balances`    | –                     |
-| Create an account (the creator becomes its owner)           | ✓                      | if `share_balances`    | –                     |
-| Edit or delete an account                                   | ✓                      | own accounts only      | –                     |
-| Read the exemption                                          | ✓                      | if `share_exemption`   | if `share_exemption`  |
-| Edit an exemption year, its orders and usages (E2 proposal) | ✓                      | if linked to a holder  | if linked to a holder |
-| Own bank logos                                              | ✓                      | –                      | –                     |
-| Rename, sharing switches, invitations, member permissions   | ✓                      | –                      | –                     |
-| Remove a member, dissolve the household                     | ✓                      | –                      | –                     |
-| Leave the household                                         | ✓ (not the last admin) | ✓                      | ✓                     |
+| Area and action                                           | Admin                                            | Member with `can_edit`            | Member, view only                 |
+| --------------------------------------------------------- | ------------------------------------------------ | --------------------------------- | --------------------------------- |
+| Read goals and bookings                                   | ✓                                                | if `share_goals`                  | if `share_goals`                  |
+| Create, edit, delete goals and bookings                   | ✓                                                | if `share_goals`                  | –                                 |
+| Read savings rates                                        | ✓                                                | if `share_rates`                  | if `share_rates`                  |
+| Create, edit, end savings rates                           | ✓                                                | if `share_rates`                  | –                                 |
+| Read accounts and balances                                | ✓                                                | if `share_balances`               | if `share_balances`               |
+| Set a balance, “Ignore” the balance check                 | ✓                                                | if `share_balances`               | own accounts, if `share_balances` |
+| Create an account (the creator becomes its owner)         | ✓                                                | if `share_balances`               | –                                 |
+| Change the account itself (name, settings) or delete it   | ✓                                                | own accounts, if `share_balances` | own accounts, if `share_balances` |
+| Read tax exemption data shared into this household        | if `share_exemption`                             | if `share_exemption`              | if `share_exemption`              |
+| Write tax exemption data                                  | only in the owning private household (see below) | –                                 | –                                 |
+| Own bank logos                                            | ✓                                                | –                                 | –                                 |
+| Rename, sharing switches, invitations, member permissions | ✓                                                | –                                 | –                                 |
+| Remove a member, dissolve the household                   | ✓                                                | –                                 | –                                 |
+| Leave the household                                       | ✓ (not the last admin)                           | ✓                                 | ✓                                 |
 
-- A `share_*` switch that is off hides the area from non-admins completely: reads answer 404, and the UI hides it.
+- A `share_*` switch that is off hides the area from non-admins completely: reads answer 404, and the UI hides it. `share_exemption` is stricter: it also hides shared exemption data from admins (see below).
+- Accounts: the account itself (name, settings, deletion) is changed by its owner or an admin; balances by the owner, an admin or members with `can_edit`.
 - A visible action without permission answers **403** `FORBIDDEN`; the UI hides such actions (hidden, not disabled).
 - The matrix is implemented **once** as a policy in `packages/shared` and used by the API guard and the web app.
 
@@ -49,9 +50,21 @@ Chosen option: "central guard, scoped repositories and composite foreign keys".
 - **Composite foreign keys** `(household_id, parent_id) → parent(household_id, id)` make the database reject cross-household references (a goal on another household's account, a booking on another household's goal, a usage on another household's order).
 - **Every endpoint has a test for access from another household**: reads answer 404, writes answer 404 and change nothing.
 
+### Exception: tax exemption shared into another household
+
+Tax exemption data (E2, [ADR 0002](0002-tax-exemption-per-person.md)) is the one documented exception to "a record is visible only in its own household".
+
+- Ownership: all exemption data of a holder (persons, holder, years, orders, usages) lives in **one** household, the private household of the managing user. Composite foreign keys hold within it.
+- Sharing: the managing user (the admin of the owning household) shares a holder into a shared household B they are a member of by creating `exemption_share(household_id = B, holder_id, shared_by, created_at)`. Only the managing user creates or removes it; leaving or being removed from B deletes their shares into B.
+- Visibility: members of B (admins included) read the holder's data **only while the share exists and B has `share_exemption` on** – the owner's consent and B's admin switch are both needed.
+- Read-only: reads through B never allow writes. Writes are accepted only in the owning household; a write reached through B, or by anyone but the managing user, answers 404 and changes nothing.
+- Guard rule: for a short path (`/api/exemption-years/:id`) the guard loads the record and allows a read if the user is a member of its household **or** a member of a household B with `exemption_share(B, holder)` and `B.share_exemption`; it allows a write only for the admin of the record's own household. Lists under `/api/households/:hid/…` return the household's own data plus, for a shared household, the holders shared into it while `share_exemption` is on.
+- Required tests for every E2 read: visible with share and switch on; 404 without the share; 404 with the switch off; a write through B answers 404 and changes nothing (see [api.md](../reference/api.md#tax-exemption-e2)).
+
 ### Consequences
 
 - Good: two independent layers (guard and database) against cross-household access; one policy for API and UI.
+- Bad: the exemption exception needs its own guard branch and its own tests; it is the only place where the database cannot enforce isolation by itself (`exemption_share.holder_id` is a plain foreign key on purpose).
 - Bad: every tenant table carries `household_id`, and every parent table needs a unique key `(household_id, id)`.
 - Later option: PostgreSQL row-level security with `SET LOCAL app.household_id` as a third layer.
 

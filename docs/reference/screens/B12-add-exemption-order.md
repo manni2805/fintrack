@@ -12,7 +12,7 @@ Create or edit an exemption order for a bank.
 
 ## Content
 
-- Text “Exemption 2026 · {holder} · allowance €1,000.00” (the allowance of the holder set: single or joint, from `exemption_allowance`)
+- Text “Exemption 2026 · {holder} · allowance €1,000.00” (the allowance of the holder: single or joint, from `exemption_allowance`)
 - Bank (`pn-select` of the banks of the household’s accounts plus “Other bank” with a name; “Banks with an order this year can’t be chosen.”). Orders belong to a bank, not to an account.
 - Order amount (hint “Already distributed to other banks: {0}. Still free: {1}.”)
 
@@ -25,7 +25,7 @@ Primary action: “Add order” (`filled lg block`).
 ## Rules
 
 - Sum of all orders of the exemption year ≤ its allowance; a bank only once per exemption year.
-- Only users linked to a holder and admins of the managing household (proposal).
+- Only the managing user, in the owning private household; never through a household the holder is shared into. The bank picker lists the banks of the owning household’s accounts.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Data

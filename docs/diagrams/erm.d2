@@ -1,6 +1,7 @@
 # Entity relationship model of FinTrack. Rules and notes: docs/reference/data-model.md.
 # Money columns are integer cents (bigint). Every business table carries household_id; children
-# reference their parents with composite keys (household_id, parent_id).
+# reference their parents with composite keys (household_id, parent_id). The only reference across
+# households is exemption_share.holder_id (ADR 0011). exemption_year has no key to exemption_allowance.
 ...@_style
 
 direction: right
@@ -13,6 +14,7 @@ instance: Instance {
     id: smallint {constraint: primary_key}
     registration_mode: "text (open | invite | closed)"
     setup_completed_at: timestamptz null
+    household_invite_signup: boolean
     updated_at: timestamptz
     updated_by: uuid null {constraint: foreign_key}
   }
@@ -52,6 +54,7 @@ identity: Users and sessions {
   user_session: {
     shape: sql_table
     id: uuid {constraint: primary_key}
+    public_id: uuid {constraint: unique}
     user_id: uuid null {constraint: foreign_key}
     token_hash: bytea {constraint: unique}
     csrf_token_hash: bytea
@@ -82,7 +85,7 @@ identity: Users and sessions {
     theme: "text (system | light | dark)"
     accent: "text (petrol | blue | violet | berry)"
     palette: "text (default | soft)"
-    language: "text null (de | en)"
+    language_code: "text null (de | en)"
     notifications: jsonb
     page_views: jsonb
     page_layouts: jsonb
@@ -114,7 +117,7 @@ identity: Users and sessions {
   audit_event: {
     shape: sql_table
     id: uuid {constraint: primary_key}
-    at: timestamptz
+    occurred_at: timestamptz
     actor_user_id: uuid null {constraint: foreign_key}
     household_id: uuid null
     action: text
@@ -211,8 +214,8 @@ saving: Saving {
     "icon": text
     target_cents: bigint
     due_date: date null
-    repeat: jsonb
-    cycle: int
+    repeat_rule: jsonb
+    cycle_no: int
     cycle_started_at: date
     reached_at: date null
     created_by: uuid null {constraint: foreign_key}
@@ -222,7 +225,7 @@ saving: Saving {
   goal_cycle: {
     shape: sql_table
     goal_id: uuid {constraint: [primary_key; foreign_key]}
-    cycle: int {constraint: primary_key}
+    cycle_no: int {constraint: primary_key}
     household_id: uuid {constraint: foreign_key}
     due_date: date null
     paid_out_cents: bigint
@@ -251,7 +254,7 @@ saving: Saving {
     id: uuid {constraint: primary_key}
     household_id: uuid {constraint: foreign_key}
     goal_id: uuid {constraint: foreign_key}
-    cycle: int
+    cycle_no: int
     type: "text (in | out)"
     amount_cents: bigint
     booking_date: date
@@ -261,19 +264,38 @@ saving: Saving {
     created_by: uuid null {constraint: foreign_key}
     created_at: timestamptz
     edited_at: timestamptz null
+    deleted_at: timestamptz null
   }
 }
 
-exemption: Tax exemption (per person, E2) {
+exemption: Tax exemption (per person, E2; owned by a private household) {
   class: group
 
   person: {
     shape: sql_table
     id: uuid {constraint: primary_key}
     household_id: uuid {constraint: foreign_key}
-    user_id: uuid null {constraint: [unique; foreign_key]}
+    user_id: uuid null {constraint: foreign_key}
     display_name: text
     created_by: uuid null {constraint: foreign_key}
+    created_at: timestamptz
+  }
+
+  exemption_holder: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    household_id: uuid {constraint: foreign_key}
+    person_id: uuid {constraint: foreign_key}
+    partner_person_id: uuid null {constraint: foreign_key}
+    created_by: uuid null {constraint: foreign_key}
+    created_at: timestamptz
+  }
+
+  exemption_share: {
+    shape: sql_table
+    household_id: uuid {constraint: [primary_key; foreign_key]}
+    holder_id: uuid {constraint: [primary_key; foreign_key]}
+    shared_by: uuid null {constraint: foreign_key}
     created_at: timestamptz
   }
 
@@ -288,19 +310,18 @@ exemption: Tax exemption (per person, E2) {
     shape: sql_table
     id: uuid {constraint: primary_key}
     household_id: uuid {constraint: foreign_key}
-    tax_year: int {constraint: foreign_key}
-    mode: "text (single | joint)"
+    holder_id: uuid {constraint: foreign_key}
+    tax_year: int
     rolled_over: boolean
     created_at: timestamptz
   }
 
-  exemption_holder: {
+  exemption_year_person: {
     shape: sql_table
     exemption_year_id: uuid {constraint: [primary_key; foreign_key]}
     person_id: uuid {constraint: [primary_key; foreign_key]}
     household_id: uuid {constraint: foreign_key}
     tax_year: int
-    user_id: uuid null
   }
 
   exemption_order: {
@@ -324,6 +345,7 @@ exemption: Tax exemption (per person, E2) {
     account_id: uuid null {constraint: foreign_key}
     created_by: uuid null {constraint: foreign_key}
     created_at: timestamptz
+    deleted_at: timestamptz null
   }
 }
 
@@ -352,12 +374,15 @@ saving.rate -> saving.goal: "(household_id, goal_id)" {class: flow; source-arrow
 saving.booking -> saving.goal: "(household_id, goal_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 saving.booking -> saving.rate: "booked by (household_id, rate_id)" {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
 
-exemption.person -> tenancy.household: managed by {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
-exemption.person -> identity.app_user: linked user {class: later; source-arrowhead.shape: cf-one; target-arrowhead.shape: cf-one}
-exemption.exemption_year -> tenancy.household: managed by {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
-exemption.exemption_year -> exemption.exemption_allowance: tax_year {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
-exemption.exemption_holder -> exemption.exemption_year: "(household_id, exemption_year_id, tax_year)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.person -> tenancy.household: owned by {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.person -> identity.app_user: linked user {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
 exemption.exemption_holder -> exemption.person: "(household_id, person_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.exemption_holder -> exemption.person: "partner (household_id, partner_person_id)" {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
+exemption.exemption_share -> exemption.exemption_holder: "holder_id (across households)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.exemption_share -> tenancy.household: shared into {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.exemption_year -> exemption.exemption_holder: "(household_id, holder_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.exemption_year_person -> exemption.exemption_year: "(household_id, exemption_year_id, tax_year)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+exemption.exemption_year_person -> exemption.person: "(household_id, person_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 exemption.exemption_order -> exemption.exemption_year: "(household_id, exemption_year_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 exemption.exemption_usage -> exemption.exemption_order: "(household_id, order_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 exemption.exemption_usage -> saving.account: "(household_id, account_id)" {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}

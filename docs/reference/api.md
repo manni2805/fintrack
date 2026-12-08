@@ -10,20 +10,22 @@ The conventions of [ADR 0017](../adr/0017-api-conventions.md) apply to every end
 - Authentication by the session cookie `__Host-fintrack_session` (`HttpOnly`, `Secure`, `SameSite=Lax`). Every state-changing request carries `X-CSRF-Token` (synchronizer token from `GET /api/auth/csrf`) and must come from the app's origin (`Origin`, `Sec-Fetch-Site`) ([ADR 0012](../adr/0012-passwords-and-sessions.md)).
 - Amounts as integer cents (`amountCents: 4500`); dates `YYYY-MM-DD`; timestamps ISO 8601 UTC. The API never formats numbers or dates.
 - New records: the device sends a UUID v7 `id`. A repeated `POST` with the same `id` and identical body by the same user in the same household returns the existing resource (`200`); any other reuse answers `409`.
+- Undo: bookings and usages are soft-deleted; `POST …/restore` within the undo window (10 minutes) brings them back with the same id. Restore is not bound by the ±24 h rule for client ids ([data model](data-model.md#rules)).
+- `GET` has no side effects, with one deliberate exception: `GET /api/auth/csrf` creates an anonymous pre-session when there is none (rate-limited, changes no data).
 - Lists: `?page=1&pageSize=10` (max 100) → `{ items, total, page, pageSize }`; sorted by data, never by translated labels.
 - Errors as `application/problem+json` with `code` (from `ErrorCode` in `@fintrack/shared`) and `params`; field errors in `errors: { <field>: { code, params } }`.
 - Another household's data answers **404**; a visible action without permission answers **403** ([ADR 0011](../adr/0011-household-permissions-and-isolation.md)).
 - DTO whitelist validation; unknown fields are rejected; server-owned fields are never accepted.
 - Responses carry `Cache-Control: private, no-cache` (exports and tokens: `no-store`) and an `ETag` on reads. The service worker caches only successful `GET /api/**` responses of the signed-in user; it never caches exports ([ADR 0014](../adr/0014-offline-read-only.md)).
-- Rate limits per IP and per account on every unauthenticated endpoint and on sign-in, sign-up, setup, password reset, invitations, password change, account deletion, export and the test notification; `429` with `Retry-After`.
+- Rate limits per IP and per account on every unauthenticated endpoint except `GET /api/health`, and on sign-in, sign-up, setup, password reset, invitations, password change, account deletion, export and the test notification; `429` with `Retry-After`. The client IP comes from the `web` container, the only proxy hop the API trusts ([ADR 0012](../adr/0012-passwords-and-sessions.md)).
 
 ## Language
 
 - The API returns data, error codes and parameters, not sentences. The client looks the code up in its translation files (`errors.<CODE>`).
   - Example: `{ "amountCents": { "code": "WITHDRAWAL_EXCEEDS_SAVED", "params": { "maxCents": 49500 } } }` → German “Höchstens 495,00 € – so viel ist angespart.”, English “At most €495.00 – that’s how much is saved.” Params ending in `Cents` are formatted as money by the client and keep their name as the placeholder (`{maxCents}`).
   - `title` and `detail` are English and meant for developers and logs only.
-- The server renders text itself only where no client is involved: mails, Web Push texts and CSV/PDF exports. It then uses: explicit `lang` parameter (export) → `user_preferences.language` → `Accept-Language` → `en`. Mails and push texts take their translations from `packages/shared`.
-- `user_preferences.language` is `null` until the user chooses; sign-up and setup send the language used before (`language` field).
+- The server renders text itself only where no client is involved: mails, Web Push texts and CSV/PDF exports. It then uses: explicit `lang` parameter (export) → `user_preferences.language_code` → `Accept-Language` → `en`. Mails and push texts take their translations from `packages/shared`.
+- `user_preferences.language_code` is `null` until the user chooses; sign-up and setup send the language used before (`language` field).
 
 ## Mail
 
@@ -33,78 +35,88 @@ Optional ([ADR 0001](../adr/0001-optional-smtp-mail.md)). The `api` container re
 
 The permission matrix is in [ADR 0011](../adr/0011-household-permissions-and-isolation.md) and is implemented once as a policy in `packages/shared`. The column **Who** below uses:
 
-| Mark           | Meaning                                                                                              |
-| -------------- | ---------------------------------------------------------------------------------------------------- |
-| public         | no session needed (rate-limited; state-changing calls need the pre-session CSRF token)               |
-| user           | signed in                                                                                            |
-| member         | member of `:hid`; reads only where the area is shared (`share_*`) or the user is admin               |
-| editor         | admin, or member with `can_edit` while the area is shared                                            |
-| owner/admin    | the account's owner or an admin                                                                      |
-| holder/admin   | a user linked to a holder of the exemption year, or an admin of the managing household (E2 proposal) |
-| admin          | household admin                                                                                      |
-| instance admin | `app_user.is_instance_admin`                                                                         |
+| Mark           | Meaning                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ |
+| public         | no session needed (rate-limited; state-changing calls need the pre-session CSRF token)                             |
+| user           | signed in                                                                                                          |
+| member         | member of `:hid`; reads only where the area is shared (`share_*`) or the user is admin                             |
+| editor         | admin, or member with `can_edit` while the area is shared                                                          |
+| owner/admin    | the account's owner or an admin                                                                                    |
+| owner/editor   | the account's owner, an admin, or a member with `can_edit` (while `share_balances`)                                |
+| manager        | E2: the managing user, i.e. the admin of the owning private household; never through another household             |
+| reader         | E2: the manager, or a member of a household the holder is shared into while it has `share_exemption` on; read-only |
+| admin          | household admin                                                                                                    |
+| instance admin | `app_user.is_instance_admin`                                                                                       |
 
-Every endpoint has a test for access from another household (404, writes change nothing).
+Every endpoint has a test for access from another household (404, writes change nothing). E2 has additional cross-household tests, see [tax exemption](#tax-exemption-e2).
 
 ## Endpoints
 
 ### Configuration and health
 
-| Method | Path          | Purpose                                                                                                     | Who    | Page          |
-| ------ | ------------- | ----------------------------------------------------------------------------------------------------------- | ------ | ------------- |
-| GET    | `/api/config` | `{ setupRequired, registrationMode, mailEnabled, pushEnabled, sourceUrl }`; no versions or secrets          | public | app start     |
-| GET    | `/api/health` | `200 {"status":"ok"}`; no version or dependency details ([ADR 0015](../adr/0015-public-health-endpoint.md)) | public | Docker, tests |
+| Method | Path          | Purpose                                                                                                                                                   | Who    | Page          |
+| ------ | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------- |
+| GET    | `/api/config` | `{ setupRequired, registrationMode, mailEnabled, pushEnabled, sourceUrl }`; no versions or secrets                                                        | public | app start     |
+| GET    | `/api/health` | `200 {"status":"ok"}`; no version or dependency details; never touches the database; not rate-limited ([ADR 0015](../adr/0015-public-health-endpoint.md)) | public | Docker, tests |
 
 ### Setup, registration and invitations
 
-| Method | Path                                       | Purpose                                                                                                                                                                                          | Who            | Page       |
-| ------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ---------- |
-| POST   | `/api/setup`                               | create the instance admin (name, e-mail, password, language) and its private household; sign in. Only while no user exists, otherwise `409 SETUP_ALREADY_COMPLETED`                              | public         | A00        |
-| POST   | `/api/auth/register`                       | sign up; `open` mode, or with `invitationToken` in `invite` mode; `403 REGISTRATION_CLOSED` otherwise                                                                                            | public         | A02, A05   |
-| POST   | `/api/invitations/preview`                 | `{ token }` → kind (`app` / `household`), household name, inviter's name, permission, expiry, whether the e-mail is bound; `404 INVITATION_INVALID` for unknown, expired, used or revoked tokens | public         | A05        |
-| POST   | `/api/invitations/accept`                  | `{ token }` → join the household (signed in) or mark an app invitation as used during sign-up                                                                                                    | user           | A05        |
-| GET    | `/api/admin/invitations`                   | app invitations                                                                                                                                                                                  | instance admin | later      |
-| POST   | `/api/admin/invitations`                   | create an app invitation (`email` optional); returns the link **once**                                                                                                                           | instance admin | later, CLI |
-| DELETE | `/api/admin/invitations/:id`               | revoke                                                                                                                                                                                           | instance admin | later      |
-| GET    | `/api/admin/users`                         | users of the instance (name, e-mail, created)                                                                                                                                                    | instance admin | later      |
-| POST   | `/api/admin/users/:id/password-reset-link` | create a reset link (24 h); returns it **once**; audit event                                                                                                                                     | instance admin | later, CLI |
+| Method | Path                                       | Purpose                                                                                                                                                                                                                                                                                                                                                                                     | Who            | Page       |
+| ------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ---------- |
+| POST   | `/api/setup`                               | create the instance admin (name, e-mail, password, language) and its private household; sign in. Only while no user exists, otherwise `409 SETUP_ALREADY_COMPLETED`                                                                                                                                                                                                                         | public         | A00        |
+| POST   | `/api/auth/register`                       | sign up with display name, e-mail, password and language (the name is not a login). Allowed in `open` mode; in `invite` mode with an app invitation token; in `invite` or `closed` mode with a household invitation token while `household_invite_signup` is on (the new account joins the household; an e-mail invitation needs exactly that address). `403 REGISTRATION_CLOSED` otherwise | public         | A02, A05   |
+| POST   | `/api/invitations/preview`                 | `{ token }` → kind (`app` / `household`), household name, inviter's name, permission, expiry, whether it is bound to an e-mail address (the address is not returned) and `signupAllowed` (whether a signed-out visitor may create an account with it); `404 INVITATION_INVALID` for unknown, expired, used or revoked tokens                                                                | public         | A05        |
+| POST   | `/api/invitations/accept`                  | `{ token }` → join the household (signed in). An e-mail invitation is accepted only by the account with exactly that address (compared case-insensitively after normalisation), otherwise `403 INVITATION_EMAIL_MISMATCH`. App invitations are used during sign-up                                                                                                                          | user           | A05        |
+| GET    | `/api/admin/invitations`                   | app invitations                                                                                                                                                                                                                                                                                                                                                                             | instance admin | later      |
+| POST   | `/api/admin/invitations`                   | create an app invitation (`email` optional); returns the link **once**                                                                                                                                                                                                                                                                                                                      | instance admin | later, CLI |
+| DELETE | `/api/admin/invitations/:id`               | revoke                                                                                                                                                                                                                                                                                                                                                                                      | instance admin | later      |
+| GET    | `/api/admin/users`                         | users of the instance (name, e-mail, created)                                                                                                                                                                                                                                                                                                                                               | instance admin | later      |
+| POST   | `/api/admin/users/:id/password-reset-link` | create a reset link (24 h); returns it **once**; audit event                                                                                                                                                                                                                                                                                                                                | instance admin | later, CLI |
 
-The registration mode itself is changed in the admin screens (later) or in the database; there is no endpoint for it yet.
+The registration mode and `household_invite_signup` are changed in the admin screens (later) or in the database; there is no endpoint for them yet ([ADR 0010](../adr/0010-instance-setup-and-registration-mode.md)).
+
+**Who may accept a household invitation without an account**
+
+| `REGISTRATION_MODE` | `household_invite_signup` | Signed-out visitor with a household invitation    |
+| ------------------- | ------------------------- | ------------------------------------------------- |
+| `open`              | any                       | may sign up (anyone may), then joins              |
+| `invite`, `closed`  | `false` (default)         | must sign in with an existing account; no sign-up |
+| `invite`, `closed`  | `true`                    | may sign up during acceptance, then joins         |
 
 ### Authentication and account
 
-| Method    | Path                        | Purpose                                                                                               | Who    | Page                    |
-| --------- | --------------------------- | ----------------------------------------------------------------------------------------------------- | ------ | ----------------------- |
-| GET       | `/api/auth/csrf`            | CSRF token of the current session; creates an anonymous pre-session if there is none                  | public | app start, D02          |
-| POST      | `/api/auth/login`           | sign in; new session (rotation); uniform error `INVALID_CREDENTIALS`                                  | public | A03, D02                |
-| POST      | `/api/auth/logout`          | delete the session; `Clear-Site-Data: "cache"`                                                        | user   | D01                     |
-| GET       | `/api/auth/me`              | user, preferences (theme, accent, palette, language), households, active household, `isInstanceAdmin` | user   | app start               |
-| POST      | `/api/auth/password/forgot` | request a reset mail (only with SMTP); always the same response                                       | public | A04                     |
-| POST      | `/api/auth/password/reset`  | `{ token, password }`; ends all sessions                                                              | public | A04                     |
-| PUT       | `/api/auth/password`        | change password (current password required); ends all other sessions                                  | user   | B25                     |
-| DELETE    | `/api/auth/account`         | delete own account (password required)                                                                | user   | B26                     |
-| GET       | `/api/me/sessions`          | own active sessions                                                                                   | user   | S15                     |
-| DELETE    | `/api/me/sessions/:id`      | end one session; `DELETE /api/me/sessions` ends all others                                            | user   | S15                     |
-| PATCH     | `/api/me`                   | name, username, photo; e-mail only with the current password                                          | user   | S15                     |
-| GET/PATCH | `/api/me/preferences`       | active household, theme, accent, palette, language, notifications, view, layout (merged per page key) | user   | S16, S19, B17, B23, B24 |
+| Method    | Path                         | Purpose                                                                                                                                                           | Who    | Page                    |
+| --------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------- |
+| GET       | `/api/auth/csrf`             | CSRF token of the current session; creates an anonymous pre-session if there is none – the one deliberate `GET` with a side effect (rate-limited, no data change) | public | app start, D02          |
+| POST      | `/api/auth/login`            | sign in with e-mail and password (no username); new session (rotation); uniform error `INVALID_CREDENTIALS`                                                       | public | A03, D02                |
+| POST      | `/api/auth/logout`           | delete the session; `Clear-Site-Data: "cache"`                                                                                                                    | user   | D01                     |
+| GET       | `/api/auth/me`               | user, preferences (theme, accent, palette, language), households, active household, `isInstanceAdmin`                                                             | user   | app start               |
+| POST      | `/api/auth/password/forgot`  | request a reset mail (only with SMTP); always the same response                                                                                                   | public | A04                     |
+| POST      | `/api/auth/password/reset`   | `{ token, password }`; ends all sessions                                                                                                                          | public | A04                     |
+| PUT       | `/api/auth/password`         | change password (current password required); ends all other sessions                                                                                              | user   | B25                     |
+| DELETE    | `/api/auth/account`          | delete own account (password required)                                                                                                                            | user   | B26                     |
+| GET       | `/api/me/sessions`           | own active sessions, identified by `publicId` (the internal session id is never sent)                                                                             | user   | S15                     |
+| DELETE    | `/api/me/sessions/:publicId` | end one session; `DELETE /api/me/sessions` ends all others                                                                                                        | user   | S15                     |
+| PATCH     | `/api/me`                    | name, username, photo; e-mail only with the current password                                                                                                      | user   | S15                     |
+| GET/PATCH | `/api/me/preferences`        | active household, theme, accent, palette, language, notifications, view, layout (merged per page key)                                                             | user   | S16, S19, B17, B23, B24 |
 
 ### Households
 
-| Method | Path                                         | Purpose                                                                                           | Who    | Page     |
-| ------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------ | -------- |
-| GET    | `/api/households`                            | own households with role                                                                          | user   | B17      |
-| POST   | `/api/households`                            | create a shared household; the creator becomes admin                                              | user   | B18      |
-| GET    | `/api/households/:hid`                       | household with sharing switches                                                                   | member | S13      |
-| GET    | `/api/households/:hid/members`               | members with role and permission                                                                  | member | S13      |
-| PATCH  | `/api/households/:hid`                       | name, sharing switches                                                                            | admin  | B19, S13 |
-| DELETE | `/api/households/:hid`                       | dissolve (not the private household)                                                              | admin  | S13      |
-| POST   | `/api/households/:hid/leave`                 | leave; the last admin must hand over first                                                        | member | S13      |
-| PATCH  | `/api/households/:hid/members/:userId`       | `{ role, canEdit }`; the last admin cannot be demoted                                             | admin  | B22      |
-| DELETE | `/api/households/:hid/members/:userId`       | remove a member                                                                                   | admin  | B22      |
-| GET    | `/api/households/:hid/invitations`           | invitations with derived status                                                                   | admin  | S13      |
-| POST   | `/api/households/:hid/invitations`           | invite by e-mail (only with SMTP) or link; the link is returned **once** (`link` in the 201 body) | admin  | B20      |
-| POST   | `/api/households/:hid/invitations/:id/renew` | new token and 7 more days; mails again or returns the new link once                               | admin  | B21      |
-| DELETE | `/api/households/:hid/invitations/:id`       | revoke                                                                                            | admin  | B21      |
+| Method | Path                                         | Purpose                                                                                                                                                                                      | Who    | Page     |
+| ------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------- |
+| GET    | `/api/households`                            | own households with role                                                                                                                                                                     | user   | B17      |
+| POST   | `/api/households`                            | create a shared household; the creator becomes admin                                                                                                                                         | user   | B18      |
+| GET    | `/api/households/:hid`                       | household with sharing switches                                                                                                                                                              | member | S13      |
+| GET    | `/api/households/:hid/members`               | members with role and permission                                                                                                                                                             | member | S13      |
+| PATCH  | `/api/households/:hid`                       | name, sharing switches                                                                                                                                                                       | admin  | B19, S13 |
+| DELETE | `/api/households/:hid`                       | dissolve (not the private household)                                                                                                                                                         | admin  | S13      |
+| POST   | `/api/households/:hid/leave`                 | leave; the last admin must hand over first                                                                                                                                                   | member | S13      |
+| PATCH  | `/api/households/:hid/members/:userId`       | `{ role, canEdit }`; the last admin cannot be demoted                                                                                                                                        | admin  | B22      |
+| DELETE | `/api/households/:hid/members/:userId`       | remove a member                                                                                                                                                                              | admin  | B22      |
+| GET    | `/api/households/:hid/invitations`           | invitations with derived status                                                                                                                                                              | admin  | S13      |
+| POST   | `/api/households/:hid/invitations`           | invite by e-mail (only with SMTP; bound to that address) or by link (not bound, anyone with the link can accept); single use, 7 days; the link is returned **once** (`link` in the 201 body) | admin  | B20      |
+| POST   | `/api/households/:hid/invitations/:id/renew` | new token and 7 more days; the old link becomes invalid; mails again or returns the new link once                                                                                            | admin  | B21      |
+| DELETE | `/api/households/:hid/invitations/:id`       | revoke                                                                                                                                                                                       | admin  | B21      |
 
 No invitations into a private household. Accepting: see [setup, registration and invitations](#setup-registration-and-invitations).
 
@@ -116,16 +128,16 @@ No invitations into a private household. Accepting: see [setup, registration and
 
 ### Accounts
 
-| Method | Path                                 | Purpose                                            | Who         | Page |
-| ------ | ------------------------------------ | -------------------------------------------------- | ----------- | ---- |
-| GET    | `/api/households/:hid/accounts`      | list                                               | member      | S06  |
-| POST   | `/api/households/:hid/accounts`      | create; the creator becomes the owner              | editor      | B09  |
-| GET    | `/api/accounts/:id`                  | detail                                             | member      | S07  |
-| GET    | `/api/accounts/:id/goals`            | savings goals using the account                    | member      | S07  |
-| PATCH  | `/api/accounts/:id`                  | edit                                               | owner/admin | B09  |
-| DELETE | `/api/accounts/:id`                  | delete; `409 ACCOUNT_HAS_GOALS` while goals use it | owner/admin | S07  |
-| PUT    | `/api/accounts/:id/balance`          | set the balance                                    | editor      | B10  |
-| POST   | `/api/accounts/:id/attention/ignore` | “Ignore” on the “Check balance” banner (proposal)  | editor      | S07  |
+| Method | Path                                 | Purpose                                            | Who          | Page |
+| ------ | ------------------------------------ | -------------------------------------------------- | ------------ | ---- |
+| GET    | `/api/households/:hid/accounts`      | list                                               | member       | S06  |
+| POST   | `/api/households/:hid/accounts`      | create; the creator becomes the owner              | editor       | B09  |
+| GET    | `/api/accounts/:id`                  | detail                                             | member       | S07  |
+| GET    | `/api/accounts/:id/goals`            | savings goals using the account                    | member       | S07  |
+| PATCH  | `/api/accounts/:id`                  | edit the account itself (name, bank, type)         | owner/admin  | B09  |
+| DELETE | `/api/accounts/:id`                  | delete; `409 ACCOUNT_HAS_GOALS` while goals use it | owner/admin  | S07  |
+| PUT    | `/api/accounts/:id/balance`          | set the balance                                    | owner/editor | B10  |
+| POST   | `/api/accounts/:id/attention/ignore` | “Ignore” on the “Check balance” banner (proposal)  | owner/editor | S07  |
 
 ### Savings goals, savings rates, bookings
 
@@ -141,42 +153,58 @@ No invitations into a private household. Accepting: see [setup, registration and
 | POST   | `/api/goals/:id/rates`                 | create                                                                                                         | editor (`share_rates`) | B06      |
 | PATCH  | `/api/rates/:id`                       | edit                                                                                                           | editor (`share_rates`) | B07      |
 | POST   | `/api/rates/:id/end`                   | end                                                                                                            | editor (`share_rates`) | B07      |
-| GET    | `/api/households/:hid/bookings`        | filters `year`, `month` (multiple), `accountId`, `goalId`, `rateId`, `type`, `cycle`                           | member                 | S04, S08 |
+| GET    | `/api/households/:hid/bookings`        | filters `year`, `month` (multiple), `accountId`, `goalId`, `rateId`, `type`, `cycleNo`                         | member                 | S04, S08 |
 | POST   | `/api/households/:hid/bookings`        | create; the response has the new goal state and `events` (`goalReached`, `cycleRestarted`)                     | editor                 | B03, B04 |
 | GET    | `/api/bookings/:id`                    | detail                                                                                                         | member                 | S05      |
 | PATCH  | `/api/bookings/:id`                    | edit                                                                                                           | editor                 | B05      |
-| DELETE | `/api/bookings/:id`                    | delete (Undo re-creates it with the same id)                                                                   | editor                 | S05      |
+| DELETE | `/api/bookings/:id`                    | soft delete (Undo)                                                                                             | editor                 | S05      |
+| POST   | `/api/bookings/:id/restore`            | Undo within the undo window                                                                                    | editor                 | S05      |
 | GET    | `/api/households/:hid/bookings/export` | `format=csv\|pdf&lang=de\|en` and the list filters; `Content-Disposition: attachment`, `no-store`; online only | member                 | B11      |
 
 `goalId`, `accountId`, `rateId` in bodies and filters must belong to the same household (composite keys; otherwise 404).
 
 ### Tax exemption (E2)
 
-Per person or couple ([ADR 0002](../adr/0002-tax-exemption-per-person.md)). The screens are a UI proposal pending the owner's approval; the endpoints follow the review sketch.
+Per person or couple ([ADR 0002](../adr/0002-tax-exemption-per-person.md)). All data of a holder lives in the managing user's **private household** (the owning household); a shared household sees it only through a share and only read-only ([ADR 0011](../adr/0011-household-permissions-and-isolation.md#exception-tax-exemption-shared-into-another-household)). The screens are a UI proposal pending the owner's approval.
 
-| Method | Path                                            | Purpose                                                                                                                       | Who          | Page      |
-| ------ | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------ | --------- |
-| GET    | `/api/households/:hid/persons`                  | persons managed in the household and persons linked to its members                                                            | member       | S09, B15  |
-| POST   | `/api/households/:hid/persons`                  | add a person without an account                                                                                               | admin        | S09       |
-| PATCH  | `/api/persons/:id`                              | rename                                                                                                                        | holder/admin | S09       |
-| DELETE | `/api/persons/:id`                              | delete a person without an account and without exemption years                                                                | admin        | S09       |
-| GET    | `/api/households/:hid/exemption-years?taxYear=` | exemption years visible in the household (managed here, or shared through `share_exemption`) with holders, allowance and sums | member       | S09       |
-| POST   | `/api/households/:hid/exemption-years`          | `{ id, taxYear, mode, personIds }`                                                                                            | holder/admin | S09, B15  |
-| GET    | `/api/exemption-years/:id`                      | year with orders, usage sums and allowance                                                                                    | member       | S09       |
-| PATCH  | `/api/exemption-years/:id`                      | assessment: `{ mode, personIds }` (switch to joint merges, see data model)                                                    | holder/admin | B15       |
-| POST   | `/api/exemption-years/:id/rollover`             | `{ orders: [{ bankKey, bankName, amountCents }] }` → next year                                                                | holder/admin | S09 (B29) |
-| GET    | `/api/exemption-years/:id/report`               | annual report as data (findings as codes + params); `?format=text&lang=` for B16                                              | member       | S11, B16  |
-| POST   | `/api/exemption-years/:id/orders`               | create an order                                                                                                               | holder/admin | B12       |
-| GET    | `/api/exemption-orders/:id`                     | order with usages                                                                                                             | member       | S10       |
-| PATCH  | `/api/exemption-orders/:id`                     | edit                                                                                                                          | holder/admin | B12       |
-| DELETE | `/api/exemption-orders/:id`                     | delete (only without usages)                                                                                                  | holder/admin | B12       |
-| GET    | `/api/exemption-years/:id/usages`               | filters `orderId`, `month`; paged                                                                                             | member       | S12       |
-| POST   | `/api/exemption-orders/:id/usages`              | record a usage                                                                                                                | holder/admin | B13       |
-| PATCH  | `/api/exemption-usages/:id`                     | edit                                                                                                                          | holder/admin | B14       |
-| DELETE | `/api/exemption-usages/:id`                     | delete                                                                                                                        | holder/admin | B14       |
-| GET    | `/api/exemption-allowances`                     | allowance per tax year                                                                                                        | user         | S09, B12  |
+| Method | Path                                            | Purpose                                                                                                                                | Who     | Page      |
+| ------ | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------- |
+| GET    | `/api/households/:hid/persons`                  | persons of the owning household                                                                                                        | manager | S09, B15  |
+| POST   | `/api/households/:hid/persons`                  | add a person without an account (only in the own private household)                                                                    | manager | S09       |
+| PATCH  | `/api/persons/:id`                              | rename                                                                                                                                 | manager | S09       |
+| DELETE | `/api/persons/:id`                              | delete a person without an account and without holders                                                                                 | manager | S09       |
+| GET    | `/api/households/:hid/exemption-holders`        | holders visible in `:hid`: in the owning household all of them, in a shared household those shared into it (with `share_exemption` on) | reader  | S09       |
+| GET    | `/api/exemption-holders/:id/shares`             | households the holder is shared into                                                                                                   | manager | S09       |
+| PUT    | `/api/exemption-holders/:id/shares/:hid`        | share the holder into the shared household `:hid` (the manager must be a member of it); idempotent                                     | manager | S09       |
+| DELETE | `/api/exemption-holders/:id/shares/:hid`        | remove the share                                                                                                                       | manager | S09       |
+| GET    | `/api/households/:hid/exemption-years?taxYear=` | exemption years visible in `:hid` (owning household, or shared into it) with holder, allowance and sums                                | reader  | S09       |
+| POST   | `/api/households/:hid/exemption-years`          | `{ id, taxYear, personIds }` (one person: single, two: joint; the holder is found or created); only in the owning household            | manager | S09, B15  |
+| GET    | `/api/exemption-years/:id`                      | year with orders, usage sums and allowance                                                                                             | reader  | S09       |
+| PATCH  | `/api/exemption-years/:id`                      | assessment: `{ personIds }` (switch to joint merges, see data model)                                                                   | manager | B15       |
+| POST   | `/api/exemption-years/:id/rollover`             | `{ orders: [{ bankKey, bankName, amountCents }] }` → next year                                                                         | manager | S09 (B29) |
+| GET    | `/api/exemption-years/:id/report`               | annual report as data (findings as codes + params); `?format=text&lang=` for B16                                                       | reader  | S11, B16  |
+| POST   | `/api/exemption-years/:id/orders`               | create an order                                                                                                                        | manager | B12       |
+| GET    | `/api/exemption-orders/:id`                     | order with usages                                                                                                                      | reader  | S10       |
+| PATCH  | `/api/exemption-orders/:id`                     | edit                                                                                                                                   | manager | B12       |
+| DELETE | `/api/exemption-orders/:id`                     | delete (only without usages)                                                                                                           | manager | B12       |
+| GET    | `/api/exemption-years/:id/usages`               | filters `orderId`, `month`; paged                                                                                                      | reader  | S12       |
+| POST   | `/api/exemption-orders/:id/usages`              | record a usage                                                                                                                         | manager | B13       |
+| PATCH  | `/api/exemption-usages/:id`                     | edit                                                                                                                                   | manager | B14       |
+| DELETE | `/api/exemption-usages/:id`                     | soft delete (Undo)                                                                                                                     | manager | B14       |
+| POST   | `/api/exemption-usages/:id/restore`             | Undo within the undo window                                                                                                            | manager | B14       |
+| GET    | `/api/exemption-allowances`                     | allowance per tax year                                                                                                                 | user    | S09, B12  |
 
 These paths replace the groundwork's `/exemptions/:year` and `/exemptions/usages` routes, which also collided with each other.
+
+**Required cross-household tests** for every E2 read (in addition to the usual test from a household the user is not a member of). User U is a member of shared household B; the holder belongs to the private household of manager M, who is also a member of B:
+
+| Case                                                    | Expected                         |
+| ------------------------------------------------------- | -------------------------------- |
+| Share (B, holder) exists and B has `share_exemption` on | U reads the data through B (200) |
+| No share for B                                          | 404                              |
+| Share exists, B has `share_exemption` off               | 404 (also for B's admins)        |
+| Any write by U (or through B) on the shared data        | 404, nothing changed             |
+| Share created or removed by anyone but M                | 404                              |
 
 ### Notifications, banks, operations
 
@@ -205,7 +233,7 @@ X-CSRF-Token: …
 ```json
 201 Created
 {
-  "booking": { "id": "0193a1b2-…", "goalId": "0193…", "cycle": 2, "type": "in", "amountCents": 2500, "bookingDate": "2026-11-30", "source": "manual", "createdBy": "…", "createdAt": "2026-11-30T08:12:03Z" },
+  "booking": { "id": "0193a1b2-…", "goalId": "0193…", "cycleNo": 2, "type": "in", "amountCents": 2500, "bookingDate": "2026-11-30", "source": "manual", "createdBy": "…", "createdAt": "2026-11-30T08:12:03Z" },
   "goal": { "id": "0193…", "savedCents": 52000, "targetCents": 54000, "reached": false },
   "events": []
 }
@@ -226,11 +254,10 @@ X-CSRF-Token: …
 
 ## Error codes
 
-`ErrorCode` in `packages/shared` holds the codes that exist (`VALIDATION_FAILED`, `NOT_FOUND`, `UNAUTHENTICATED`, `CSRF_INVALID`, `RATE_LIMITED`). Codes named in this document but not yet in `ErrorCode` (`FORBIDDEN`, `INVALID_CREDENTIALS`, `SETUP_ALREADY_COMPLETED`, `REGISTRATION_CLOSED`, `INVITATION_INVALID`, `ACCOUNT_HAS_GOALS`, `WITHDRAWAL_EXCEEDS_SAVED` …) are added with the endpoint that returns them, together with their German and English texts.
+`ErrorCode` in `packages/shared` holds the codes that exist (`VALIDATION_FAILED`, `NOT_FOUND`, `UNAUTHENTICATED`, `CSRF_INVALID`, `RATE_LIMITED`). Codes named in this document but not yet in `ErrorCode` (`FORBIDDEN`, `INVALID_CREDENTIALS`, `SETUP_ALREADY_COMPLETED`, `REGISTRATION_CLOSED`, `INVITATION_INVALID`, `INVITATION_EMAIL_MISMATCH`, `ACCOUNT_HAS_GOALS`, `WITHDRAWAL_EXCEEDS_SAVED` …) are added with the endpoint that returns them, together with their German and English texts.
 
 ## Open
 
 - Validation library (class-validator or Zod with a Nest adapter): [ADR 0017](../adr/0017-api-conventions.md).
 - Whether B16 also offers a PDF of the annual report, and whether the `?format=text` report stays: decided with the exemption screens (E2).
-- PDF library: [ADR 0016](../adr/0016-pdf-library.md) (proposed).
 - Data portability export of everything a user can see (`GET /api/me/export`): proposed by the review, not yet planned.
