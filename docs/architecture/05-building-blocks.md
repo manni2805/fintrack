@@ -16,12 +16,12 @@ Source: [`docs/diagrams/building-blocks.d2`](../diagrams/building-blocks.d2)
 
 ## Level 2 – web app
 
-| Block                    | Content                                                                                                                                                                                                                                     |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Features                 | one folder per area: auth and setup, overview, goals, bookings, accounts, exemption, household, notifications, settings                                                                                                                     |
-| FinTrack building blocks | `apps/web/src/app/building-blocks/`: amount field, section header, goal card, goal rows, goal header card, icon picker, password rules checklist, loading-delay helper, language switch; planned: bank logo, household switcher, filter bar |
-| Core services            | `LanguageService` (Transloco + `PnI18n.setLang()`), `FormatService`, `ThemeService`, session and CSRF handling, re-login dialog (E5)                                                                                                        |
-| Service worker           | Angular service worker; per-user read cache ([ADR 0014](../adr/0014-offline-read-only.md))                                                                                                                                                  |
+| Block                    | Content                                                                                                                                                                                                                                             |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Features                 | one folder per area: auth and setup, overview, goals, bookings, accounts, exemption, household, notifications, settings                                                                                                                             |
+| FinTrack building blocks | `apps/web/src/app/building-blocks/`: amount field, section header, goal card, goal rows, goal header card, icon picker, password rules checklist, loading-delay helper, language switch, household switcher, collapsible filter bar, bank logo tile |
+| Core services            | `LanguageService` (Transloco + `PnI18n.setLang()`, the device choice `fintrack-lang`), `FormatService`, `ThemeService`, session and CSRF handling, re-login dialog (E5)                                                                             |
+| Service worker           | Angular service worker; per-user read cache ([ADR 0014](../adr/0014-offline-read-only.md))                                                                                                                                                          |
 
 ## Level 2 – API
 

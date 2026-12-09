@@ -30,7 +30,7 @@ export const appConfig: ApplicationConfig = {
       loader: TranslocoHttpLoader,
     }),
     provideIcuTranspiler(),
-    provideAppInitializer(() => inject(LanguageService).useDeviceLanguage()),
+    provideAppInitializer(() => inject(LanguageService).useStartLanguage()),
     // Production builds only: `ng serve` and development builds run without a service worker.
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

@@ -277,6 +277,115 @@
   color: var(--success);
 }
 
+/* Household switcher (building-blocks/household-switcher): a plain sm button with the active
+   household's name. Below the page title its text lines up with the title (the button's own
+   padding moves out to the left); from 1200 px the expanded sidebar shows it instead, never both
+   (Pane Sidebar). In the narrow rail Pane hides every header element after the first. The grid
+   with a minmax(0, …) track lets a long name shrink and end in Pane's ellipsis. */
+.ft-household-switcher {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  min-width: 0;
+}
+
+.ft-household-switcher-title {
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
+@media (min-width: 1200px) {
+  .ft-household-switcher-title {
+    display: none;
+  }
+}
+
+/* Bank logo (building-blocks/bank-logo): a square tile with the household's own logo or the bank's
+   initials. Neutral tokens, not the accent (S06): surface-2 with ink, which also holds on the
+   accent-tint of a selected row. By default it fills Pane's [pnIcon] tile of a list row. */
+.ft-bank-logo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--ink);
+  user-select: none;
+}
+
+.ft-bank-logo-lg {
+  width: var(--size-avatar-lg);
+  height: var(--size-avatar-lg);
+}
+
+.ft-bank-logo-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ft-bank-logo-initials {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Filter bar (building-blocks/filter-bar, S08): layout of projected Pane filters. Below 840 px the
+   main filter (year) and the "Filters" button share a row; the other filters follow as a 2 x 2 grid
+   while expanded. From 840 px (Pane's breakpoint-lg, where the sidebar replaces the tab bar) all
+   filters are open, three per row, and the button is gone: the wrappers become `display: contents`,
+   so every filter is a cell of one grid. From 1200 px (breakpoint-xl) they share one row.
+   minmax(0, 1fr) keeps long options from widening a column (Pane: text fields in a grid). */
+.ft-filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.ft-filter-bar-main {
+  min-width: 0;
+}
+
+.ft-filter-bar-more {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.ft-filter-bar-more.ft-filter-bar-collapsed {
+  display: none;
+}
+
+@media (min-width: 840px) {
+  .ft-filter-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ft-filter-bar-main,
+  .ft-filter-bar-more,
+  .ft-filter-bar-more.ft-filter-bar-collapsed {
+    display: contents;
+  }
+
+  .ft-filter-bar-toggle {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .ft-filter-bar {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+
 /* Text for screen readers only. */
 .ft-visually-hidden {
   position: absolute;

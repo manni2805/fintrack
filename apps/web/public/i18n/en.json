@@ -64,6 +64,10 @@
       "admin": "Manager",
       "member": "Member"
     },
+    "membersWithRole": "{members} · {role}",
+    "switch": "Switch household",
+    "switchLabel": "{name}, switch household",
+    "create": "Create household",
     "canEditGoals": "Can edit savings goals"
   },
   "account": {
@@ -144,9 +148,12 @@
       "de": "Deutsch",
       "en": "English",
       "footer": "On first start, the device language is used.",
-      "switchTo": "Deutsch",
-      "switchLabel": "Language: English. Switch to German"
+      "switchTo": "Deutsch"
     }
+  },
+  "filter": {
+    "toggle": "{count, plural, =0 {Filters} other {Filters · #}}",
+    "toggleLabel": "{count, plural, =0 {Filters} other {Filters · # active}}"
   },
   "offline": {
     "title": "You are offline",

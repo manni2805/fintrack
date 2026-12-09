@@ -13,7 +13,7 @@ Filter and export all bookings of the household.
 
 ## Layout
 
-- Filter bar (FinTrack-own layout): year (`pn-multi-select`, “All years”) and a “Filters” button with the number of active filters. Below 840 px “Filters” expands month, account, savings goal, savings rate (2 × 2); from 840 px all five are open (three per row, from 1200 px one row).
+- Filter bar (FinTrack-own layout, `ft-filter-bar`): year (`pn-multi-select`, “All years”) and a “Filters” button with the number of active filters (“Filters · 2”; screen readers hear “Filters · 2 active”). Below 840 px “Filters” expands month, account, savings goal, savings rate (2 × 2), collapsed at first; from 840 px all five are open (three per row, from 1200 px one row) and the button is not shown. At 320 px in German the placeholders of the 2 × 2 grid end in “…” (“Alle Mon…”); short placeholders or none are the page's choice.
 - `pn-segmented` All / Paid in / Paid out.
 - Row “n transactions”, then the list with goal, date · source, amount.
 - Paging: ten entries per page; `pn-pagination` from 840 px, a “Load more” button below (`Pagination.md`: on phones prefer “Load more”).
