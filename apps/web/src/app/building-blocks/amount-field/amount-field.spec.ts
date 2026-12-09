@@ -160,6 +160,48 @@ describe('AmountField', () => {
       expect(host.control.hasError('amount')).toBe(false);
     });
 
+    it.each<[AppLang, AppLang, number, string]>([
+      ['de', 'en', 123450, '1,234.50'],
+      ['en', 'de', 123450, '1.234,50'],
+    ])(
+      '%s → %s: shows the value again in the new language (%i cents → %j)',
+      async (from, to, cents, text) => {
+        const { host, input, language, fixture } = await render(from);
+        host.control.setValue(cents);
+        await fixture.whenStable();
+        language.use(to);
+        await fixture.whenStable();
+        expect(input().value).toBe(text);
+        expect(host.control.value).toBe(cents);
+        expect(host.control.dirty).toBe(false);
+      },
+    );
+
+    it('rewrites typed text in the new language without changing the value', async () => {
+      const { host, input, type, language, fixture } = await render('de');
+      await type('1234,5');
+      language.use('en');
+      await fixture.whenStable();
+      expect(input().value).toBe('1,234.50');
+      expect(host.control.value).toBe(123450);
+    });
+
+    it('keeps text that is no amount as typed after a language switch', async () => {
+      const { host, input, type, language, fixture } = await render('en');
+      await type('12,3,4');
+      language.use('de');
+      await fixture.whenStable();
+      expect(input().value).toBe('12,3,4');
+      expect(host.control.hasError('amount')).toBe(true);
+    });
+
+    it('keeps an empty field empty after a language switch', async () => {
+      const { input, language, fixture } = await render('en');
+      language.use('de');
+      await fixture.whenStable();
+      expect(input().value).toBe('');
+    });
+
     it('shows nothing for null, e.g. after reset()', async () => {
       const { host, input, type, fixture } = await render('en');
       await type('12');

@@ -28,7 +28,7 @@ The household’s accounts with their balance; entry point to all bookings.
 ## Rules
 
 - “Check balance”: balance not changed for more than 30 days (`balance_updated_at`) and not ignored on S07.
-- Logo order: the household’s own logo → initials. No bank logos are bundled with FinTrack (`CLAUDE.md`: bank logos never go into the repository). Initials use neutral tokens; a brand colour would be allowed only as logo content.
+- Logo order: the household’s own logo → initials (also when the own logo does not load). Initials: the first characters of the first two words of the bank name, as Pane's `Avatar`. No bank logos are bundled with FinTrack (`CLAUDE.md`: bank logos never go into the repository). Initials use neutral tokens; a brand colour would be allowed only as logo content.
 
 ## Data
 

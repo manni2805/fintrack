@@ -64,6 +64,10 @@
       "admin": "Verwalter",
       "member": "Mitglied"
     },
+    "membersWithRole": "{members} · {role}",
+    "switch": "Haushalt wechseln",
+    "switchLabel": "{name}, Haushalt wechseln",
+    "create": "Haushalt erstellen",
     "canEditGoals": "Darf Sparziele bearbeiten"
   },
   "account": {
@@ -144,9 +148,12 @@
       "de": "Deutsch",
       "en": "English",
       "footer": "Beim ersten Start gilt die Sprache des Geräts.",
-      "switchTo": "English",
-      "switchLabel": "Sprache: Deutsch. Auf Englisch umschalten"
+      "switchTo": "English"
     }
+  },
+  "filter": {
+    "toggle": "{count, plural, =0 {Filter} other {Filter · #}}",
+    "toggleLabel": "{count, plural, =0 {Filter} other {Filter · # aktiv}}"
   },
   "offline": {
     "title": "Du bist offline",
