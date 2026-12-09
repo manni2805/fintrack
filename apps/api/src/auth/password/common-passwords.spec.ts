@@ -1,4 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@fintrack/shared';
 import { describe, expect, it } from 'vitest';
 import {
   BUNDLED_COMMON_PASSWORDS_FILE,
@@ -43,8 +46,37 @@ describe('CommonPasswordList', () => {
     expect(fixture.size).toBeGreaterThan(0);
     expect(fixture.isCommon('passwordpassword')).toBe(true);
   });
+});
 
-  it('bundles a list file that can be read (a placeholder until the real list is added)', () => {
-    expect(() => loadCommonPasswords(BUNDLED_COMMON_PASSWORDS_FILE)).not.toThrow();
+describe('the bundled list', () => {
+  const text = readFileSync(BUNDLED_COMMON_PASSWORDS_FILE, 'utf8');
+  const entries = text.split('\n').filter((line) => line !== '' && !line.startsWith('#'));
+  const bundled = loadCommonPasswords(BUNDLED_COMMON_PASSWORDS_FILE);
+
+  it('holds the filtered SecLists entries', () => {
+    expect(bundled.size).toBeGreaterThan(1_000);
+    expect(bundled.size).toBe(entries.length);
+  });
+
+  it('refuses well-known long passwords in any case', () => {
+    for (const password of ['1qaz2wsx3edc', 'QwertyUiopAsdfg', 'peanutbutter', 'Apfelkuchen1']) {
+      expect(bundled.isCommon(password), password).toBe(true);
+    }
+  });
+
+  it('holds only entries the policy could otherwise accept, stored normalised', () => {
+    for (const entry of entries) {
+      expect([...entry].length, entry).toBeGreaterThanOrEqual(PASSWORD_MIN_LENGTH);
+      expect([...entry].length, entry).toBeLessThanOrEqual(PASSWORD_MAX_LENGTH);
+      expect(entry, entry).toBe(entry.normalize('NFC').toLowerCase().trim());
+      expect(entry, entry).not.toContain('@');
+    }
+  });
+
+  it('names its source and ships its license', () => {
+    expect(text).toContain('danielmiessler/SecLists');
+    expect(existsSync(join(dirname(BUNDLED_COMMON_PASSWORDS_FILE), 'LICENSE-SecLists.txt'))).toBe(
+      true,
+    );
   });
 });

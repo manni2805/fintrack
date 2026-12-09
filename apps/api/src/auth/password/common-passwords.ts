@@ -19,9 +19,8 @@ export const COMMON_PASSWORDS = Symbol('COMMON_PASSWORDS');
 /**
  * The bundled list: `apps/api/data/common-passwords.txt`, copied next to `dist/` in the image.
  * The path is the same relative to `src/auth/password/` and `dist/auth/password/`.
- *
- * TODO(owner): the file is a placeholder without entries. The owner approves the download of the
- * proposed list (see the pull request) and adds the file; nothing else changes.
+ * It holds about 1,600 entries from SecLists (MIT, `LICENSE-SecLists.txt` next to it), filtered to
+ * 12–128 code points; the file header names the source files, the commit and the filter.
  */
 export const BUNDLED_COMMON_PASSWORDS_FILE = fileURLToPath(
   new URL('../../../data/common-passwords.txt', import.meta.url),

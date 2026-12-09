@@ -11,7 +11,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 ### Notes for self-hosters
 
 - **Authentication API, database migration `AuthFoundation1796742000000`:** the `citext` extension (trusted, so the database owner creates it) and the tables `instance_settings`, `app_user`, `user_session`, `user_preferences`, `household`, `household_member`, `audit_event` and `rate_limit_counter`. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` are stored in `instance_settings` at the first start of this version; changing the variables later has no effect.
-- **Changed environment variables:** `PEPPER_ID` and `PEPPER_PREVIOUS_ID` accept 1–32767 (before 1–2147483647), the range of the column that records them. The API image contains `/app/data/common-passwords.txt`; while it is empty (until a list is chosen) the API logs a warning at start.
+- **Changed environment variables:** `PEPPER_ID` and `PEPPER_PREVIOUS_ID` accept 1–32767 (before 1–2147483647), the range of the column that records them. The API image contains `/app/data/common-passwords.txt` (about 1,600 common passwords of 12 or more characters from SecLists, MIT); new and changed passwords on that list are refused.
 
 - **First installable stack:** `compose.yaml` with `web`, `api`, `postgres` and a one-shot `migrate` service; follow `docs/how-to/self-hosting/install.md`. Finish the instance setup before FinTrack is reachable by others.
 - **Database migrations:** the baseline migration `Baseline1796688000000` (no tables yet). The `migrate` service applies migrations before the API starts; the API refuses to start while migrations are pending. PostgreSQL 15 or newer is required; the stack ships PostgreSQL 18.
