@@ -53,9 +53,9 @@ export function languageFromLocale(locale: string | undefined): AppLang {
  * Start order (i18n.md): the language chosen on this device, else the device language.
  * TODO(auth UI slice): after sign-in, `GET /api/auth/me` brings `user_preferences.language_code`,
  * which wins over the device: apply it in the app initializer once the session is known, and send
- * the device language with sign-up and setup. Open for the owner: whether the account language also
- * replaces the device choice (`use()`) or only applies for the session (as `apply()`), which keeps
- * the pages before sign-in in the device's choice on a shared device. Not built before the auth UI.
+ * the device language with sign-up and setup. The account language applies for the session only
+ * (like `apply()`) and never replaces the device choice (owner decision of 2026-12-09), so on a
+ * shared device the pages before sign-in keep the device's choice. Not built before the auth UI.
  */
 @Injectable({ providedIn: 'root' })
 export class LanguageService {
