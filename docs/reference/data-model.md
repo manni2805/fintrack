@@ -196,7 +196,7 @@ Retention: 180 days (proposal; not enforced yet).
 
 ### rate_limit_counter
 
-`key_hash` (bytea, SHA-256 of `<limiter name> NUL <subject>`; the subject is the client address or the normalised, lower-cased e-mail address), `window_start` (timestamptz, a multiple of the window length), `hits` (int); PK (`key_hash`, `window_start`). Fixed windows, one upsert per limit and request; the limits are listed in the [API reference](api.md#rate-limits). Windows older than the longest limit (1 hour) are deleted by `cleanup.security`. `GET /api/health` has no counter ([ADR 0015](../adr/0015-public-health-endpoint.md)).
+`key_hash` (bytea, SHA-256 of `<limiter name> NUL <subject>`; the subject is the client address (IPv6: its /64 prefix), the normalised, lower-cased e-mail address, or both), `window_start` (timestamptz, a multiple of the window length), `hits` (int); PK (`key_hash`, `window_start`). Fixed windows, one upsert per limit and request; the limits are listed in the [API reference](api.md#rate-limits). Windows older than the longest limit (1 hour) are deleted by `cleanup.security`. `GET /api/health` has no counter ([ADR 0015](../adr/0015-public-health-endpoint.md)).
 
 ## Households
 

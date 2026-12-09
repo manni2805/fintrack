@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   LONGEST_WINDOW_MS,
   RATE_LIMITS,
+  addressSubject,
   counterKey,
   retryAfterSeconds,
   windowStart,
@@ -43,11 +44,34 @@ describe('rate-limit windows', () => {
     expect(LONGEST_WINDOW_MS).toBe(Math.max(...limits.map((limit) => limit.windowMs)));
   });
 
-  it('slows sign-in per account progressively: each tier allows more hits over a longer window', () => {
-    const tiers = RATE_LIMITS.signInAccount;
+  it('slows sign-in per account and address progressively: each tier allows more over a longer window', () => {
+    const tiers = RATE_LIMITS.signInAccountIp;
     for (let index = 1; index < tiers.length; index++) {
       expect(tiers[index]!.limit).toBeGreaterThan(tiers[index - 1]!.limit);
       expect(tiers[index]!.windowMs).toBeGreaterThan(tiers[index - 1]!.windowMs);
     }
+  });
+
+  it('never lets one address reach the account-wide limit (no lock-out by one attacker)', () => {
+    const { signInIp, signInAccount } = RATE_LIMITS;
+    expect(signInAccount.windowMs % signInIp.windowMs).toBe(0);
+    const mostFromOneAddress = signInIp.limit * (signInAccount.windowMs / signInIp.windowMs);
+    expect(mostFromOneAddress).toBeLessThan(signInAccount.limit);
+  });
+});
+
+describe('addressSubject', () => {
+  it.each([
+    ['192.0.2.1', '192.0.2.1'],
+    ['::ffff:192.0.2.1', '192.0.2.1'],
+    ['2001:db8:1:2:3:4:5:6', '2001:db8:1:2::/64'],
+    ['2001:db8:1:2::abcd', '2001:db8:1:2::/64'],
+    ['2001:0DB8:0001:0002:ffff::1', '2001:db8:1:2::/64'],
+    ['2001:db8::1', '2001:db8:0:0::/64'],
+    ['::1', '0:0:0:0::/64'],
+    ['fe80::1:2:3:4', 'fe80:0:0:0::/64'],
+    ['unknown', 'unknown'],
+  ])('counts %s as %s', (ip, subject) => {
+    expect(addressSubject(ip)).toBe(subject);
   });
 });

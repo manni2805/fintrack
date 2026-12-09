@@ -7,6 +7,7 @@ import { ApiException } from '../../http/api-exception.js';
 import {
   LONGEST_WINDOW_MS,
   type RateLimit,
+  addressSubject,
   counterKey,
   retryAfterSeconds,
   windowStart,
@@ -17,6 +18,12 @@ export interface RateLimitCheck {
   limit: RateLimit;
   subject: string;
 }
+
+/** A limit per client address (an IPv6 address counts as its /64). */
+export const perAddress = (limit: RateLimit, ip: string): RateLimitCheck => ({
+  limit,
+  subject: addressSubject(ip),
+});
 
 /** 429 RATE_LIMITED with `Retry-After`, the same body as the global limit (ADR 0020). */
 export const rateLimited = (retryAfter: number) =>

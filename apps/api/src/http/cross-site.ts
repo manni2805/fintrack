@@ -36,3 +36,16 @@ export function isCrossSiteRequest(headers: FetchHeaders, appOrigin: string): bo
   if (secFetchSite !== undefined && secFetchSite !== 'same-origin') return true;
   return origin !== appOrigin;
 }
+
+/**
+ * True if a read is known to come from another site: a `Sec-Fetch-Site` other than
+ * `same-origin`, or an `Origin` other than the app's. Unlike a state-changing request, a
+ * same-origin `GET` may carry neither header. Used where a `GET` has a side effect
+ * (`GET /api/auth/csrf`), so that another site cannot use a visitor's browser to create
+ * pre-sessions and use up the visitor's rate limit.
+ */
+export function isForeignRead(headers: FetchHeaders, appOrigin: string): boolean {
+  const { origin, secFetchSite } = headers;
+  if (secFetchSite !== undefined && secFetchSite !== 'same-origin') return true;
+  return origin !== undefined && origin !== appOrigin;
+}

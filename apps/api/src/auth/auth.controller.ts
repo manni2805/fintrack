@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
+import { ErrorCode } from '@fintrack/shared';
+import { Body, Controller, Get, Header, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import {
   ApiNoContentResponse,
   ApiOkResponse,
@@ -7,13 +8,16 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
+import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
+import { isForeignRead } from '../http/cross-site.js';
 import { problemResponse } from '../openapi/problem-response.js';
 import { AuthService } from './auth.service.js';
 import { CsrfResponseDto } from './dto/csrf-response.dto.js';
 import { LoginRequestDto } from './dto/login-request.dto.js';
 import { MeResponseDto } from './dto/me-response.dto.js';
-import { RateLimiter } from './rate-limit/rate-limiter.js';
+import { RateLimiter, perAddress } from './rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from './rate-limit/rate-limits.js';
 import { SignedIn, type SignedInSession } from './session/auth.guard.js';
 import { Public } from './session/public.decorator.js';
@@ -30,11 +34,14 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly sessions: SessionService,
     private readonly limiter: RateLimiter,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   /**
    * The CSRF token of the current session (ADR 0012). Without a valid session it creates an
    * anonymous pre-session (2 hours) and sets its cookie: the one deliberate GET with a side effect.
+   * A request known to come from another site gets no pre-session (403 CSRF_INVALID), so another
+   * site cannot use a visitor's browser to use up the visitor's pre-session limit.
    */
   @Public()
   @Get('csrf')
@@ -45,6 +52,10 @@ export class AuthController {
       'Public. Creates an anonymous pre-session and sets `__Host-fintrack_session` when the request has no valid session; changes no user data.',
   })
   @ApiOkResponse({ type: CsrfResponseDto })
+  @ApiResponse({
+    status: 403,
+    ...problemResponse('CSRF_INVALID: a new pre-session requested from another site.'),
+  })
   @ApiResponse({
     status: 429,
     ...problemResponse(
@@ -57,8 +68,15 @@ export class AuthController {
   ): Promise<CsrfResponseDto> {
     let session = await this.sessions.current(request);
     if (session === null) {
+      const headers = {
+        origin: request.headers.origin,
+        secFetchSite: request.headers['sec-fetch-site'],
+      };
+      if (isForeignRead(headers, this.config.appOrigin)) {
+        throw new ApiException(403, ErrorCode.CSRF_INVALID);
+      }
       const ip = clientAddress(request);
-      await this.limiter.consume([{ limit: RATE_LIMITS.preSessionIp, subject: ip }], ip);
+      await this.limiter.consume([perAddress(RATE_LIMITS.preSessionIp, ip)], ip);
       const started = await this.sessions.start(null);
       setSessionCookie(response, started);
       this.sessions.replaceCurrent(request, started);

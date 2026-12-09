@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isIPv4, isIPv6 } from 'node:net';
 
 /** A fixed-window limit: at most `limit` hits per `windowMs`, counted per subject. */
 export interface RateLimit {
@@ -14,23 +15,28 @@ const MINUTE = 60 * 1000;
  * The limits of the authentication slice (ADR 0012, ADR 0020), on top of the global limit of 300
  * requests per minute per address. Counters live in `rate_limit_counter`.
  *
- * Sign-in per account is a progressive delay instead of a lock: every attempt counts in all three
- * tiers, a successful sign-in clears them, and a blocked client waits at most until the end of the
- * longest exceeded window (1 minute, then 15 minutes, then 1 hour) – nothing an admin has to undo.
+ * Sign-in is a progressive delay, never a lock-out (ADR 0012: no account denial of service):
+ * - per address: 20 attempts per 15 minutes, whatever the account;
+ * - per account and address: 5 per minute, then 10 per 15 minutes – a guesser waits longer and
+ *   longer, while the owner signing in from another address is not affected;
+ * - per account from all addresses together: 100 per hour, which bounds distributed guessing.
+ *   One address can make at most 4 × 20 = 80 attempts an hour, so it can never reach this limit
+ *   and lock the owner out.
  * The account is the normalised e-mail address as typed, whether an account exists or not, so the
- * answer does not reveal it.
+ * answer does not reveal it. A successful sign-in clears the account's counters.
  */
 export const RATE_LIMITS = {
   /** `GET /api/auth/csrf` when it creates a pre-session (reading the token of a session is free). */
   preSessionIp: { name: 'preSession.ip', limit: 30, windowMs: 15 * MINUTE },
   /** `POST /api/auth/login` per client address, whatever the account. */
   signInIp: { name: 'signIn.ip', limit: 20, windowMs: 15 * MINUTE },
-  /** `POST /api/auth/login` per account, in growing tiers. */
-  signInAccount: [
-    { name: 'signIn.account.1m', limit: 5, windowMs: MINUTE },
-    { name: 'signIn.account.15m', limit: 10, windowMs: 15 * MINUTE },
-    { name: 'signIn.account.1h', limit: 20, windowMs: 60 * MINUTE },
+  /** `POST /api/auth/login` per account and client address, in growing tiers. */
+  signInAccountIp: [
+    { name: 'signIn.accountIp.1m', limit: 5, windowMs: MINUTE },
+    { name: 'signIn.accountIp.15m', limit: 10, windowMs: 15 * MINUTE },
   ],
+  /** `POST /api/auth/login` per account from all addresses together. */
+  signInAccount: { name: 'signIn.account.1h', limit: 100, windowMs: 60 * MINUTE },
   /** `POST /api/setup` per client address. */
   setupIp: { name: 'setup.ip', limit: 10, windowMs: 15 * MINUTE },
 } as const satisfies Record<string, RateLimit | readonly RateLimit[]>;
@@ -58,4 +64,29 @@ export function retryAfterSeconds(now: Date, start: Date, windowMs: number): num
  */
 export function counterKey(name: string, subject: string): Buffer {
   return createHash('sha256').update(`${name}\u0000${subject}`).digest();
+}
+
+/**
+ * The subject of a per-address limit: an IPv4 address as it is (also when IPv4-mapped), an IPv6
+ * address reduced to its /64 prefix – one IPv6 client usually owns a whole /64 and could
+ * otherwise start over with every address of it. The audit log keeps the full address.
+ */
+export function addressSubject(ip: string): string {
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
+  if (mapped?.[1] !== undefined) return mapped[1];
+  if (isIPv4(ip) || !isIPv6(ip)) return ip;
+  const [head = '', tail = ''] = ip.toLowerCase().split('::');
+  const headGroups = head === '' ? [] : head.split(':');
+  const tailGroups = ip.includes('::') ? (tail === '' ? [] : tail.split(':')) : [];
+  const groups = ip.includes('::')
+    ? [
+        ...headGroups,
+        ...Array<string>(8 - headGroups.length - tailGroups.length).fill('0'),
+        ...tailGroups,
+      ]
+    : headGroups;
+  return `${groups
+    .slice(0, 4)
+    .map((group) => group.replace(/^0+(?=.)/, ''))
+    .join(':')}::/64`;
 }

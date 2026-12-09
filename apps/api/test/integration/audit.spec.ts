@@ -159,7 +159,7 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
       clock.advance(1000);
       for (let index = 0; index < 7; index++) {
         clock.advance(1000);
-        await login('nobody@example.org', WRONG, `192.0.2.${100 + index}`);
+        await login('nobody@example.org', WRONG, '192.0.2.100');
       }
     });
 
@@ -246,20 +246,20 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
         target_id: null,
         meta: { ip: '192.0.2.15' },
       },
-      // 'nobody' had one failed attempt before: four more fail, the fifth exceeds the minute.
-      ...[100, 101, 102, 103].map((last) => ({
+      // Five attempts from one address fail, the sixth exceeds the minute of that address.
+      ...[1, 2, 3, 4, 5].map(() => ({
         action: 'auth.signIn.failed',
         actor_user_id: null,
         target_type: null,
         target_id: null,
-        meta: { reason: 'unknown_account', ip: `192.0.2.${last}` },
+        meta: { reason: 'unknown_account', ip: '192.0.2.100' },
       })),
       {
         action: 'rateLimit.exceeded',
         actor_user_id: null,
         target_type: null,
         target_id: null,
-        meta: { limiter: 'signIn.account.1m', ip: '192.0.2.104' },
+        meta: { limiter: 'signIn.accountIp.1m', ip: '192.0.2.100' },
       },
     ]);
   });

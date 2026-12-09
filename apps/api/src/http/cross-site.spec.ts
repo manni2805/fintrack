@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCrossSiteRequest, isCsrfExempt, isSafeMethod } from './cross-site.js';
+import { isCrossSiteRequest, isCsrfExempt, isForeignRead, isSafeMethod } from './cross-site.js';
 
 const APP_ORIGIN = 'https://fintrack.example.org';
 
@@ -66,5 +66,27 @@ describe('isCrossSiteRequest', () => {
     ['several Origin values', { origin: [APP_ORIGIN, APP_ORIGIN] }],
   ])('rejects %s', (_name, headers) => {
     expect(isCrossSiteRequest(headers, APP_ORIGIN)).toBe(true);
+  });
+});
+
+describe('isForeignRead', () => {
+  it.each([
+    [{}],
+    [{ secFetchSite: 'same-origin' }],
+    [{ origin: APP_ORIGIN, secFetchSite: 'same-origin' }],
+    [{ origin: APP_ORIGIN }],
+  ])('lets a same-origin read %j pass, with or without headers', (headers) => {
+    expect(isForeignRead(headers, APP_ORIGIN)).toBe(false);
+  });
+
+  it.each([
+    [{ secFetchSite: 'cross-site' }],
+    [{ secFetchSite: 'same-site' }],
+    [{ secFetchSite: 'none' }],
+    [{ origin: 'https://evil.example' }],
+    [{ origin: 'null' }],
+    [{ origin: APP_ORIGIN, secFetchSite: 'cross-site' }],
+  ])('recognises the read %j as coming from another site', (headers) => {
+    expect(isForeignRead(headers, APP_ORIGIN)).toBe(true);
   });
 });

@@ -99,74 +99,95 @@ describe('rate limits of sign-in, pre-sessions and setup (ADR 0012, ADR 0020)', 
   });
 
   describe('sign-in per account', () => {
-    it('slows down after 5 attempts per minute, from any address, even with the right password', async () => {
+    it('slows down after 5 attempts per minute from one address, even with the right password', async () => {
+      const ip = clientIp();
       for (let index = 0; index < 5; index++) {
-        expect((await attempt(erika.email, WRONG)).status).toBe(401);
+        expect((await attempt(erika.email, WRONG, ip)).status).toBe(401);
       }
       clock.advance(20 * 1000);
-      const blocked = await attempt(erika.email, erika.password);
+      const blocked = await attempt(erika.email, erika.password, ip);
       expect(blocked.status).toBe(429);
       expect(blocked.body).toEqual(RATE_LIMITED_BODY);
       expect(blocked.headers['retry-after']).toBe('40');
 
       clock.advance(40 * 1000);
+      expect((await attempt(erika.email, erika.password, ip)).status).toBe(204);
+    });
+
+    it('never locks the owner out because of attempts from another address', async () => {
+      const attacker = clientIp();
+      const wrongMinute = async () => {
+        for (let index = 0; index < 5; index++) await attempt(erika.email, WRONG, attacker);
+        clock.advance(MINUTE);
+      };
+      // As many attempts as the attacker's address may make in this quarter of an hour.
+      await wrongMinute();
+      await wrongMinute();
+      await wrongMinute();
+      await wrongMinute();
+      expect((await attempt(erika.email, WRONG, attacker)).status).toBe(429);
       expect((await attempt(erika.email, erika.password)).status).toBe(204);
     });
 
     it('counts every spelling of an address as the same account', async () => {
+      const ip = clientIp();
       const spellings = ['ERIKA@example.org', ' erika@EXAMPLE.org', 'Erika@Example.Org'];
       for (const email of [...spellings, erika.email, 'erika@example.ORG']) {
-        expect((await attempt(email, WRONG)).status).toBe(401);
+        expect((await attempt(email, WRONG, ip)).status).toBe(401);
       }
-      expect((await attempt(erika.email, erika.password)).status).toBe(429);
+      expect((await attempt(erika.email, erika.password, ip)).status).toBe(429);
     });
 
     it('answers an unknown address exactly like a known one', async () => {
+      const ip = clientIp();
       const responses = [];
       for (let index = 0; index < 6; index++) {
-        responses.push(await attempt('nobody@example.org', WRONG));
+        responses.push(await attempt('nobody@example.org', WRONG, ip));
       }
       expect(responses.map((response) => response.status)).toEqual([401, 401, 401, 401, 401, 429]);
       expect(responses[5]!.body).toEqual(RATE_LIMITED_BODY);
     });
 
-    it('waits longer as the attempts go on: 10 per 15 minutes, 20 per hour', async () => {
-      const wrongMinute = async () => {
+    it('waits longer as the attempts from one address go on: 10 per 15 minutes', async () => {
+      const ip = clientIp();
+      for (let minute = 0; minute < 2; minute++) {
         for (let index = 0; index < 5; index++) {
-          expect((await attempt(erika.email, WRONG)).status).toBe(401);
+          expect((await attempt(erika.email, WRONG, ip)).status).toBe(401);
         }
         clock.advance(MINUTE);
-      };
-      // 10:00 and 10:01: five wrong attempts each, under the limit of a minute.
-      await wrongMinute();
-      await wrongMinute();
-      let blocked = await attempt(erika.email, erika.password);
+      }
+      const blocked = await attempt(erika.email, erika.password, ip);
       expect(blocked.status).toBe(429);
       expect(blocked.headers['retry-after']).toBe(String(13 * 60));
 
-      // 10:15: a new quarter, but the hour has counted 11 attempts so far.
       clock.advance(13 * MINUTE);
-      await wrongMinute();
-      for (let index = 0; index < 4; index++) {
-        expect((await attempt(erika.email, WRONG)).status).toBe(401);
-      }
-      blocked = await attempt(erika.email, erika.password);
-      expect(blocked.status).toBe(429);
-      expect(blocked.headers['retry-after']).toBe(String(44 * 60));
+      expect((await attempt(erika.email, erika.password, ip)).status).toBe(204);
+    });
 
-      clock.advance(44 * MINUTE);
-      expect((await attempt(erika.email, erika.password)).status).toBe(204);
+    it('bounds guessing from many addresses at 100 attempts per account and hour', async () => {
+      const victim = await seedUser(app, { email: `many-${clock.now().getTime()}@example.org` });
+      for (let index = 0; index < 100; index++) {
+        expect((await attempt(victim.email, WRONG)).status).toBe(401);
+      }
+      clock.advance(10 * MINUTE);
+      const blocked = await attempt(victim.email, victim.password);
+      expect(blocked.status).toBe(429);
+      expect(blocked.headers['retry-after']).toBe(String(50 * 60));
+
+      clock.advance(50 * MINUTE);
+      expect((await attempt(victim.email, victim.password)).status).toBe(204);
     });
 
     it('starts over after a successful sign-in', async () => {
+      const ip = clientIp();
       for (let index = 0; index < 4; index++) {
-        expect((await attempt(erika.email, WRONG)).status).toBe(401);
+        expect((await attempt(erika.email, WRONG, ip)).status).toBe(401);
       }
-      expect((await attempt(erika.email, erika.password)).status).toBe(204);
+      expect((await attempt(erika.email, erika.password, ip)).status).toBe(204);
       for (let index = 0; index < 4; index++) {
-        expect((await attempt(erika.email, WRONG)).status).toBe(401);
+        expect((await attempt(erika.email, WRONG, ip)).status).toBe(401);
       }
-      expect((await attempt(erika.email, erika.password)).status).toBe(204);
+      expect((await attempt(erika.email, erika.password, ip)).status).toBe(204);
     });
 
     it('does not count requests the CSRF check rejects', async () => {
@@ -199,6 +220,29 @@ describe('rate limits of sign-in, pre-sessions and setup (ADR 0012, ADR 0020)', 
       expect(existing.status).toBe(200);
       expect((await fetchCsrf(server, { ip: clientIp() })).csrfToken).toBeDefined();
     });
+
+    it('creates no pre-session for another site, so it cannot use up the limit', async () => {
+      const ip = clientIp();
+      for (const headers of [
+        { 'Sec-Fetch-Site': 'cross-site' },
+        { 'Sec-Fetch-Site': 'same-site' },
+        { Origin: 'https://evil.example' },
+      ]) {
+        for (let index = 0; index < 15; index++) {
+          const response = await request(server)
+            .get('/api/auth/csrf')
+            .set({ ...headers, 'X-Forwarded-For': ip });
+          expect(response.status).toBe(403);
+          expect(response.body).toMatchObject({ code: ErrorCode.CSRF_INVALID });
+          expect(sessionCookieOf(response)).toBeUndefined();
+        }
+      }
+      const own = await request(server)
+        .get('/api/auth/csrf')
+        .set({ 'Sec-Fetch-Site': 'same-origin', 'X-Forwarded-For': ip });
+      expect(own.status).toBe(200);
+      expect(sessionCookieOf(own)).toBeDefined();
+    });
   });
 
   describe('counters', () => {
@@ -218,13 +262,13 @@ describe('rate limits of sign-in, pre-sessions and setup (ADR 0012, ADR 0020)', 
     });
 
     it('keeps the counters in PostgreSQL, so a restart does not reset them', async () => {
+      const ip = clientIp();
       for (let index = 0; index < 5; index++) {
-        expect((await attempt(erika.email, WRONG)).status).toBe(401);
+        expect((await attempt(erika.email, WRONG, ip)).status).toBe(401);
       }
       const restarted = await createTestApp(testConfig(database), [], { clock });
       try {
         const restartedServer = restarted.getHttpServer() as App;
-        const ip = clientIp();
         const pre = await fetchCsrf(restartedServer, { ip });
         const response = await request(restartedServer)
           .post('/api/auth/login')

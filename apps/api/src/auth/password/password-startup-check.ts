@@ -2,11 +2,14 @@ import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs
 import { DataSource } from 'typeorm';
 import { APP_CONFIG, type AppConfig } from '../../config/app-config.js';
 import { COMMON_PASSWORDS, type CommonPasswordCheck } from './common-passwords.js';
+import { PasswordHasher } from './password-hasher.js';
 
 /**
  * Start-up report of the password setup (ADR 0012): how many users have a hash made with a pepper
  * that is neither the current nor the previous one – they cannot sign in until their password is
  * reset – and whether the list of common passwords is empty. Counts only, never ids or addresses.
+ * It also builds the dummy hash before the first request, so that the first sign-in with an
+ * unknown address is not slower than the others.
  */
 @Injectable()
 export class PasswordStartupCheck implements OnApplicationBootstrap {
@@ -16,9 +19,11 @@ export class PasswordStartupCheck implements OnApplicationBootstrap {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(COMMON_PASSWORDS) private readonly commonPasswords: CommonPasswordCheck,
     private readonly dataSource: DataSource,
+    private readonly hasher: PasswordHasher,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
+    await this.hasher.verifyDummy('');
     await this.run();
   }
 

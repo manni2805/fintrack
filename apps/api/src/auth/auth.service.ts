@@ -9,16 +9,25 @@ import { AppUser } from '../identity/app-user.entity.js';
 import type { LoginRequestDto } from './dto/login-request.dto.js';
 import type { MeHouseholdDto, MeResponseDto } from './dto/me-response.dto.js';
 import { PasswordHasher } from './password/password-hasher.js';
-import { type RateLimitCheck, RateLimiter } from './rate-limit/rate-limiter.js';
-import { RATE_LIMITS } from './rate-limit/rate-limits.js';
+import { type RateLimitCheck, RateLimiter, perAddress } from './rate-limit/rate-limiter.js';
+import { RATE_LIMITS, addressSubject } from './rate-limit/rate-limits.js';
 import type { SignedInSession } from './session/auth.guard.js';
 import { SessionService, type StartedSession } from './session/session.service.js';
 
 const invalidCredentials = () => new ApiException(401, ErrorCode.INVALID_CREDENTIALS);
 
-/** The per-account sign-in limits for an address as typed (lower-case, like the citext column). */
-const accountChecks = (email: string): RateLimitCheck[] =>
-  RATE_LIMITS.signInAccount.map((limit) => ({ limit, subject: email.toLowerCase() }));
+/**
+ * The per-account sign-in limits for an e-mail address as typed (lower-case, like the citext
+ * column): the tiers per account and client address, and the limit per account from everywhere.
+ */
+const accountChecks = (email: string, ip: string): RateLimitCheck[] => {
+  const account = email.toLowerCase();
+  const fromAddress = `${account}\u0000${addressSubject(ip)}`;
+  return [
+    ...RATE_LIMITS.signInAccountIp.map((limit) => ({ limit, subject: fromAddress })),
+    { limit: RATE_LIMITS.signInAccount, subject: account },
+  ];
+};
 
 /** Sign-in, sign-out and the current user (ADR 0012). */
 @Injectable()
@@ -40,8 +49,8 @@ export class AuthService {
    */
   async login(dto: LoginRequestDto, request: Request): Promise<StartedSession> {
     const ip = clientAddress(request);
-    await this.limiter.consume([{ limit: RATE_LIMITS.signInIp, subject: ip }], ip);
-    const account = accountChecks(dto.email);
+    await this.limiter.consume([perAddress(RATE_LIMITS.signInIp, ip)], ip);
+    const account = accountChecks(dto.email, ip);
     await this.limiter.consume(account, ip);
 
     const user = await this.dataSource

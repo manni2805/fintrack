@@ -42,7 +42,7 @@ Only list your proxy: anything in `TRUSTED_PROXIES` can choose the client addres
 
 If your proxy is behind another proxy (e.g. a CDN), list both; `web` takes the rightmost address that is not trusted.
 
-**Rate limits.** Per client address, sign-in allows 20 attempts and setup 10 attempts per 15 minutes, and 30 new browser sessions may start per 15 minutes; per account, sign-in slows down after 5 attempts in a minute, 10 in 15 minutes and 20 in an hour (all limits: [API reference](../../reference/api.md#rate-limits)). A refused request tells the browser how long to wait; nothing needs to be unlocked by hand. If `TRUSTED_PROXIES` is wrong, all users share the proxy's address and therefore these limits.
+**Rate limits.** Per client address, sign-in allows 20 attempts and setup 10 attempts per 15 minutes, and 30 new browser sessions may start per 15 minutes; per account and address, sign-in slows down after 5 attempts in a minute and 10 in 15 minutes, and an account accepts at most 100 attempts an hour from all addresses together (all limits: [API reference](../../reference/api.md#rate-limits)). A refused request tells the browser how long to wait; nothing needs to be unlocked by hand, and attempts from one address never block a user at another. If `TRUSTED_PROXIES` is wrong, all users share the proxy's address and therefore these limits.
 
 ## Registration
 
@@ -75,8 +75,7 @@ The pepper (`secrets/pepper`, 32–1024 characters) is mixed into every password
 Create it once, before the first start (the [installation guide](install.md#2-create-the-secrets) does this):
 
 ```sh
-openssl rand -base64 48 | tr -d '
-' > secrets/pepper
+openssl rand -base64 48 | tr -d '\n' > secrets/pepper
 ```
 
 > **A lost or changed pepper locks every user out.** FinTrack cannot detect a wrong pepper with the same `PEPPER_ID`: every sign-in simply fails. If the pepper is lost, every user needs a password reset (reset links created by the instance admin or the CLI arrive with the password-reset feature). Never replace `secrets/pepper` except as part of the rotation below.

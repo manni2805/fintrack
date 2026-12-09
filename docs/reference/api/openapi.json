@@ -52,6 +52,16 @@
               }
             }
           },
+          "403": {
+            "description": "CSRF_INVALID: a new pre-session requested from another site.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "429": {
             "description": "RATE_LIMITED: too many new pre-sessions from this address, with Retry-After.",
             "content": {

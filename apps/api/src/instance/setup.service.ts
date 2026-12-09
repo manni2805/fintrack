@@ -6,7 +6,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { COMMON_PASSWORDS, type CommonPasswordCheck } from '../auth/password/common-passwords.js';
 import { PasswordHasher } from '../auth/password/password-hasher.js';
 import { passwordPolicyError } from '../auth/password/password-policy.js';
-import { RateLimiter } from '../auth/rate-limit/rate-limiter.js';
+import { RateLimiter, perAddress } from '../auth/rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
 import { SessionService, type StartedSession } from '../auth/session/session.service.js';
 import { CLOCK, type Clock } from '../common/clock.js';
@@ -40,7 +40,7 @@ export class SetupService {
    */
   async setUp(dto: SetupRequestDto, request: Request): Promise<StartedSession> {
     const ip = clientAddress(request);
-    await this.limiter.consume([{ limit: RATE_LIMITS.setupIp, subject: ip }], ip);
+    await this.limiter.consume([perAddress(RATE_LIMITS.setupIp, ip)], ip);
     // Cheap answers first; the transaction below checks again under the lock.
     if (!(await this.settings.setupRequired())) throw alreadyCompleted();
     const policyError = passwordPolicyError(dto.password, this.commonPasswords);
