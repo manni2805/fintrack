@@ -8,5 +8,5 @@
     // packages/shared first (as the API's tests do). The build uses its compiled output.
     "paths": { "@fintrack/shared": ["../../packages/shared/src/index.ts"] }
   },
-  "include": ["src/**/*.d.ts", "src/**/*.spec.ts", "src/test-setup.ts"]
+  "include": ["src/**/*.d.ts", "src/**/*.spec.ts", "src/test-setup.ts", "src/testing/**/*.ts"]
 }

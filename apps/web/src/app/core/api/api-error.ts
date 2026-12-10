@@ -1,0 +1,40 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { type ErrorCode, type FieldError, isProblemDetails } from '@fintrack/shared';
+
+/**
+ * A failed API request as the pages see it (ADR 0017): the HTTP status, the error code of the
+ * problem+json body (`null` when the body is none, e.g. a proxy error page), its parameters, the
+ * field errors keyed by property, and the waiting time of a `429`. Status 0 means the request never
+ * reached the server. Never contains the request body, so a password cannot end up in a log.
+ */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: ErrorCode | null,
+    readonly params: Record<string, unknown> = {},
+    readonly fieldErrors: Record<string, FieldError> = {},
+    readonly retryAfterSeconds: number | null = null,
+  ) {
+    super(code ? `${status} ${code}` : `HTTP ${status}`);
+    this.name = 'ApiError';
+  }
+}
+
+/** Turns what an HTTP call threw into an `ApiError`; an `ApiError` passes through unchanged. */
+export function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  if (!(error instanceof HttpErrorResponse)) return new ApiError(0, null);
+  const body: unknown = error.error;
+  const retryAfter = retryAfterSeconds(error.headers?.get('Retry-After') ?? null);
+  if (!isProblemDetails(body)) return new ApiError(error.status, null, {}, {}, retryAfter);
+  return new ApiError(error.status, body.code, body.params, body.errors ?? {}, retryAfter);
+}
+
+/** `Retry-After` in whole seconds: a number of seconds or an HTTP date; `null` when absent. */
+export function retryAfterSeconds(value: string | null, now = Date.now()): number | null {
+  if (value === null || value.trim() === '') return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, Math.ceil(seconds));
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? null : Math.max(0, Math.ceil((date - now) / 1000));
+}
