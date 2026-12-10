@@ -1,11 +1,22 @@
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import type { Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { inject, vi } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
+import {
+  COMMON_PASSWORDS,
+  type CommonPasswordCheck,
+  loadCommonPasswords,
+} from '../../src/auth/password/common-passwords.js';
+import { PasswordHasher } from '../../src/auth/password/password-hasher.js';
+import { SESSION_COOKIE } from '../../src/auth/session/session-cookie.js';
 import { configureApp } from '../../src/app.setup.js';
+import { CLOCK, type Clock } from '../../src/common/clock.js';
 import type { AppConfig, DatabaseConfig } from '../../src/config/app-config.js';
 import { createDataSourceOptions } from '../../src/database/data-source-options.js';
 import { createLogger } from '../../src/logging/logger.js';
@@ -64,6 +75,31 @@ export async function publicTables(dataSource: DataSource): Promise<string[]> {
   return rows.map((row) => row.table_name);
 }
 
+/** The tiny list of common passwords of the tests (`passwordpassword`, `qwertyuiopasdf`, …). */
+export const testCommonPasswords = (): CommonPasswordCheck =>
+  loadCommonPasswords(fileURLToPath(new URL('../fixtures/common-passwords.txt', import.meta.url)));
+
+/** A clock the tests move forward by hand (session expiry, rate-limit windows). */
+export class TestClock implements Clock {
+  constructor(private current = new Date()) {}
+
+  now(): Date {
+    return new Date(this.current);
+  }
+
+  advance(ms: number): void {
+    this.current = new Date(this.current.getTime() + ms);
+  }
+}
+
+/** Providers the tests replace. */
+export interface TestOverrides {
+  /** Default: the fixture list, so the tests do not depend on the bundled list. */
+  commonPasswords?: CommonPasswordCheck;
+  /** Default: the system clock. */
+  clock?: Clock;
+}
+
 /**
  * The API as main.ts builds it (same module, logger and settings), with extra controllers for the
  * tests. The schema is migrated first, as in production.
@@ -71,6 +107,7 @@ export async function publicTables(dataSource: DataSource): Promise<string[]> {
 export async function createTestApp(
   config: AppConfig,
   controllers: Type[] = [],
+  overrides: TestOverrides = {},
 ): Promise<NestExpressApplication> {
   const migrator = new DataSource(createDataSourceOptions(config.database));
   await migrator.initialize();
@@ -80,7 +117,12 @@ export async function createTestApp(
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule.register(config)],
     controllers,
-  }).compile();
+  })
+    .overrideProvider(COMMON_PASSWORDS)
+    .useValue(overrides.commonPasswords ?? testCommonPasswords())
+    .overrideProvider(CLOCK)
+    .useValue(overrides.clock ?? { now: () => new Date() })
+    .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     logger: createLogger(config.logLevel),
   });
@@ -105,4 +147,119 @@ export async function captureLogs(action: () => Promise<void>): Promise<string> 
     stderr.mockRestore();
   }
   return chunks.join('');
+}
+
+/** The app's origin in testConfig and the headers of a same-origin request from the web app. */
+export const APP_ORIGIN = 'https://fintrack.test';
+export const SAME_ORIGIN = { Origin: APP_ORIGIN, 'Sec-Fetch-Site': 'same-origin' } as const;
+
+/** The value of the session cookie a response sets, or `undefined`. */
+export function sessionCookieOf(response: request.Response): string | undefined {
+  const header = response.headers['set-cookie'] as unknown as string[] | undefined;
+  const cookie = header?.find((line) => line.startsWith(`${SESSION_COOKIE}=`));
+  return cookie?.slice(SESSION_COOKIE.length + 1).split(';')[0];
+}
+
+/** The `Cookie` header for a session token. */
+export const cookieHeader = (token: string) => `${SESSION_COOKIE}=${token}`;
+
+export interface BrowserSession {
+  /** Value of the session cookie. */
+  token: string;
+  /** The synchronizer token for X-CSRF-Token. */
+  csrfToken: string;
+}
+
+/**
+ * What the web app does first: `GET /api/auth/csrf`, which creates a pre-session if `token` is
+ * not a valid session. Returns the session cookie value (new or the same) and the CSRF token.
+ */
+export async function fetchCsrf(
+  server: App,
+  options: { token?: string; ip?: string } = {},
+): Promise<BrowserSession> {
+  let call = request(server).get('/api/auth/csrf');
+  if (options.token !== undefined) call = call.set('Cookie', cookieHeader(options.token));
+  if (options.ip !== undefined) call = call.set('X-Forwarded-For', options.ip);
+  const response = await call;
+  if (response.status !== 200) throw new Error(`GET /api/auth/csrf answered ${response.status}`);
+  const token = sessionCookieOf(response) ?? options.token;
+  if (token === undefined) throw new Error('GET /api/auth/csrf set no session cookie');
+  return { token, csrfToken: (response.body as { csrfToken: string }).csrfToken };
+}
+
+/** Headers of a state-changing request of the web app within `session`. */
+export const withSession = (session: BrowserSession, ip?: string): Record<string, string> => ({
+  ...SAME_ORIGIN,
+  Cookie: cookieHeader(session.token),
+  'X-CSRF-Token': session.csrfToken,
+  ...(ip === undefined ? {} : { 'X-Forwarded-For': ip }),
+});
+
+export interface SeededUser {
+  id: string;
+  householdId: string;
+  email: string;
+  password: string;
+}
+
+/**
+ * A user with a private household, membership and preferences, as setup or sign-up creates them,
+ * written directly to the database (sign-up arrives in a later slice).
+ */
+export async function seedUser(
+  app: NestExpressApplication,
+  options: { email: string; password?: string; name?: string; pepperId?: number; hash?: string },
+): Promise<SeededUser> {
+  const dataSource = app.get(DataSource);
+  const password = options.password ?? 'a long and quiet morning by the lake';
+  const stored =
+    options.hash === undefined
+      ? await app.get(PasswordHasher).hash(password)
+      : { hash: options.hash, pepperId: options.pepperId ?? 1 };
+  const id = randomUUID();
+  const householdId = randomUUID();
+  await dataSource.transaction(async (manager) => {
+    await manager.query(
+      `INSERT INTO app_user (id, name, email, password_hash, password_pepper_id, password_changed_at)
+       VALUES ($1, $2, $3, $4, $5, now())`,
+      [
+        id,
+        options.name ?? 'Max Mustermann',
+        options.email,
+        stored.hash,
+        options.pepperId ?? stored.pepperId,
+      ],
+    );
+    await manager.query(
+      `INSERT INTO household (id, is_private, created_by) VALUES ($1, true, $2)`,
+      [householdId, id],
+    );
+    await manager.query(
+      `INSERT INTO household_member (household_id, user_id, role, can_edit) VALUES ($1, $2, 'admin', true)`,
+      [householdId, id],
+    );
+    await manager.query(
+      `INSERT INTO user_preferences (user_id, active_household_id) VALUES ($1, $2)`,
+      [id, householdId],
+    );
+  });
+  return { id, householdId, email: options.email, password };
+}
+
+/** Signs in through the API like the web app: pre-session, then POST /api/auth/login. */
+export async function signIn(
+  server: App,
+  credentials: { email: string; password: string },
+  ip?: string,
+): Promise<BrowserSession> {
+  const pre = await fetchCsrf(server, { ip });
+  const response = await request(server)
+    .post('/api/auth/login')
+    .set(withSession(pre, ip))
+    .send({ email: credentials.email, password: credentials.password });
+  if (response.status !== 204) throw new Error(`POST /api/auth/login answered ${response.status}`);
+  const token = sessionCookieOf(response);
+  if (token === undefined) throw new Error('POST /api/auth/login set no session cookie');
+  return fetchCsrf(server, { token, ip });
 }

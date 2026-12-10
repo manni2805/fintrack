@@ -2,10 +2,13 @@ import type { HealthResponse } from '@fintrack/shared';
 import { Controller, Get, Header } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
+import { Public } from '../auth/session/public.decorator.js';
 
 @ApiTags('health')
 // Monitoring and the Docker healthcheck must never lock themselves out (ADR 0015).
 @SkipThrottle()
+// No session needed and none looked up: the check never touches the database.
+@Public()
 @Controller('health')
 export class HealthController {
   /**

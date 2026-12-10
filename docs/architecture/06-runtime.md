@@ -6,7 +6,7 @@ Three scenarios that show the security-relevant runtime behaviour. Everything el
 
 ![Sign-in](../diagrams/runtime-sign-in.svg)
 
-Source: [`runtime-sign-in.d2`](../diagrams/runtime-sign-in.d2). `GET /api/auth/csrf` creates the anonymous pre-session that carries the CSRF token for the sign-in form – the one deliberate `GET` with a side effect. A successful sign-in replaces it with a new session (rotation); the web app then fetches the CSRF token bound to the new session. Details: [ADR 0012](../adr/0012-passwords-and-sessions.md).
+Source: [`runtime-sign-in.d2`](../diagrams/runtime-sign-in.d2). `GET /api/auth/csrf` creates the anonymous pre-session that carries the CSRF token for the sign-in form – the one deliberate `GET` with a side effect. A successful sign-in replaces it with a new session (rotation); the web app then fetches the CSRF token bound to the new session. Before the password is checked, the attempt is counted per client address and then per account in PostgreSQL; over a limit the API answers `429` with `Retry-After` without checking the password. Success and failure are written to the audit log (without the address typed). Details: [ADR 0012](../adr/0012-passwords-and-sessions.md), limits in the [API reference](../reference/api.md#rate-limits).
 
 ## E5: re-login while a form is open
 

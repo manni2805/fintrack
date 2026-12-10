@@ -35,5 +35,10 @@ The web app serves these license texts: /licenses/lucide.txt (Lucide) and
 /licenses/3rdpartylicenses.txt (the npm packages in the app bundle, written
 by the Angular build).
 
+The list of common passwords (apps/api/data/common-passwords.txt) is
+filtered from SecLists (https://github.com/danielmiessler/SecLists), MIT
+License, Copyright (c) 2018 Daniel Miessler. The license text is in
+apps/api/data/LICENSE-SecLists.txt and ships with the API image.
+
 Bank names and logos are trademarks of their owners. No bank logos are
 included in this repository.

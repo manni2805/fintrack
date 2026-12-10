@@ -190,8 +190,14 @@ describe('loadConfig', () => {
     [{ DATABASE_PASSWORD: undefined }, 'DATABASE_PASSWORD or DATABASE_PASSWORD_FILE is required'],
     [{ PEPPER: undefined }, 'PEPPER or PEPPER_FILE is required'],
     [{ PEPPER: 'too-short' }, 'PEPPER must be at least 32 characters long'],
-    [{ PEPPER_ID: '0' }, 'PEPPER_ID must be an integer between 1 and 2147483647'],
-    [{ PEPPER_ID: 'v2' }, 'PEPPER_ID must be an integer between 1 and 2147483647'],
+    [{ PEPPER_ID: '0' }, 'PEPPER_ID must be an integer between 1 and 32767'],
+    [{ PEPPER_ID: 'v2' }, 'PEPPER_ID must be an integer between 1 and 32767'],
+    // app_user.password_pepper_id is a smallint.
+    [{ PEPPER_ID: '32768' }, 'PEPPER_ID must be an integer between 1 and 32767'],
+    [
+      { PEPPER_PREVIOUS: PEPPER.toUpperCase(), PEPPER_PREVIOUS_ID: '32768' },
+      'PEPPER_PREVIOUS_ID must be an integer between 1 and 32767',
+    ],
     [
       { PEPPER_PREVIOUS: PEPPER.toUpperCase() },
       'PEPPER_PREVIOUS and PEPPER_PREVIOUS_ID must be set together',

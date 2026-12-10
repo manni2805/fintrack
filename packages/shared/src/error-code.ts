@@ -18,6 +18,13 @@ export const ErrorCode = Object.freeze({
   BAD_REQUEST: 'BAD_REQUEST',
   /** An unexpected error on the server; the response carries no details. */
   INTERNAL_ERROR: 'INTERNAL_ERROR',
+  /**
+   * Sign-in failed. The same answer for an unknown e-mail address and a wrong password, so it does
+   * not reveal whether an account exists.
+   */
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  /** `POST /api/setup` after a user exists: the instance is already set up. */
+  SETUP_ALREADY_COMPLETED: 'SETUP_ALREADY_COMPLETED',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

@@ -80,7 +80,7 @@ curl https://fintrack.example.org/api/health
 
 Open `APP_URL` in your browser – still only reachable from your own network – and create the instance admin. Only then open FinTrack to others (DNS, port forwarding, public route of your reverse proxy).
 
-The setup page arrives with the sign-in feature; until then FinTrack shows its start page only.
+The API is ready for the setup (`POST /api/setup`); the setup page of the web app arrives with the sign-in screens. Until then FinTrack shows its start page only.
 
 ## Next steps
 

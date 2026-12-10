@@ -10,12 +10,18 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Authentication API, database migration `AuthFoundation1796742000000`:** the `citext` extension (trusted, so the database owner creates it) and the tables `instance_settings`, `app_user`, `user_session`, `user_preferences`, `household`, `household_member`, `audit_event` and `rate_limit_counter`. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` are stored in `instance_settings` at the first start of this version; changing the variables later has no effect.
+- **Changed environment variables:** `PEPPER_ID` and `PEPPER_PREVIOUS_ID` accept 1–32767 (before 1–2147483647), the range of the column that records them. The API image contains `/app/data/common-passwords.txt` (about 1,600 common passwords of 12 or more characters from SecLists, MIT); new and changed passwords on that list are refused.
+
 - **First installable stack:** `compose.yaml` with `web`, `api`, `postgres` and a one-shot `migrate` service; follow `docs/how-to/self-hosting/install.md`. Finish the instance setup before FinTrack is reachable by others.
 - **Database migrations:** the baseline migration `Baseline1796688000000` (no tables yet). The `migrate` service applies migrations before the API starts; the API refuses to start while migrations are pending. PostgreSQL 15 or newer is required; the stack ships PostgreSQL 18.
 - **New environment variables** (all in `docs/reference/configuration.md`): `APP_URL` (required), `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD`, `PEPPER` (required), `PEPPER_ID`, `PEPPER_PREVIOUS`, `PEPPER_PREVIOUS_ID`, `REGISTRATION_MODE`, `HOUSEHOLD_INVITE_SIGNUP`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS_MODE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `LOG_LEVEL` (api, each also as `*_FILE`); `TRUSTED_PROXIES` (web; `10.91.80.1` for a reverse proxy on the same host, too broad ranges are refused); `WEB_BIND_ADDRESS`, `WEB_PORT` (Compose). The `frontend` network uses `10.91.80.0/24`. Secrets are files in `./secrets/` (`db_password`, `pepper`, `smtp_password`). Back up `secrets/pepper`: without it no password works.
 - Breaking changes: none.
 
 ### Added
+
+- Authentication API, part 1 (ADR 0010, ADR 0012): `GET /api/config` (`setupRequired`, `registrationMode`, `mailEnabled`), `POST /api/setup` (instance admin with private household, membership and preferences in one locked transaction; `409 SETUP_ALREADY_COMPLETED` afterwards), `GET /api/auth/csrf`, `POST /api/auth/login` (uniform `401 INVALID_CREDENTIALS`), `POST /api/auth/logout` (`Clear-Site-Data: "cache"`) and `GET /api/auth/me`; password rules 12–128 characters after NFC with the field errors `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_TOO_COMMON`; e-mail addresses trimmed, NFC and compared case-insensitively (`citext`).
+- Audit log of security events (`audit_event`): setup, sign-in success and failure, sign-out, rehash on sign-in, rate limit exceeded; without passwords, hashes, tokens or e-mail addresses. Events are kept 180 days; the hourly clean-up deletes older ones.
 
 - Docker Compose for self-hosting (`compose.yaml`) and development (`compose.dev.yaml` with PostgreSQL and Mailpit); hardened images for `api` (Node.js, non-root, without npm) and `web` (nginx-unprivileged), pinned by digest; every container non-root, read-only, without capabilities and with a health check; `.env.example` with placeholders only.
 - API configuration from environment variables or `*_FILE` secrets, validated at start without printing values; pepper rotation and `HOUSEHOLD_INVITE_SIGNUP` settings (used by later features).
@@ -67,6 +73,11 @@ Every release section starts with **Notes for self-hosters**: database migration
 - The amount field shows its amount in the new language after a language switch instead of keeping the old format.
 
 ### Security
+
+- Passwords: Argon2id (64 MiB, t = 3, p = 1, 16-byte salt) with `@node-rs/argon2` 2.2.2 and the pepper as Argon2's `secret`; rehash on sign-in when the pepper or the parameters changed; a dummy hash keeps the timing of unknown addresses the same; the number of users with an unknown pepper id is logged at start.
+- Sessions: 256-bit tokens stored as SHA-256 only, cookie `__Host-fintrack_session` (`HttpOnly`, `Secure`, `SameSite=Lax`), new session on sign-in and setup, 14 days idle and 30 days absolute, anonymous pre-sessions of 2 hours, hourly clean-up. Every route needs a signed-in session unless it is marked public.
+- CSRF synchronizer token per session (derived from the session token with HMAC-SHA256, stored as SHA-256, compared in constant time), required in `X-CSRF-Token` on every request except `GET`, `HEAD` and `/api/health`; `OPTIONS` is no longer exempt.
+- Rate limits with counters in PostgreSQL (an IPv6 address counts as its /64): new pre-sessions 30 and setup 10 per 15 minutes per address, no pre-session for a request from another site; sign-in 20 per 15 minutes per address, 5 per minute and 10 per 15 minutes per account and address (progressive, cleared by a successful sign-in, never blocking the owner at another address) and 100 per hour per account; `429 RATE_LIMITED` with `Retry-After`.
 
 - Development only: `glob` 10.5.0 and `minimatch` 9.0.9 (through Testcontainers → archiver → archiver-utils) are replaced by `glob` 14.0.6 and `minimatch` 11.0.10 with a pnpm override (GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). The production images never contained them.
 

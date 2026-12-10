@@ -35,6 +35,271 @@
           "health"
         ]
       }
+    },
+    "/api/auth/csrf": {
+      "get": {
+        "description": "Public. Creates an anonymous pre-session and sets `__Host-fintrack_session` when the request has no valid session; changes no user data.",
+        "operationId": "getCsrfToken",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsrfResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID: a new pre-session requested from another site.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many new pre-sessions from this address, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "CSRF token of the current session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "description": "Public; needs the CSRF token of the current (pre-)session. Sets a new `__Host-fintrack_session`; afterwards fetch the new CSRF token.",
+        "operationId": "login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Signed in."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIALS: the same answer for any wrong e-mail or password.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID: wrong origin or missing CSRF token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign in",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Signed out; `Clear-Site-Data: \"cache\"`."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: no signed-in session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID: wrong origin or missing CSRF token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign out",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "operationId": "getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: no signed-in session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The signed-in user, preferences and households",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/config": {
+      "get": {
+        "description": "Public. No versions or secrets.",
+        "operationId": "getConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Instance configuration for the app start",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/setup": {
+      "post": {
+        "description": "Public; needs the CSRF token of a pre-session. Only while no user exists. Creates the admin, its private household and preferences, and signs it in (sets `__Host-fintrack_session`).",
+        "operationId": "setUpInstance",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Set up and signed in."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; password field errors PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, PASSWORD_TOO_COMMON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SETUP_ALREADY_COMPLETED: a user exists.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create the instance admin",
+        "tags": [
+          "setup"
+        ]
+      }
     }
   },
   "info": {
@@ -51,6 +316,229 @@
   "servers": [],
   "components": {
     "schemas": {
+      "CsrfResponseDto": {
+        "type": "object",
+        "properties": {
+          "csrfToken": {
+            "type": "string",
+            "description": "Synchronizer token of the current session; send it as `X-CSRF-Token`.",
+            "example": "q3T0W8m0bZr3o2c9Hc8b7E5uQd1hJ0x4lKk2vN6sYpA"
+          }
+        },
+        "required": [
+          "csrfToken"
+        ]
+      },
+      "LoginRequestDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "example": "erika@example.org"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 512,
+            "format": "password"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "MeUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "isInstanceAdmin": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "isInstanceAdmin"
+        ]
+      },
+      "MePreferencesDto": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ]
+          },
+          "accent": {
+            "type": "string",
+            "enum": [
+              "petrol",
+              "blue",
+              "violet",
+              "berry"
+            ]
+          },
+          "palette": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "soft"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "de",
+              "en"
+            ],
+            "nullable": true,
+            "description": "null until chosen: the device language applies."
+          }
+        },
+        "required": [
+          "theme",
+          "accent",
+          "palette",
+          "language"
+        ]
+      },
+      "MeHouseholdDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "null for the untouched private household (shown with a translated name)."
+          },
+          "isPrivate": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "member"
+            ]
+          },
+          "canEdit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isPrivate",
+          "role",
+          "canEdit"
+        ]
+      },
+      "MeResponseDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/MeUserDto"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/MePreferencesDto"
+          },
+          "households": {
+            "description": "The private household first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeHouseholdDto"
+            }
+          },
+          "activeHouseholdId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "user",
+          "preferences",
+          "households",
+          "activeHouseholdId"
+        ]
+      },
+      "ConfigResponseDto": {
+        "type": "object",
+        "properties": {
+          "setupRequired": {
+            "type": "boolean",
+            "description": "True while no user exists: the app shows the instance setup."
+          },
+          "registrationMode": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite",
+              "closed"
+            ]
+          },
+          "mailEnabled": {
+            "type": "boolean",
+            "description": "True when SMTP is configured."
+          }
+        },
+        "required": [
+          "setupRequired",
+          "registrationMode",
+          "mailEnabled"
+        ]
+      },
+      "SetupRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Display name, not a login."
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "description": "Stored trimmed and in Unicode NFC; unique without regard to case."
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "description": "12 to 128 characters (Unicode code points, NFC), not a common password."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "de",
+              "en"
+            ],
+            "description": "The language used on the setup page."
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password",
+          "language"
+        ]
+      },
       "ProblemDetails": {
         "type": "object",
         "required": [
@@ -83,7 +571,9 @@
               "CSRF_INVALID",
               "RATE_LIMITED",
               "BAD_REQUEST",
-              "INTERNAL_ERROR"
+              "INTERNAL_ERROR",
+              "INVALID_CREDENTIALS",
+              "SETUP_ALREADY_COMPLETED"
             ]
           },
           "params": {

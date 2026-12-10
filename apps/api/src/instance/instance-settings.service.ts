@@ -1,0 +1,44 @@
+import { Inject, Injectable, type OnApplicationBootstrap } from '@nestjs/common';
+import { DataSource, type EntityManager } from 'typeorm';
+import { CLOCK, type Clock } from '../common/clock.js';
+import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
+import { InstanceSettings } from './instance-settings.entity.js';
+
+/**
+ * The single row of instance settings (ADR 0010). It is created on the first start from
+ * `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP`; later starts leave it alone, so the variables
+ * then have no effect.
+ */
+@Injectable()
+export class InstanceSettingsService implements OnApplicationBootstrap {
+  constructor(
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(CLOCK) private readonly clock: Clock,
+    private readonly dataSource: DataSource,
+  ) {}
+
+  async onApplicationBootstrap(): Promise<void> {
+    await this.ensure(this.dataSource.manager);
+  }
+
+  /** Creates the row with the initial values if it does not exist yet. */
+  async ensure(manager: EntityManager): Promise<void> {
+    await manager.query(
+      `INSERT INTO instance_settings (id, registration_mode, household_invite_signup, updated_at)
+       VALUES (1, $1, $2, $3) ON CONFLICT (id) DO NOTHING`,
+      [this.config.registrationMode, this.config.householdInviteSignup, this.clock.now()],
+    );
+  }
+
+  async get(): Promise<InstanceSettings> {
+    return this.dataSource.manager.findOneByOrFail(InstanceSettings, { id: 1 });
+  }
+
+  /** True while no user exists: the instance still needs its admin (A00). */
+  async setupRequired(manager: EntityManager = this.dataSource.manager): Promise<boolean> {
+    const [row] = (await manager.query(
+      'SELECT NOT EXISTS (SELECT 1 FROM app_user) AS required',
+    )) as { required: boolean }[];
+    return row?.required ?? true;
+  }
+}
