@@ -90,7 +90,8 @@ export class HouseholdAccess {
 
   /**
    * The user's membership in the household, or `null` if the user is not a member (or the id is
-   * not a UUID). With `lock`, the household row is locked until the caller's transaction ends.
+   * not a UUID). With `lock`, the household row is locked until the caller's transaction ends, and
+   * the membership is read after the lock is held.
    */
   async membership(
     userId: string,
@@ -99,12 +100,18 @@ export class HouseholdAccess {
     options: { lock?: boolean } = {},
   ): Promise<HouseholdMembership | null> {
     if (!UUID.test(householdId)) return null;
+    if (options.lock === true) {
+      // A statement of its own: in READ COMMITTED a statement that waits for a row lock still
+      // reads the other tables as of its start, so a membership read together with the lock could
+      // be stale. The next statement takes a new snapshot after the lock is held.
+      await manager.query('SELECT 1 FROM household WHERE id = $1 FOR UPDATE', [householdId]);
+    }
     const [row] = (await manager.query(
       `SELECT h.is_private, m.role, m.can_edit,
               h.share_goals, h.share_rates, h.share_balances, h.share_exemption
          FROM household h
          JOIN household_member m ON m.household_id = h.id AND m.user_id = $2
-        WHERE h.id = $1${options.lock === true ? ' FOR UPDATE OF h' : ''}`,
+        WHERE h.id = $1`,
       [householdId, userId],
     )) as MembershipRow[];
     if (row === undefined) return null;

@@ -65,7 +65,7 @@ Tax exemption data (E2, [ADR 0002](0002-tax-exemption-per-person.md)) is the one
 
 - The policy is `householdPermission(membership, action, context)` in `packages/shared/src/household-permissions.ts`, with the decisions `allow`, `forbid` (403) and `hide` (404). Admin-only household actions (sharing switches, dissolve, members, invitations) are forbidden in the private household; leaving is too.
 - The global `HouseholdGuard` runs after the session and CSRF guards. A route with `:hid` declares its action with `@HouseholdAction(...)`; the guard loads the membership once (one query joining `household` and `household_member`) and answers 404 for a non-member or a malformed id, 403 for a forbidden action. A route with `:hid` but no declared action, or the reverse, fails closed with 500, so a new endpoint cannot skip the check.
-- Writes do not trust the guard's snapshot: they load the membership again under `SELECT … FOR UPDATE` of the household row, which also serialises concurrent changes to members (the last-admin rule).
+- Writes do not trust the guard's snapshot: they lock the household row (`SELECT … FOR UPDATE`, a statement of its own) and only then read the membership again in a new statement. In READ COMMITTED a statement that waits for a lock keeps reading the other tables as of its start, so reading the membership in the locking statement could see a role that was taken away during the wait. The lock also serialises concurrent changes to members (the last-admin rule); integration tests hold the lock on a second connection and change the caller's membership during the wait.
 
 ### Consequences
 
