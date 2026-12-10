@@ -58,11 +58,14 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
           <ft-section-header [title]="t('settings.appearance.title')" />
           <pn-segmented
             [label]="t('settings.appearance.title')"
+            aria-describedby="ft-settings-appearance-hint"
             [options]="themeOptions()"
             [value]="appearance().theme"
             (valueChange)="setTheme($event)"
           />
-          <p class="ft-section-hint t-footnote">{{ t('settings.appearance.hint') }}</p>
+          <p id="ft-settings-appearance-hint" class="ft-section-hint t-footnote">
+            {{ t('settings.appearance.hint') }}
+          </p>
         </section>
 
         <section>
@@ -80,11 +83,14 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
           <ft-section-header [title]="t('settings.language.title')" />
           <pn-segmented
             [label]="t('settings.language.title')"
+            aria-describedby="ft-settings-language-hint"
             [options]="languageOptions"
             [value]="language.lang()"
             (valueChange)="setLanguage($event)"
           />
-          <p class="ft-section-hint t-footnote">{{ t('settings.language.footer') }}</p>
+          <p id="ft-settings-language-hint" class="ft-section-hint t-footnote">
+            {{ t('settings.language.footer') }}
+          </p>
         </section>
 
         <section>

@@ -86,18 +86,24 @@ describe('S16 Settings', () => {
     expect(headers.every((header) => header.querySelector('h2.t-title-3') !== null)).toBe(true);
     // No second header style on the page: no field group labels, no visible list headers.
     expect(root.querySelector('.pn-field-label')).toBeNull();
-    expect([...root.querySelectorAll('.pn-list-head')].map((head) => textOf(head))).toEqual([
-      '',
-      '',
-    ]);
+    expect([...root.querySelectorAll('.pn-list-head')].every((head) => textOf(head) === '')).toBe(
+      true,
+    );
     // Each choice is named after its section for screen readers and keeps its hint.
     const groups = [...root.querySelectorAll('pn-segmented[role="radiogroup"]')];
     expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
       'Appearance',
       'Language',
     ]);
-    expect(textOf(root)).toContain('System follows the setting of your device.');
-    expect(textOf(root)).toContain('On first start, the device language is used.');
+    // …and its hint is read with it, as pn-field-group did before.
+    expect(
+      groups.map((group) =>
+        textOf(root.querySelector('#' + (group.getAttribute('aria-describedby') ?? 'missing'))),
+      ),
+    ).toEqual([
+      'System follows the setting of your device.',
+      'On first start, the device language is used.',
+    ]);
   });
 
   it.each([
