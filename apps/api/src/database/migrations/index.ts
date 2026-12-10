@@ -1,6 +1,7 @@
 import { Baseline1796688000000 } from './1796688000000-Baseline.js';
 import { AuthFoundation1796742000000 } from './1796742000000-AuthFoundation.js';
 import { InvitationsAndResetTokens1796900000000 } from './1796900000000-InvitationsAndResetTokens.js';
+import { HouseholdInvitations1797000000000 } from './1797000000000-HouseholdInvitations.js';
 
 /**
  * Every migration in the order it runs. Listed explicitly instead of a file glob, so the API, the
@@ -11,4 +12,5 @@ export const migrations = [
   Baseline1796688000000,
   AuthFoundation1796742000000,
   InvitationsAndResetTokens1796900000000,
+  HouseholdInvitations1797000000000,
 ];

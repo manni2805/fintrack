@@ -25,6 +25,7 @@ describe('database migrations', () => {
       'Baseline1796688000000',
       'AuthFoundation1796742000000',
       'InvitationsAndResetTokens1796900000000',
+      'HouseholdInvitations1797000000000',
     ]);
   });
 
@@ -75,8 +76,9 @@ describe('migration command', () => {
       'Applied migration Baseline1796688000000',
       'Applied migration AuthFoundation1796742000000',
       'Applied migration InvitationsAndResetTokens1796900000000',
-      'Database schema is up to date (3 migrations applied)',
-      'Reverted migration InvitationsAndResetTokens1796900000000',
+      'Applied migration HouseholdInvitations1797000000000',
+      'Database schema is up to date (4 migrations applied)',
+      'Reverted migration HouseholdInvitations1797000000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });
