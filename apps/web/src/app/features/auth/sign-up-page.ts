@@ -5,16 +5,16 @@ import { PnBanner, PnButton } from '@manni2805/pane';
 import { type AccountInput, HOME_URL, SessionService } from '../../core/auth/session.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { AccountForm } from './account-form';
-import { BackBar } from './back-bar';
+import { PageHeader } from '../../building-blocks/page-header/page-header';
 
 /** A02 · Sign up (registration mode `open`; with an invitation see A05). */
 @Component({
   selector: 'ft-sign-up-page',
-  imports: [AccountForm, BackBar, PnBanner, PnButton, TranslocoDirective],
+  imports: [AccountForm, PageHeader, PnBanner, PnButton, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <ft-back-bar [title]="t('auth.createAccount')" (navigate)="go('/welcome')" />
+      <ft-page-header [title]="t('auth.createAccount')" (navigate)="go('/welcome')" />
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
       }

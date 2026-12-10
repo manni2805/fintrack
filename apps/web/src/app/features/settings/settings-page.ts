@@ -20,7 +20,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { type ThemeChoice, ThemeService } from '../../core/theme/theme.service';
 import { type AppLang, LanguageService } from '../../i18n/language.service';
-import { BackBar } from '../auth/back-bar';
+import { PageHeader } from '../../building-blocks/page-header/page-header';
 
 const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
   { value: 'de', label: 'Deutsch', lang: 'de' },
@@ -38,7 +38,7 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
 @Component({
   selector: 'ft-settings-page',
   imports: [
-    BackBar,
+    PageHeader,
     PnAppearanceSettings,
     PnFieldGroup,
     PnList,
@@ -49,7 +49,7 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-back-bar [title]="t('nav.settings')" (navigate)="back()" />
+      <ft-page-header [title]="t('nav.settings')" (navigate)="back()" />
       <div class="ft-page">
         <pn-field-group
           [label]="t('settings.appearance.title')"

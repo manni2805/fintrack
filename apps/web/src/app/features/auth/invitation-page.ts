@@ -16,7 +16,7 @@ import { type Message, errorMessage } from '../../core/api/error-message';
 import { type AccountInput, HOME_URL, SessionService } from '../../core/auth/session.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { AccountForm } from './account-form';
-import { BackBar } from './back-bar';
+import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { takeFragmentToken } from './fragment-token';
 
 type State =
@@ -36,7 +36,7 @@ type State =
   selector: 'ft-invitation-page',
   imports: [
     AccountForm,
-    BackBar,
+    PageHeader,
     PnBanner,
     PnButton,
     PnCard,
@@ -47,7 +47,7 @@ type State =
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <ft-back-bar [title]="t('auth.invitation.title')" [back]="false" />
+      <ft-page-header [title]="t('auth.invitation.title')" [back]="false" />
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.invitation.offline') }}</pn-banner>
       }

@@ -403,6 +403,121 @@
   margin: 0;
 }
 
+/* Page header (building-blocks/page-header), as in the reference prototype. --ft-pad is the
+   side padding of the page (pn-shell-main: space-4, from 600 px space-5); below 840 px the bars
+   reach the screen edges and their content lines up with the page. */
+:root {
+  --ft-pad: var(--space-4);
+}
+
+@media (min-width: 600px) {
+  :root {
+    --ft-pad: var(--space-5);
+  }
+}
+
+ft-page-header {
+  display: contents;
+}
+
+.ft-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-bar);
+  margin-right: calc(-1 * var(--ft-pad));
+  margin-left: calc(-1 * var(--ft-pad));
+  padding-top: env(safe-area-inset-top, 0px);
+  transition:
+    opacity var(--pn-dur-state) var(--pn-ease),
+    visibility var(--pn-dur-state);
+}
+
+.ft-bar > .pn-nav,
+.ft-bar-large > .pn-nav {
+  padding-right: var(--ft-pad);
+  padding-left: var(--ft-pad);
+}
+
+.ft-bar > .pn-nav {
+  transition:
+    background-color var(--pn-dur-state) var(--pn-ease),
+    border-color var(--pn-dur-state) var(--pn-ease);
+}
+
+/* Tab roots: the compact bar lies over the large title and takes no space of its own. */
+.ft-bar-overlay {
+  margin-bottom: calc(-1 * (var(--size-navbar) + 1px + env(safe-area-inset-top, 0px)));
+}
+
+.ft-bar-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ft-bar-large {
+  margin-right: calc(-1 * var(--ft-pad));
+  margin-left: calc(-1 * var(--ft-pad));
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* The large title and a sub-page bar at the very top sit on the page background. */
+.ft-bar-large > .pn-nav,
+.ft-bar-flat > .pn-nav {
+  border-color: transparent !important;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.ft-bar-large > .pn-nav::after,
+.ft-bar-flat > .pn-nav::after {
+  display: none;
+}
+
+/* The auth pages have their own column with space-4 at the sides. */
+.ft-auth {
+  --ft-pad: var(--space-4);
+}
+
+/* From 840 px Pane draws the compact bar as a capsule over the content column. */
+@media (min-width: 840px) {
+  .ft-bar {
+    top: var(--space-3);
+    max-width: var(--size-content-max);
+    margin-right: 0;
+    margin-left: 0;
+    padding-top: 0;
+  }
+
+  .ft-bar > .pn-nav {
+    padding-right: var(--space-3);
+    padding-left: var(--space-4);
+  }
+
+  /* The capsule keeps its space-3 gap at the top in the flow too, so it never covers the page;
+     the overlay of a tab root is hidden at the top and needs no room. */
+  .ft-bar:not(.ft-bar-overlay) {
+    margin-top: var(--space-3);
+  }
+
+  .ft-bar-overlay {
+    margin-bottom: calc(-1 * (var(--size-navbar) + 2px));
+  }
+
+  .ft-bar-large {
+    margin-right: 0;
+    margin-left: 0;
+    padding-top: 0;
+  }
+
+  .ft-bar-large > .pn-nav {
+    padding-right: 0;
+    padding-left: 0;
+  }
+}
+
 /* Signed-in pages (features/more, profile, settings): sections below the nav bar. */
 .ft-page {
   display: flex;

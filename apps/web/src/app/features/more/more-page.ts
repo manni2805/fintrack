@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnList, PnListRow, PnNavBar } from '@manni2805/pane';
+import { PnList, PnListRow } from '@manni2805/pane';
+import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { SessionService } from '../../core/auth/session.service';
 
 /**
@@ -10,11 +11,11 @@ import { SessionService } from '../../core/auth/session.service';
  */
 @Component({
   selector: 'ft-more-page',
-  imports: [PnList, PnListRow, PnNavBar, TranslocoDirective],
+  imports: [PageHeader, PnList, PnListRow, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <pn-nav-bar mode="large" [title]="t('nav.more')" />
+      <ft-page-header large [title]="t('nav.more')" />
       <div class="ft-page">
         @if (session.user(); as user) {
           <pn-list>

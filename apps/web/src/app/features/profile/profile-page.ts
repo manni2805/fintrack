@@ -20,7 +20,7 @@ import { type Message, errorMessage, fieldMessages } from '../../core/api/error-
 import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
-import { BackBar } from '../auth/back-bar';
+import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { ChangePasswordSheet } from './change-password-sheet';
 import { describeDevice } from './device';
 
@@ -41,7 +41,7 @@ interface SessionRow {
 @Component({
   selector: 'ft-profile-page',
   imports: [
-    BackBar,
+    PageHeader,
     PnBanner,
     PnButton,
     PnList,
@@ -53,7 +53,7 @@ interface SessionRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-back-bar [title]="t('nav.profile')" (navigate)="go('/more')" />
+      <ft-page-header [title]="t('nav.profile')" (navigate)="go('/more')" />
       <div class="ft-page">
         @if (!online()) {
           <pn-banner tone="warning">{{ t('offline.sheetHint') }}</pn-banner>

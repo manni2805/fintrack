@@ -6,7 +6,7 @@ import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-del
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 import { HOME_URL, SessionService } from '../../core/auth/session.service';
 import { Connectivity } from '../../core/network/connectivity';
-import { BackBar } from './back-bar';
+import { PageHeader } from '../../building-blocks/page-header/page-header';
 
 /**
  * A03 · Sign in with e-mail and password. Wrong credentials get one message that does not say
@@ -14,11 +14,11 @@ import { BackBar } from './back-bar';
  */
 @Component({
   selector: 'ft-sign-in-page',
-  imports: [BackBar, PnBanner, PnButton, PnCheckbox, PnTextField, TranslocoDirective],
+  imports: [PageHeader, PnBanner, PnButton, PnCheckbox, PnTextField, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <ft-back-bar [title]="t('auth.signIn')" (navigate)="go('/welcome')" />
+      <ft-page-header [title]="t('auth.signIn')" (navigate)="go('/welcome')" />
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
       }

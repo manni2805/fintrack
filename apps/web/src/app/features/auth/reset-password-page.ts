@@ -8,7 +8,7 @@ import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-del
 import { ApiError } from '../../core/api/api-error';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
-import { BackBar } from './back-bar';
+import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { takeFragmentToken } from './fragment-token';
 
 type State = 'form' | 'done' | 'expired';
@@ -22,7 +22,7 @@ type State = 'form' | 'done' | 'expired';
 @Component({
   selector: 'ft-reset-password-page',
   imports: [
-    BackBar,
+    PageHeader,
     PasswordRules,
     PnBanner,
     PnButton,
@@ -34,7 +34,7 @@ type State = 'form' | 'done' | 'expired';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <ft-back-bar [title]="t('auth.reset.title')" (navigate)="signIn()" />
+      <ft-page-header [title]="t('auth.reset.title')" (navigate)="signIn()" />
       @switch (state()) {
         @case ('done') {
           <pn-empty-state icon="check-circle" [title]="t('auth.reset.doneTitle')">

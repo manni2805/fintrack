@@ -1,0 +1,115 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { LEVEL_1, provideTestApp, settle, textOf } from '../../../testing/test-app';
+import { PageHeader } from './page-header';
+
+@Component({
+  imports: [PageHeader],
+  template: `<ft-page-header
+    [title]="title()"
+    [large]="large()"
+    [back]="back()"
+    (navigate)="events.push('back')"
+  />`,
+})
+class Host {
+  readonly title = signal('Profile');
+  readonly large = signal(false);
+  readonly back = signal(true);
+  readonly events: string[] = [];
+}
+
+describe('PageHeader', () => {
+  let scrollY = 0;
+
+  beforeEach(() => {
+    scrollY = 0;
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrollY });
+    TestBed.configureTestingModule({ imports: [Host], providers: provideTestApp() });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'scrollY');
+  });
+
+  const render = async (change: (host: Host) => void = () => undefined) => {
+    const fixture = TestBed.createComponent(Host);
+    change(fixture.componentInstance);
+    fixture.detectChanges();
+    await settle();
+    await fixture.whenStable();
+    return { fixture, root: fixture.nativeElement as HTMLElement };
+  };
+
+  const scrollTo = async (fixture: { whenStable(): Promise<unknown> }, y: number) => {
+    scrollY = y;
+    window.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+  };
+
+  /** Level-1 headings that assistive technology can reach (not inside a hidden bar). */
+  const exposedHeadings = (root: HTMLElement) =>
+    [...root.querySelectorAll(LEVEL_1)].filter((h) => h.closest('[aria-hidden="true"]') === null);
+
+  describe('tab root (large)', () => {
+    it('shows the large title without a bar surface and keeps the compact bar hidden at the top', async () => {
+      const { root } = await render((h) => {
+        h.title.set('More');
+        h.large.set(true);
+      });
+      const large = root.querySelector('.ft-bar-large pn-nav-bar');
+      expect(large?.classList).toContain('pn-nav-largemode');
+      const overlay = root.querySelector<HTMLElement>('.ft-bar-overlay');
+      expect(overlay?.classList).toContain('ft-bar-hidden');
+      expect(overlay?.getAttribute('aria-hidden')).toBe('true');
+      expect(overlay?.inert).toBe(true);
+      const headings = exposedHeadings(root);
+      expect(headings).toHaveLength(1);
+      expect(textOf(headings[0])).toBe('More');
+    });
+
+    it('fades the compact bar in after 44 px of scrolling, still with one page heading', async () => {
+      const { fixture, root } = await render((h) => {
+        h.title.set('More');
+        h.large.set(true);
+      });
+      await scrollTo(fixture, 30);
+      expect(root.querySelector('.ft-bar-overlay')?.classList).toContain('ft-bar-hidden');
+      await scrollTo(fixture, 60);
+      const overlay = root.querySelector<HTMLElement>('.ft-bar-overlay');
+      expect(overlay?.classList).not.toContain('ft-bar-hidden');
+      expect(overlay?.hasAttribute('aria-hidden')).toBe(false);
+      expect(overlay?.inert).toBe(false);
+      expect(textOf(overlay?.querySelector('.pn-nav-title'))).toBe('More');
+      // The compact bar repeats the title without being a second heading.
+      expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);
+    });
+  });
+
+  describe('sub-page', () => {
+    it('starts without a bar surface and gets it after 24 px of scrolling', async () => {
+      const { fixture, root } = await render();
+      const bar = root.querySelector('.ft-bar');
+      expect(bar?.classList).toContain('ft-bar-flat');
+      expect(root.querySelector('.ft-bar-overlay')).toBeNull();
+      await scrollTo(fixture, 30);
+      expect(bar?.classList).not.toContain('ft-bar-flat');
+      await scrollTo(fixture, 0);
+      expect(bar?.classList).toContain('ft-bar-flat');
+    });
+
+    it('has the title as the only page heading and a Back button that emits navigate', async () => {
+      const { fixture, root } = await render();
+      const headings = exposedHeadings(root);
+      expect(headings).toHaveLength(1);
+      expect(textOf(headings[0])).toBe('Profile');
+      root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
+      expect(fixture.componentInstance.events).toEqual(['back']);
+    });
+
+    it('leaves out the Back button when back is false', async () => {
+      const { root } = await render((h) => h.back.set(false));
+      expect(root.querySelector('button')).toBeNull();
+    });
+  });
+});
