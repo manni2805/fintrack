@@ -54,6 +54,15 @@ export const RATE_LIMITS = {
    * token, which cannot be guessed, so there is no per-account limit.
    */
   passwordResetIp: { name: 'passwordReset.ip', limit: 10, windowMs: 15 * MINUTE },
+  /** `PUT /api/auth/password` per client address, counted before the account. */
+  passwordChangeIp: { name: 'passwordChange.ip', limit: 20, windowMs: 15 * MINUTE },
+  /**
+   * `PUT /api/auth/password` per account: bounds guessing the current password with a stolen
+   * session. Every attempt counts; a successful change clears it.
+   */
+  passwordChangeAccount: { name: 'passwordChange.account', limit: 5, windowMs: 15 * MINUTE },
+  /** `DELETE /api/me/sessions[/:publicId]` per account. */
+  sessionEndAccount: { name: 'sessionEnd.account', limit: 30, windowMs: 15 * MINUTE },
 } as const satisfies Record<string, RateLimit | readonly RateLimit[]>;
 
 /** Windows older than this are over for every limit and are deleted by the clean-up. */

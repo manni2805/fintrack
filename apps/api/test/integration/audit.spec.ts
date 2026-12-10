@@ -36,6 +36,7 @@ const SIGNUP = {
   language: 'de',
 };
 const RESET_PASSWORD = 'a password set with a reset link';
+const CHANGED_PASSWORD = 'a password changed in the profile';
 
 interface AuditRow {
   id: string;
@@ -55,7 +56,13 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
   const clock = new TestClock(new Date('2026-12-08T12:00:00.000Z'));
 
   /** Everything the flow below must never show outside the request that carried it. */
-  const secrets: string[] = [ADMIN.password, WRONG, SIGNUP.password, RESET_PASSWORD];
+  const secrets: string[] = [
+    ADMIN.password,
+    WRONG,
+    SIGNUP.password,
+    RESET_PASSWORD,
+    CHANGED_PASSWORD,
+  ];
   /** Personal data that may appear in the response that belongs to it, but never in the audit log or a log line. */
   const addresses: string[] = [ADMIN.email, SIGNUP.email];
   const bodies: string[] = [];
@@ -219,6 +226,60 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
         .send({ token: resetToken, password: RESET_PASSWORD });
       expect(reset.status).toBe(204);
       bodies.push(reset.text);
+
+      /** Signs in as the invited user and returns the session with its CSRF token. */
+      const signInInvited = async (password: string, ip: string) => {
+        const response = await login(SIGNUP.email, password, ip);
+        expect(response.status).toBe(204);
+        return remember(await fetchCsrf(server, { token: sessionCookieOf(response)!, ip }));
+      };
+
+      // Password change: a wrong current password, then the change from one of two sessions.
+      clock.advance(1000);
+      const profile = await signInInvited(RESET_PASSWORD, '192.0.2.22');
+      clock.advance(1000);
+      await signInInvited(RESET_PASSWORD, '192.0.2.23');
+      clock.advance(1000);
+      const refused = await request(server)
+        .put('/api/auth/password')
+        .set(withSession(profile, '192.0.2.22'))
+        .send({ currentPassword: WRONG, newPassword: CHANGED_PASSWORD });
+      expect(refused.status).toBe(400);
+      bodies.push(refused.text);
+      clock.advance(1000);
+      const changed = await request(server)
+        .put('/api/auth/password')
+        .set(withSession(profile, '192.0.2.22'))
+        .send({ currentPassword: RESET_PASSWORD, newPassword: CHANGED_PASSWORD });
+      expect(changed.status).toBe(204);
+      bodies.push(changed.text);
+      const rotatedProfile = remember(
+        await fetchCsrf(server, { token: sessionCookieOf(changed)!, ip: '192.0.2.22' }),
+      );
+
+      // Sessions ended from the list: one by its public id, then every other one.
+      clock.advance(1000);
+      await signInInvited(CHANGED_PASSWORD, '192.0.2.24');
+      clock.advance(1000);
+      const listed = await request(server)
+        .get('/api/me/sessions')
+        .set(withSession(rotatedProfile, '192.0.2.22'));
+      expect(listed.status).toBe(200);
+      bodies.push(listed.text);
+      const other = (listed.body as { publicId: string; current: boolean }[]).find(
+        (entry) => !entry.current,
+      )!;
+      const ended = await request(server)
+        .delete(`/api/me/sessions/${other.publicId}`)
+        .set(withSession(rotatedProfile, '192.0.2.22'));
+      expect(ended.status).toBe(204);
+      clock.advance(1000);
+      await signInInvited(CHANGED_PASSWORD, '192.0.2.25');
+      clock.advance(1000);
+      const endedOthers = await request(server)
+        .delete('/api/me/sessions')
+        .set(withSession(rotatedProfile, '192.0.2.22'));
+      expect(endedOthers.status).toBe(204);
     });
 
     const hashes = (await dataSource.query('SELECT password_hash FROM app_user')) as {
@@ -353,6 +414,55 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
         target_type: 'app_user',
         target_id: signUpId,
         meta: { ip: '192.0.2.21', origin: 'cli', endedSessions: 1 },
+      },
+      ...['192.0.2.22', '192.0.2.23'].map((ip) => ({
+        action: 'auth.signIn.succeeded',
+        actor_user_id: signUpId,
+        target_type: null,
+        target_id: null,
+        meta: { ip },
+      })),
+      {
+        action: 'auth.password.changeFailed',
+        actor_user_id: signUpId,
+        target_type: 'app_user',
+        target_id: signUpId,
+        meta: { ip: '192.0.2.22' },
+      },
+      {
+        action: 'auth.password.changed',
+        actor_user_id: signUpId,
+        target_type: 'app_user',
+        target_id: signUpId,
+        meta: { ip: '192.0.2.22', endedSessions: 1 },
+      },
+      {
+        action: 'auth.signIn.succeeded',
+        actor_user_id: signUpId,
+        target_type: null,
+        target_id: null,
+        meta: { ip: '192.0.2.24' },
+      },
+      {
+        action: 'auth.session.ended',
+        actor_user_id: signUpId,
+        target_type: 'user_session',
+        target_id: expect.any(String),
+        meta: { ip: '192.0.2.22', current: false },
+      },
+      {
+        action: 'auth.signIn.succeeded',
+        actor_user_id: signUpId,
+        target_type: null,
+        target_id: null,
+        meta: { ip: '192.0.2.25' },
+      },
+      {
+        action: 'auth.session.endedOthers',
+        actor_user_id: signUpId,
+        target_type: null,
+        target_id: null,
+        meta: { ip: '192.0.2.22', endedSessions: 1 },
       },
     ]);
   });

@@ -13,6 +13,10 @@ export type AuditAction =
   | 'auth.password.rehashed'
   | 'auth.password.resetLinkCreated'
   | 'auth.password.reset'
+  | 'auth.password.changed'
+  | 'auth.password.changeFailed'
+  | 'auth.session.ended'
+  | 'auth.session.endedOthers'
   | 'invitation.app.created'
   | 'rateLimit.exceeded';
 

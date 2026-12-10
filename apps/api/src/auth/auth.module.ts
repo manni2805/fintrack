@@ -9,6 +9,7 @@ import {
   COMMON_PASSWORDS,
   loadCommonPasswords,
 } from './password/common-passwords.js';
+import { PasswordChangeService } from './password/password-change.service.js';
 import { PasswordHasher } from './password/password-hasher.js';
 import { PasswordResetLinks } from './password/password-reset-links.js';
 import { PasswordResetService } from './password/password-reset.service.js';
@@ -36,6 +37,7 @@ import { SessionService } from './session/session.service.js';
     PasswordStartupCheck,
     PasswordResetLinks,
     PasswordResetService,
+    PasswordChangeService,
     AuthService,
     SessionService,
     SessionTokenCheck,
@@ -44,6 +46,7 @@ import { SessionService } from './session/session.service.js';
     SecurityCleanup,
   ],
   exports: [
+    AuthService,
     PasswordHasher,
     COMMON_PASSWORDS,
     PasswordResetLinks,

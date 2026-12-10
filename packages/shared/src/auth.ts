@@ -115,3 +115,50 @@ export interface MeHousehold {
   role: HouseholdRole;
   canEdit: boolean;
 }
+
+/** Body of `PUT /api/auth/password` (B25). */
+export interface PasswordChangeRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+/** One entry of `GET /api/me/sessions` (S15); the current session first. */
+export interface SessionInfo {
+  /** Random id for `DELETE /api/me/sessions/:publicId`; never the internal session id. */
+  publicId: string;
+  /** ISO 8601. */
+  createdAt: string;
+  /** ISO 8601; updated at most once a minute. */
+  lastSeenAt: string;
+  /** The browser's `User-Agent`, shortened to 200 characters; `null` if it sent none. */
+  userAgent: string | null;
+  current: boolean;
+}
+
+/** Response of `GET` and `PATCH /api/me/preferences` (S16, B17). */
+export interface PreferencesResponse {
+  /** The household the app opens first; `null` only if the user has none. */
+  activeHouseholdId: string | null;
+  theme: Theme;
+  accent: Accent;
+  palette: Palette;
+  /** `null` until chosen: the device language applies. */
+  language: Language | null;
+}
+
+/** Body of `PATCH /api/me/preferences`: only the fields to change. */
+export interface PreferencesUpdateRequest {
+  activeHouseholdId?: string;
+  theme?: Theme;
+  accent?: Accent;
+  palette?: Palette;
+  language?: Language;
+}
+
+/** Body of `PATCH /api/me` (S15): the display name; username, photo and e-mail come later. */
+export interface ProfileUpdateRequest {
+  name: string;
+}
+
+/** Response of `PATCH /api/me`: the user as in `GET /api/auth/me`. */
+export type MeUser = MeResponse['user'];
