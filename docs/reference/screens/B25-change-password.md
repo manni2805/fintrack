@@ -37,6 +37,11 @@ FinTrack-own: password rules checklist `ft-password-rules`, as on [A02](A02-sign
 
 Offline line: `PnSheetOffline` – `<p pnSheetOffline id="…">` first in `.pn-sheet-actions` (`<p pnActions pnSheetOffline>` in a declarative `pn-sheet`); the disabled primary action points at it with `aria-describedby`.
 
+## Implementation status (first slice, auth UI)
+
+- Built in `features/profile/change-password-sheet.ts`, opened with `PnSheet.open()` from S15. The repeated password is compared in the app; current password and rules are checked by the API (field errors). After success the CSRF token is fetched again and a toast confirms; the other sessions have ended.
+- Offline the primary action is disabled with the offline line. The sheet closes when the session ends or another user signs in. Deferred: the common-password rule while typing.
+
 ## Elements in the prototype (English UI)
 
 - Heading: Change password

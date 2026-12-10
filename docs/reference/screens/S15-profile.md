@@ -44,6 +44,13 @@ Loading, empty, offline and error as in `states.md`.
 
 Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-avatar`, `pn-text-field`, `button[pnButton]` (`variant="destructive"` for “Sign out”), `pn-list` / `pn-list-row`.
 
+## Implementation status (first slice, auth UI)
+
+- Built in `features/profile/profile-page.ts` (`/profile`): Name with "Save changes" (enabled once changed), e-mail read-only, "Security" with B25, active sessions (current first as "This device", "Sign out" per other session, "Sign out everywhere else"), "Sign out" → D01.
+- The device name ("Firefox on Windows") is read from the stored `User-Agent` (`device.ts`).
+- Offline (read-only, ADR 0014) a warning banner says so; "Save changes", the session "Sign out" buttons and "Sign out everywhere else" are disabled. "Sign out" (D01) still ends the session on this device.
+- Deferred: avatar and photo, username, e-mail change, passkeys, "Delete account" (B26).
+
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 
 - Button: Back

@@ -86,6 +86,13 @@ Sign-up, app invitations, password reset by link, password change, the session l
 - **CLI** (`node dist/cli.js` in the `api` image, [ADR 0001](0001-optional-smtp-mail.md)): `invite [--email]` and `reset-link <email>`. Access to the container is the authentication. A command prints exactly one link on stdout, never logs it, audits the creation (`invitation.app.created`, `auth.password.resetLinkCreated`, no actor) and needs only `APP_URL` and `DATABASE_*` – not the pepper.
 - **Audit events** added: `auth.signUp` (how: open or app invitation), `invitation.app.created`, `auth.password.resetLinkCreated`, `auth.password.reset`, `auth.password.changed`, `auth.password.changeFailed`, `auth.session.ended`, `auth.session.endedOthers`. Meta holds the address, the origin of a link and counts – never a token or an e-mail address.
 
+### Implementation (web app, 2026-12-10)
+
+- The CSRF token lives in the web app's memory only (never `localStorage` or `sessionStorage`); it is fetched again after setup, sign-up, sign-in and password change, because the session rotates.
+- After `403 CSRF_INVALID` (e.g. a pre-session that expired while a sign-in form stood open) the app fetches a new token and sends the request **once** more – the server refused it before doing anything. For a signed-in user it first asks `GET /api/auth/me`: only if the cookie still belongs to the same user (or to nobody, which then leads to the re-login dialog) is the request repeated; if another user signed in in a second tab, the request is dropped and the start page opens, so input never lands in another account.
+- `401 UNAUTHENTICATED` of a signed-in user holds the request and opens the re-login dialog (E5, ADR 0005); after the same user signed in again, the request is sent again, otherwise it fails and the input is dropped.
+- Reset and invitation tokens are read from the URL fragment, removed from the address bar with `history.replaceState` and sent only in the request body.
+
 ### Consequences
 
 - Good: stolen database rows reveal neither passwords (pepper) nor usable session or reset tokens (hashes only).

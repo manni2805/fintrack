@@ -46,7 +46,6 @@
     "signIn": "Sign in",
     "signOut": "Sign out",
     "createAccount": "Create account",
-    "wrongCredentials": "Email or password is incorrect.",
     "offline": "You are offline. You need an internet connection to sign in.",
     "signedOut": "You are signed out",
     "passwordRules": {
@@ -54,6 +53,84 @@
       "notCommon": "Not a common password",
       "met": "(met)",
       "notMet": "(not met)"
+    },
+    "field": {
+      "name": "Name",
+      "namePlaceholder": "First and last name",
+      "email": "Email",
+      "emailPlaceholder": "name@example.com",
+      "password": "Password",
+      "newPassword": "New password",
+      "currentPassword": "Current password",
+      "repeatPassword": "Repeat new password",
+      "showPassword": "Show password"
+    },
+    "setup": {
+      "title": "Set up FinTrack",
+      "intro": "You are the first person here. The account you create now manages this FinTrack: it can create reset links and invite people.",
+      "warning": "Finish the setup before other people can reach this address. Whoever completes it first becomes the administrator.",
+      "submit": "Create administrator account",
+      "mode": {
+        "open": "New accounts: anyone can sign up.",
+        "invite": "New accounts: only with an invitation.",
+        "closed": "New accounts: not possible for now."
+      },
+      "offline": "You are offline. You need an internet connection to set up FinTrack.",
+      "doneBody": "Sign in with your account."
+    },
+    "welcome": {
+      "tagline": "Save purposefully for what matters to you – on your own or together as a household.",
+      "benefitGoals": "Savings goals with progress",
+      "benefitRates": "Savings rates that book themselves",
+      "benefitExemption": "Tax exemption at a glance",
+      "inviteOnly": "Sign-up only with an invitation. Ask the administrator of this FinTrack for an invitation link."
+    },
+    "signUp": {
+      "intro": "With email and password. Your private household is created automatically.",
+      "haveAccount": "I already have an account"
+    },
+    "signInPage": {
+      "forgot": "Forgot password?",
+      "createNew": "Create new account"
+    },
+    "forgot": {
+      "title": "Reset password",
+      "noMailTitle": "Ask for a reset link",
+      "noMail": "Ask the administrator of this FinTrack for a reset link."
+    },
+    "reset": {
+      "title": "New password",
+      "submit": "Set password",
+      "doneTitle": "Password changed",
+      "doneBody": "Sign in with your new password.",
+      "expiredTitle": "Link expired",
+      "expiredBody": "This link is no longer valid. Ask the administrator of this FinTrack for a new reset link."
+    },
+    "invitation": {
+      "title": "Invitation",
+      "app": "You are invited to use this FinTrack.",
+      "validUntil": "Valid until {date}",
+      "invalidTitle": "This invitation is no longer valid",
+      "invalidBody": "Ask for a new invitation.",
+      "signupClosed": "Signing up isn’t possible on this FinTrack right now. Ask the administrator.",
+      "signedIn": "You are already signed in. This invitation is for creating a new account.",
+      "openApp": "Open FinTrack",
+      "offline": "You are offline. You need an internet connection to accept the invitation."
+    },
+    "unavailable": {
+      "title": "FinTrack can’t be reached",
+      "body": "Check your connection or try again in a moment.",
+      "retry": "Try again"
+    },
+    "relogin": {
+      "title": "Please sign in again",
+      "body": "Your session has expired. Your entries are kept until you sign in.",
+      "discard": "Discard"
+    },
+    "signOutDialog": {
+      "title": "Sign out?",
+      "body": "Your data stays saved. Next time you sign in with your password.",
+      "offline": "You are offline. The saved state will be deleted from this device, and you can only sign in again with a connection."
     }
   },
   "household": {
@@ -141,7 +218,8 @@
       "title": "Appearance",
       "system": "System",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "hint": "System follows the setting of your device."
     },
     "language": {
       "title": "Language",
@@ -149,7 +227,17 @@
       "en": "English",
       "footer": "On first start, the device language is used.",
       "switchTo": "Deutsch"
-    }
+    },
+    "colours": "Colours",
+    "about": {
+      "title": "About",
+      "version": "Version",
+      "sourceCode": "Source code",
+      "sourceCodeHint": "FinTrack is free software under the AGPL-3.0: the source code of this version",
+      "thirdParty": "Licences of the npm packages",
+      "icons": "Licence of the icons"
+    },
+    "notSaved": "The setting couldn’t be saved to your account. It applies on this device."
   },
   "filter": {
     "toggle": "{count, plural, =0 {Filters} other {Filters · #}}",
@@ -165,8 +253,7 @@
       "title": "Not saved",
       "body": "Saving didn’t work. Your entries are kept."
     },
-    "forbidden": "You don’t have permission for this in this household.",
-    "sessionExpired": "Please sign in again"
+    "forbidden": "You don’t have permission for this in this household."
   },
   "errors": {
     "withdrawal": {
@@ -179,6 +266,35 @@
       "positive": "Enter an amount above {zero}.",
       "min": "Enter at least {min}.",
       "max": "Enter at most {max}."
+    },
+    "network": "No connection to FinTrack. Check your connection and try again.",
+    "rateLimitedLater": "Too many attempts. Try again later.",
+    "code": {
+      "VALIDATION_FAILED": "Check your entries.",
+      "NOT_FOUND": "Not found.",
+      "UNAUTHENTICATED": "Please sign in again.",
+      "CSRF_INVALID": "Your request couldn’t be confirmed. Reload the page and try again.",
+      "RATE_LIMITED": "Too many attempts. Try again in {unit, select, seconds {{n, plural, one {# second} other {# seconds}}} other {{n, plural, one {# minute} other {# minutes}}}}.",
+      "BAD_REQUEST": "The request couldn’t be processed.",
+      "INTERNAL_ERROR": "Something went wrong. Try again.",
+      "INVALID_CREDENTIALS": "Email or password is incorrect.",
+      "SETUP_ALREADY_COMPLETED": "This FinTrack is already set up.",
+      "REGISTRATION_CLOSED": "Signing up isn’t possible on this FinTrack right now.",
+      "INVITATION_INVALID": "This invitation is no longer valid.",
+      "INVITATION_EMAIL_MISMATCH": "This invitation is for a different email address.",
+      "EMAIL_TAKEN": "There is already an account for this email.",
+      "RESET_TOKEN_INVALID": "This link is no longer valid."
+    },
+    "field": {
+      "IS_NOT_EMPTY": "Fill in this field.",
+      "IS_EMAIL": "Enter an email address such as name@example.com.",
+      "MAX_LENGTH": "This is too long.",
+      "PASSWORD_TOO_SHORT": "Use at least {min} characters.",
+      "PASSWORD_TOO_LONG": "Use at most {max} characters.",
+      "PASSWORD_TOO_COMMON": "This password is too common. Choose another one.",
+      "CURRENT_PASSWORD_INCORRECT": "The current password is incorrect.",
+      "PASSWORD_MISMATCH": "The passwords don’t match.",
+      "INVALID": "Check this entry."
     }
   },
   "notification": {
@@ -223,5 +339,26 @@
       "title": "No results",
       "action": "Reset filters"
     }
+  },
+  "profile": {
+    "emailHint": "Changing your email address comes later.",
+    "saved": "Changes saved",
+    "security": "Security",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed",
+    "sessions": "Active sessions",
+    "sessionsFooter": "Signing out of another device ends its session there.",
+    "thisDevice": "This device",
+    "lastUsed": "Last used {when}",
+    "device": "{browser} on {os}",
+    "unknownDevice": "Unknown device",
+    "endSession": "Sign out",
+    "endSessionLabel": "Sign out: {device}, last used {when}",
+    "endOthers": "Sign out everywhere else",
+    "endedOne": "Session ended",
+    "endedOthers": "Signed out everywhere else"
+  },
+  "more": {
+    "app": "App"
   }
 }

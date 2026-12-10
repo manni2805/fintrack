@@ -44,6 +44,11 @@ Loading, empty, offline and error as in `states.md`.
 
 Pane 0.2.1: `pn-text-field`, `button[pnButton]`, `pn-empty-state` (confirmation, “Link expired”, no-SMTP hint).
 
+## Implementation status (first slice, auth UI)
+
+- Built in `features/auth/forgot-password-page.ts` (`/forgot-password`): without mail it says to ask the instance admin for a reset link. The mail request form comes with the mail slice.
+- The reset link page `/reset-password#token=…` is `features/auth/reset-password-page.ts`: the token is read from the fragment and removed from the address with `history.replaceState`. Unknown, used and expired links all show "Link expired". Success shows "Password changed" with "Sign in".
+
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 
 - Button: Back

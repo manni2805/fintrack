@@ -42,6 +42,12 @@ Loading, empty, offline and error as in `states.md`.
 
 Pane 0.2.1: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-list` / `pn-list-row`, `pn-avatar`.
 
+## Implementation status (first slice, auth UI)
+
+- Built in `features/more/more-page.ts` (`/more`) with the profile row and "Settings". It is the start page after sign-in until S01 exists.
+- Offline the page works unchanged: it only links to S15 and S16, which handle offline themselves.
+- Deferred: "Manage" with the household (households slice), "Instance" (admin screens), "Banks & logos" (S17), notifications.
+
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 
 - Heading: More

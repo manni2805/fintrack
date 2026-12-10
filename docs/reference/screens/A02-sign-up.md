@@ -48,6 +48,12 @@ Pane 0.2.1: `pn-text-field`, `pn-checkbox` (“Show password”), `button[pnButt
 
 FinTrack-own: password rules checklist `ft-password-rules` (a list; a met rule shows the `check` icon, an open rule the `minus` icon, and each rule says “(met)” or “(not met)” to screen readers). It is meant to be linked from the password field with `aria-describedby`; `pn-text-field` cannot add an extra described-by id yet (Pane candidate), so the link is still open.
 
+## Implementation status (first slice, auth UI)
+
+- Built in `features/auth/sign-up-page.ts` with `ft-account-form`; route `/register`, only in registration mode `open` (otherwise → A01).
+- `EMAIL_TAKEN` is shown at the e-mail field, field errors at their fields, everything else (e.g. `REGISTRATION_CLOSED`, `429` with the waiting time) in a `pn-banner` above the button.
+- Deferred: username (open in v1), the common-password rule while typing.
+
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 
 - Button: Back

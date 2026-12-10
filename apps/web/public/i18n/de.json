@@ -46,7 +46,6 @@
     "signIn": "Anmelden",
     "signOut": "Abmelden",
     "createAccount": "Konto erstellen",
-    "wrongCredentials": "E-Mail oder Passwort stimmt nicht.",
     "offline": "Du bist offline. Zum Anmelden brauchst du eine Internetverbindung.",
     "signedOut": "Du bist abgemeldet",
     "passwordRules": {
@@ -54,6 +53,84 @@
       "notCommon": "Kein häufiges Passwort",
       "met": "(erfüllt)",
       "notMet": "(nicht erfüllt)"
+    },
+    "field": {
+      "name": "Name",
+      "namePlaceholder": "Vor- und Nachname",
+      "email": "E-Mail",
+      "emailPlaceholder": "name@beispiel.de",
+      "password": "Passwort",
+      "newPassword": "Neues Passwort",
+      "currentPassword": "Aktuelles Passwort",
+      "repeatPassword": "Neues Passwort wiederholen",
+      "showPassword": "Passwort anzeigen"
+    },
+    "setup": {
+      "title": "FinTrack einrichten",
+      "intro": "Du bist die erste Person hier. Das Konto, das du jetzt anlegst, verwaltet dieses FinTrack: Es kann Links zum Zurücksetzen erstellen und Personen einladen.",
+      "warning": "Schließe die Einrichtung ab, bevor andere diese Adresse erreichen können. Wer sie zuerst abschließt, wird Administrator.",
+      "submit": "Administrator-Konto anlegen",
+      "mode": {
+        "open": "Neue Konten: Alle können sich registrieren.",
+        "invite": "Neue Konten: nur mit Einladung.",
+        "closed": "Neue Konten: derzeit nicht möglich."
+      },
+      "offline": "Du bist offline. Zum Einrichten von FinTrack brauchst du eine Internetverbindung.",
+      "doneBody": "Melde dich mit deinem Konto an."
+    },
+    "welcome": {
+      "tagline": "Spare gezielt für das, was dir wichtig ist – allein oder gemeinsam als Haushalt.",
+      "benefitGoals": "Sparziele mit Fortschritt",
+      "benefitRates": "Sparraten, die sich selbst buchen",
+      "benefitExemption": "Freistellung im Blick",
+      "inviteOnly": "Registrierung nur mit Einladung. Bitte die Person, die dieses FinTrack verwaltet, um einen Einladungslink."
+    },
+    "signUp": {
+      "intro": "Mit E-Mail und Passwort. Dein privater Haushalt wird automatisch angelegt.",
+      "haveAccount": "Ich habe schon ein Konto"
+    },
+    "signInPage": {
+      "forgot": "Passwort vergessen?",
+      "createNew": "Neues Konto erstellen"
+    },
+    "forgot": {
+      "title": "Passwort zurücksetzen",
+      "noMailTitle": "Link zum Zurücksetzen anfragen",
+      "noMail": "Bitte die Person, die dieses FinTrack verwaltet, um einen Link zum Zurücksetzen."
+    },
+    "reset": {
+      "title": "Neues Passwort",
+      "submit": "Passwort festlegen",
+      "doneTitle": "Passwort geändert",
+      "doneBody": "Melde dich mit deinem neuen Passwort an.",
+      "expiredTitle": "Link abgelaufen",
+      "expiredBody": "Dieser Link ist nicht mehr gültig. Bitte die Person, die dieses FinTrack verwaltet, um einen neuen Link."
+    },
+    "invitation": {
+      "title": "Einladung",
+      "app": "Du bist eingeladen, dieses FinTrack zu nutzen.",
+      "validUntil": "Gültig bis {date}",
+      "invalidTitle": "Diese Einladung ist nicht mehr gültig",
+      "invalidBody": "Bitte um eine neue Einladung.",
+      "signupClosed": "Registrieren ist in diesem FinTrack gerade nicht möglich. Frag die Person, die es verwaltet.",
+      "signedIn": "Du bist bereits angemeldet. Diese Einladung ist zum Anlegen eines neuen Kontos.",
+      "openApp": "FinTrack öffnen",
+      "offline": "Du bist offline. Zum Annehmen der Einladung brauchst du eine Internetverbindung."
+    },
+    "unavailable": {
+      "title": "FinTrack ist nicht erreichbar",
+      "body": "Prüfe deine Verbindung oder versuche es gleich noch einmal.",
+      "retry": "Erneut versuchen"
+    },
+    "relogin": {
+      "title": "Bitte erneut anmelden",
+      "body": "Deine Sitzung ist abgelaufen. Deine Eingaben bleiben erhalten, bis du dich anmeldest.",
+      "discard": "Verwerfen"
+    },
+    "signOutDialog": {
+      "title": "Abmelden?",
+      "body": "Deine Daten bleiben gespeichert. Beim nächsten Mal meldest du dich mit deinem Passwort an.",
+      "offline": "Du bist offline. Der gespeicherte Stand wird von diesem Gerät gelöscht, und anmelden kannst du dich erst wieder mit Verbindung."
     }
   },
   "household": {
@@ -141,7 +218,8 @@
       "title": "Darstellung",
       "system": "System",
       "light": "Hell",
-      "dark": "Dunkel"
+      "dark": "Dunkel",
+      "hint": "System folgt der Einstellung deines Geräts."
     },
     "language": {
       "title": "Sprache",
@@ -149,7 +227,17 @@
       "en": "English",
       "footer": "Beim ersten Start gilt die Sprache des Geräts.",
       "switchTo": "English"
-    }
+    },
+    "colours": "Farben",
+    "about": {
+      "title": "Über",
+      "version": "Version",
+      "sourceCode": "Quellcode",
+      "sourceCodeHint": "FinTrack ist freie Software unter der AGPL-3.0: der Quellcode dieser Version",
+      "thirdParty": "Lizenzen der npm-Pakete",
+      "icons": "Lizenz der Icons"
+    },
+    "notSaved": "Die Einstellung konnte nicht im Konto gespeichert werden. Sie gilt auf diesem Gerät."
   },
   "filter": {
     "toggle": "{count, plural, =0 {Filter} other {Filter · #}}",
@@ -165,8 +253,7 @@
       "title": "Nicht gespeichert",
       "body": "Speichern hat nicht geklappt. Deine Eingaben bleiben erhalten."
     },
-    "forbidden": "Dafür fehlt dir das Recht in diesem Haushalt.",
-    "sessionExpired": "Bitte melde dich erneut an"
+    "forbidden": "Dafür fehlt dir das Recht in diesem Haushalt."
   },
   "errors": {
     "withdrawal": {
@@ -179,6 +266,35 @@
       "positive": "Gib einen Betrag über {zero} ein.",
       "min": "Gib mindestens {min} ein.",
       "max": "Gib höchstens {max} ein."
+    },
+    "network": "Keine Verbindung zu FinTrack. Prüfe deine Verbindung und versuche es erneut.",
+    "rateLimitedLater": "Zu viele Versuche. Versuche es später erneut.",
+    "code": {
+      "VALIDATION_FAILED": "Prüfe deine Eingaben.",
+      "NOT_FOUND": "Nicht gefunden.",
+      "UNAUTHENTICATED": "Bitte melde dich erneut an.",
+      "CSRF_INVALID": "Deine Anfrage konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.",
+      "RATE_LIMITED": "Zu viele Versuche. Versuche es in {unit, select, seconds {{n, plural, one {# Sekunde} other {# Sekunden}}} other {{n, plural, one {# Minute} other {# Minuten}}}} erneut.",
+      "BAD_REQUEST": "Die Anfrage konnte nicht verarbeitet werden.",
+      "INTERNAL_ERROR": "Etwas ist schiefgelaufen. Versuche es erneut.",
+      "INVALID_CREDENTIALS": "E-Mail oder Passwort stimmt nicht.",
+      "SETUP_ALREADY_COMPLETED": "Dieses FinTrack ist bereits eingerichtet.",
+      "REGISTRATION_CLOSED": "Registrieren ist in diesem FinTrack gerade nicht möglich.",
+      "INVITATION_INVALID": "Diese Einladung ist nicht mehr gültig.",
+      "INVITATION_EMAIL_MISMATCH": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
+      "EMAIL_TAKEN": "Für diese E-Mail gibt es bereits ein Konto.",
+      "RESET_TOKEN_INVALID": "Dieser Link ist nicht mehr gültig."
+    },
+    "field": {
+      "IS_NOT_EMPTY": "Fülle dieses Feld aus.",
+      "IS_EMAIL": "Gib eine E-Mail-Adresse wie name@beispiel.de ein.",
+      "MAX_LENGTH": "Das ist zu lang.",
+      "PASSWORD_TOO_SHORT": "Verwende mindestens {min} Zeichen.",
+      "PASSWORD_TOO_LONG": "Verwende höchstens {max} Zeichen.",
+      "PASSWORD_TOO_COMMON": "Dieses Passwort ist zu verbreitet. Wähle ein anderes.",
+      "CURRENT_PASSWORD_INCORRECT": "Das aktuelle Passwort ist falsch.",
+      "PASSWORD_MISMATCH": "Die Passwörter stimmen nicht überein.",
+      "INVALID": "Prüfe diese Eingabe."
     }
   },
   "notification": {
@@ -223,5 +339,26 @@
       "title": "Keine Treffer",
       "action": "Filter zurücksetzen"
     }
+  },
+  "profile": {
+    "emailHint": "Die E-Mail-Adresse ändern kannst du später.",
+    "saved": "Änderungen gespeichert",
+    "security": "Sicherheit",
+    "changePassword": "Passwort ändern",
+    "passwordChanged": "Passwort geändert",
+    "sessions": "Aktive Sitzungen",
+    "sessionsFooter": "Abmelden eines anderen Geräts beendet dort die Sitzung.",
+    "thisDevice": "Dieses Gerät",
+    "lastUsed": "Zuletzt genutzt {when}",
+    "device": "{browser} unter {os}",
+    "unknownDevice": "Unbekanntes Gerät",
+    "endSession": "Abmelden",
+    "endSessionLabel": "Abmelden: {device}, zuletzt genutzt {when}",
+    "endOthers": "Überall sonst abmelden",
+    "endedOne": "Sitzung beendet",
+    "endedOthers": "Überall sonst abgemeldet"
+  },
+  "more": {
+    "app": "App"
   }
 }

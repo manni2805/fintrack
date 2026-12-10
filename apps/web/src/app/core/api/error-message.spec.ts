@@ -1,0 +1,60 @@
+import { TestBed } from '@angular/core/testing';
+import { ErrorCode } from '@fintrack/shared';
+import { TranslocoService } from '@jsverse/transloco';
+import { provideTestApp } from '../../../testing/test-app';
+import { ApiError } from './api-error';
+import { type Message, errorMessage, fieldMessage, fieldMessages } from './error-message';
+
+describe('error messages (ADR 0017)', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp() }));
+
+  const text = (message: Message, lang: 'de' | 'en' = 'en') =>
+    TestBed.inject(TranslocoService).translate(message.key, message.params, lang);
+
+  it.each(Object.values(ErrorCode))('has a German and an English text for %s', (code) => {
+    const message = errorMessage(new ApiError(400, code));
+    expect(message.key).toBe(
+      code === ErrorCode.RATE_LIMITED ? 'errors.rateLimitedLater' : `errors.code.${code}`,
+    );
+    for (const lang of ['de', 'en'] as const) expect(text(message, lang)).not.toBe(message.key);
+  });
+
+  it.each([
+    [1, 'Too many attempts. Try again in 1 second.'],
+    [45, 'Too many attempts. Try again in 45 seconds.'],
+    [60, 'Too many attempts. Try again in 1 minute.'],
+    [61, 'Too many attempts. Try again in 2 minutes.'],
+    [900, 'Too many attempts. Try again in 15 minutes.'],
+  ])('shows a Retry-After of %s s as "%s"', (seconds, expected) => {
+    const error = new ApiError(429, ErrorCode.RATE_LIMITED, {}, {}, seconds);
+    expect(text(errorMessage(error))).toBe(expected);
+  });
+
+  it('says "later" when a 429 has no Retry-After', () => {
+    expect(errorMessage(new ApiError(429, ErrorCode.RATE_LIMITED)).key).toBe(
+      'errors.rateLimitedLater',
+    );
+  });
+
+  it('tells a request that never reached the server from a server error', () => {
+    expect(errorMessage(new ApiError(0, null)).key).toBe('errors.network');
+    expect(errorMessage(new ApiError(502, null)).key).toBe('errors.code.INTERNAL_ERROR');
+    expect(errorMessage(new Error('anything')).key).toBe('errors.code.INTERNAL_ERROR');
+  });
+
+  it('shows field errors with their parameters and unknown codes as "check this entry"', () => {
+    const error = new ApiError(
+      400,
+      ErrorCode.VALIDATION_FAILED,
+      {},
+      {
+        password: { code: 'PASSWORD_TOO_SHORT', params: { min: 12 } },
+        name: { code: 'SOMETHING_NEW', params: {} },
+      },
+    );
+    const messages = fieldMessages(error);
+    expect(text(messages['password']!)).toBe('Use at least 12 characters.');
+    expect(text(messages['name']!, 'de')).toBe(text(fieldMessage('INVALID'), 'de'));
+    expect(fieldMessages(new Error('x'))).toEqual({});
+  });
+});

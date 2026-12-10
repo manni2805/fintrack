@@ -1,5 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
+import { computed } from '@angular/core';
+import {
+  type Translation,
+  type TranslocoLoader,
+  TranslocoService,
+  TranslocoTestingModule,
+  provideTransloco,
+} from '@jsverse/transloco';
+import { Subject } from 'rxjs';
 import { PnI18n } from '@manni2805/pane';
 import de from '../../../public/i18n/de.json';
 import en from '../../../public/i18n/en.json';
@@ -198,6 +206,114 @@ describe('LANGUAGE_STORAGE', () => {
       throw new DOMException('blocked', 'SecurityError');
     });
     expect(TestBed.inject(LANGUAGE_STORAGE)).toBeUndefined();
+  });
+});
+
+describe('LanguageService – account language (owner decision of 2026-12-09)', () => {
+  const setup = (deviceLanguage: string) => {
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({ langs: { de, en }, translocoConfig, preloadLangs: true }),
+      ],
+      providers: [{ provide: DEVICE_LANGUAGE, useValue: deviceLanguage }],
+    });
+    return TestBed.inject(LanguageService);
+  };
+
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    document.documentElement.setAttribute('lang', 'en');
+    localStorage.clear();
+  });
+
+  it('applies the account language to Transloco and Pane without storing it on the device', () => {
+    const service = setup('en-GB');
+    service.use('en');
+    service.useAccountLanguage('de');
+    expect(service.lang()).toBe('de');
+    expect(TestBed.inject(TranslocoService).getActiveLang()).toBe('de');
+    expect(TestBed.inject(PnI18n).lang()).toBe('de');
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en');
+  });
+
+  it('keeps the device choice when the account has no language yet', () => {
+    const service = setup('en-GB');
+    service.use('de');
+    service.useAccountLanguage('en');
+    service.useAccountLanguage(null);
+    expect(service.lang()).toBe('de');
+  });
+
+  it('returns to the device choice after sign-out, else to the device language', () => {
+    const service = setup('de-DE');
+    service.useAccountLanguage('en');
+    service.useDeviceLanguage();
+    expect(service.lang()).toBe('de');
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe('LanguageService – switching to a language that is not loaded yet', () => {
+  /** A loader whose files arrive only when the test says so, as over a slow network. */
+  class SlowLoader implements TranslocoLoader {
+    static readonly files = { de: new Subject<Translation>(), en: new Subject<Translation>() };
+    getTranslation(lang: 'de' | 'en') {
+      return SlowLoader.files[lang];
+    }
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    SlowLoader.files.de = new Subject<Translation>();
+    SlowLoader.files.en = new Subject<Translation>();
+    TestBed.configureTestingModule({
+      providers: [
+        provideTransloco({ config: translocoConfig, loader: SlowLoader }),
+        { provide: DEVICE_LANGUAGE, useValue: 'de-DE' },
+      ],
+    });
+  });
+  afterEach(() => {
+    document.documentElement.setAttribute('lang', 'en');
+    localStorage.clear();
+  });
+
+  const arrive = (lang: 'de' | 'en') => {
+    SlowLoader.files[lang].next(lang === 'de' ? de : en);
+    SlowLoader.files[lang].complete();
+  };
+
+  it('switches only once the texts are there, so translated labels never show keys', async () => {
+    const service = TestBed.inject(LanguageService);
+    const transloco = TestBed.inject(TranslocoService);
+    const started = service.useStartLanguage();
+    arrive('de');
+    await started;
+    const label = computed(() => {
+      service.lang();
+      return transloco.translate('nav.more');
+    });
+    expect(label()).toBe(de.nav.more);
+
+    service.useAccountLanguage('en');
+    expect(service.lang()).toBe('de');
+    expect(label()).toBe(de.nav.more);
+
+    arrive('en');
+    expect(service.lang()).toBe('en');
+    expect(TestBed.inject(PnI18n).lang()).toBe('en');
+    expect(label()).toBe(en.nav.more);
+  });
+
+  it('keeps the last choice when an earlier one loads later', async () => {
+    const service = TestBed.inject(LanguageService);
+    const started = service.useStartLanguage();
+    arrive('de');
+    await started;
+    service.useAccountLanguage('en');
+    service.useDeviceLanguage();
+    arrive('en');
+    expect(service.lang()).toBe('de');
   });
 });
 

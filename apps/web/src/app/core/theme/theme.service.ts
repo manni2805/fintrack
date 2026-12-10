@@ -71,9 +71,9 @@ export const APPEARANCE_STORAGE = new InjectionToken<Storage | undefined>('APPEA
  *
  * The choice is cached on the device so the first render already uses it (`provideAppearance()`).
  *
- * TODO(auth/settings slice): after sign-in, call `useAccountAppearance()` with the values of
- * `GET /api/auth/me`; after a choice in S16, send it with `PATCH /api/me/preferences` while online
- * (offline: device only, no deferred write – ADR 0014).
+ * After sign-in `SessionService` applies the account setting (`useAccountAppearance()`); S16 saves a
+ * choice with `PATCH /api/me/preferences` while online (offline: device only, no deferred write –
+ * ADR 0014).
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {

@@ -47,6 +47,12 @@ Loading, empty, offline and error as in `states.md`.
 
 Pane 0.2.1: `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-banner`.
 
+## Implementation status (first slice, auth UI)
+
+- Built in `features/auth/sign-in-page.ts`, route `/login`. Wrong credentials give one message in a banner, not at a field; `429` says how long to wait (`Retry-After`).
+- "Create new account" only in registration mode `open`. After sign-in the CSRF token is fetched again and `GET /api/auth/me` loads the user, then the app opens S14 (the start page until S01 exists).
+- Deferred: passkeys.
+
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 
 - Button: Back

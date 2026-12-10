@@ -1,4 +1,4 @@
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import {
   type ApplicationConfig,
   inject,
@@ -10,6 +10,7 @@ import { provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideTransloco } from '@jsverse/transloco';
 import { routes } from './app.routes';
+import { apiInterceptor } from './core/api/api.interceptor';
 import { provideFinTrackIcons } from './core/icons/fintrack-icons';
 import { provideAppearance } from './core/theme/theme.service';
 import { provideIcuTranspiler } from './i18n/icu-transpiler';
@@ -24,7 +25,8 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideFinTrackIcons(),
     provideRouter(routes),
-    provideHttpClient(withFetch()),
+    // One interceptor for /api: credentials, CSRF token, problem+json errors, re-login (E5).
+    provideHttpClient(withFetch(), withInterceptors([apiInterceptor])),
     provideTransloco({
       config: { ...translocoConfig, prodMode: !isDevMode() },
       loader: TranslocoHttpLoader,

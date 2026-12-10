@@ -1,0 +1,173 @@
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import type { PreferencesResponse, PreferencesUpdateRequest } from '@fintrack/shared';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import {
+  type PnAccent,
+  type PnPalette,
+  type PnSegmentedOption,
+  PnAppearanceSettings,
+  PnFieldGroup,
+  PnList,
+  PnListRow,
+  PnSegmented,
+  PnToast,
+} from '@manni2805/pane';
+import { firstValueFrom } from 'rxjs';
+import { APP_VERSION, SOURCE_CODE_URL } from '../../core/about';
+import { SessionService } from '../../core/auth/session.service';
+import { Connectivity } from '../../core/network/connectivity';
+import { type ThemeChoice, ThemeService } from '../../core/theme/theme.service';
+import { type AppLang, LanguageService } from '../../i18n/language.service';
+import { PageHeader } from '../../building-blocks/page-header/page-header';
+
+const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
+  { value: 'de', label: 'Deutsch', lang: 'de' },
+  { value: 'en', label: 'English', lang: 'en' },
+];
+
+/**
+ * S16 · Settings: appearance (System / Light / Dark), colours (`pn-appearance-settings`: accent and
+ * softer chart colours), language and About. Every choice applies at once and is saved to the
+ * account (`PATCH /api/me/preferences`, E3); offline it applies on this device only, without a
+ * deferred write (ADR 0014). The language is the account's: it never replaces the device choice
+ * under `fintrack-lang` (owner decision of 2026-12-09). Install app, Notifications and Banks &
+ * logos come with their slices.
+ */
+@Component({
+  selector: 'ft-settings-page',
+  imports: [
+    PageHeader,
+    PnAppearanceSettings,
+    PnFieldGroup,
+    PnList,
+    PnListRow,
+    PnSegmented,
+    TranslocoDirective,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ng-container *transloco="let t">
+      <ft-page-header [title]="t('nav.settings')" (navigate)="back()" />
+      <div class="ft-page">
+        <pn-field-group
+          [label]="t('settings.appearance.title')"
+          [hint]="t('settings.appearance.hint')"
+        >
+          <pn-segmented
+            [options]="themeOptions()"
+            [value]="appearance().theme"
+            (valueChange)="setTheme($event)"
+          />
+        </pn-field-group>
+
+        <pn-appearance-settings
+          [header]="t('settings.colours')"
+          [apply]="false"
+          [accent]="appearance().accent"
+          [palette]="appearance().palette"
+          (accentChange)="setAccent($event)"
+          (paletteChange)="setPalette($event)"
+        />
+
+        <pn-field-group
+          [label]="t('settings.language.title')"
+          [hint]="t('settings.language.footer')"
+        >
+          <pn-segmented
+            [options]="languageOptions"
+            [value]="language.lang()"
+            (valueChange)="setLanguage($event)"
+          />
+        </pn-field-group>
+
+        <pn-list [header]="t('settings.about.title')">
+          <pn-list-row [title]="t('settings.about.version')">
+            <span pnValue>{{ version }}</span>
+          </pn-list-row>
+        </pn-list>
+        <ul class="ft-links t-footnote">
+          <li>
+            {{ t('settings.about.sourceCodeHint') }}:
+            <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">{{
+              t('settings.about.sourceCode')
+            }}</a>
+          </li>
+          <li>
+            <a href="/licenses/3rdpartylicenses.txt" target="_blank">{{
+              t('settings.about.thirdParty')
+            }}</a>
+          </li>
+          <li>
+            <a href="/licenses/lucide.txt" target="_blank">{{ t('settings.about.icons') }}</a>
+          </li>
+        </ul>
+      </div>
+    </ng-container>
+  `,
+})
+export class SettingsPage {
+  private readonly http = inject(HttpClient);
+  private readonly session = inject(SessionService);
+  private readonly theme = inject(ThemeService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly toast = inject(PnToast);
+  private readonly router = inject(Router);
+  private readonly online = inject(Connectivity).online;
+  protected readonly language = inject(LanguageService);
+
+  protected readonly appearance = this.theme.appearance;
+  protected readonly languageOptions = LANGUAGE_OPTIONS;
+  protected readonly version = APP_VERSION;
+  protected readonly sourceUrl = SOURCE_CODE_URL;
+
+  protected readonly themeOptions = computed<PnSegmentedOption[]>(() => {
+    this.language.lang();
+    return (['system', 'light', 'dark'] as const).map((value) => ({
+      value,
+      label: this.transloco.translate(`settings.appearance.${value}`),
+    }));
+  });
+
+  protected setTheme(value: string | undefined): void {
+    if (value !== 'system' && value !== 'light' && value !== 'dark') return;
+    this.theme.setTheme(value satisfies ThemeChoice);
+    void this.save({ theme: value });
+  }
+
+  protected setAccent(accent: PnAccent | undefined): void {
+    if (!accent) return;
+    this.theme.setAccent(accent);
+    void this.save({ accent });
+  }
+
+  protected setPalette(palette: PnPalette | undefined): void {
+    if (!palette) return;
+    this.theme.setPalette(palette);
+    void this.save({ palette });
+  }
+
+  protected setLanguage(value: string | undefined): void {
+    if (value !== 'de' && value !== 'en') return;
+    this.language.useAccountLanguage(value satisfies AppLang);
+    void this.save({ language: value });
+  }
+
+  protected back(): void {
+    void this.router.navigateByUrl('/more');
+  }
+
+  /** Saves a choice to the account; offline it stays on this device (ADR 0014). */
+  private async save(change: PreferencesUpdateRequest): Promise<void> {
+    if (!this.online()) return;
+    try {
+      const preferences = await firstValueFrom(
+        this.http.patch<PreferencesResponse>('/api/me/preferences', change),
+      );
+      this.session.updatePreferences(preferences);
+    } catch {
+      this.toast.show(this.transloco.translate('settings.notSaved'), { tone: 'warning' });
+    }
+  }
+}

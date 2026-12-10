@@ -63,6 +63,10 @@ export default tseslint.config(
   {
     files: ['apps/web/**/*.html'],
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
+    rules: {
+      // Pane's `button[pnIconButton]` has no text; its required `label` input becomes the aria-label.
+      '@angular-eslint/template/elements-content': ['error', { allowList: ['label'] }],
+    },
   },
   {
     files: ['**/*.mjs', '**/*.js'],

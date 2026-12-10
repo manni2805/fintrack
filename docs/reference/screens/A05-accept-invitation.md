@@ -55,3 +55,9 @@ Loading, offline and error as in `states.md`.
 Pane 0.2.1: `pn-card`, `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-empty-state`, `pn-banner`, `PnToast.show()`.
 
 FinTrack-own: password rules checklist.
+
+## Implementation status (first slice, auth UI)
+
+- Built in `features/auth/invitation-page.ts` for **app invitations** (registration mode `invite`): route `/invitation#token=…`, the token is removed from the address at once, `POST /api/invitations/preview` shows the card with the expiry date, then the A02 form with the token.
+- `INVITATION_EMAIL_MISMATCH` is shown at the e-mail field; an invalid link shows an empty state; `signupAllowed: false` shows a note and "Sign in". Signed in, the page shows a note and "Open FinTrack".
+- Deferred to the households slice: household invitations (join, "Not now", sign in and come back to the link).

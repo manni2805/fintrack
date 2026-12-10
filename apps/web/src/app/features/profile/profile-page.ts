@@ -1,0 +1,306 @@
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import type { MeUser, ProfileUpdateRequest, SessionInfo } from '@fintrack/shared';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import {
+  PnBanner,
+  PnButton,
+  PnDialog,
+  PnList,
+  PnListRow,
+  PnSheet,
+  PnSkeleton,
+  PnTextField,
+  PnToast,
+} from '@manni2805/pane';
+import { firstValueFrom } from 'rxjs';
+import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
+import { SessionService } from '../../core/auth/session.service';
+import { FormatService } from '../../core/format/format.service';
+import { Connectivity } from '../../core/network/connectivity';
+import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { ChangePasswordSheet } from './change-password-sheet';
+import { describeDevice } from './device';
+
+interface SessionRow {
+  id: string;
+  current: boolean;
+  device: Message;
+  lastUsed: Message;
+}
+
+/**
+ * S15 · Profile: the display name (`PATCH /api/me`; the e-mail is shown read-only until e-mail
+ * change exists), "Security" with B25 and the active sessions (the current one first, "Sign out"
+ * for each other one and "Sign out everywhere else"), and "Sign out" (D01). Username, photo,
+ * passkeys and "Delete account" (B26) come with later slices. Offline (read-only, ADR 0014) the
+ * changes are disabled with the offline note; "Sign out" still ends the session on this device.
+ */
+@Component({
+  selector: 'ft-profile-page',
+  imports: [
+    PageHeader,
+    PnBanner,
+    PnButton,
+    PnList,
+    PnListRow,
+    PnSkeleton,
+    PnTextField,
+    TranslocoDirective,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ng-container *transloco="let t">
+      <ft-page-header [title]="t('nav.profile')" (navigate)="go('/more')" />
+      <div class="ft-page">
+        @if (!online()) {
+          <pn-banner tone="warning">{{ t('offline.sheetHint') }}</pn-banner>
+        }
+        <form class="ft-form" novalidate (submit)="saveName($event)">
+          @let nameError = errors()['name'];
+          <pn-text-field
+            name="name"
+            autocomplete="name"
+            [label]="t('auth.field.name')"
+            [error]="nameError ? t(nameError.key, nameError.params) : undefined"
+            [(value)]="name"
+          />
+          <pn-text-field
+            name="email"
+            type="email"
+            readonly
+            [label]="t('auth.field.email')"
+            [hint]="t('profile.emailHint')"
+            [value]="email()"
+          />
+          @if (formError(); as error) {
+            <pn-banner tone="danger" [title]="t('error.notSaved.title')">
+              {{ t(error.key, error.params) }}
+            </pn-banner>
+          }
+          <button
+            pnButton
+            type="submit"
+            variant="filled"
+            [loading]="showSaving()"
+            [disabled]="!changed() || saving() || !online()"
+          >
+            {{ t('common.saveChanges') }}
+          </button>
+        </form>
+
+        <pn-list [header]="t('profile.security')">
+          <pn-list-row
+            icon="lock"
+            [title]="t('profile.changePassword')"
+            chevron
+            (click)="changePassword()"
+          />
+        </pn-list>
+
+        <pn-list
+          class="ft-sessions"
+          [header]="t('profile.sessions')"
+          [footer]="t('profile.sessionsFooter')"
+        >
+          @if (sessionsError(); as error) {
+            <pn-banner tone="danger" [action]="{ label: t('common.retry'), onClick: reload }">
+              {{ t(error.key, error.params) }}
+            </pn-banner>
+          } @else if (rows() === null) {
+            <div [attr.aria-busy]="true">
+              @if (sessionsLoading()) {
+                <pn-skeleton variant="block" height="56" />
+              }
+            </div>
+          } @else {
+            @for (row of rows(); track row.id) {
+              <pn-list-row
+                icon="globe"
+                [title]="t(row.device.key, row.device.params)"
+                [subtitle]="
+                  row.current ? t('profile.thisDevice') : t(row.lastUsed.key, row.lastUsed.params)
+                "
+              >
+                @if (!row.current) {
+                  <button
+                    pnButton
+                    pnTrailing
+                    variant="plain"
+                    size="sm"
+                    [disabled]="!online()"
+                    [attr.aria-label]="
+                      t('profile.endSessionLabel', {
+                        device: t(row.device.key, row.device.params),
+                        when: row.lastUsed.params['when'],
+                      })
+                    "
+                    (click)="end(row.id)"
+                  >
+                    {{ t('profile.endSession') }}
+                  </button>
+                }
+              </pn-list-row>
+            }
+          }
+        </pn-list>
+        @if (hasOthers()) {
+          <button pnButton variant="plain" block [disabled]="!online()" (click)="endOthers()">
+            {{ t('profile.endOthers') }}
+          </button>
+        }
+
+        <button pnButton variant="destructive" size="lg" block icon="logout" (click)="signOut()">
+          {{ t('auth.signOut') }}
+        </button>
+      </div>
+    </ng-container>
+  `,
+})
+export class ProfilePage {
+  private readonly http = inject(HttpClient);
+  private readonly session = inject(SessionService);
+  private readonly router = inject(Router);
+  private readonly sheet = inject(PnSheet);
+  private readonly dialog = inject(PnDialog);
+  private readonly toast = inject(PnToast);
+  private readonly transloco = inject(TranslocoService);
+  private readonly format = inject(FormatService);
+  protected readonly online = inject(Connectivity).online;
+
+  protected readonly email = computed(() => this.session.user()?.email ?? '');
+  protected readonly name = signal(this.session.user()?.name ?? '');
+  protected readonly changed = computed(
+    () => this.name().trim() !== '' && this.name() !== (this.session.user()?.name ?? ''),
+  );
+  protected readonly errors = signal<Record<string, Message>>({});
+  protected readonly formError = signal<Message | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly showSaving = delayedLoading(this.saving, LOADING_DELAY.button);
+
+  private readonly sessions = signal<SessionInfo[] | null>(null);
+  protected readonly sessionsError = signal<Message | null>(null);
+  protected readonly sessionsLoading = delayedLoading(computed(() => this.sessions() === null));
+  protected readonly rows = computed(() => {
+    const list = this.sessions();
+    if (list === null) return null;
+    // The API sends the current session first; keep it there whatever the order.
+    return [...list]
+      .sort(
+        (a, b) => Number(b.current) - Number(a.current) || b.lastSeenAt.localeCompare(a.lastSeenAt),
+      )
+      .map((info) => this.row(info));
+  });
+  protected readonly hasOthers = computed(() => (this.sessions() ?? []).some((s) => !s.current));
+
+  constructor() {
+    void this.load();
+  }
+
+  protected readonly reload = (): void => {
+    this.sessionsError.set(null);
+    this.sessions.set(null);
+    void this.load();
+  };
+
+  protected async saveName(event: Event): Promise<void> {
+    event.preventDefault();
+    if (!this.changed() || this.saving()) return;
+    this.saving.set(true);
+    this.errors.set({});
+    this.formError.set(null);
+    try {
+      const body: ProfileUpdateRequest = { name: this.name().trim() };
+      const user = await firstValueFrom(this.http.patch<MeUser>('/api/me', body));
+      this.session.updateUser(user);
+      this.name.set(user.name);
+      this.toast.show(this.transloco.translate('profile.saved'), { tone: 'success' });
+    } catch (error) {
+      const fields = fieldMessages(error);
+      if (Object.keys(fields).length > 0) this.errors.set(fields);
+      else this.formError.set(errorMessage(error));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected changePassword(): void {
+    this.sheet.open(ChangePasswordSheet, undefined, {
+      title: this.transloco.translate('profile.changePassword'),
+    });
+  }
+
+  protected async end(publicId: string): Promise<void> {
+    try {
+      await firstValueFrom(this.http.delete<null>(`/api/me/sessions/${publicId}`));
+      this.sessions.update((list) => list && list.filter((s) => s.publicId !== publicId));
+      this.toast.show(this.transloco.translate('profile.endedOne'), { tone: 'success' });
+    } catch (error) {
+      this.showError(error);
+    }
+  }
+
+  protected async endOthers(): Promise<void> {
+    try {
+      await firstValueFrom(this.http.delete<null>('/api/me/sessions'));
+      this.sessions.update((list) => list && list.filter((s) => s.current));
+      this.toast.show(this.transloco.translate('profile.endedOthers'), { tone: 'success' });
+    } catch (error) {
+      this.showError(error);
+    }
+  }
+
+  /** D01: confirm, sign out, say so, open the welcome page. */
+  protected async signOut(): Promise<void> {
+    const t = (key: string) => this.transloco.translate(key);
+    const confirmed = await this.dialog.confirm({
+      title: t('auth.signOutDialog.title'),
+      text: t(this.online() ? 'auth.signOutDialog.body' : 'auth.signOutDialog.offline'),
+      confirmLabel: t('auth.signOut'),
+      cancelLabel: t('common.cancel'),
+      kind: 'destructive',
+    });
+    if (!confirmed) return;
+    try {
+      await this.session.signOut();
+      this.toast.show(t('auth.signedOut'), { tone: 'success' });
+      await this.router.navigateByUrl('/welcome');
+    } catch (error) {
+      this.showError(error);
+    }
+  }
+
+  protected go(url: string): void {
+    void this.router.navigateByUrl(url);
+  }
+
+  private async load(): Promise<void> {
+    try {
+      this.sessions.set(await firstValueFrom(this.http.get<SessionInfo[]>('/api/me/sessions')));
+    } catch (error) {
+      this.sessionsError.set(errorMessage(error));
+    }
+  }
+
+  private row(info: SessionInfo): SessionRow {
+    const device = describeDevice(info.userAgent);
+    return {
+      id: info.publicId,
+      current: info.current,
+      device: device
+        ? { key: 'profile.device', params: { browser: device.browser, os: device.os } }
+        : { key: 'profile.unknownDevice', params: {} },
+      lastUsed: {
+        key: 'profile.lastUsed',
+        params: { when: this.format.relativeDay(info.lastSeenAt) },
+      },
+    };
+  }
+
+  private showError(error: unknown): void {
+    const message = errorMessage(error);
+    this.toast.show(this.transloco.translate(message.key, message.params), { tone: 'danger' });
+  }
+}
