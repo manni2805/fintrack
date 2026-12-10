@@ -121,6 +121,11 @@
       "title": "FinTrack ist nicht erreichbar",
       "body": "Prüfe deine Verbindung oder versuche es gleich noch einmal.",
       "retry": "Erneut versuchen"
+    },
+    "signOutDialog": {
+      "title": "Abmelden?",
+      "body": "Deine Daten bleiben gespeichert. Beim nächsten Mal meldest du dich mit deinem Passwort an.",
+      "offline": "Du bist offline. Der gespeicherte Stand wird von diesem Gerät gelöscht, und anmelden kannst du dich erst wieder mit Verbindung."
     }
   },
   "household": {

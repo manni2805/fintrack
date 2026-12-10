@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import type { SessionInfo } from '@fintrack/shared';
+import { PnToast } from '@manni2805/pane';
 import {
   LEVEL_1,
   answerCsrf,
@@ -33,6 +35,7 @@ describe('S15 Profile', () => {
   afterEach(() => {
     http().verify();
     vi.restoreAllMocks();
+    document.body.querySelectorAll('.pn-dialog').forEach((e) => e.remove());
   });
 
   const sessions = [
@@ -107,5 +110,28 @@ describe('S15 Profile', () => {
     expect(root.querySelector<HTMLButtonElement>('.ft-sessions pn-list-row button')?.disabled).toBe(
       true,
     );
+  });
+
+  it('D01: signs out after confirming, clears the session and says so', async () => {
+    const { root, refresh } = await openSignedIn('/profile', sessions);
+    const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+    const signOut = [...root.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => textOf(b) === 'Sign out' && b.classList.contains('pn-btn-destructive'),
+    );
+    signOut?.click();
+    await refresh();
+    const dialog = document.body.querySelector('.pn-dialog');
+    expect(textOf(dialog)).toContain('Sign out?');
+    expect(textOf(dialog)).toContain('Your data stays saved.');
+    const confirm = [...(dialog?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+      (b) => textOf(b) === 'Sign out',
+    );
+    confirm?.click();
+    await answerCsrf();
+    http().expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await refresh();
+    expect(TestBed.inject(SessionService).user()).toBeNull();
+    expect(toast).toHaveBeenCalledWith('You are signed out', expect.anything());
+    expect(TestBed.inject(Router).url).toBe('/welcome');
   });
 });

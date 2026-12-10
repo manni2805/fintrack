@@ -6,6 +6,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   PnBanner,
   PnButton,
+  PnDialog,
   PnList,
   PnListRow,
   PnSheet,
@@ -33,7 +34,7 @@ interface SessionRow {
 /**
  * S15 · Profile: the display name (`PATCH /api/me`; the e-mail is shown read-only until e-mail
  * change exists), "Security" with B25 and the active sessions (the current one first, "Sign out"
- * for each other one and "Sign out everywhere else"). Username, photo,
+ * for each other one and "Sign out everywhere else"), and "Sign out" (D01). Username, photo,
  * passkeys and "Delete account" (B26) come with later slices. Offline (read-only, ADR 0014) the
  * changes are disabled with the offline note; "Sign out" still ends the session on this device.
  */
@@ -150,6 +151,10 @@ interface SessionRow {
             {{ t('profile.endOthers') }}
           </button>
         }
+
+        <button pnButton variant="destructive" size="lg" block icon="logout" (click)="signOut()">
+          {{ t('auth.signOut') }}
+        </button>
       </div>
     </ng-container>
   `,
@@ -159,6 +164,7 @@ export class ProfilePage {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly sheet = inject(PnSheet);
+  private readonly dialog = inject(PnDialog);
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
   private readonly format = inject(FormatService);
@@ -241,6 +247,26 @@ export class ProfilePage {
       await firstValueFrom(this.http.delete<null>('/api/me/sessions'));
       this.sessions.update((list) => list && list.filter((s) => s.current));
       this.toast.show(this.transloco.translate('profile.endedOthers'), { tone: 'success' });
+    } catch (error) {
+      this.showError(error);
+    }
+  }
+
+  /** D01: confirm, sign out, say so, open the welcome page. */
+  protected async signOut(): Promise<void> {
+    const t = (key: string) => this.transloco.translate(key);
+    const confirmed = await this.dialog.confirm({
+      title: t('auth.signOutDialog.title'),
+      text: t(this.online() ? 'auth.signOutDialog.body' : 'auth.signOutDialog.offline'),
+      confirmLabel: t('auth.signOut'),
+      cancelLabel: t('common.cancel'),
+      kind: 'destructive',
+    });
+    if (!confirmed) return;
+    try {
+      await this.session.signOut();
+      this.toast.show(t('auth.signedOut'), { tone: 'success' });
+      await this.router.navigateByUrl('/welcome');
     } catch (error) {
       this.showError(error);
     }

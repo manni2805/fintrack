@@ -11,10 +11,11 @@ import type {
   RegisterRequest,
   SetupRequest,
 } from '@fintrack/shared';
-import { firstValueFrom } from 'rxjs';
+import { type Observable, Subject, firstValueFrom } from 'rxjs';
 import { LanguageService } from '../../i18n/language.service';
 import { ApiError } from '../api/api-error';
 import { CsrfService } from '../api/csrf.service';
+import { OfflineCache } from '../offline/offline-cache';
 import { ThemeService } from '../theme/theme.service';
 
 /**
@@ -28,14 +29,13 @@ export type AccountInput = Omit<SetupRequest, 'language'>;
 
 /**
  * The session as the web app knows it: the instance configuration of `GET /api/config`, the
- * signed-in user of `GET /api/auth/me` and the steps that change them. The session itself is the
- * `HttpOnly` cookie, which the app never sees; this service only keeps what the API said about
- * it, in memory.
+ * signed-in user of `GET /api/auth/me` and the steps that change them (setup, sign-up, sign-in,
+ * password change and reset, sign-out). The session itself is the `HttpOnly` cookie, which the app
+ * never sees; this service only keeps what the API said about it, in memory.
  *
  * Every step that replaces the session (setup, sign-up, sign-in, password change) fetches the new
- * CSRF token before it resolves.
- * A signed-in user's language and appearance come from the account: the language for this
- * session only, the appearance also into the device cache (ADR 0003).
+ * CSRF token before it resolves. A signed-in user's language and appearance come from the account:
+ * the language for this session only, the appearance also into the device cache (ADR 0003).
  */
 @Injectable({ providedIn: 'root' })
 export class SessionService {
@@ -43,6 +43,8 @@ export class SessionService {
   private readonly csrf = inject(CsrfService);
   private readonly language = inject(LanguageService);
   private readonly theme = inject(ThemeService);
+  private readonly offlineCache = inject(OfflineCache);
+  private readonly endedSubject = new Subject<void>();
   private started: Promise<void> | null = null;
 
   private readonly configState = signal<ConfigResponse | null>(null);
@@ -56,6 +58,11 @@ export class SessionService {
   readonly user = computed(() => this.meState()?.user ?? null);
   /** The API could not be reached at start. */
   readonly unavailable = this.unavailableState.asReadonly();
+  /**
+   * Emits when the signed-in user's session ends here (sign-out, a password reset): open sheets
+   * close and drop their input.
+   */
+  readonly ended: Observable<void> = this.endedSubject.asObservable();
 
   /** Loads configuration and user once; the route guards wait for it. */
   start(): Promise<void> {
@@ -105,12 +112,39 @@ export class SessionService {
 
   /**
    * A04: sets a new password with a reset link. Every session of that user ends, so a session in
-   * this browser counts as ended too; the next request asks for a new pre-session token.
+   * this browser ends here too; otherwise the next request asks for a new pre-session token.
    */
   async resetPassword(body: PasswordResetRequest): Promise<void> {
     await firstValueFrom(this.http.post<null>('/api/auth/password/reset', body));
+    if (this.meState()) this.endLocally();
+    else this.csrf.invalidate();
+  }
+
+  /**
+   * D01: ends the session on the server, then here. A session that had already expired counts as
+   * signed out. Offline (no answer at all) the session ends on this device only, as D01 says: the
+   * cache is cleared, the cookie stays until the next sign-out or its expiry. Any other failure
+   * leaves the user signed in and is thrown.
+   */
+  async signOut(): Promise<void> {
+    try {
+      await firstValueFrom(this.http.post<null>('/api/auth/logout', null));
+    } catch (error) {
+      if (!(error instanceof ApiError && (error.status === 401 || error.status === 0))) throw error;
+    }
+    this.endLocally();
+  }
+
+  /**
+   * Forgets the signed-in user here: the CSRF token, the offline cache and the account language go;
+   * the appearance stays (ADR 0003).
+   */
+  endLocally(): void {
     this.meState.set(null);
     this.csrf.invalidate();
+    this.offlineCache.clear();
+    this.language.useDeviceLanguage();
+    this.endedSubject.next();
   }
 
   /** S15: the user after `PATCH /api/me`. */
@@ -160,7 +194,7 @@ export class SessionService {
     }
   }
 
-  /** After a step that started a new session: its CSRF token and its user. */
+  /** After setup, sign-up and sign-in: the token and the user of the new session. */
   private async startedNewSession(): Promise<MeResponse> {
     await this.csrf.refresh();
     const me = await this.loadUser();

@@ -13,6 +13,7 @@ import {
   startSession,
 } from '../../../testing/test-app';
 import { LANGUAGE_STORAGE_KEY, LanguageService } from '../../i18n/language.service';
+import { OfflineCache } from '../offline/offline-cache';
 import { ThemeService } from '../theme/theme.service';
 import { SessionService } from './session.service';
 
@@ -124,5 +125,49 @@ describe('SessionService', () => {
     await done;
     expect(session().config()?.setupRequired).toBe(false);
     expect(session().user()?.isInstanceAdmin).toBe(true);
+  });
+
+  it('signs out: clears the user, the CSRF token and the offline cache, keeps the appearance', async () => {
+    await startSession({}, me({}, 'de'));
+    const clear = vi.spyOn(TestBed.inject(OfflineCache), 'clear');
+    const ended = vi.fn();
+    session().ended.subscribe(ended);
+    TestBed.inject(ThemeService).setAccent('violet');
+
+    const out = session().signOut();
+    await answerCsrf('signed-in');
+    http().expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await out;
+
+    expect(session().user()).toBeNull();
+    expect(clear).toHaveBeenCalledOnce();
+    expect(ended).toHaveBeenCalledOnce();
+    // Back to the device's language (English here), the appearance stays (ADR 0003).
+    expect(TestBed.inject(LanguageService).lang()).toBe('en');
+    expect(TestBed.inject(ThemeService).appearance().accent).toBe('violet');
+
+    // The next request asks for the token of the new pre-session.
+    const post = firstValueFrom(TestBed.inject(HttpClient).post('/api/auth/login', {}));
+    await answerCsrf('pre-session');
+    http().expectOne('/api/auth/login').flush(null, { status: 204, statusText: 'No Content' });
+    await post;
+  });
+
+  it('counts a sign-out whose session had already expired as done', async () => {
+    await startSession({}, me());
+    const out = session().signOut();
+    await answerCsrf();
+    failWith('/api/auth/logout', 401, ErrorCode.UNAUTHENTICATED);
+    await out;
+    expect(session().user()).toBeNull();
+  });
+
+  it('keeps the user signed in when the sign-out fails on the server', async () => {
+    await startSession({}, me());
+    const out = session().signOut();
+    await answerCsrf();
+    failWith('/api/auth/logout', 500, ErrorCode.INTERNAL_ERROR);
+    await expect(out).rejects.toMatchObject({ status: 500 });
+    expect(session().user()).not.toBeNull();
   });
 });

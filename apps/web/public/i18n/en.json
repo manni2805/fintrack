@@ -121,6 +121,11 @@
       "title": "FinTrack can’t be reached",
       "body": "Check your connection or try again in a moment.",
       "retry": "Try again"
+    },
+    "signOutDialog": {
+      "title": "Sign out?",
+      "body": "Your data stays saved. Next time you sign in with your password.",
+      "offline": "You are offline. The saved state will be deleted from this device, and you can only sign in again with a connection."
     }
   },
   "household": {
