@@ -22,6 +22,8 @@ describe('isDependabotCommit', () => {
     'build(deps): bump the angular group with 2 updates',
     'build(deps-dev): bump vitest from 5.1.2 to 5.2.0',
     'ci(deps): bump the actions group with 2 updates',
+    // Grouped updates across directories are written with a capital B.
+    'build(deps): Bump the images group across 2 directories with 2 updates',
   ])('ignores a real Dependabot message: %s', (header) => {
     expect(isDependabotCommit(`${header}\n\n${dependabotBody}\n`)).toBe(true);
   });
