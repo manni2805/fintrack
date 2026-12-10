@@ -104,6 +104,28 @@ describe('sign-in, sign-out and the current user (ADR 0012)', () => {
       expect(expires.getTime()).toBe(Math.floor((clock.now().getTime() + 30 * DAY) / 1000) * 1000);
     });
 
+    it('records the shortened user agent and the time of the password check with the session', async () => {
+      const ip = clientIp();
+      const pre = await fetchCsrf(server, { ip });
+      const agent = `Mozilla/5.0 (X11; Linux x86_64)\t  ${'x'.repeat(300)}`;
+      const response = await request(server)
+        .post('/api/auth/login')
+        .set({ ...withSession(pre, ip), 'User-Agent': agent })
+        .send({ email: erika.email, password: erika.password });
+      expect(response.status).toBe(204);
+      const [session] = await dataSource.query(
+        'SELECT user_agent, reauthenticated_at FROM user_session WHERE token_hash = $1',
+        [sha256(sessionCookieOf(response)!)],
+      );
+      expect(session.user_agent).toBe(`Mozilla/5.0 (X11; Linux x86_64) ${'x'.repeat(168)}`);
+      expect(session.reauthenticated_at).toEqual(clock.now());
+      const [anonymous] = await dataSource.query(
+        'SELECT user_agent FROM user_session WHERE token_hash = $1',
+        [sha256((await fetchCsrf(server, { ip: clientIp() })).token)],
+      );
+      expect(anonymous).toEqual({ user_agent: null });
+    });
+
     it('finds the account without regard to case, surrounding blanks or Unicode form', async () => {
       const { response } = await login({ email: '  ERIKA@example.ORG ', password: erika.password });
       expect(response.status).toBe(204);

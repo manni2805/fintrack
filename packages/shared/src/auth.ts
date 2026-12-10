@@ -6,9 +6,15 @@ export type RegistrationMode = (typeof REGISTRATION_MODES)[number];
 export const LANGUAGES = ['de', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-export type Theme = 'system' | 'light' | 'dark';
-export type Accent = 'petrol' | 'blue' | 'violet' | 'berry';
-export type Palette = 'standard' | 'soft';
+/** Appearance (E3, ADR 0003): `user_preferences.theme`, `accent` and `palette`. */
+export const THEMES = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+/** Pane's accents. */
+export const ACCENTS = ['petrol', 'blue', 'violet', 'berry'] as const;
+export type Accent = (typeof ACCENTS)[number];
+/** Pane's chart palettes (`PnPalette`). */
+export const PALETTES = ['standard', 'soft'] as const;
+export type Palette = (typeof PALETTES)[number];
 export type HouseholdRole = 'admin' | 'member';
 
 /** Response of `GET /api/config`: what the app needs before anyone signs in. */
@@ -32,6 +38,40 @@ export interface SetupRequest {
   password: string;
   /** The language used on the setup page; saved to the account. */
   language: Language;
+}
+
+/**
+ * Body of `POST /api/auth/register` (A02, A05). Allowed in registration mode `open`, or in `invite`
+ * mode with the token of an app invitation (ADR 0010).
+ */
+export interface RegisterRequest {
+  /** Display name, not a login. */
+  name: string;
+  email: string;
+  password: string;
+  /** The language used before sign-up; saved to the account. */
+  language: Language;
+  /** The token of the invitation link (`/invitation#token=…`), if the sign-up comes from one. */
+  invitationToken?: string;
+}
+
+/** What an invitation link invites to: an account (`app`) or a household (households slice). */
+export type InvitationKind = 'app' | 'household';
+
+/** Body of `POST /api/invitations/preview` (A05). */
+export interface InvitationPreviewRequest {
+  token: string;
+}
+
+/** Response of `POST /api/invitations/preview`; never contains the invited address. */
+export interface InvitationPreviewResponse {
+  kind: InvitationKind;
+  /** ISO 8601 timestamp (UTC). */
+  expiresAt: string;
+  /** True if only the invited e-mail address can use it. */
+  boundToEmail: boolean;
+  /** True if a signed-out visitor may create an account with it. */
+  signupAllowed: boolean;
 }
 
 /** Body of `POST /api/auth/login` (A03). */

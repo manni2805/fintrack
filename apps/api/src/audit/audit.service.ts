@@ -6,11 +6,16 @@ import { uuidv7 } from '../common/uuid.js';
 /** The security events FinTrack records so far (ADR 0012). */
 export type AuditAction =
   | 'setup.completed'
+  | 'auth.signUp'
   | 'auth.signIn.succeeded'
   | 'auth.signIn.failed'
   | 'auth.signOut'
   | 'auth.password.rehashed'
+  | 'invitation.app.created'
   | 'rateLimit.exceeded';
+
+/** What an audit event is about (`audit_event.target_type`). */
+export type AuditTargetType = 'app_user' | 'app_invitation' | 'user_session';
 
 /** Why a sign-in failed; only in the audit log, never in the answer. */
 export type SignInFailure = 'unknown_account' | 'wrong_password' | 'unknown_pepper';
@@ -19,7 +24,7 @@ export interface AuditEntry {
   action: AuditAction;
   actorUserId?: string | null;
   householdId?: string | null;
-  target?: { type: 'app_user'; id: string } | null;
+  target?: { type: AuditTargetType; id: string } | null;
   /**
    * Plain facts only: never a password, hash, token, e-mail address, amount or note (data model:
    * audit_event). The client address is allowed (ADR 0020).

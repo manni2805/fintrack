@@ -1,14 +1,18 @@
-export { LANGUAGES, REGISTRATION_MODES } from './auth.js';
+export { ACCENTS, LANGUAGES, PALETTES, REGISTRATION_MODES, THEMES } from './auth.js';
 export type {
   Accent,
   ConfigResponse,
   CsrfResponse,
   HouseholdRole,
+  InvitationKind,
+  InvitationPreviewRequest,
+  InvitationPreviewResponse,
   Language,
   LoginRequest,
   MeHousehold,
   MeResponse,
   Palette,
+  RegisterRequest,
   RegistrationMode,
   SetupRequest,
   Theme,

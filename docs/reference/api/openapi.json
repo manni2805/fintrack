@@ -300,6 +300,155 @@
           "setup"
         ]
       }
+    },
+    "/api/invitations/preview": {
+      "post": {
+        "description": "Public; needs the CSRF token of a (pre-)session. Never returns the invited e-mail address.",
+        "operationId": "preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationPreviewRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreviewResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: not a token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "INVITATION_INVALID: unknown, expired, used or revoked (all alike).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview an invitation",
+        "tags": [
+          "invitations"
+        ]
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "description": "Public; needs the CSRF token of a pre-session. Allowed in registration mode `open`, and in `invite` mode with the token of an app invitation. Creates the account, its private household and preferences, uses up the invitation and signs in (sets a new `__Host-fintrack_session`; fetch the new CSRF token afterwards).",
+        "operationId": "register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Signed up and signed in."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; password field errors PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, PASSWORD_TOO_COMMON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "REGISTRATION_CLOSED: mode `closed`, or `invite` without an invitation; INVITATION_EMAIL_MISMATCH: the invitation is bound to another address; CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "INVITATION_INVALID: unknown, expired, used or revoked (all alike).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EMAIL_TAKEN: the address already has an account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign up",
+        "tags": [
+          "auth"
+        ]
+      }
     }
   },
   "info": {
@@ -539,6 +688,89 @@
           "language"
         ]
       },
+      "InvitationPreviewRequestDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "The token from the fragment of the invitation link (`/invitation#token=…`)."
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "InvitationPreviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "app",
+              "household"
+            ],
+            "description": "`app`: an invitation to create an account. `household` follows with households."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "boundToEmail": {
+            "type": "boolean",
+            "description": "True if only the invited e-mail address can use it; the address is not returned."
+          },
+          "signupAllowed": {
+            "type": "boolean",
+            "description": "True if a signed-out visitor may create an account with it."
+          }
+        },
+        "required": [
+          "kind",
+          "expiresAt",
+          "boundToEmail",
+          "signupAllowed"
+        ]
+      },
+      "RegisterRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Display name, not a login."
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "description": "Stored trimmed and in Unicode NFC; unique without regard to case."
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "description": "12 to 128 characters (Unicode code points, NFC), not a common password."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "de",
+              "en"
+            ],
+            "description": "The language used on the setup page."
+          },
+          "invitationToken": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Token from the fragment of an invitation link (`/invitation#token=…`). Required in registration mode `invite`."
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password",
+          "language"
+        ]
+      },
       "ProblemDetails": {
         "type": "object",
         "required": [
@@ -573,7 +805,11 @@
               "BAD_REQUEST",
               "INTERNAL_ERROR",
               "INVALID_CREDENTIALS",
-              "SETUP_ALREADY_COMPLETED"
+              "SETUP_ALREADY_COMPLETED",
+              "REGISTRATION_CLOSED",
+              "INVITATION_INVALID",
+              "INVITATION_EMAIL_MISMATCH",
+              "EMAIL_TAKEN"
             ]
           },
           "params": {

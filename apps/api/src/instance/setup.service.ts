@@ -8,11 +8,15 @@ import { PasswordHasher } from '../auth/password/password-hasher.js';
 import { passwordPolicyError } from '../auth/password/password-policy.js';
 import { RateLimiter, perAddress } from '../auth/rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
-import { SessionService, type StartedSession } from '../auth/session/session.service.js';
+import {
+  SessionService,
+  type StartedSession,
+  passwordSession,
+} from '../auth/session/session.service.js';
 import { CLOCK, type Clock } from '../common/clock.js';
-import { uuidv7 } from '../common/uuid.js';
 import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
+import { insertAccount } from '../identity/new-account.js';
 import type { SetupRequestDto } from './dto/setup-request.dto.js';
 import { InstanceSettingsService } from './instance-settings.service.js';
 
@@ -57,29 +61,16 @@ export class SetupService {
       if (!(await this.settings.setupRequired(manager))) throw alreadyCompleted();
 
       const now = this.clock.now();
-      const userId = uuidv7(now);
-      const householdId = uuidv7(now);
-      await manager.query(
-        `INSERT INTO app_user (id, name, email, password_hash, password_pepper_id, password_changed_at,
-                               is_instance_admin, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, true, $6)`,
-        [userId, dto.name, dto.email, stored.hash, stored.pepperId, now],
-      );
-      // The private household: no name (shown translated), shares everything, cannot be shared.
-      await manager.query(
-        `INSERT INTO household (id, name, is_private, created_by, created_at)
-         VALUES ($1, NULL, true, $2, $3)`,
-        [householdId, userId, now],
-      );
-      await manager.query(
-        `INSERT INTO household_member (household_id, user_id, role, can_edit, joined_at)
-         VALUES ($1, $2, 'admin', true, $3)`,
-        [householdId, userId, now],
-      );
-      await manager.query(
-        `INSERT INTO user_preferences (user_id, active_household_id, language_code, updated_at)
-         VALUES ($1, $2, $3, $4)`,
-        [userId, householdId, dto.language, now],
+      const { userId } = await insertAccount(
+        manager,
+        {
+          name: dto.name,
+          email: dto.email,
+          password: stored,
+          language: dto.language,
+          isInstanceAdmin: true,
+        },
+        now,
       );
       await manager.query(
         `UPDATE instance_settings SET setup_completed_at = $1, updated_at = $1, updated_by = $2
@@ -96,7 +87,7 @@ export class SetupService {
         { action: 'auth.signIn.succeeded', actorUserId: userId, meta: { ip } },
         manager,
       );
-      return this.sessions.start(userId, manager);
+      return this.sessions.start(userId, manager, passwordSession(request));
     });
   }
 }

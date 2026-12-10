@@ -12,7 +12,7 @@ import { PasswordHasher } from './password/password-hasher.js';
 import { type RateLimitCheck, RateLimiter, perAddress } from './rate-limit/rate-limiter.js';
 import { RATE_LIMITS, addressSubject } from './rate-limit/rate-limits.js';
 import type { SignedInSession } from './session/auth.guard.js';
-import { SessionService, type StartedSession } from './session/session.service.js';
+import { SessionService, type StartedSession, passwordSession } from './session/session.service.js';
 
 const invalidCredentials = () => new ApiException(401, ErrorCode.INVALID_CREDENTIALS);
 
@@ -103,7 +103,7 @@ export class AuthService {
         { action: 'auth.signIn.succeeded', actorUserId: user.id, meta: { ip } },
         manager,
       );
-      return this.sessions.start(user.id, manager);
+      return this.sessions.start(user.id, manager, passwordSession(request));
     });
   }
 

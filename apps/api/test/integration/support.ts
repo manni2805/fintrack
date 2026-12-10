@@ -19,6 +19,7 @@ import { configureApp } from '../../src/app.setup.js';
 import { CLOCK, type Clock } from '../../src/common/clock.js';
 import type { AppConfig, DatabaseConfig } from '../../src/config/app-config.js';
 import { createDataSourceOptions } from '../../src/database/data-source-options.js';
+import { AppInvitationService } from '../../src/invitations/app-invitation.service.js';
 import { createLogger } from '../../src/logging/logger.js';
 
 /** Creates an empty database for one test file and returns its connection settings. */
@@ -245,6 +246,18 @@ export async function seedUser(
     );
   });
   return { id, householdId, email: options.email, password };
+}
+
+/**
+ * An app invitation created like the CLI creates it (7 days, optionally bound to `email`); returns
+ * its id and the token of its link.
+ */
+export async function createAppInvitation(
+  app: NestExpressApplication,
+  email: string | null = null,
+): Promise<{ id: string; token: string }> {
+  const created = await app.get(AppInvitationService).create({ email, origin: 'cli' });
+  return { id: created.id, token: created.token };
 }
 
 /** Signs in through the API like the web app: pre-session, then POST /api/auth/login. */

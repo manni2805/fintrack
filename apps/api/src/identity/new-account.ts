@@ -1,0 +1,72 @@
+import type { Language } from '@fintrack/shared';
+import type { EntityManager } from 'typeorm';
+import type { StoredPassword } from '../auth/password/password-hasher.js';
+import { uuidv7 } from '../common/uuid.js';
+
+export interface NewAccount {
+  name: string;
+  /** Already normalised (trimmed, NFC). */
+  email: string;
+  password: StoredPassword;
+  language: Language;
+  isInstanceAdmin: boolean;
+}
+
+export interface CreatedAccount {
+  userId: string;
+  householdId: string;
+}
+
+/**
+ * Writes a new account as setup and sign-up create it, inside the caller's transaction: the user,
+ * the private household (no name, shown translated; shares everything), the membership as admin
+ * with `can_edit`, and the preferences with the language used before. A taken e-mail address fails
+ * with the unique violation of `uq_app_user_email`.
+ *
+ * The user's person for the tax exemption (A02, E2) is created by the exemption slice.
+ */
+export async function insertAccount(
+  manager: EntityManager,
+  account: NewAccount,
+  now: Date,
+): Promise<CreatedAccount> {
+  const userId = uuidv7(now);
+  const householdId = uuidv7(now);
+  await manager.query(
+    `INSERT INTO app_user (id, name, email, password_hash, password_pepper_id, password_changed_at,
+                           is_instance_admin, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $6)`,
+    [
+      userId,
+      account.name,
+      account.email,
+      account.password.hash,
+      account.password.pepperId,
+      now,
+      account.isInstanceAdmin,
+    ],
+  );
+  await manager.query(
+    `INSERT INTO household (id, name, is_private, created_by, created_at)
+     VALUES ($1, NULL, true, $2, $3)`,
+    [householdId, userId, now],
+  );
+  await manager.query(
+    `INSERT INTO household_member (household_id, user_id, role, can_edit, joined_at)
+     VALUES ($1, $2, 'admin', true, $3)`,
+    [householdId, userId, now],
+  );
+  await manager.query(
+    `INSERT INTO user_preferences (user_id, active_household_id, language_code, updated_at)
+     VALUES ($1, $2, $3, $4)`,
+    [userId, householdId, account.language, now],
+  );
+  return { userId, householdId };
+}
+
+/** True if `error` is the unique violation of `app_user.email` (a concurrent sign-up won). */
+export function isEmailTaken(error: unknown): boolean {
+  const driverError = (error as { driverError?: { code?: unknown; constraint?: unknown } })
+    .driverError;
+  return driverError?.code === '23505' && driverError.constraint === 'uq_app_user_email';
+}

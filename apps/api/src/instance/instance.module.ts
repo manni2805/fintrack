@@ -11,5 +11,6 @@ import { SetupService } from './setup.service.js';
   imports: [AuthModule, AuditModule],
   controllers: [ConfigController, SetupController],
   providers: [InstanceSettingsService, SetupService],
+  exports: [InstanceSettingsService],
 })
 export class InstanceModule {}

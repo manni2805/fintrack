@@ -25,6 +25,19 @@ export const ErrorCode = Object.freeze({
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
   /** `POST /api/setup` after a user exists: the instance is already set up. */
   SETUP_ALREADY_COMPLETED: 'SETUP_ALREADY_COMPLETED',
+  /**
+   * Sign-up is not possible: the registration mode is `closed`, or `invite` and the request has no
+   * invitation (ADR 0010).
+   */
+  REGISTRATION_CLOSED: 'REGISTRATION_CLOSED',
+  /**
+   * The invitation token is unknown, expired, already used or revoked; the four cases look the same.
+   */
+  INVITATION_INVALID: 'INVITATION_INVALID',
+  /** The invitation is bound to another e-mail address than the one given. */
+  INVITATION_EMAIL_MISMATCH: 'INVITATION_EMAIL_MISMATCH',
+  /** Sign-up with an e-mail address that already has an account (A02). */
+  EMAIL_TAKEN: 'EMAIL_TAKEN',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
