@@ -32,3 +32,16 @@ export interface HouseholdCreateRequest {
   /** 1–30 characters, trimmed. */
   name: string;
 }
+
+/** One entry of `GET /api/households/:hid/members` (S13, B22), in the order the members joined. */
+export interface HouseholdMemberInfo {
+  userId: string;
+  /** Display name. */
+  name: string;
+  /** Only for admins of the household (B22); `null` for everyone else. */
+  email: string | null;
+  role: HouseholdRole;
+  canEdit: boolean;
+  /** ISO 8601. */
+  joinedAt: string;
+}
