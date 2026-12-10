@@ -233,7 +233,7 @@
       "title": "Über",
       "version": "Version",
       "sourceCode": "Quellcode",
-      "sourceCodeHint": "FinTrack ist freie Software unter der AGPL-3.0: der Quellcode dieser Version",
+      "sourceCodeHint": "FinTrack ist freie Software unter der AGPL-3.0-or-later: der Quellcode dieser Version",
       "thirdParty": "Lizenzen der npm-Pakete",
       "icons": "Lizenz der Icons"
     },

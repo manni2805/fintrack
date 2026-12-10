@@ -100,6 +100,19 @@ describe('S16 Settings', () => {
     expect(textOf(root)).toContain('On first start, the device language is used.');
   });
 
+  it.each([
+    [
+      'en',
+      'FinTrack is free software under the AGPL-3.0-or-later: the source code of this version',
+    ],
+    ['de', 'FinTrack ist freie Software unter der AGPL-3.0-or-later: der Quellcode dieser Version'],
+  ] as const)('names the licence AGPL-3.0-or-later in About (%s)', async (lang, text) => {
+    const { root, refresh } = await openSignedIn('/settings');
+    TestBed.inject(LanguageService).use(lang);
+    await refresh();
+    expect(textOf(root.querySelector('.ft-links'))).toContain(text);
+  });
+
   it('links the source code and the licences in About', async () => {
     const { root } = await openSignedIn('/settings');
     const links = [...root.querySelectorAll<HTMLAnchorElement>('a')].map((a) =>
