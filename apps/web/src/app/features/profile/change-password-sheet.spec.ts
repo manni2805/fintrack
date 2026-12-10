@@ -14,6 +14,7 @@ import {
   typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
+import { SessionService } from '../../core/auth/session.service';
 
 const current: SessionInfo = {
   publicId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
@@ -93,5 +94,15 @@ describe('B25 change password', () => {
     await answerCsrf('rotated');
     await refresh();
     expect(toast).toHaveBeenCalledWith('Password changed', expect.anything());
+  });
+
+  it('closes and drops the input when the session ends here (D01, E5)', async () => {
+    const { sheet, refresh } = await openSheet();
+    typeInto(sheet, 'currentPassword', 'old password 123');
+    TestBed.inject(SessionService).endLocally();
+    // PnSheet removes the sheet after its closing animation (380 ms).
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await refresh();
+    expect(document.body.querySelector('.pn-sheet input[name="currentPassword"]')).toBeNull();
   });
 });

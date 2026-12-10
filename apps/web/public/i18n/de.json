@@ -122,6 +122,11 @@
       "body": "Prüfe deine Verbindung oder versuche es gleich noch einmal.",
       "retry": "Erneut versuchen"
     },
+    "relogin": {
+      "title": "Bitte erneut anmelden",
+      "body": "Deine Sitzung ist abgelaufen. Deine Eingaben bleiben erhalten, bis du dich anmeldest.",
+      "discard": "Verwerfen"
+    },
     "signOutDialog": {
       "title": "Abmelden?",
       "body": "Deine Daten bleiben gespeichert. Beim nächsten Mal meldest du dich mit deinem Passwort an.",

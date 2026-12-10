@@ -1,20 +1,23 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import type { SessionInfo } from '@fintrack/shared';
+import { ErrorCode, type SessionInfo } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
 import {
   LEVEL_1,
   answerCsrf,
   button,
   click,
+  failWith,
   http,
   me,
   openSignedIn,
   provideTestApp,
+  settle,
   textOf,
   typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
+import { ReloginService } from '../../core/auth/relogin.service';
 import { SessionService } from '../../core/auth/session.service';
 
 const session = (id: string, current: boolean, lastSeenAt: string): SessionInfo => ({
@@ -133,5 +136,35 @@ describe('S15 Profile', () => {
     expect(TestBed.inject(SessionService).user()).toBeNull();
     expect(toast).toHaveBeenCalledWith('You are signed out', expect.anything());
     expect(TestBed.inject(Router).url).toBe('/welcome');
+  });
+
+  it('E5: keeps the typed name over the re-login dialog and saves it after sign-in', async () => {
+    const { root, refresh } = await openSignedIn('/profile', sessions);
+    typeInto(root, 'name', 'Typed while expired');
+    await refresh();
+    click(root, 'Save changes');
+    await answerCsrf('old');
+    failWith({ method: 'PATCH', url: '/api/me' }, 401, ErrorCode.UNAUTHENTICATED);
+    await refresh();
+
+    const relogin = TestBed.inject(ReloginService);
+    expect(relogin.email()).toBe('user@example.com');
+    expect(root.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe(
+      'Typed while expired',
+    );
+
+    const signedIn = relogin.signIn('my password 123');
+    await settle();
+    http().expectOne('/api/auth/login').flush(null, { status: 204, statusText: 'No Content' });
+    await answerCsrf('new');
+    http().expectOne('/api/auth/me').flush(me());
+    await signedIn;
+    await settle();
+    const replay = http().expectOne({ method: 'PATCH', url: '/api/me' });
+    expect(replay.request.body).toEqual({ name: 'Typed while expired' });
+    expect(replay.request.headers.get('X-CSRF-Token')).toBe('new');
+    replay.flush(me({ name: 'Typed while expired' }).user);
+    await refresh();
+    expect(TestBed.inject(SessionService).user()?.name).toBe('Typed while expired');
   });
 });

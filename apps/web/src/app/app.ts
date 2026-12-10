@@ -2,14 +2,15 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterOutlet } from '@angular/router';
 import { PnToaster } from '@manni2805/pane';
 import { SessionService } from './core/auth/session.service';
+import { ReloginDialog } from './features/auth/relogin-dialog';
 
 /**
- * Root component: the routed page and the one toaster of the app – above the tab bar while
- * signed in (the shell's tab bar shows below 840 px).
+ * Root component: the routed page, the re-login dialog D02 (E5) over everything, and the one
+ * toaster of the app – above the tab bar while signed in (the shell's tab bar shows below 840 px).
  */
 @Component({
   selector: 'ft-root',
-  imports: [PnToaster, RouterOutlet],
+  imports: [PnToaster, ReloginDialog, RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
 })

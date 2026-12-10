@@ -11,10 +11,11 @@ describe('App', () => {
     return fixture.nativeElement as HTMLElement;
   };
 
-  it('hosts the routed page and one toaster', async () => {
+  it('hosts the routed page, the re-login dialog and one toaster', async () => {
     const element = await render();
     expect(element.querySelector('router-outlet')).not.toBeNull();
     expect(element.querySelectorAll('pn-toaster')).toHaveLength(1);
+    expect(element.querySelector('ft-relogin-dialog')).not.toBeNull();
     http().verify();
   });
 

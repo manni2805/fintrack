@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   PnBanner,
@@ -25,7 +25,8 @@ import { Connectivity } from '../../core/network/connectivity';
  * here; the current password and the rules of the new one by the API (field errors
  * `CURRENT_PASSWORD_INCORRECT`, `PASSWORD_TOO_*`). Success replaces this session (new CSRF token)
  * and ends every other one. Offline the primary action is disabled with the offline line; a
- * failed save keeps the input and says so above the buttons.
+ * failed save keeps the input and says so above the buttons; an expired session opens D02 over the
+ * sheet (E5). The sheet closes when the session ends here or another user signs in.
  */
 @Component({
   selector: 'ft-change-password-sheet',
@@ -113,6 +114,11 @@ export class ChangePasswordSheet {
   protected readonly formError = signal<Message | null>(null);
   protected readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
+
+  constructor() {
+    const subscription = this.session.ended.subscribe(() => this.sheet.close());
+    inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
+  }
 
   protected async send(event: Event): Promise<void> {
     event.preventDefault();

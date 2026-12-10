@@ -122,6 +122,11 @@
       "body": "Check your connection or try again in a moment.",
       "retry": "Try again"
     },
+    "relogin": {
+      "title": "Please sign in again",
+      "body": "Your session has expired. Your entries are kept until you sign in.",
+      "discard": "Discard"
+    },
     "signOutDialog": {
       "title": "Sign out?",
       "body": "Your data stays saved. Next time you sign in with your password.",
