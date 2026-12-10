@@ -46,7 +46,6 @@
     "signIn": "Sign in",
     "signOut": "Sign out",
     "createAccount": "Create account",
-    "wrongCredentials": "Email or password is incorrect.",
     "offline": "You are offline. You need an internet connection to sign in.",
     "signedOut": "You are signed out",
     "passwordRules": {
@@ -165,8 +164,7 @@
       "title": "Not saved",
       "body": "Saving didn’t work. Your entries are kept."
     },
-    "forbidden": "You don’t have permission for this in this household.",
-    "sessionExpired": "Please sign in again"
+    "forbidden": "You don’t have permission for this in this household."
   },
   "errors": {
     "withdrawal": {
@@ -179,6 +177,35 @@
       "positive": "Enter an amount above {zero}.",
       "min": "Enter at least {min}.",
       "max": "Enter at most {max}."
+    },
+    "network": "No connection to FinTrack. Check your connection and try again.",
+    "rateLimitedLater": "Too many attempts. Try again later.",
+    "code": {
+      "VALIDATION_FAILED": "Check your entries.",
+      "NOT_FOUND": "Not found.",
+      "UNAUTHENTICATED": "Please sign in again.",
+      "CSRF_INVALID": "Your request couldn’t be confirmed. Reload the page and try again.",
+      "RATE_LIMITED": "Too many attempts. Try again in {unit, select, seconds {{n, plural, one {# second} other {# seconds}}} other {{n, plural, one {# minute} other {# minutes}}}}.",
+      "BAD_REQUEST": "The request couldn’t be processed.",
+      "INTERNAL_ERROR": "Something went wrong. Try again.",
+      "INVALID_CREDENTIALS": "Email or password is incorrect.",
+      "SETUP_ALREADY_COMPLETED": "This FinTrack is already set up.",
+      "REGISTRATION_CLOSED": "Signing up isn’t possible on this FinTrack right now.",
+      "INVITATION_INVALID": "This invitation is no longer valid.",
+      "INVITATION_EMAIL_MISMATCH": "This invitation is for a different email address.",
+      "EMAIL_TAKEN": "There is already an account for this email.",
+      "RESET_TOKEN_INVALID": "This link is no longer valid."
+    },
+    "field": {
+      "IS_NOT_EMPTY": "Fill in this field.",
+      "IS_EMAIL": "Enter an email address such as name@example.com.",
+      "MAX_LENGTH": "This is too long.",
+      "PASSWORD_TOO_SHORT": "Use at least {min} characters.",
+      "PASSWORD_TOO_LONG": "Use at most {max} characters.",
+      "PASSWORD_TOO_COMMON": "This password is too common. Choose another one.",
+      "CURRENT_PASSWORD_INCORRECT": "The current password is incorrect.",
+      "PASSWORD_MISMATCH": "The passwords don’t match.",
+      "INVALID": "Check this entry."
     }
   },
   "notification": {

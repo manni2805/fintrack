@@ -46,7 +46,6 @@
     "signIn": "Anmelden",
     "signOut": "Abmelden",
     "createAccount": "Konto erstellen",
-    "wrongCredentials": "E-Mail oder Passwort stimmt nicht.",
     "offline": "Du bist offline. Zum Anmelden brauchst du eine Internetverbindung.",
     "signedOut": "Du bist abgemeldet",
     "passwordRules": {
@@ -165,8 +164,7 @@
       "title": "Nicht gespeichert",
       "body": "Speichern hat nicht geklappt. Deine Eingaben bleiben erhalten."
     },
-    "forbidden": "Dafür fehlt dir das Recht in diesem Haushalt.",
-    "sessionExpired": "Bitte melde dich erneut an"
+    "forbidden": "Dafür fehlt dir das Recht in diesem Haushalt."
   },
   "errors": {
     "withdrawal": {
@@ -179,6 +177,35 @@
       "positive": "Gib einen Betrag über {zero} ein.",
       "min": "Gib mindestens {min} ein.",
       "max": "Gib höchstens {max} ein."
+    },
+    "network": "Keine Verbindung zu FinTrack. Prüfe deine Verbindung und versuche es erneut.",
+    "rateLimitedLater": "Zu viele Versuche. Versuche es später erneut.",
+    "code": {
+      "VALIDATION_FAILED": "Prüfe deine Eingaben.",
+      "NOT_FOUND": "Nicht gefunden.",
+      "UNAUTHENTICATED": "Bitte melde dich erneut an.",
+      "CSRF_INVALID": "Deine Anfrage konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.",
+      "RATE_LIMITED": "Zu viele Versuche. Versuche es in {unit, select, seconds {{n, plural, one {# Sekunde} other {# Sekunden}}} other {{n, plural, one {# Minute} other {# Minuten}}}} erneut.",
+      "BAD_REQUEST": "Die Anfrage konnte nicht verarbeitet werden.",
+      "INTERNAL_ERROR": "Etwas ist schiefgelaufen. Versuche es erneut.",
+      "INVALID_CREDENTIALS": "E-Mail oder Passwort stimmt nicht.",
+      "SETUP_ALREADY_COMPLETED": "Dieses FinTrack ist bereits eingerichtet.",
+      "REGISTRATION_CLOSED": "Registrieren ist in diesem FinTrack gerade nicht möglich.",
+      "INVITATION_INVALID": "Diese Einladung ist nicht mehr gültig.",
+      "INVITATION_EMAIL_MISMATCH": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
+      "EMAIL_TAKEN": "Für diese E-Mail gibt es bereits ein Konto.",
+      "RESET_TOKEN_INVALID": "Dieser Link ist nicht mehr gültig."
+    },
+    "field": {
+      "IS_NOT_EMPTY": "Fülle dieses Feld aus.",
+      "IS_EMAIL": "Gib eine E-Mail-Adresse wie name@beispiel.de ein.",
+      "MAX_LENGTH": "Das ist zu lang.",
+      "PASSWORD_TOO_SHORT": "Verwende mindestens {min} Zeichen.",
+      "PASSWORD_TOO_LONG": "Verwende höchstens {max} Zeichen.",
+      "PASSWORD_TOO_COMMON": "Dieses Passwort ist zu verbreitet. Wähle ein anderes.",
+      "CURRENT_PASSWORD_INCORRECT": "Das aktuelle Passwort ist falsch.",
+      "PASSWORD_MISMATCH": "Die Passwörter stimmen nicht überein.",
+      "INVALID": "Prüfe diese Eingabe."
     }
   },
   "notification": {
