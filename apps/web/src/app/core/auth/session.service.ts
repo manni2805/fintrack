@@ -1,0 +1,86 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import type { ConfigResponse, MeResponse } from '@fintrack/shared';
+import { firstValueFrom } from 'rxjs';
+import { LanguageService } from '../../i18n/language.service';
+import { ApiError } from '../api/api-error';
+import { ThemeService } from '../theme/theme.service';
+
+/**
+ * The page a signed-in user starts on. S01 Overview does not exist yet, so until the goals slice
+ * adds it the start page is S14 More.
+ */
+export const HOME_URL = '/more';
+
+/**
+ * The session as the web app knows it: the instance configuration of `GET /api/config`, the
+ * signed-in user of `GET /api/auth/me` and the steps that change them. The session itself is the
+ * `HttpOnly` cookie, which the app never sees; this service only keeps what the API said about
+ * it, in memory.
+ *
+ * A signed-in user's language and appearance come from the account: the language for this
+ * session only, the appearance also into the device cache (ADR 0003).
+ */
+@Injectable({ providedIn: 'root' })
+export class SessionService {
+  private readonly http = inject(HttpClient);
+  private readonly language = inject(LanguageService);
+  private readonly theme = inject(ThemeService);
+  private started: Promise<void> | null = null;
+
+  private readonly configState = signal<ConfigResponse | null>(null);
+  private readonly meState = signal<MeResponse | null>(null);
+  private readonly unavailableState = signal(false);
+
+  /** `GET /api/config`; `null` until loaded. */
+  readonly config = this.configState.asReadonly();
+  /** The signed-in user with preferences and households, or `null`. */
+  readonly me = this.meState.asReadonly();
+  readonly user = computed(() => this.meState()?.user ?? null);
+  /** The API could not be reached at start. */
+  readonly unavailable = this.unavailableState.asReadonly();
+
+  /** Loads configuration and user once; the route guards wait for it. */
+  start(): Promise<void> {
+    this.started ??= this.load();
+    return this.started;
+  }
+
+  /** Tries again after the API was unavailable. */
+  restart(): Promise<void> {
+    this.started = null;
+    this.unavailableState.set(false);
+    return this.start();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const config = await firstValueFrom(this.http.get<ConfigResponse>('/api/config'));
+      this.configState.set(config);
+      if (!config.setupRequired) await this.loadUser();
+    } catch {
+      this.unavailableState.set(true);
+    }
+  }
+
+  /** `GET /api/auth/me`: the user, or `null` (401) when nobody is signed in. */
+  private async loadUser(): Promise<MeResponse | null> {
+    try {
+      const me = await firstValueFrom(this.http.get<MeResponse>('/api/auth/me'));
+      this.signedIn(me);
+      return me;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        this.meState.set(null);
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  private signedIn(me: MeResponse): void {
+    this.meState.set(me);
+    this.theme.useAccountAppearance(me.preferences);
+    this.language.useAccountLanguage(me.preferences.language);
+  }
+}

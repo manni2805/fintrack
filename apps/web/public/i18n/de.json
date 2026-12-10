@@ -53,6 +53,11 @@
       "notCommon": "Kein häufiges Passwort",
       "met": "(erfüllt)",
       "notMet": "(nicht erfüllt)"
+    },
+    "unavailable": {
+      "title": "FinTrack ist nicht erreichbar",
+      "body": "Prüfe deine Verbindung oder versuche es gleich noch einmal.",
+      "retry": "Erneut versuchen"
     }
   },
   "household": {

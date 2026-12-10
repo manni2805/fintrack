@@ -398,3 +398,18 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Pages before sign-in (features/auth): one centred column at the width of a sheet. */
+.ft-auth {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: var(--size-sheet-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-8);
+}
+
+.ft-auth > h1,
+.ft-auth > p {
+  margin: 0;
+}

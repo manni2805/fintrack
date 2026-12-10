@@ -53,6 +53,11 @@
       "notCommon": "Not a common password",
       "met": "(met)",
       "notMet": "(not met)"
+    },
+    "unavailable": {
+      "title": "FinTrack can’t be reached",
+      "body": "Check your connection or try again in a moment.",
+      "retry": "Try again"
     }
   },
   "household": {

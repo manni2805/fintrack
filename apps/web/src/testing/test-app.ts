@@ -6,11 +6,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { type EnvironmentProviders, type Provider, importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { type Routes, provideRouter } from '@angular/router';
-import type { ErrorCode, FieldError } from '@fintrack/shared';
+import type { ConfigResponse, ErrorCode, FieldError, MeResponse } from '@fintrack/shared';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import de from '../../public/i18n/de.json';
 import en from '../../public/i18n/en.json';
 import { apiInterceptor } from '../app/core/api/api.interceptor';
+import { SessionService } from '../app/core/auth/session.service';
 import { APPEARANCE_STORAGE, COLOR_SCHEME_QUERY } from '../app/core/theme/theme.service';
 import { provideIcuTranspiler } from '../app/i18n/icu-transpiler';
 import { DEVICE_LANGUAGE, LANGUAGE_STORAGE } from '../app/i18n/language.service';
@@ -114,3 +115,52 @@ export const field = (code: string, params: Record<string, unknown> = {}): Field
   code,
   params,
 });
+
+/** A signed-in user as `GET /api/auth/me` returns it. */
+export function me(
+  overrides: Partial<MeResponse['user']> = {},
+  language: 'de' | 'en' | null = null,
+): MeResponse {
+  return {
+    user: {
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Test User',
+      email: 'user@example.com',
+      isInstanceAdmin: false,
+      ...overrides,
+    },
+    preferences: { theme: 'system', accent: 'petrol', palette: 'standard', language },
+    households: [
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        name: null,
+        isPrivate: true,
+        role: 'admin',
+        canEdit: true,
+      },
+    ],
+    activeHouseholdId: '22222222-2222-4222-8222-222222222222',
+  };
+}
+
+/** Starts the session: answers `GET /api/config` and, unless setup is required, `GET /api/auth/me`. */
+export async function startSession(
+  config: Partial<ConfigResponse> = {},
+  user: MeResponse | null = null,
+): Promise<void> {
+  const cfg: ConfigResponse = {
+    setupRequired: false,
+    registrationMode: 'invite',
+    mailEnabled: false,
+    ...config,
+  };
+  const started = TestBed.inject(SessionService).start();
+  await settle();
+  http().expectOne('/api/config').flush(cfg);
+  await settle();
+  if (!cfg.setupRequired) {
+    if (user) http().expectOne('/api/auth/me').flush(user);
+    else failWith('/api/auth/me', 401, 'UNAUTHENTICATED');
+  }
+  await started;
+}
