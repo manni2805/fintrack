@@ -89,6 +89,8 @@ Invitation to create an account in `invite` mode, created by the instance admin 
 
 Status is derived: revoked → accepted → expired → pending.
 
+Constraints (migration `InvitationsAndResetTokens1796900000000`): `token_hash` is exactly 32 bytes; `email` is null or not blank; `expires_at > created_at`. The token is 256 random bits (base64url, 43 characters), carried in the link `APP_URL/invitation#token=…`. Accepting during sign-up sets `accepted_by` and `accepted_at` in the sign-up transaction, after locking the row (`SELECT … FOR UPDATE`), so a token can be used only once even by concurrent requests. Invitations are kept after use (the admin screens will list them).
+
 ## Identity and sessions
 
 ### app_user
@@ -139,6 +141,8 @@ Index: (`user_id`). A changed password ends every other session of the user.
 | created_at | timestamptz          |                                                                                 |
 | expires_at | timestamptz          | 30 minutes (`self`), 24 hours (`admin`, `cli`)                                  |
 | used_at    | timestamptz null     | single use; a new token invalidates older unused ones                           |
+
+Constraints: `token_hash` is exactly 32 bytes (SHA-256 of 256 random bits); `origin` is `self`, `admin` or `cli`; `expires_at > created_at`; the partial unique index `uq_password_reset_token_user_id_unused` on (`user_id`) `WHERE used_at IS NULL` allows **one unused token per user**. Creating a token deletes the user's older unused token in the same transaction, so an older link stops working; a password change or a reset deletes it too. A reset sets `used_at` after locking the row, so a token works once even under concurrent requests. Expired tokens are deleted by `cleanup.security`.
 
 ### user_preferences
 

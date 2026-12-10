@@ -10,6 +10,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Authentication API part 2, database migration `InvitationsAndResetTokens1796900000000`:** the tables `app_invitation` and `password_reset_token` (tokens stored as SHA-256 only). Fast on any instance: both tables are new and empty.
 - **Authentication API, database migration `AuthFoundation1796742000000`:** the `citext` extension (trusted, so the database owner creates it) and the tables `instance_settings`, `app_user`, `user_session`, `user_preferences`, `household`, `household_member`, `audit_event` and `rate_limit_counter`. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` are stored in `instance_settings` at the first start of this version; changing the variables later has no effect.
 - **Changed environment variables:** `PEPPER_ID` and `PEPPER_PREVIOUS_ID` accept 1–32767 (before 1–2147483647), the range of the column that records them. The API image contains `/app/data/common-passwords.txt` (about 1,600 common passwords of 12 or more characters from SecLists, MIT); new and changed passwords on that list are refused.
 
