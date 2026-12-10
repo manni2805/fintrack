@@ -8,6 +8,7 @@ import {
   PnButton,
   PnList,
   PnListRow,
+  PnSheet,
   PnSkeleton,
   PnTextField,
   PnToast,
@@ -19,6 +20,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { BackBar } from '../auth/back-bar';
+import { ChangePasswordSheet } from './change-password-sheet';
 import { describeDevice } from './device';
 
 interface SessionRow {
@@ -30,7 +32,7 @@ interface SessionRow {
 
 /**
  * S15 · Profile: the display name (`PATCH /api/me`; the e-mail is shown read-only until e-mail
- * change exists) and the active sessions (the current one first, "Sign out"
+ * change exists), "Security" with B25 and the active sessions (the current one first, "Sign out"
  * for each other one and "Sign out everywhere else"). Username, photo,
  * passkeys and "Delete account" (B26) come with later slices. Offline (read-only, ADR 0014) the
  * changes are disabled with the offline note; "Sign out" still ends the session on this device.
@@ -87,6 +89,15 @@ interface SessionRow {
             {{ t('common.saveChanges') }}
           </button>
         </form>
+
+        <pn-list [header]="t('profile.security')">
+          <pn-list-row
+            icon="lock"
+            [title]="t('profile.changePassword')"
+            chevron
+            (click)="changePassword()"
+          />
+        </pn-list>
 
         <pn-list
           class="ft-sessions"
@@ -147,6 +158,7 @@ export class ProfilePage {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly sheet = inject(PnSheet);
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
   private readonly format = inject(FormatService);
@@ -206,6 +218,12 @@ export class ProfilePage {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  protected changePassword(): void {
+    this.sheet.open(ChangePasswordSheet, undefined, {
+      title: this.transloco.translate('profile.changePassword'),
+    });
   }
 
   protected async end(publicId: string): Promise<void> {

@@ -5,6 +5,7 @@ import type {
   LoginRequest,
   MeResponse,
   MeUser,
+  PasswordChangeRequest,
   PasswordResetRequest,
   RegisterRequest,
   SetupRequest,
@@ -30,8 +31,8 @@ export type AccountInput = Omit<SetupRequest, 'language'>;
  * `HttpOnly` cookie, which the app never sees; this service only keeps what the API said about
  * it, in memory.
  *
- * Every step that replaces the session (setup, sign-up, sign-in, and later password change)
- * fetches the new CSRF token before it resolves.
+ * Every step that replaces the session (setup, sign-up, sign-in, password change) fetches the new
+ * CSRF token before it resolves.
  * A signed-in user's language and appearance come from the account: the language for this
  * session only, the appearance also into the device cache (ADR 0003).
  */
@@ -93,6 +94,12 @@ export class SessionService {
     const body: LoginRequest = { email, password };
     await firstValueFrom(this.http.post<null>('/api/auth/login', body));
     return this.startedNewSession();
+  }
+
+  /** B25: the password changes and this session is replaced by a new one. */
+  async changePassword(body: PasswordChangeRequest): Promise<void> {
+    await firstValueFrom(this.http.put<null>('/api/auth/password', body));
+    await this.csrf.refresh();
   }
 
   /**

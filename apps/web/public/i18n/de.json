@@ -322,6 +322,9 @@
   "profile": {
     "emailHint": "Die E-Mail-Adresse ändern kannst du später.",
     "saved": "Änderungen gespeichert",
+    "security": "Sicherheit",
+    "changePassword": "Passwort ändern",
+    "passwordChanged": "Passwort geändert",
     "sessions": "Aktive Sitzungen",
     "sessionsFooter": "Abmelden eines anderen Geräts beendet dort die Sitzung.",
     "thisDevice": "Dieses Gerät",

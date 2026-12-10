@@ -322,6 +322,9 @@
   "profile": {
     "emailHint": "Changing your email address comes later.",
     "saved": "Changes saved",
+    "security": "Security",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed",
     "sessions": "Active sessions",
     "sessionsFooter": "Signing out of another device ends its session there.",
     "thisDevice": "This device",
