@@ -212,6 +212,72 @@
         ]
       }
     },
+    "/api/auth/password/reset": {
+      "post": {
+        "description": "Public; needs the CSRF token of a pre-session. Uses up the link and ends every session of the user; sign in afterwards.",
+        "operationId": "reset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password set; every session of the user ended."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; password field errors PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, PASSWORD_TOO_COMMON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESET_TOKEN_INVALID: unknown, expired, used or replaced (all alike).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set a new password with a reset link",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/config": {
       "get": {
         "description": "Public. No versions or secrets.",
@@ -628,6 +694,25 @@
           "activeHouseholdId"
         ]
       },
+      "PasswordResetRequestDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "The token from the fragment of the reset link (`/reset-password#token=…`)."
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "description": "12 to 128 characters (Unicode code points, NFC), not a common password."
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ]
+      },
       "ConfigResponseDto": {
         "type": "object",
         "properties": {
@@ -809,7 +894,8 @@
               "REGISTRATION_CLOSED",
               "INVITATION_INVALID",
               "INVITATION_EMAIL_MISMATCH",
-              "EMAIL_TAKEN"
+              "EMAIL_TAKEN",
+              "RESET_TOKEN_INVALID"
             ]
           },
           "params": {

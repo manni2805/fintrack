@@ -11,6 +11,8 @@ export type AuditAction =
   | 'auth.signIn.failed'
   | 'auth.signOut'
   | 'auth.password.rehashed'
+  | 'auth.password.resetLinkCreated'
+  | 'auth.password.reset'
   | 'invitation.app.created'
   | 'rateLimit.exceeded';
 

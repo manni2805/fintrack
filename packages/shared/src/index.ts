@@ -12,6 +12,7 @@ export type {
   MeHousehold,
   MeResponse,
   Palette,
+  PasswordResetRequest,
   RegisterRequest,
   RegistrationMode,
   SetupRequest,

@@ -49,6 +49,11 @@ export const RATE_LIMITS = {
    * limit bounds the load and probing of known links.
    */
   invitationPreviewIp: { name: 'invitationPreview.ip', limit: 30, windowMs: 15 * MINUTE },
+  /**
+   * `POST /api/auth/password/reset` per client address. The account is known only from a valid
+   * token, which cannot be guessed, so there is no per-account limit.
+   */
+  passwordResetIp: { name: 'passwordReset.ip', limit: 10, windowMs: 15 * MINUTE },
 } as const satisfies Record<string, RateLimit | readonly RateLimit[]>;
 
 /** Windows older than this are over for every limit and are deleted by the clean-up. */

@@ -38,6 +38,11 @@ export const ErrorCode = Object.freeze({
   INVITATION_EMAIL_MISMATCH: 'INVITATION_EMAIL_MISMATCH',
   /** Sign-up with an e-mail address that already has an account (A02). */
   EMAIL_TAKEN: 'EMAIL_TAKEN',
+  /**
+   * The password reset link is unknown, expired, already used or replaced by a newer one; the cases
+   * look the same (A04 "Link expired").
+   */
+  RESET_TOKEN_INVALID: 'RESET_TOKEN_INVALID',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

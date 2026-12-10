@@ -1,0 +1,71 @@
+import { ErrorCode } from '@fintrack/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import type { Request } from 'express';
+import { DataSource } from 'typeorm';
+import { AuditService } from '../../audit/audit.service.js';
+import { CLOCK, type Clock } from '../../common/clock.js';
+import { ApiException } from '../../http/api-exception.js';
+import { clientAddress } from '../../http/client-address.js';
+import type { PasswordResetRequestDto } from '../dto/password-reset-request.dto.js';
+import { RateLimiter, perAddress } from '../rate-limit/rate-limiter.js';
+import { RATE_LIMITS } from '../rate-limit/rate-limits.js';
+import { SessionService } from '../session/session.service.js';
+import { COMMON_PASSWORDS, type CommonPasswordCheck } from './common-passwords.js';
+import { PasswordHasher } from './password-hasher.js';
+import { passwordPolicyError } from './password-policy.js';
+import { PasswordResetLinks } from './password-reset-links.js';
+
+const resetTokenInvalid = () => new ApiException(404, ErrorCode.RESET_TOKEN_INVALID);
+
+/** Setting a new password with a one-time link (A04, ADR 0001, ADR 0012). */
+@Injectable()
+export class PasswordResetService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly links: PasswordResetLinks,
+    private readonly hasher: PasswordHasher,
+    @Inject(COMMON_PASSWORDS) private readonly commonPasswords: CommonPasswordCheck,
+    private readonly sessions: SessionService,
+    private readonly limiter: RateLimiter,
+    private readonly audit: AuditService,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
+
+  /**
+   * Rate limit per address, then the link (404 RESET_TOKEN_INVALID: unknown, expired, used and
+   * replaced look the same), then the password policy – a refused password keeps the link usable.
+   * One transaction uses up the link, sets the hash with the current pepper and ends **every**
+   * session of the user (ADR 0012); nobody is signed in afterwards, the user signs in with the new
+   * password (A04 → A03).
+   */
+  async reset(dto: PasswordResetRequestDto, request: Request): Promise<void> {
+    const ip = clientAddress(request);
+    await this.limiter.consume([perAddress(RATE_LIMITS.passwordResetIp, ip)], ip);
+    const token = await this.links.findUsable(dto.token);
+    if (token === null) throw resetTokenInvalid();
+    const policyError = passwordPolicyError(dto.password, this.commonPasswords);
+    if (policyError !== null) {
+      throw new ApiException(400, ErrorCode.VALIDATION_FAILED, {}, { password: policyError });
+    }
+    const stored = await this.hasher.hash(dto.password);
+
+    await this.dataSource.transaction(async (manager) => {
+      if (!(await this.links.use(token.id, manager))) throw resetTokenInvalid();
+      await manager.query(
+        `UPDATE app_user SET password_hash = $2, password_pepper_id = $3, password_changed_at = $4
+          WHERE id = $1`,
+        [token.userId, stored.hash, stored.pepperId, this.clock.now()],
+      );
+      const endedSessions = await this.sessions.endAllOfUser(token.userId, manager);
+      await this.audit.record(
+        {
+          action: 'auth.password.reset',
+          actorUserId: token.userId,
+          target: { type: 'app_user', id: token.userId },
+          meta: { ip, origin: token.origin, endedSessions },
+        },
+        manager,
+      );
+    });
+  }
+}

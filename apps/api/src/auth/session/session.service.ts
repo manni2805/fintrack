@@ -98,6 +98,22 @@ export class SessionService {
     await (manager ?? this.dataSource.manager).delete(UserSession, { id: sessionId });
   }
 
+  /**
+   * Ends every session of a user – after a password reset – or every one except `keepSessionId`
+   * (sign out everywhere else). Returns how many ended.
+   */
+  async endAllOfUser(
+    userId: string,
+    manager?: EntityManager,
+    keepSessionId: string | null = null,
+  ): Promise<number> {
+    const [, count] = (await (manager ?? this.dataSource.manager).query(
+      'DELETE FROM user_session WHERE user_id = $1 AND ($2::uuid IS NULL OR id <> $2::uuid)',
+      [userId, keepSessionId],
+    )) as [unknown, number];
+    return count;
+  }
+
   /** Makes `session` the current one of `request` (after a sign-in replaced the old one). */
   replaceCurrent(request: Request, session: ActiveSession | null): void {
     this.perRequest.set(request, Promise.resolve(session));

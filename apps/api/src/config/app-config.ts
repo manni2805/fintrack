@@ -290,6 +290,26 @@ export function configWarnings(config: AppConfig): string[] {
   return warnings;
 }
 
+/** What the CLI (`node dist/cli.js`) needs: the database and `APP_URL` for its links. */
+export interface CliConfig {
+  appOrigin: string;
+  database: DatabaseConfig;
+}
+
+/**
+ * Only `APP_URL` and the `DATABASE_*` variables, with the same rules as `loadConfig`: for the CLI,
+ * which creates links but never hashes a password, so it does not need the pepper.
+ */
+export function loadCliConfig(env: Env, readFile: ReadFile = readUtf8): CliConfig {
+  const reader = new Reader(env, readFile);
+  const config: CliConfig = {
+    appOrigin: readAppOrigin(reader, env['NODE_ENV'] === 'production'),
+    database: readDatabase(reader),
+  };
+  if (reader.problems.length > 0) throw new ConfigError(reader.problems);
+  return config;
+}
+
 /** Only the `DATABASE_*` variables: for the migration command, which needs nothing else. */
 export function loadDatabaseConfig(env: Env, readFile: ReadFile = readUtf8): DatabaseConfig {
   const reader = new Reader(env, readFile);

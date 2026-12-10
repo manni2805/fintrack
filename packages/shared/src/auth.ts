@@ -74,6 +74,12 @@ export interface InvitationPreviewResponse {
   signupAllowed: boolean;
 }
 
+/** Body of `POST /api/auth/password/reset` (A04): the token of the reset link and the new password. */
+export interface PasswordResetRequest {
+  token: string;
+  password: string;
+}
+
 /** Body of `POST /api/auth/login` (A03). */
 export interface LoginRequest {
   email: string;

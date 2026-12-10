@@ -50,6 +50,7 @@ describe('createOpenApiDocument', () => {
             'INVITATION_INVALID',
             'INVITATION_EMAIL_MISMATCH',
             'EMAIL_TAKEN',
+            'RESET_TOKEN_INVALID',
           ],
         },
       },
