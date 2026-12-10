@@ -4,6 +4,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
+import { AuditService } from '../../audit/audit.service.js';
 import { describeError } from '../../http/problem-details.filter.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.js';
 import { SessionService } from './session.service.js';
@@ -12,8 +13,8 @@ import { SessionService } from './session.service.js';
 export const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
- * Deletes expired sessions, pre-sessions and rate-limit windows at start and then every hour, in
- * the API process.
+ * Deletes expired sessions, pre-sessions, rate-limit windows and audit events past their retention
+ * at start and then every hour, in the API process.
  * pg-boss arrives later; until then a timer is enough for a single API instance. Expired sessions
  * that are presented are also deleted on access (`SessionService`).
  */
@@ -25,6 +26,7 @@ export class SecurityCleanup implements OnApplicationBootstrap, OnApplicationShu
   constructor(
     private readonly sessions: SessionService,
     private readonly limiter: RateLimiter,
+    private readonly audit: AuditService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -45,6 +47,9 @@ export class SecurityCleanup implements OnApplicationBootstrap, OnApplicationShu
       if (sessions > 0) this.logger.log('Deleted expired sessions', { count: sessions });
       const windows = await this.limiter.deleteExpired();
       if (windows > 0) this.logger.log('Deleted expired rate-limit windows', { count: windows });
+      const events = await this.audit.deleteExpired();
+      if (events > 0)
+        this.logger.log('Deleted audit events past their retention', { count: events });
     } catch (error) {
       this.logger.error('Clean-up failed', describeError(error));
     }

@@ -4,6 +4,7 @@ import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PasswordHasher } from '../../src/auth/password/password-hasher.js';
+import { SecurityCleanup } from '../../src/auth/session/security-cleanup.js';
 import {
   type BrowserSession,
   TestClock,
@@ -292,5 +293,28 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
     const dump = bodies.join('\n');
     for (const value of secrets) expect(dump).not.toContain(value);
     expect(dump).not.toMatch(/argon2/i);
+  });
+
+  it('deletes audit events past the retention of 180 days in the periodic clean-up, and only those', async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const at = (daysAgo: number) => new Date(clock.now().getTime() - daysAgo * DAY);
+    const insert = async (id: string, occurredAt: Date) =>
+      dataSource.query(
+        `INSERT INTO audit_event (id, occurred_at, action, meta)
+         VALUES ($1, $2, 'auth.signIn.failed', '{"ip":"192.0.2.1"}')`,
+        [id, occurredAt],
+      );
+    const expired = '00000000-0000-4000-8000-000000000181';
+    const kept = '00000000-0000-4000-8000-000000000179';
+    await insert(expired, at(181));
+    await insert(kept, at(179));
+    const before = (await audit()).length;
+
+    await app.get(SecurityCleanup).run();
+
+    const ids = (await audit()).map((row) => row.id);
+    expect(ids).not.toContain(expired);
+    expect(ids).toContain(kept);
+    expect(ids).toHaveLength(before - 1);
   });
 });

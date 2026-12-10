@@ -192,7 +192,7 @@ The client renders the text in the reader's current language from `notification.
 
 Actions so far: `setup.completed`, `auth.signIn.succeeded` and `auth.signOut` (actor, `meta.ip`), `auth.signIn.failed` (no actor; target `app_user` when the account exists; `meta.reason` `unknown_account` / `wrong_password` / `unknown_pepper` and `meta.ip`, never the address typed), `auth.password.rehashed` (`meta.reason` `pepper` / `parameters`) and `rateLimit.exceeded` (`meta.limiter`, `meta.ip`; once per window and key). Ids are UUID v7.
 
-Retention: 180 days (proposal; not enforced yet).
+Retention: 180 days (they hold client addresses); older events are deleted by `cleanup.security`.
 
 ### rate_limit_counter
 
@@ -493,7 +493,7 @@ The only reference across households is `exemption_share.holder_id`; the guard r
 | `cleanup.security`         | hourly                                   | delete expired sessions, pre-sessions, reset tokens, rate-limit windows; audit events older than the retention   |
 | `cleanup.deleted`          | hourly                                   | purge bookings and usages whose `deleted_at` is older than 24 hours                                              |
 
-Until pg-boss arrives, `cleanup.security` runs as a timer in the API process (at start, then hourly) and deletes expired sessions, pre-sessions and rate-limit windows; an expired session is also deleted when it is presented.
+Until pg-boss arrives, `cleanup.security` runs as a timer in the API process (at start, then hourly) and deletes expired sessions, pre-sessions, rate-limit windows and audit events past their retention; an expired session is also deleted when it is presented.
 
 ## From the prototype to the seed
 

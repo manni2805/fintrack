@@ -21,7 +21,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 ### Added
 
 - Authentication API, part 1 (ADR 0010, ADR 0012): `GET /api/config` (`setupRequired`, `registrationMode`, `mailEnabled`), `POST /api/setup` (instance admin with private household, membership and preferences in one locked transaction; `409 SETUP_ALREADY_COMPLETED` afterwards), `GET /api/auth/csrf`, `POST /api/auth/login` (uniform `401 INVALID_CREDENTIALS`), `POST /api/auth/logout` (`Clear-Site-Data: "cache"`) and `GET /api/auth/me`; password rules 12–128 characters after NFC with the field errors `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_TOO_COMMON`; e-mail addresses trimmed, NFC and compared case-insensitively (`citext`).
-- Audit log of security events (`audit_event`): setup, sign-in success and failure, sign-out, rehash on sign-in, rate limit exceeded; without passwords, hashes, tokens or e-mail addresses.
+- Audit log of security events (`audit_event`): setup, sign-in success and failure, sign-out, rehash on sign-in, rate limit exceeded; without passwords, hashes, tokens or e-mail addresses. Events are kept 180 days; the hourly clean-up deletes older ones.
 
 - Docker Compose for self-hosting (`compose.yaml`) and development (`compose.dev.yaml` with PostgreSQL and Mailpit); hardened images for `api` (Node.js, non-root, without npm) and `web` (nginx-unprivileged), pinned by digest; every container non-root, read-only, without capabilities and with a health check; `.env.example` with placeholders only.
 - API configuration from environment variables or `*_FILE` secrets, validated at start without printing values; pepper rotation and `HOUSEHOLD_INVITE_SIGNUP` settings (used by later features).

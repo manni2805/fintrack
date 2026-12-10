@@ -27,6 +27,13 @@ export interface AuditEntry {
   meta?: Readonly<Record<string, string | number | boolean | null>>;
 }
 
+/**
+ * How long audit events are kept (data model: audit_event). They hold client addresses, which are
+ * personal data, so they are not kept longer than an investigation of an incident plausibly needs.
+ */
+export const AUDIT_RETENTION_DAYS = 180;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** Writes rows of `audit_event`, inside the caller's transaction when one is given. */
 @Injectable()
 export class AuditService {
@@ -52,5 +59,15 @@ export class AuditService {
         JSON.stringify(entry.meta ?? {}),
       ],
     );
+  }
+
+  /** Deletes events older than the retention; returns how many rows went. */
+  async deleteExpired(): Promise<number> {
+    const before = new Date(this.clock.now().getTime() - AUDIT_RETENTION_DAYS * DAY_MS);
+    const [, count] = (await this.dataSource.query(
+      'DELETE FROM audit_event WHERE occurred_at < $1',
+      [before],
+    )) as [unknown, number];
+    return count;
   }
 }
