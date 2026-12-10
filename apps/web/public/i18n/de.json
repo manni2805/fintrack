@@ -208,7 +208,8 @@
       "title": "Darstellung",
       "system": "System",
       "light": "Hell",
-      "dark": "Dunkel"
+      "dark": "Dunkel",
+      "hint": "System folgt der Einstellung deines Geräts."
     },
     "language": {
       "title": "Sprache",
@@ -216,7 +217,17 @@
       "en": "English",
       "footer": "Beim ersten Start gilt die Sprache des Geräts.",
       "switchTo": "English"
-    }
+    },
+    "colours": "Farben",
+    "about": {
+      "title": "Über",
+      "version": "Version",
+      "sourceCode": "Quellcode",
+      "sourceCodeHint": "FinTrack ist freie Software unter der AGPL-3.0: der Quellcode dieser Version",
+      "thirdParty": "Lizenzen der npm-Pakete",
+      "icons": "Lizenz der Icons"
+    },
+    "notSaved": "Die Einstellung konnte nicht im Konto gespeichert werden. Sie gilt auf diesem Gerät."
   },
   "filter": {
     "toggle": "{count, plural, =0 {Filter} other {Filter · #}}",

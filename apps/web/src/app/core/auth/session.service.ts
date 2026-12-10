@@ -7,6 +7,7 @@ import type {
   MeUser,
   PasswordChangeRequest,
   PasswordResetRequest,
+  PreferencesResponse,
   RegisterRequest,
   SetupRequest,
 } from '@fintrack/shared';
@@ -115,6 +116,23 @@ export class SessionService {
   /** S15: the user after `PATCH /api/me`. */
   updateUser(user: MeUser): void {
     this.meState.update((me) => me && { ...me, user });
+  }
+
+  /** S16: the preferences after `PATCH /api/me/preferences`. */
+  updatePreferences(preferences: PreferencesResponse): void {
+    this.meState.update(
+      (me) =>
+        me && {
+          ...me,
+          activeHouseholdId: preferences.activeHouseholdId,
+          preferences: {
+            theme: preferences.theme,
+            accent: preferences.accent,
+            palette: preferences.palette,
+            language: preferences.language,
+          },
+        },
+    );
   }
 
   private async load(): Promise<void> {

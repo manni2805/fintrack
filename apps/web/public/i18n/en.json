@@ -208,7 +208,8 @@
       "title": "Appearance",
       "system": "System",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "hint": "System follows the setting of your device."
     },
     "language": {
       "title": "Language",
@@ -216,7 +217,17 @@
       "en": "English",
       "footer": "On first start, the device language is used.",
       "switchTo": "Deutsch"
-    }
+    },
+    "colours": "Colours",
+    "about": {
+      "title": "About",
+      "version": "Version",
+      "sourceCode": "Source code",
+      "sourceCodeHint": "FinTrack is free software under the AGPL-3.0: the source code of this version",
+      "thirdParty": "Licences of the npm packages",
+      "icons": "Licence of the icons"
+    },
+    "notSaved": "The setting couldn’t be saved to your account. It applies on this device."
   },
   "filter": {
     "toggle": "{count, plural, =0 {Filters} other {Filters · #}}",
