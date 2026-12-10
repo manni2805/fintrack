@@ -13,6 +13,9 @@ import { HOME_URL, SessionService } from './session.service';
  * - A different user signs in: the waiting requests fail, the input is dropped (open sheets close
  *   on `SessionService.ended`), the offline cache is cleared and the start page opens.
  * - Discard: the waiting requests fail, the session ends here and A03 opens.
+ *
+ * The read-only e-mail of D02 makes a different user rare here; the same path also handles a user
+ * change in another tab, found after `403 CSRF_INVALID` (`mayRetryAfterCsrfFailure()`).
  */
 @Injectable({ providedIn: 'root' })
 export class ReloginService {
@@ -53,6 +56,17 @@ export class ReloginService {
     this.close(same);
     // A different user: the session service already cleared the caches and ended the old session.
     if (!same) await this.router.navigateByUrl(HOME_URL);
+  }
+
+  /**
+   * Called by the interceptor after `403 CSRF_INVALID`: resolves `true` when the request may be
+   * sent again with a new token – never into the account of a different user, who took over the
+   * cookie in another tab; then the start page opens.
+   */
+  async mayRetryAfterCsrfFailure(): Promise<boolean> {
+    const result = await this.session.checkUserAfterCsrfFailure();
+    if (result === 'other-user') await this.router.navigateByUrl(HOME_URL);
+    return result === 'retry';
   }
 
   /** Drops the waiting requests and their input, ends the session here and opens A03. */

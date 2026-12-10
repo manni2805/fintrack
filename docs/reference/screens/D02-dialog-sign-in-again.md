@@ -35,6 +35,7 @@ Pane 0.2.1: `pn-dialog` with `actions` (`kind` `primary` / `default`), `pn-text-
 
 ## Implementation status (first slice, auth UI)
 
-- Built as `features/auth/relogin-dialog.ts` (`pn-dialog`, opened by `ReloginService`). Every `401` of a signed-in request opens it; the request waits, its body stays in memory only, and it is sent again after re-login. A different user signing in discards it, clears the cache and opens the start page; "Discard" ends the session here and opens A03.
+- Built as `features/auth/relogin-dialog.ts` (`pn-dialog`, opened by `ReloginService`). Every `401` of a signed-in request opens it; the request waits, its body stays in memory only, and it is sent again after re-login. A different user signing in discards it, clears the cache and opens the start page (with the e-mail read-only this is a safety net); "Discard" ends the session here and opens A03.
+- A user change in another tab (sign-out and sign-in as someone else) is caught too: after `403 CSRF_INVALID` a signed-in request is sent again only if `GET /api/auth/me` still names the same user (or no session, which then opens D02); a different user takes over as above and the request is dropped.
 - Deviation for the owner to confirm: a `401` on a read is sent again after re-login too (the page then shows its data instead of an error); the "same client id" replay waits for the first create endpoint, as no request of this slice creates anything.
 - Escape does not close the dialog (it would lose the input silently). Pane describes `pn-dialog` as not meant for forms; ADR 0005 asks for this dialog, so the difference is reported to the owner.

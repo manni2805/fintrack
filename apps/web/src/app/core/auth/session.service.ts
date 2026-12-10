@@ -151,6 +151,26 @@ export class SessionService {
     this.endedSubject.next();
   }
 
+  /**
+   * After `403 CSRF_INVALID` of a signed-in user the cookie may belong to someone else by now (a
+   * sign-out and sign-in in another tab). `retry`: the same user, or no session at all (the
+   * request then answers `401` and D02 opens for this user). `other-user`: a different user took
+   * over; here like after D02 (cache cleared, `ended`). `give-up`: `/api/auth/me` failed, so
+   * the request is not sent again.
+   */
+  async checkUserAfterCsrfFailure(): Promise<'retry' | 'other-user' | 'give-up'> {
+    const before = this.meState()?.user.id;
+    if (before === undefined) return 'retry';
+    try {
+      const me = await firstValueFrom(this.http.get<MeResponse>('/api/auth/me', noRelogin()));
+      if (me.user.id === before) return 'retry';
+      this.signedIn(me);
+      return 'other-user';
+    } catch (error) {
+      return error instanceof ApiError && error.status === 401 ? 'retry' : 'give-up';
+    }
+  }
+
   /** S15: the user after `PATCH /api/me`. */
   updateUser(user: MeUser): void {
     this.meState.update((me) => me && { ...me, user });

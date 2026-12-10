@@ -146,4 +146,59 @@ describe('ReloginService (E5)', () => {
     await out;
     expect(relogin().email()).toBeNull();
   });
+
+  describe('403 CSRF_INVALID of a signed-in user (a user change in another tab)', () => {
+    const OTHER_USER = '22222222-2222-4222-8222-222222222222';
+
+    async function failCsrf(): Promise<{ save: Promise<unknown> }> {
+      await startSession({}, me());
+      const save = firstValueFrom(
+        TestBed.inject(HttpClient).patch('/api/me', { name: 'Typed name' }),
+      );
+      save.catch(() => undefined);
+      await answerCsrf('old');
+      failWith('/api/me', 403, ErrorCode.CSRF_INVALID);
+      await settle();
+      return { save };
+    }
+
+    it('sends the request again when the cookie still belongs to the same user', async () => {
+      const { save } = await failCsrf();
+      http().expectOne('/api/auth/me').flush(me());
+      await answerCsrf('fresh');
+      const retry = http().expectOne({ method: 'PATCH', url: '/api/me' });
+      expect(retry.request.headers.get('X-CSRF-Token')).toBe('fresh');
+      retry.flush(me({ name: 'Typed name' }).user);
+      await expect(save).resolves.toMatchObject({ name: 'Typed name' });
+    });
+
+    it('never sends the input into the account of a different user', async () => {
+      await RouterTestingHarness.create();
+      const { save } = await failCsrf();
+      const clear = vi.spyOn(TestBed.inject(OfflineCache), 'clear');
+      const ended = vi.fn();
+      session().ended.subscribe(ended);
+      http()
+        .expectOne('/api/auth/me')
+        .flush(me({ id: OTHER_USER, email: 'other@example.com' }));
+      await expect(save).rejects.toMatchObject({ status: 403, code: ErrorCode.CSRF_INVALID });
+      await settle();
+      http().expectNone({ method: 'PATCH', url: '/api/me' });
+      expect(session().user()?.id).toBe(OTHER_USER);
+      expect(clear).toHaveBeenCalled();
+      expect(ended).toHaveBeenCalledOnce();
+      expect(TestBed.inject(Router).url).toBe('/more');
+    });
+
+    it('sends it again when the session is gone, so D02 opens for the same user', async () => {
+      const { save } = await failCsrf();
+      failWith('/api/auth/me', 401, ErrorCode.UNAUTHENTICATED);
+      await answerCsrf('pre-session');
+      failWith({ method: 'PATCH', url: '/api/me' }, 401, ErrorCode.UNAUTHENTICATED);
+      await settle();
+      expect(relogin().email()).toBe('user@example.com');
+      relogin().discard();
+      await expect(save).rejects.toMatchObject({ status: 401 });
+    });
+  });
 });
