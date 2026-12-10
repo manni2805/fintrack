@@ -18,10 +18,6 @@ If you run a modified version of FinTrack and let other people use it over
 a network, section 13 of the license requires you to offer them the
 corresponding source code of your version.
 
-The app mark in the web app (apps/web/src/app/building-blocks/app-mark) is
-the Pane mark from the Pane repository (assets/brand/pane-mark.svg), Apache
-License, Version 2.0, drawn in the current accent colour.
-
 FinTrack uses the Pane design system (@manni2805/pane, Apache License,
 Version 2.0), which bundles the Geist and Geist Mono typefaces, Copyright
 (c) 2023 Vercel, in collaboration with basement.studio, licensed under the

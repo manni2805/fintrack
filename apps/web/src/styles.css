@@ -413,30 +413,18 @@
 }
 
 /* The user's name next to the profile button at the bottom of the sidebar (shell). */
-/* App mark (building-blocks/app-mark): Pane's mark in the current accent (brand book "Logo and
-   app icon": rear pane at 40 %, light rim at the top of the front pane). */
+/* App logo (building-blocks/app-mark): FinTrack's piggy bank on an accent tile, as in the
+   reference prototype. */
 .ft-app-mark {
-  display: block;
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
   width: var(--size-control-sm);
   height: var(--size-control-sm);
-}
-
-.ft-app-mark-back {
-  fill: var(--accent);
-  fill-opacity: 0.4;
-}
-
-.ft-app-mark-front {
-  fill: var(--accent);
-}
-
-.ft-app-mark-rim {
-  fill: none;
-  stroke: var(--on-accent);
-  stroke-opacity: 0.45;
-  stroke-width: 1.5;
-  stroke-linecap: round;
+  border-radius: var(--radius-xs);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .ft-shell-name {
