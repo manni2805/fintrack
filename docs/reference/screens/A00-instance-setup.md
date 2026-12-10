@@ -50,3 +50,9 @@ Loading, offline and error as in `states.md`.
 Pane 0.2.1: `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-banner`.
 
 FinTrack-own: password rules checklist (`ft-password-rules`, see [A02](A02-sign-up.md)). Language switch: the globe button `ft-language-switch` as on [A01](A01-welcome.md) (owner decision of 2026-12-08).
+
+## Implementation status (first slice, auth UI)
+
+- Built in `features/auth/setup-page.ts` with the shared account form `ft-account-form`. Route `/setup`, reachable only while `setupRequired`; every other route leads here until then.
+- The device language is sent as the admin's account language. `409 SETUP_ALREADY_COMPLETED` shows a note with "Sign in" → A03. Offline the primary action is disabled and a warning banner explains why.
+- Deferred: the common-password rule cannot be checked while typing (the list lives in the API; open question). The large-to-compact nav bar on scroll is not built.

@@ -22,6 +22,10 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- Web app, first slice (E5): instance setup (A00), welcome (A01) by registration mode, sign-up (A02), sign-in (A03), forgot password without mail (A04) and the reset link page, accepting an app invitation (A05), the signed-in frame with `pn-app-shell` (only pages that exist), More (S14, the start page until the overview exists), Profile (S15: name, read-only e-mail, change password B25, active sessions, sign out D01) and Settings (S16: appearance, colours, language, About with the source code link). Reset and invitation tokens are removed from the address bar at once.
+- Web app HTTP foundation: every `/api` request sends the session cookie and, except `GET`/`HEAD`, the CSRF token (fetched again after sign-in, sign-up, setup and password change); problem+json errors are shown in German and English for every error code and field code, `429` with the waiting time. Start-up loads `GET /api/config` and `GET /api/auth/me`; guards keep signed-out and signed-in pages apart.
+- Re-login dialog D02 (E5, ADR 0005): a request that answers `401` waits with its input in memory, is sent again after signing in as the same user and is discarded, with the offline cache, when a different user signs in.
+- The account language from `user_preferences` applies for the session only and never replaces the device choice `fintrack-lang` (owner decision of 2026-12-09); a language whose texts are not loaded yet is switched to only once they are, so no page shows raw text keys.
 - Sign-up and app invitations (ADR 0010): `POST /api/auth/register` creates an account with its private household, membership and preferences and signs it in with a new session – in registration mode `open`, or in `invite` mode with the token of an app invitation (bound invitations only for exactly the invited address); `403 REGISTRATION_CLOSED`, `404 INVITATION_INVALID`, `403 INVITATION_EMAIL_MISMATCH`, `409 EMAIL_TAKEN`. The invitation is used up in the same transaction, so a link works once even for simultaneous requests. `POST /api/invitations/preview` describes an app invitation (expiry, whether it is bound to an address – never the address – and `signupAllowed`). Sessions record the shortened user agent (at most 200 characters) and the time of the last password check.
 - Password reset without mail (ADR 0001): `POST /api/auth/password/reset` sets a new password with a one-time link, uses the link up and ends every session of the account; `404 RESET_TOKEN_INVALID` for unknown, expired, used and replaced links alike. Reset links live 24 hours; a new link replaces the account's older unused one; the periodic clean-up deletes expired links.
 - CLI in the API image, `node dist/cli.js <command>`: `invite [--email <address>]` prints an app invitation link, `reset-link <email>` prints a password reset link – each once, audited, never logged.
@@ -68,6 +72,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- The web app's password rules use the limits and the character count (NFC code points) of `packages/shared`, as the API does.
 - Node.js 26.13.1 → 26.14.0 (`.nvmrc`, `engines`, the `api` and `web` build images) and the `web` image from nginx 1.30.6 (stable) to 1.31.7 (mainline, see ADR 0022). Developers switch with `nvm install 26.14.0` and `nvm use 26.14.0`.
 - ADRs 0003 and 0013, S16: the appearance script that runs before the body renders is an inline script hashed by `autoCsp`, not an external file (`autoCsp` loads external scripts dynamically, so they would not block rendering). The palette values are Pane's `standard` / `soft` (data model, ADR 0003).
 

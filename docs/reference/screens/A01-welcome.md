@@ -52,6 +52,12 @@ Language switch (decided by the owner on 2026-12-08: a globe button, not a `pn-s
 
 - The “Prototype” button exists only in the prototype – drop it.
 
+## Implementation status (first slice, auth UI)
+
+- Built in `features/auth/welcome-page.ts`, route `/welcome`, the start page without a session.
+- "Create account" (`filled`) and "Sign in" (`tinted`) in mode `open`; in `invite` and `closed` a note that an invitation link is needed and "Sign in" as the only (`filled`) action.
+- Deferred: the app icon above the title (no asset yet). The rule "the last e-mail opens A03" is not built (open question on remembering an e-mail address on the device).
+
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 
 - Heading: FinTrack

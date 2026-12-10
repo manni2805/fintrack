@@ -6,7 +6,7 @@ The scenarios that show the security-relevant runtime behaviour. Everything else
 
 ![Sign-in](../diagrams/runtime-sign-in.svg)
 
-Source: [`runtime-sign-in.d2`](../diagrams/runtime-sign-in.d2). `GET /api/auth/csrf` creates the anonymous pre-session that carries the CSRF token for the sign-in form – the one deliberate `GET` with a side effect. A successful sign-in replaces it with a new session (rotation); the web app then fetches the CSRF token bound to the new session. Before the password is checked, the attempt is counted per client address and then per account in PostgreSQL; over a limit the API answers `429` with `Retry-After` without checking the password. Success and failure are written to the audit log (without the address typed). Details: [ADR 0012](../adr/0012-passwords-and-sessions.md), limits in the [API reference](../reference/api.md#rate-limits).
+Source: [`runtime-sign-in.d2`](../diagrams/runtime-sign-in.d2). `GET /api/auth/csrf` creates the anonymous pre-session that carries the CSRF token for the sign-in form – the one deliberate `GET` with a side effect. A successful sign-in replaces it with a new session (rotation); the web app then fetches the CSRF token bound to the new session and loads the user with `GET /api/auth/me`, which also applies the account's theme and language (the language for the session only). Before the password is checked, the attempt is counted per client address and then per account in PostgreSQL; over a limit the API answers `429` with `Retry-After` without checking the password. Success and failure are written to the audit log (without the address typed). Details: [ADR 0012](../adr/0012-passwords-and-sessions.md), limits in the [API reference](../reference/api.md#rate-limits).
 
 ## Sign-up with an app invitation
 
@@ -21,6 +21,8 @@ The instance admin runs `docker compose exec api node dist/cli.js reset-link <em
 ![Re-login during input](../diagrams/runtime-relogin.svg)
 
 Source: [`runtime-relogin.d2`](../diagrams/runtime-relogin.d2). The input never leaves memory; the replay uses the same client-generated id, so a save that reached the server before the 401 is not duplicated. Details: [ADR 0005](../adr/0005-re-login-during-input.md).
+
+In the web app one HTTP interceptor (`core/api/api.interceptor.ts`) handles every `/api` request: it sends the session cookie, adds `X-CSRF-Token` to every request other than `GET`/`HEAD` (fetched once, again after `403 CSRF_INVALID` with one retry) and turns problem+json into an `ApiError`. A `401 UNAUTHENTICATED` of a signed-in user hands the request to `ReloginService`, which opens D02 once for all requests that fail meanwhile; they wait with their bodies in memory. After sign-in as the same user (new CSRF token, `GET /api/auth/me`) each request is sent again – reads too. A different user signing in, or Discard, rejects them: the offline cache is cleared and the forms are closed. Sign-in, sign-up, setup, reset, sign-out and `GET /api/auth/me` never open the dialog.
 
 ## Offline read
 

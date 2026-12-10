@@ -52,6 +52,14 @@ FinTrack-own: `ThemeService` (System / Light / Dark), `LanguageService`.
 
 Language switch: `pn-segmented` with `lang` per `PnSegmentedOption` (`{ value: 'de', label: 'Deutsch', lang: 'de' }`, `{ value: 'en', label: 'English', lang: 'en' }`), so each option carries its own `lang` attribute as the brand book asks (Pane how-to “Switch the language”).
 
+## Implementation status (first slice, auth UI)
+
+- Built in `features/settings/settings-page.ts` (`/settings`): appearance (`pn-segmented`), colours (`pn-appearance-settings`), language (`pn-segmented` with `lang` per option), About (version, source code link, third-party licences, icon licence).
+- Every choice applies at once and is saved with `PATCH /api/me/preferences` while online. The account language applies for the session only and never overwrites the device choice `fintrack-lang` (owner decision of 2026-12-09).
+- The source code link comes from the build configuration (`core/about.ts`), not from `GET /api/config`.
+- Offline a choice applies on this device for the session and is not saved to the account. Open question for the owner: CLAUDE.md says a language changed offline "stays on the device", while the account language never writes `fintrack-lang`; the slice keeps it for the session only.
+- Deferred: Install app (B28, PWA slice), Notifications (S19), Banks & logos (S17).
+
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 
 - Button: Back
