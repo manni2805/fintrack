@@ -68,6 +68,8 @@ Commands are introduced step by step during the initial setup; if a script does 
 
 - Format `type(scope): subject`; scope is `web`, `api`, `db`, `shared`, `e2e`, `docs`, `ci`, `deps`, `claude`, `tools`, `release` or a feature (e.g. `goals`, `exemption`).
 - Every commit has a **body** explaining why and what.
+- **Small, focused commits** (owner decision 2026-12-10): one concern per commit – e.g. one service, one page, one migration, the docs of a slice – with its tests and translations. Aim for at most about **400 changed lines**, not counting translation JSON, the lockfile and generated files (OpenAPI, rendered SVGs); a larger commit says in its body why it cannot be split. Each commit is green on its own (rule 6). A pull request may contain many commits; its size is not limited.
+- A work branch that has not been pushed may be re-split locally (`git reset --soft develop`, then commit piece by piece); once pushed, history is never rewritten (rule 1).
 - Breaking changes: `!` after the type/scope and a `BREAKING CHANGE:` footer.
 - Commits written by Claude end with the trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. The author stays the owner's noreply address (rule 8).
 - Enforced by commitlint (body required) in the `commit-msg` hook and in CI.
