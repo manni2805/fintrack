@@ -50,7 +50,8 @@ export class RegistrationService {
 
   /**
    * Checks in this order, so that nobody without a way to sign up learns anything about existing
-   * accounts: the rate limit per address, the registration mode and invitation (403
+   * accounts: the rate limit per address, the pending instance setup (403 REGISTRATION_CLOSED: the
+   * first account must be the instance admin), the registration mode and invitation (403
    * REGISTRATION_CLOSED, 404 INVITATION_INVALID, 403 INVITATION_EMAIL_MISMATCH), the password
    * policy (400), and only then whether the address already has an account (409 EMAIL_TAKEN, as A02
    * asks). Then one transaction creates the account, uses up the invitation and starts a new
@@ -70,6 +71,10 @@ export class RegistrationService {
     const previous = await this.sessions.current(request);
     try {
       return await this.dataSource.transaction(async (manager) => {
+        // The lock of the setup: a sign-up and the setup never both create the first account.
+        await this.settings.ensure(manager);
+        await manager.query('SELECT id FROM instance_settings WHERE id = 1 FOR UPDATE');
+        if (await this.settings.setupRequired(manager)) throw registrationClosed();
         const now = this.clock.now();
         const { userId } = await insertAccount(
           manager,
@@ -115,6 +120,8 @@ export class RegistrationService {
 
   /** Whether this request may create an account at all (ADR 0010). */
   private async grant(dto: RegisterRequestDto): Promise<SignUpGrant> {
+    // Before the setup only A00 may create an account: it becomes the instance admin.
+    if (await this.settings.setupRequired()) throw registrationClosed();
     const { registrationMode } = await this.settings.get();
     // `closed`: no sign-up. Household invitations with `household_invite_signup` come later.
     if (registrationMode === 'closed') throw registrationClosed();

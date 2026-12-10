@@ -1,4 +1,4 @@
-import { ErrorCode, type FieldError } from '@fintrack/shared';
+import { CURRENT_PASSWORD_INCORRECT, ErrorCode, type FieldError } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { DataSource } from 'typeorm';
@@ -20,9 +20,6 @@ import { COMMON_PASSWORDS, type CommonPasswordCheck } from './common-passwords.j
 import { PasswordHasher } from './password-hasher.js';
 import { passwordPolicyError } from './password-policy.js';
 import { PasswordResetLinks } from './password-reset-links.js';
-
-/** Field error for a wrong current password (B25: a field error, not 401). */
-export const CURRENT_PASSWORD_INCORRECT = 'CURRENT_PASSWORD_INCORRECT';
 
 /** Changing the own password with the current one (B25, ADR 0012). */
 @Injectable()

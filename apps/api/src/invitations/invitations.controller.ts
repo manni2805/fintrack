@@ -58,8 +58,9 @@ export class InvitationsController {
       kind: 'app',
       expiresAt: invitation.expiresAt.toISOString(),
       boundToEmail: invitation.boundToEmail,
-      // App invitations are for `invite` mode; `open` lets anyone sign up anyway, `closed` nobody.
-      signupAllowed: registrationMode !== 'closed',
+      // App invitations are for `invite` mode; `open` lets anyone sign up anyway, `closed` nobody;
+      // before the setup nobody but the instance admin (A00).
+      signupAllowed: registrationMode !== 'closed' && !(await this.settings.setupRequired()),
     };
   }
 }

@@ -484,3 +484,70 @@ describe('sign-up and app invitations (ADR 0010)', () => {
     });
   });
 });
+
+describe('sign-up before the instance setup (ADR 0010)', () => {
+  let app: NestExpressApplication;
+  let server: App;
+  let dataSource: DataSource;
+
+  beforeAll(async () => {
+    // No user exists: the instance still needs its admin (A00).
+    app = await createTestApp(testConfig(await createTestDatabase()), []);
+    server = app.getHttpServer() as App;
+    dataSource = app.get(DataSource);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const post = async (path: string, body: Record<string, unknown>) => {
+    const ip = clientIp();
+    const pre = await fetchCsrf(server, { ip });
+    return request(server).post(path).set(withSession(pre, ip)).send(body);
+  };
+
+  const users = async () =>
+    (await dataSource.query('SELECT email, is_instance_admin FROM app_user')) as {
+      email: string;
+      is_instance_admin: boolean;
+    }[];
+
+  it('refuses sign-up in open mode, so the setup still creates the instance admin', async () => {
+    await dataSource.query(`UPDATE instance_settings SET registration_mode = 'open'`);
+    try {
+      const response = await post('/api/auth/register', person('early@example.org'));
+      expect(response.status).toBe(403);
+      expect(response.body).toMatchObject({ code: ErrorCode.REGISTRATION_CLOSED });
+      expect(await users()).toEqual([]);
+    } finally {
+      await dataSource.query(`UPDATE instance_settings SET registration_mode = 'invite'`);
+    }
+  });
+
+  it('refuses sign-up with an app invitation and reports signupAllowed false', async () => {
+    const invitation = await createAppInvitation(app);
+    const token = invitation.token;
+    const previewed = await post('/api/invitations/preview', { token });
+    expect(previewed.status).toBe(200);
+    expect(previewed.body).toMatchObject({ kind: 'app', signupAllowed: false });
+
+    const response = await post('/api/auth/register', {
+      ...person('invited-early@example.org'),
+      invitationToken: token,
+    });
+    expect(response.status).toBe(403);
+    expect(response.body).toMatchObject({ code: ErrorCode.REGISTRATION_CLOSED });
+    expect(await users()).toEqual([]);
+    const [row] = await dataSource.query('SELECT accepted_at FROM app_invitation WHERE id = $1', [
+      invitation.id,
+    ]);
+    expect(row.accepted_at).toBeNull();
+
+    const setup = await post('/api/setup', person('admin-first@example.org'));
+    expect(setup.status).toBe(204);
+    expect(await users()).toEqual([{ email: 'admin-first@example.org', is_instance_admin: true }]);
+    const later = await post('/api/invitations/preview', { token });
+    expect(later.body).toMatchObject({ signupAllowed: true });
+  });
+});

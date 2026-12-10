@@ -89,6 +89,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - One-time links (app invitations 7 days, password reset links 24 hours): 256-bit tokens stored as SHA-256 only, carried in the URL fragment, built from `APP_URL`, single use even for simultaneous requests; a new reset link, a password change or a reset removes the account's unused link; expired links are deleted hourly.
 - A password reset ends every session of the account; a password change ends every other session and replaces the current one (new cookie and CSRF token).
 - Sign-up answers `409 EMAIL_TAKEN` only to a visitor who may sign up at all (mode and invitation checked first) and after the password policy.
+- No sign-up before the instance setup, in any registration mode: the first account is always the instance admin (checked again under the lock the setup takes).
 - Further rate limits: sign-up 10, invitation preview 30 and password reset 10 per 15 minutes per address; password change 20 per 15 minutes per address and 5 per account (cleared on success); ending sessions 30 per 15 minutes per account.
 - Audit events for sign-up, invitations and reset links created, password reset, password change (also a wrong current password) and sessions ended; never with a token or an e-mail address.
 

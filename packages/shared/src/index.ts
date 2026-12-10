@@ -27,6 +27,7 @@ export type {
 export { ErrorCode, isErrorCode } from './error-code.js';
 export type { HealthResponse } from './health.js';
 export {
+  CURRENT_PASSWORD_INCORRECT,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   normalizePassword,
