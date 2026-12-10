@@ -1,12 +1,25 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PnToaster } from '@manni2805/pane';
 import { SessionService } from './core/auth/session.service';
+import { WIDE_LAYOUT_QUERY } from './core/layout/wide-layout';
 import { ReloginDialog } from './features/auth/relogin-dialog';
 
 /**
  * Root component: the routed page, the re-login dialog D02 (E5) over everything, and the one
- * toaster of the app – above the tab bar while signed in (the shell's tab bar shows below 840 px).
+ * toaster of the app.
+ *
+ * Pane's Toast doc lifts the toaster by `size-tabbar` + `space-6` only while a `TabBar` lies
+ * underneath: the shell's tab bar, shown while signed in and below 840 px. From 840 px the sidebar
+ * replaces the tab bar and the toaster keeps Pane's own distance from the bottom edge (brand book:
+ * from 840 px "Dialog and Toast stay as they are").
  */
 @Component({
   selector: 'ft-root',
@@ -16,7 +29,16 @@ import { ReloginDialog } from './features/auth/relogin-dialog';
 })
 export class App {
   private readonly session = inject(SessionService);
+  private readonly wideQuery = inject(WIDE_LAYOUT_QUERY);
+  private readonly wide = signal(this.wideQuery?.matches ?? false);
+
   protected readonly toasterBottom = computed(() =>
-    this.session.user() ? 'calc(var(--size-tabbar) + var(--space-6))' : undefined,
+    this.session.user() && !this.wide() ? 'calc(var(--size-tabbar) + var(--space-6))' : undefined,
   );
+
+  constructor() {
+    const onChange = () => this.wide.set(this.wideQuery?.matches ?? false);
+    this.wideQuery?.addEventListener('change', onChange);
+    inject(DestroyRef).onDestroy(() => this.wideQuery?.removeEventListener('change', onChange));
+  }
 }
