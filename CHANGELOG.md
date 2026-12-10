@@ -68,6 +68,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- Node.js 26.13.1 → 26.14.0 (`.nvmrc`, `engines`, the `api` and `web` build images) and the `web` image from nginx 1.30.6 (stable) to 1.31.7 (mainline, see ADR 0022). Developers switch with `nvm install 26.14.0` and `nvm use 26.14.0`.
 - ADRs 0003 and 0013, S16: the appearance script that runs before the body renders is an inline script hashed by `autoCsp`, not an external file (`autoCsp` loads external scripts dynamically, so they would not block rendering). The palette values are Pane's `standard` / `soft` (data model, ADR 0003).
 
 - commitlint skips only real Dependabot commits (a `build|ci(deps)` bump header and the Dependabot sign-off as the last line) instead of every message that contains the sign-off.
@@ -78,6 +79,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- commitlint skips Dependabot commits whose header says "Bump" with a capital B (grouped updates across directories), as it already did for "bump".
 - The amount field shows its amount in the new language after a language switch instead of keeping the old format.
 
 ### Security

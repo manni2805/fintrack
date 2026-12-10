@@ -8,7 +8,7 @@ How to set up and work on the `fintrack` repository. For the rules of collaborat
 
 | Tool                   | Version                          | Source of truth                                         |
 | ---------------------- | -------------------------------- | ------------------------------------------------------- |
-| Node.js                | 26.13.1 (LTS)                    | `.nvmrc`; `engines.node` in `package.json`              |
+| Node.js                | 26.14.0 (LTS)                    | `.nvmrc`; `engines.node` in `package.json`              |
 | pnpm                   | 12.23.0                          | `packageManager` in `package.json`                      |
 | Git                    | current release                  | –                                                       |
 | GitHub CLI (`gh`)      | current release                  | –                                                       |
@@ -20,8 +20,8 @@ How to set up and work on the `fintrack` repository. For the rules of collaborat
 Install [nvm-windows](https://github.com/coreybutler/nvm-windows) (nvm4w), then:
 
 ```powershell
-nvm install 26.13.1
-nvm use 26.13.1
+nvm install 26.14.0
+nvm use 26.14.0
 npm install -g pnpm@12.23.0
 pnpm install --frozen-lockfile
 ```
