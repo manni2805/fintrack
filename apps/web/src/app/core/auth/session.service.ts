@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type {
   ConfigResponse,
@@ -14,6 +14,7 @@ import type {
 import { type Observable, Subject, firstValueFrom } from 'rxjs';
 import { LanguageService } from '../../i18n/language.service';
 import { ApiError } from '../api/api-error';
+import { SKIP_RELOGIN } from '../api/skip-relogin';
 import { CsrfService } from '../api/csrf.service';
 import { OfflineCache } from '../offline/offline-cache';
 import { ThemeService } from '../theme/theme.service';
@@ -26,6 +27,8 @@ export const HOME_URL = '/more';
 
 /** What sign-up and setup send besides the language, which the service adds. */
 export type AccountInput = Omit<SetupRequest, 'language'>;
+
+const noRelogin = () => ({ context: new HttpContext().set(SKIP_RELOGIN, true) });
 
 /**
  * The session as the web app knows it: the instance configuration of `GET /api/config`, the
@@ -59,8 +62,9 @@ export class SessionService {
   /** The API could not be reached at start. */
   readonly unavailable = this.unavailableState.asReadonly();
   /**
-   * Emits when the signed-in user's session ends here (sign-out, a password reset): open sheets
-   * close and drop their input.
+   * Emits when the signed-in user's session ends here or another user takes over (sign-out, the
+   * re-login dialog discarded or a different user signed in): open sheets close and drop their
+   * input (E5).
    */
   readonly ended: Observable<void> = this.endedSubject.asObservable();
 
@@ -80,7 +84,7 @@ export class SessionService {
   /** A00: creates the instance admin and signs it in; the active language goes to the account. */
   async setUp(input: AccountInput): Promise<void> {
     const body: SetupRequest = { ...input, language: this.language.lang() };
-    await firstValueFrom(this.http.post<null>('/api/setup', body));
+    await firstValueFrom(this.http.post<null>('/api/setup', body, noRelogin()));
     this.markSetUp();
     await this.startedNewSession();
   }
@@ -93,14 +97,14 @@ export class SessionService {
   /** A02 / A05: creates an account (with the token of an invitation link) and signs it in. */
   async register(input: AccountInput & { invitationToken?: string }): Promise<void> {
     const body: RegisterRequest = { ...input, language: this.language.lang() };
-    await firstValueFrom(this.http.post<null>('/api/auth/register', body));
+    await firstValueFrom(this.http.post<null>('/api/auth/register', body, noRelogin()));
     await this.startedNewSession();
   }
 
-  /** A03 sign-in. */
+  /** A03 and the re-login dialog D02. */
   async signIn(email: string, password: string): Promise<MeResponse> {
     const body: LoginRequest = { email, password };
-    await firstValueFrom(this.http.post<null>('/api/auth/login', body));
+    await firstValueFrom(this.http.post<null>('/api/auth/login', body, noRelogin()));
     return this.startedNewSession();
   }
 
@@ -115,7 +119,7 @@ export class SessionService {
    * this browser ends here too; otherwise the next request asks for a new pre-session token.
    */
   async resetPassword(body: PasswordResetRequest): Promise<void> {
-    await firstValueFrom(this.http.post<null>('/api/auth/password/reset', body));
+    await firstValueFrom(this.http.post<null>('/api/auth/password/reset', body, noRelogin()));
     if (this.meState()) this.endLocally();
     else this.csrf.invalidate();
   }
@@ -128,7 +132,7 @@ export class SessionService {
    */
   async signOut(): Promise<void> {
     try {
-      await firstValueFrom(this.http.post<null>('/api/auth/logout', null));
+      await firstValueFrom(this.http.post<null>('/api/auth/logout', null, noRelogin()));
     } catch (error) {
       if (!(error instanceof ApiError && (error.status === 401 || error.status === 0))) throw error;
     }
@@ -182,7 +186,7 @@ export class SessionService {
   /** `GET /api/auth/me`: the user, or `null` (401) when nobody is signed in. */
   private async loadUser(): Promise<MeResponse | null> {
     try {
-      const me = await firstValueFrom(this.http.get<MeResponse>('/api/auth/me'));
+      const me = await firstValueFrom(this.http.get<MeResponse>('/api/auth/me', noRelogin()));
       this.signedIn(me);
       return me;
     } catch (error) {
@@ -203,6 +207,12 @@ export class SessionService {
   }
 
   private signedIn(me: MeResponse): void {
+    const before = this.meState()?.user.id;
+    if (before !== undefined && before !== me.user.id) {
+      // Another user on this device: nothing of the previous one may stay (ADR 0005, 0014).
+      this.offlineCache.clear();
+      this.endedSubject.next();
+    }
     this.meState.set(me);
     this.theme.useAccountAppearance(me.preferences);
     this.language.useAccountLanguage(me.preferences.language);

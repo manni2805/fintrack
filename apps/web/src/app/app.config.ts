@@ -25,7 +25,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideFinTrackIcons(),
     provideRouter(routes),
-    // One interceptor for /api: credentials, CSRF token, problem+json errors.
+    // One interceptor for /api: credentials, CSRF token, problem+json errors, re-login (E5).
     provideHttpClient(withFetch(), withInterceptors([apiInterceptor])),
     provideTransloco({
       config: { ...translocoConfig, prodMode: !isDevMode() },
