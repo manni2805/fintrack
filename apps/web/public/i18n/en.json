@@ -106,6 +106,17 @@
       "expiredTitle": "Link expired",
       "expiredBody": "This link is no longer valid. Ask the administrator of this FinTrack for a new reset link."
     },
+    "invitation": {
+      "title": "Invitation",
+      "app": "You are invited to use this FinTrack.",
+      "validUntil": "Valid until {date}",
+      "invalidTitle": "This invitation is no longer valid",
+      "invalidBody": "Ask for a new invitation.",
+      "signupClosed": "Signing up isn’t possible on this FinTrack right now. Ask the administrator.",
+      "signedIn": "You are already signed in. This invitation is for creating a new account.",
+      "openApp": "Open FinTrack",
+      "offline": "You are offline. You need an internet connection to accept the invitation."
+    },
     "unavailable": {
       "title": "FinTrack can’t be reached",
       "body": "Check your connection or try again in a moment.",

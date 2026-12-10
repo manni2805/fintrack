@@ -452,3 +452,7 @@
 .ft-muted {
   color: var(--ink-muted);
 }
+
+.ft-invitation-card > p {
+  margin: 0;
+}

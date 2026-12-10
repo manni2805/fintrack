@@ -106,6 +106,17 @@
       "expiredTitle": "Link abgelaufen",
       "expiredBody": "Dieser Link ist nicht mehr gültig. Bitte die Person, die dieses FinTrack verwaltet, um einen neuen Link."
     },
+    "invitation": {
+      "title": "Einladung",
+      "app": "Du bist eingeladen, dieses FinTrack zu nutzen.",
+      "validUntil": "Gültig bis {date}",
+      "invalidTitle": "Diese Einladung ist nicht mehr gültig",
+      "invalidBody": "Bitte um eine neue Einladung.",
+      "signupClosed": "Registrieren ist in diesem FinTrack gerade nicht möglich. Frag die Person, die es verwaltet.",
+      "signedIn": "Du bist bereits angemeldet. Diese Einladung ist zum Anlegen eines neuen Kontos.",
+      "openApp": "FinTrack öffnen",
+      "offline": "Du bist offline. Zum Annehmen der Einladung brauchst du eine Internetverbindung."
+    },
     "unavailable": {
       "title": "FinTrack ist nicht erreichbar",
       "body": "Prüfe deine Verbindung oder versuche es gleich noch einmal.",

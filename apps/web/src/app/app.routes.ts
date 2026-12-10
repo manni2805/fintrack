@@ -45,6 +45,11 @@ export const routes: Routes = [
       import('./features/auth/reset-password-page').then((m) => m.ResetPasswordPage),
   },
   {
+    path: 'invitation',
+    canActivate: [instanceReadyGuard],
+    loadComponent: () => import('./features/auth/invitation-page').then((m) => m.InvitationPage),
+  },
+  {
     path: 'unavailable',
     loadComponent: () => import('./features/auth/unavailable-page').then((m) => m.UnavailablePage),
   },
