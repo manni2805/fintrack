@@ -98,6 +98,14 @@
       "noMailTitle": "Ask for a reset link",
       "noMail": "Ask the administrator of this FinTrack for a reset link."
     },
+    "reset": {
+      "title": "New password",
+      "submit": "Set password",
+      "doneTitle": "Password changed",
+      "doneBody": "Sign in with your new password.",
+      "expiredTitle": "Link expired",
+      "expiredBody": "This link is no longer valid. Ask the administrator of this FinTrack for a new reset link."
+    },
     "unavailable": {
       "title": "FinTrack can’t be reached",
       "body": "Check your connection or try again in a moment.",

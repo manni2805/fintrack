@@ -1,5 +1,6 @@
 import type { Routes } from '@angular/router';
 import {
+  instanceReadyGuard,
   registrationOpenGuard,
   setupGuard,
   signedInGuard,
@@ -36,6 +37,12 @@ export const routes: Routes = [
     canActivate: [signedOutGuard],
     loadComponent: () =>
       import('./features/auth/forgot-password-page').then((m) => m.ForgotPasswordPage),
+  },
+  {
+    path: 'reset-password',
+    canActivate: [instanceReadyGuard],
+    loadComponent: () =>
+      import('./features/auth/reset-password-page').then((m) => m.ResetPasswordPage),
   },
   {
     path: 'unavailable',

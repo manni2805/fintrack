@@ -4,6 +4,7 @@ import type {
   ConfigResponse,
   LoginRequest,
   MeResponse,
+  PasswordResetRequest,
   RegisterRequest,
   SetupRequest,
 } from '@fintrack/shared';
@@ -91,6 +92,16 @@ export class SessionService {
     const body: LoginRequest = { email, password };
     await firstValueFrom(this.http.post<null>('/api/auth/login', body));
     return this.startedNewSession();
+  }
+
+  /**
+   * A04: sets a new password with a reset link. Every session of that user ends, so a session in
+   * this browser counts as ended too; the next request asks for a new pre-session token.
+   */
+  async resetPassword(body: PasswordResetRequest): Promise<void> {
+    await firstValueFrom(this.http.post<null>('/api/auth/password/reset', body));
+    this.meState.set(null);
+    this.csrf.invalidate();
   }
 
   private async load(): Promise<void> {
