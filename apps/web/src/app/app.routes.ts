@@ -7,6 +7,11 @@ import { signedInGuard, signedOutGuard } from './core/auth/guards';
  */
 export const routes: Routes = [
   {
+    path: 'welcome',
+    canActivate: [signedOutGuard],
+    loadComponent: () => import('./features/auth/welcome-page').then((m) => m.WelcomePage),
+  },
+  {
     path: 'login',
     canActivate: [signedOutGuard],
     loadComponent: () => import('./features/auth/sign-in-page').then((m) => m.SignInPage),

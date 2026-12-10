@@ -65,6 +65,13 @@
       "repeatPassword": "Neues Passwort wiederholen",
       "showPassword": "Passwort anzeigen"
     },
+    "welcome": {
+      "tagline": "Spare gezielt für das, was dir wichtig ist – allein oder gemeinsam als Haushalt.",
+      "benefitGoals": "Sparziele mit Fortschritt",
+      "benefitRates": "Sparraten, die sich selbst buchen",
+      "benefitExemption": "Freistellung im Blick",
+      "inviteOnly": "Registrierung nur mit Einladung. Bitte die Person, die dieses FinTrack verwaltet, um einen Einladungslink."
+    },
     "signInPage": {
       "forgot": "Passwort vergessen?",
       "createNew": "Neues Konto erstellen"

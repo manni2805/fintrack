@@ -429,6 +429,11 @@
   margin: 0;
 }
 
+.ft-auth-footer {
+  display: flex;
+  justify-content: center;
+}
+
 /* Forms of the auth slice: fields stacked, the primary action last. */
 .ft-form {
   display: flex;

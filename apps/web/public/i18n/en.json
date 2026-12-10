@@ -65,6 +65,13 @@
       "repeatPassword": "Repeat new password",
       "showPassword": "Show password"
     },
+    "welcome": {
+      "tagline": "Save purposefully for what matters to you – on your own or together as a household.",
+      "benefitGoals": "Savings goals with progress",
+      "benefitRates": "Savings rates that book themselves",
+      "benefitExemption": "Tax exemption at a glance",
+      "inviteOnly": "Sign-up only with an invitation. Ask the administrator of this FinTrack for an invitation link."
+    },
     "signInPage": {
       "forgot": "Forgot password?",
       "createNew": "Create new account"
