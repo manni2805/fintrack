@@ -275,6 +275,7 @@
       "UNAUTHENTICATED": "Bitte melde dich erneut an.",
       "CSRF_INVALID": "Deine Anfrage konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.",
       "RATE_LIMITED": "Zu viele Versuche. Versuche es in {unit, select, seconds {{n, plural, one {# Sekunde} other {# Sekunden}}} other {{n, plural, one {# Minute} other {# Minuten}}}} erneut.",
+      "FORBIDDEN": "Dafür fehlt dir die Berechtigung.",
       "BAD_REQUEST": "Die Anfrage konnte nicht verarbeitet werden.",
       "INTERNAL_ERROR": "Etwas ist schiefgelaufen. Versuche es erneut.",
       "INVALID_CREDENTIALS": "E-Mail oder Passwort stimmt nicht.",

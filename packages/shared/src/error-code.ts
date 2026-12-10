@@ -14,6 +14,11 @@ export const ErrorCode = Object.freeze({
   CSRF_INVALID: 'CSRF_INVALID',
   /** Too many attempts; try again later. */
   RATE_LIMITED: 'RATE_LIMITED',
+  /**
+   * The action is visible to the user but not permitted, e.g. a member without admin role renaming
+   * the household (ADR 0011). Data of another household answers NOT_FOUND instead.
+   */
+  FORBIDDEN: 'FORBIDDEN',
   /** The request is malformed (e.g. invalid JSON) or not acceptable for another reason. */
   BAD_REQUEST: 'BAD_REQUEST',
   /** An unexpected error on the server; the response carries no details. */

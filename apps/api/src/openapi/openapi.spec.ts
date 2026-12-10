@@ -42,6 +42,7 @@ describe('createOpenApiDocument', () => {
             'UNAUTHENTICATED',
             'CSRF_INVALID',
             'RATE_LIMITED',
+            'FORBIDDEN',
             'BAD_REQUEST',
             'INTERNAL_ERROR',
             'INVALID_CREDENTIALS',

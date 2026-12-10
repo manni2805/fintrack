@@ -10,6 +10,8 @@ import type { AppConfig } from './config/app-config.js';
 import { ConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { HouseholdAccessModule } from './households/access/household-access.module.js';
+import { HouseholdGuard } from './households/access/household.guard.js';
 import {
   CrossSiteRequestGuard,
   SYNCHRONIZER_TOKEN_CHECK,
@@ -30,6 +32,7 @@ export class AppModule {
         DatabaseModule,
         ThrottlerModule.forRoot(rateLimitOptions),
         AuthModule,
+        HouseholdAccessModule,
         InstanceModule,
         InvitationsModule,
         AccountModule,
@@ -37,10 +40,12 @@ export class AppModule {
       controllers: [HealthController],
       providers: [
         // Global guards run in this order for every route: the global rate limit, the session
-        // (401 for routes that need a signed-in user), then origin and CSRF token.
+        // (401 for routes that need a signed-in user), origin and CSRF token, then the household
+        // of routes with :hid (404 for non-members, 403 for forbidden actions; ADR 0011).
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useExisting: AuthGuard },
         { provide: APP_GUARD, useClass: CrossSiteRequestGuard },
+        { provide: APP_GUARD, useExisting: HouseholdGuard },
         { provide: SYNCHRONIZER_TOKEN_CHECK, useExisting: SessionTokenCheck },
       ],
     };

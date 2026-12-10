@@ -1,0 +1,135 @@
+import {
+  ErrorCode,
+  type HouseholdAction as Action,
+  type HouseholdMembership,
+  type PermissionContext,
+  householdPermission,
+} from '@fintrack/shared';
+import {
+  type ExecutionContext,
+  Injectable,
+  SetMetadata,
+  createParamDecorator,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { DataSource, type EntityManager } from 'typeorm';
+import { ApiException } from '../../http/api-exception.js';
+
+/** Metadata key of `@HouseholdAction()`. */
+export const HOUSEHOLD_ACTION = 'fintrack:householdAction';
+
+/**
+ * Declares what a route under `/api/households/:hid/…` does (an action of the permission policy
+ * in `@fintrack/shared`). The central `HouseholdGuard` refuses every `:hid` route without it.
+ */
+export const HouseholdAction = (action: Action) => SetMetadata(HOUSEHOLD_ACTION, action);
+
+/** The household of a request, resolved once by the guard for the signed-in user. */
+export interface HouseholdContext {
+  householdId: string;
+  userId: string;
+  membership: HouseholdMembership;
+}
+
+const HOUSEHOLD = Symbol('fintrack:household');
+type RequestWithHousehold = Request & { [HOUSEHOLD]?: HouseholdContext };
+
+/** Stores the context the guard resolved on the request. */
+export function attachHousehold(request: Request, context: HouseholdContext): void {
+  (request as RequestWithHousehold)[HOUSEHOLD] = context;
+}
+
+/** The household of a route behind `@HouseholdAction()`. */
+export const CurrentHousehold = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): HouseholdContext => {
+    const household = context.switchToHttp().getRequest<RequestWithHousehold>()[HOUSEHOLD];
+    if (household === undefined) {
+      throw new Error('@CurrentHousehold() used on a route without @HouseholdAction()');
+    }
+    return household;
+  },
+);
+
+/** 404: another household's data, or data the user cannot see – never 403 (no existence oracle). */
+export const householdNotFound = () => new ApiException(404, ErrorCode.NOT_FOUND);
+/** 403: visible to the member, but not permitted (ADR 0011). */
+export const forbidden = () => new ApiException(403, ErrorCode.FORBIDDEN);
+
+/** Throws 404 or 403 unless the policy allows the action. */
+export function authorize(
+  membership: HouseholdMembership,
+  action: Action,
+  context: PermissionContext = {},
+): void {
+  const decision = householdPermission(membership, action, context);
+  if (decision === 'hide') throw householdNotFound();
+  if (decision === 'forbid') throw forbidden();
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface MembershipRow {
+  is_private: boolean;
+  role: HouseholdMembership['role'];
+  can_edit: boolean;
+  share_goals: boolean;
+  share_rates: boolean;
+  share_balances: boolean;
+  share_exemption: boolean;
+}
+
+/**
+ * Scoped access to households (ADR 0011): the only way to learn the user's membership, always by
+ * household id **and** user id. The guard uses it once per request; write services use it again
+ * inside their transaction with `lock`, so concurrent changes of memberships (two admins demoting
+ * each other) are serialised on the household row.
+ */
+@Injectable()
+export class HouseholdAccess {
+  constructor(private readonly dataSource: DataSource) {}
+
+  /**
+   * The user's membership in the household, or `null` if the user is not a member (or the id is
+   * not a UUID). With `lock`, the household row is locked until the caller's transaction ends.
+   */
+  async membership(
+    userId: string,
+    householdId: string,
+    manager: EntityManager = this.dataSource.manager,
+    options: { lock?: boolean } = {},
+  ): Promise<HouseholdMembership | null> {
+    if (!UUID.test(householdId)) return null;
+    const [row] = (await manager.query(
+      `SELECT h.is_private, m.role, m.can_edit,
+              h.share_goals, h.share_rates, h.share_balances, h.share_exemption
+         FROM household h
+         JOIN household_member m ON m.household_id = h.id AND m.user_id = $2
+        WHERE h.id = $1${options.lock === true ? ' FOR UPDATE OF h' : ''}`,
+      [householdId, userId],
+    )) as MembershipRow[];
+    if (row === undefined) return null;
+    return {
+      isPrivate: row.is_private,
+      role: row.role,
+      canEdit: row.can_edit,
+      shareGoals: row.share_goals,
+      shareRates: row.share_rates,
+      shareBalances: row.share_balances,
+      shareExemption: row.share_exemption,
+    };
+  }
+
+  /** The household context for an action: 404 for non-members and hidden areas, 403 if forbidden. */
+  async require(
+    userId: string,
+    householdId: string,
+    action: Action,
+    manager: EntityManager = this.dataSource.manager,
+    options: { lock?: boolean } = {},
+  ): Promise<HouseholdContext> {
+    const membership = await this.membership(userId, householdId, manager, options);
+    if (membership === null) throw householdNotFound();
+    authorize(membership, action);
+    return { householdId, userId, membership };
+  }
+}
