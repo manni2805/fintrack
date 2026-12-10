@@ -24,10 +24,14 @@ export type AuditAction =
   | 'household.member.updated'
   | 'household.member.left'
   | 'household.member.removed'
+  | 'invitation.household.created'
+  | 'invitation.household.renewed'
+  | 'invitation.household.revoked'
   | 'rateLimit.exceeded';
 
 /** What an audit event is about (`audit_event.target_type`). */
-export type AuditTargetType = 'app_user' | 'app_invitation' | 'user_session' | 'household';
+export type AuditTargetType =
+  'app_user' | 'app_invitation' | 'user_session' | 'household' | 'household_invitation';
 
 /** Why a sign-in failed; only in the audit log, never in the answer. */
 export type SignInFailure = 'unknown_account' | 'wrong_password' | 'unknown_pepper';

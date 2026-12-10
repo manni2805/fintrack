@@ -59,3 +59,48 @@ export interface MemberUpdateRequest {
   role?: HouseholdRole;
   canEdit?: boolean;
 }
+
+/**
+ * Field error of `POST /api/households/:hid/invitations` when an e-mail address is given: invitations
+ * by e-mail need SMTP, which the instance does not offer yet. The link invitation always works.
+ */
+export const MAIL_DISABLED = 'MAIL_DISABLED';
+
+/** Derived status of a household invitation (data model): revoked → accepted → expired → pending. */
+export const HOUSEHOLD_INVITATION_STATUSES = ['pending', 'accepted', 'expired', 'revoked'] as const;
+export type HouseholdInvitationStatus = (typeof HOUSEHOLD_INVITATION_STATUSES)[number];
+
+/** An invitation into a shared household as admins see it (B21); never contains the token. */
+export interface HouseholdInvitationInfo {
+  id: string;
+  via: 'email' | 'link';
+  /** The invited address of an e-mail invitation; `null` for a link. */
+  email: string | null;
+  status: HouseholdInvitationStatus;
+  /** The permission the invitee gets on acceptance. */
+  canEdit: boolean;
+  createdAt: string;
+  expiresAt: string;
+  /** `null` after the inviting admin's account was deleted. */
+  invitedByName: string | null;
+}
+
+/** A created or renewed invitation: the only response that carries the link (B20). */
+export interface CreatedHouseholdInvitation extends HouseholdInvitationInfo {
+  link: string;
+}
+
+/** One page of `GET /api/households/:hid/invitations`, newest first. */
+export interface HouseholdInvitationPage {
+  items: HouseholdInvitationInfo[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** Body of `POST /api/households/:hid/invitations` (B20). */
+export interface HouseholdInvitationCreateRequest {
+  canEdit: boolean;
+  /** Invite by e-mail; refused with the field error `MAIL_DISABLED` until mail exists. */
+  email?: string;
+}

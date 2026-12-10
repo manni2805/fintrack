@@ -33,12 +33,22 @@ export {
   householdPermission,
   isAreaVisible,
 } from './household-permissions.js';
-export { HOUSEHOLD_NAME_MAX_LENGTH, HOUSEHOLD_NAME_TAKEN } from './households.js';
+export {
+  HOUSEHOLD_INVITATION_STATUSES,
+  HOUSEHOLD_NAME_MAX_LENGTH,
+  HOUSEHOLD_NAME_TAKEN,
+  MAIL_DISABLED,
+} from './households.js';
 export type {
   HouseholdCreateRequest,
   HouseholdDetail,
   HouseholdMemberInfo,
   HouseholdSummary,
+  CreatedHouseholdInvitation,
+  HouseholdInvitationCreateRequest,
+  HouseholdInvitationInfo,
+  HouseholdInvitationPage,
+  HouseholdInvitationStatus,
   HouseholdUpdateRequest,
   MemberUpdateRequest,
 } from './households.js';

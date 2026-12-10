@@ -1014,6 +1014,376 @@
         ]
       }
     },
+    "/api/households/{hid}/invitations": {
+      "get": {
+        "description": "Never contains a token or link: only the hash is stored.",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdInvitationPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: page or pageSize.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, or the user is not a member (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Invitations with their derived status, newest first (admins)",
+        "tags": [
+          "households"
+        ]
+      },
+      "post": {
+        "description": "Single use, valid 7 days, not bound to an address. The link is returned only in this response. Invitations by e-mail need mail, which is not available yet: a request with `email` answers 400 with the field error `email: MAIL_DISABLED`. Rate-limited per account together with renew.",
+        "operationId": "create",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HouseholdInvitationCreateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedHouseholdInvitationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field error `email: MAIL_DISABLED`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, or the user is not a member (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Invite a person by link (admins; never into the private household)",
+        "tags": [
+          "households"
+        ]
+      }
+    },
+    "/api/households/{hid}/invitations/{id}/renew": {
+      "post": {
+        "description": "The old link stops working at once; the new one is returned only in this response. For pending and expired invitations.",
+        "operationId": "renew",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedHouseholdInvitationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: the id is not a UUID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household for the user, or the invitation belongs to another household.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVITATION_INVALID: the invitation was accepted (or, for renew, revoked) and cannot change.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Renew an invitation: a new link and 7 more days (admins)",
+        "tags": [
+          "households"
+        ]
+      }
+    },
+    "/api/households/{hid}/invitations/{id}": {
+      "delete": {
+        "description": "The link stops working at once; revoking again changes nothing.",
+        "operationId": "revoke",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: the id is not a UUID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household for the user, or the invitation belongs to another household.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVITATION_INVALID: the invitation was accepted (or, for renew, revoked) and cannot change.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke an invitation (admins)",
+        "tags": [
+          "households"
+        ]
+      }
+    },
     "/api/invitations/preview": {
       "post": {
         "description": "Public; needs the CSRF token of a (pre-)session. Never returns the invited e-mail address.",
@@ -1962,6 +2332,172 @@
             "description": "Whether the member may change goals, rates and balances."
           }
         }
+      },
+      "HouseholdInvitationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "via": {
+            "type": "string",
+            "enum": [
+              "email",
+              "link"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "The invited address of an e-mail invitation; `null` for a link."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "expired",
+              "revoked"
+            ],
+            "description": "Derived: revoked → accepted → expired → pending."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "The permission the invitee gets."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Renewing sets it to 7 days from then."
+          },
+          "invitedByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Display name of the admin who invited; `null` after their account was deleted."
+          }
+        },
+        "required": [
+          "id",
+          "via",
+          "email",
+          "status",
+          "canEdit",
+          "createdAt",
+          "expiresAt",
+          "invitedByName"
+        ]
+      },
+      "HouseholdInvitationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HouseholdInvitationDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "HouseholdInvitationCreateRequestDto": {
+        "type": "object",
+        "properties": {
+          "canEdit": {
+            "type": "boolean",
+            "description": "The permission the invitee gets on acceptance."
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "description": "Invite by e-mail (bound to this address). Not available yet: answered with 400 and the field error `email: MAIL_DISABLED`. Omit it for a link invitation."
+          }
+        },
+        "required": [
+          "canEdit"
+        ]
+      },
+      "CreatedHouseholdInvitationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "via": {
+            "type": "string",
+            "enum": [
+              "email",
+              "link"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "The invited address of an e-mail invitation; `null` for a link."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "expired",
+              "revoked"
+            ],
+            "description": "Derived: revoked → accepted → expired → pending."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "The permission the invitee gets."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Renewing sets it to 7 days from then."
+          },
+          "invitedByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Display name of the admin who invited; `null` after their account was deleted."
+          },
+          "link": {
+            "type": "string",
+            "description": "`APP_URL/invitation#token=…`, returned only in this response; only the hash of the token is stored."
+          }
+        },
+        "required": [
+          "id",
+          "via",
+          "email",
+          "status",
+          "canEdit",
+          "createdAt",
+          "expiresAt",
+          "invitedByName",
+          "link"
+        ]
       },
       "InvitationPreviewRequestDto": {
         "type": "object",

@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
+import { AuthModule } from '../auth/auth.module.js';
 import { HouseholdAccessModule } from './access/household-access.module.js';
+import { HouseholdInvitationsController } from './household-invitations.controller.js';
+import { HouseholdInvitationsService } from './household-invitations.service.js';
 import { HouseholdsController } from './households.controller.js';
 import { HouseholdsService } from './households.service.js';
 import { MembersController } from './members.controller.js';
@@ -8,9 +11,9 @@ import { MembersService } from './members.service.js';
 
 /** Shared households, their members and invitations (ADR 0011, ADR 0010). */
 @Module({
-  imports: [AuditModule, HouseholdAccessModule],
-  controllers: [HouseholdsController, MembersController],
-  providers: [HouseholdsService, MembersService],
-  exports: [HouseholdsService],
+  imports: [AuditModule, AuthModule, HouseholdAccessModule],
+  controllers: [HouseholdsController, MembersController, HouseholdInvitationsController],
+  providers: [HouseholdsService, MembersService, HouseholdInvitationsService],
+  exports: [HouseholdsService, HouseholdInvitationsService],
 })
 export class HouseholdsModule {}
