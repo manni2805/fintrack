@@ -57,6 +57,17 @@ export class PasswordResetService {
         [token.userId, stored.hash, stored.pepperId, this.clock.now()],
       );
       const endedSessions = await this.sessions.endAllOfUser(token.userId, manager);
+      // A valid link proves the account's owner (or the admin who made the link): attempts from
+      // many addresses that used up the per-account sign-in limit no longer lock them out.
+      const [user] = (await manager.query('SELECT email FROM app_user WHERE id = $1', [
+        token.userId,
+      ])) as { email: string }[];
+      if (user !== undefined) {
+        await this.limiter.reset(
+          [{ limit: RATE_LIMITS.signInAccount, subject: user.email.toLowerCase() }],
+          manager,
+        );
+      }
       await this.audit.record(
         {
           action: 'auth.password.reset',

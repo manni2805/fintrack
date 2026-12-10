@@ -6,6 +6,7 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PasswordHasher } from '../../src/auth/password/password-hasher.js';
 import { PasswordResetLinks } from '../../src/auth/password/password-reset-links.js';
+import { RATE_LIMITS, counterKey, windowStart } from '../../src/auth/rate-limit/rate-limits.js';
 import { SecurityCleanup } from '../../src/auth/session/security-cleanup.js';
 import {
   type SeededUser,
@@ -242,5 +243,29 @@ describe('password reset by link (ADR 0001, ADR 0012)', () => {
     clock.advance(24 * HOUR);
     await app.get(SecurityCleanup).run();
     expect(await count()).toBe(0);
+  });
+
+  it('lifts the per-account sign-in limit, so a reset gets a locked-out owner back in', async () => {
+    const user = await seedUser(app, { email: 'Locked.Out@example.org' });
+    const { signInAccount } = RATE_LIMITS;
+    // Attempts from many addresses used up the limit for this account (arc42 section 11).
+    await dataSource.query(
+      'INSERT INTO rate_limit_counter (key_hash, window_start, hits) VALUES ($1, $2, $3)',
+      [
+        counterKey(signInAccount.name, user.email.toLowerCase()),
+        windowStart(clock.now(), signInAccount.windowMs),
+        signInAccount.limit + 1,
+      ],
+    );
+    const pre = await fetchCsrf(server, { ip: clientIp() });
+    const blocked = await request(server)
+      .post('/api/auth/login')
+      .set(withSession(pre))
+      .send({ email: user.email, password: user.password });
+    expect(blocked.status).toBe(429);
+
+    const token = await resetToken(user);
+    expect((await reset({ token, password: NEW_PASSWORD })).status).toBe(204);
+    expect(await canSignIn(user.email, NEW_PASSWORD)).toBe(true);
   });
 });
