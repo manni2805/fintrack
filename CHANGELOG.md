@@ -89,6 +89,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - The amount field shows its amount in the new language after a language switch instead of keeping the old format.
 - Settings (S16): all four sections – Appearance, Colours, Language, About – are headed by the same section header (`ft-section-header`, a level-2 heading) instead of two bold field group labels and two grey list headers.
 - Settings → About names the licence as it is: “AGPL-3.0-or-later” instead of “AGPL-3.0”, in German and English.
+- The development guide quotes the current commitlint rule for Dependabot headers (`[Bb]ump`).
 - Toasts from 840 px: next to the sidebar they keep Pane's distance from the bottom edge instead of the extra room for the tab bar, which only exists below 840 px.
 
 ### Security
