@@ -18,20 +18,46 @@ import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
 import { insertAccount, isEmailTaken } from '../identity/new-account.js';
 import { InstanceSettingsService } from '../instance/instance-settings.service.js';
+import {
+  HouseholdInvitationsService,
+  type UsableHouseholdInvitation,
+} from '../households/household-invitations.service.js';
 import { AppInvitationService } from '../invitations/app-invitation.service.js';
 import type { RegisterRequestDto } from './dto/register-request.dto.js';
 
 /**
- * What allows a sign-up (ADR 0010): registration mode `open`, or an app invitation in `invite`
- * mode. The households slice adds a third kind – a household invitation while
- * `household_invite_signup` is on, in `invite` and `closed` mode – resolved from the same
- * `invitationToken` in `grant()`, and joins the new account to the household in `register()`.
+ * What allows a sign-up (ADR 0010): registration mode `open`; an app invitation in `open` or
+ * `invite` mode; or a household invitation in `open` mode, or in `invite` and `closed` mode
+ * while `household_invite_signup` is on. A household invitation joins the new account to the
+ * household in the same transaction.
  */
-type SignUpGrant = { via: 'open' } | { via: 'appInvitation'; invitationId: string };
+type SignUpGrant =
+  | { via: 'open' }
+  | { via: 'appInvitation'; invitationId: string }
+  | { via: 'householdInvitation'; invitation: UsableHouseholdInvitation };
 
 const registrationClosed = () => new ApiException(403, ErrorCode.REGISTRATION_CLOSED);
 const invitationInvalid = () => new ApiException(404, ErrorCode.INVITATION_INVALID);
 const emailTaken = () => new ApiException(409, ErrorCode.EMAIL_TAKEN);
+const emailMismatch = () => new ApiException(403, ErrorCode.INVITATION_EMAIL_MISMATCH);
+
+/** The audit target of a sign-up: the invitation used, and the household joined. */
+function signUpTarget(grant: SignUpGrant): {
+  householdId?: string;
+  target: { type: 'app_invitation' | 'household_invitation'; id: string } | null;
+} {
+  switch (grant.via) {
+    case 'open':
+      return { target: null };
+    case 'appInvitation':
+      return { target: { type: 'app_invitation', id: grant.invitationId } };
+    case 'householdInvitation':
+      return {
+        householdId: grant.invitation.householdId,
+        target: { type: 'household_invitation', id: grant.invitation.id },
+      };
+  }
+}
 
 /** Sign-up (A02, A05): a new account with its private household, signed in at once. */
 @Injectable()
@@ -40,6 +66,7 @@ export class RegistrationService {
     private readonly dataSource: DataSource,
     private readonly settings: InstanceSettingsService,
     private readonly invitations: AppInvitationService,
+    private readonly householdInvitations: HouseholdInvitationsService,
     private readonly hasher: PasswordHasher,
     @Inject(COMMON_PASSWORDS) private readonly commonPasswords: CommonPasswordCheck,
     private readonly sessions: SessionService,
@@ -91,16 +118,17 @@ export class RegistrationService {
           const accepted = await this.invitations.accept(grant.invitationId, userId, manager);
           if (!accepted) throw invitationInvalid();
         }
+        if (grant.via === 'householdInvitation') {
+          const joined = await this.householdInvitations.join(manager, grant.invitation, userId);
+          if (joined !== 'joined') throw invitationInvalid();
+        }
         // Rotation: the pre-session that carried the CSRF token ends, a new session begins.
         if (previous !== null) await this.sessions.end(previous.id, manager);
         await this.audit.record(
           {
             action: 'auth.signUp',
             actorUserId: userId,
-            target:
-              grant.via === 'appInvitation'
-                ? { type: 'app_invitation', id: grant.invitationId }
-                : null,
+            ...signUpTarget(grant),
             meta: { ip, via: grant.via },
           },
           manager,
@@ -118,22 +146,32 @@ export class RegistrationService {
     }
   }
 
-  /** Whether this request may create an account at all (ADR 0010). */
+  /**
+   * Whether this request may create an account at all – the table "Who may accept a household
+   * invitation without an account" (ADR 0010).
+   */
   private async grant(dto: RegisterRequestDto): Promise<SignUpGrant> {
     // Before the setup only A00 may create an account: it becomes the instance admin.
     if (await this.settings.setupRequired()) throw registrationClosed();
-    const { registrationMode } = await this.settings.get();
-    // `closed`: no sign-up. Household invitations with `household_invite_signup` come later.
-    if (registrationMode === 'closed') throw registrationClosed();
+    const { registrationMode, householdInviteSignup } = await this.settings.get();
+    // `closed` without household sign-ups: nobody, and no token is looked at.
+    if (registrationMode === 'closed' && !householdInviteSignup) throw registrationClosed();
     if (dto.invitationToken === undefined) {
       if (registrationMode === 'open') return { via: 'open' };
       throw registrationClosed();
     }
     // A token that is given is always checked, in `open` mode too, so a link is never half used.
     const invitation = await this.invitations.findUsable(dto.invitationToken, dto.email);
-    if (invitation === null) throw invitationInvalid();
-    if (!invitation.emailMatches) throw new ApiException(403, ErrorCode.INVITATION_EMAIL_MISMATCH);
-    return { via: 'appInvitation', invitationId: invitation.id };
+    if (invitation !== null) {
+      if (registrationMode === 'closed') throw registrationClosed();
+      if (!invitation.emailMatches) throw emailMismatch();
+      return { via: 'appInvitation', invitationId: invitation.id };
+    }
+    const household = await this.householdInvitations.findUsable(dto.invitationToken, dto.email);
+    if (household === null) throw invitationInvalid();
+    if (registrationMode !== 'open' && !householdInviteSignup) throw registrationClosed();
+    if (!household.emailMatches) throw emailMismatch();
+    return { via: 'householdInvitation', invitation: household };
   }
 
   private async emailExists(email: string): Promise<boolean> {

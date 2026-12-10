@@ -294,16 +294,6 @@ export class HouseholdInvitationsService {
       const joined = await this.join(manager, invitation, userId);
       if (joined === 'member') throw new ApiException(409, ErrorCode.ALREADY_MEMBER);
       if (joined === 'invalid') throw invitationInvalid();
-      await this.audit.record(
-        {
-          action: 'invitation.household.accepted',
-          actorUserId: userId,
-          householdId: invitation.householdId,
-          target: { type: 'household_invitation', id: invitation.id },
-          meta: { via: invitation.via },
-        },
-        manager,
-      );
       return this.households.summary(userId, invitation.householdId, manager);
     });
   }
@@ -311,12 +301,13 @@ export class HouseholdInvitationsService {
   /**
    * Inside the caller's transaction: locks the household row (the same order as every household
    * write, so a concurrent leave, dissolve or revoke is serialised), marks the invitation accepted
-   * with one conditional update, adds the member and makes the household active. `invalid` if the
+   * with one conditional update, adds the member, makes the household active and records the
+   * acceptance. `invalid` if the
    * household is gone or the invitation no longer pending, `member` if the user already belongs.
    */
   async join(
     manager: EntityManager,
-    invitation: Pick<UsableHouseholdInvitation, 'id' | 'householdId' | 'canEdit'>,
+    invitation: Pick<UsableHouseholdInvitation, 'id' | 'householdId' | 'canEdit' | 'via'>,
     userId: string,
   ): Promise<'joined' | 'invalid' | 'member'> {
     const [household] = (await manager.query(
@@ -344,6 +335,16 @@ export class HouseholdInvitationsService {
     await manager.query(
       'UPDATE user_preferences SET active_household_id = $2, updated_at = $3 WHERE user_id = $1',
       [userId, invitation.householdId, now],
+    );
+    await this.audit.record(
+      {
+        action: 'invitation.household.accepted',
+        actorUserId: userId,
+        householdId: invitation.householdId,
+        target: { type: 'household_invitation', id: invitation.id },
+        meta: { via: invitation.via },
+      },
+      manager,
     );
     return 'joined';
   }
