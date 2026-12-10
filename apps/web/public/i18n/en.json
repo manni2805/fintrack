@@ -255,5 +255,8 @@
       "title": "No results",
       "action": "Reset filters"
     }
+  },
+  "more": {
+    "app": "App"
   }
 }

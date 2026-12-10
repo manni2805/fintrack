@@ -255,5 +255,8 @@
       "title": "Keine Treffer",
       "action": "Filter zurücksetzen"
     }
+  },
+  "more": {
+    "app": "App"
   }
 }

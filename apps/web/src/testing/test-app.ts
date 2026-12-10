@@ -6,7 +6,14 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { type EnvironmentProviders, type Provider, importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { type Routes, provideRouter } from '@angular/router';
-import type { ConfigResponse, ErrorCode, FieldError, MeResponse } from '@fintrack/shared';
+import { RouterTestingHarness } from '@angular/router/testing';
+import type {
+  ConfigResponse,
+  ErrorCode,
+  FieldError,
+  MeResponse,
+  SessionInfo,
+} from '@fintrack/shared';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import de from '../../public/i18n/de.json';
 import en from '../../public/i18n/en.json';
@@ -164,3 +171,26 @@ export async function startSession(
   }
   await started;
 }
+
+/** Opens a signed-in page as "Test User" (English); answers `GET /api/me/sessions` if given. */
+export async function openSignedIn(url: string, sessions: SessionInfo[] | null = null) {
+  const harness = await RouterTestingHarness.create();
+  const navigation = harness.navigateByUrl(url);
+  await startSession({}, me({}, 'en'));
+  await navigation;
+  await settle();
+  if (sessions) http().expectOne('/api/me/sessions').flush(sessions);
+  const refresh = async () => {
+    await settle();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+  };
+  await refresh();
+  return { harness, root: harness.fixture.nativeElement as HTMLElement, refresh };
+}
+
+export const textOf = (element: Element | null | undefined): string =>
+  (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+/** Level-1 headings: `<h1>` and the compact nav bar's title (`role=heading`, `aria-level=1`). */
+export const LEVEL_1 = 'h1, [role="heading"][aria-level="1"]';
