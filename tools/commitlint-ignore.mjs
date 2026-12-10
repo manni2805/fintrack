@@ -1,6 +1,7 @@
 // Decides which commit messages commitlint skips (commitlint.config.mjs).
 
-const DEPENDABOT_HEADER = /^(build|ci)\(deps(-dev)?\): bump /;
+// Dependabot writes "bump", but "Bump" for grouped updates across directories.
+const DEPENDABOT_HEADER = /^(build|ci)\(deps(-dev)?\): [Bb]ump /;
 const DEPENDABOT_SIGN_OFF = 'Signed-off-by: dependabot[bot] <support@github.com>';
 
 /**

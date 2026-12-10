@@ -2,7 +2,7 @@
 # headers and proxies /api to the `api` service (ADRs 0013, 0020, 0021, 0022).
 # Build from the repository root: docker build -f apps/web/Dockerfile .
 
-FROM node:26.13.1-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
+FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
 WORKDIR /repo
 RUN npm install --global --ignore-scripts pnpm@12.23.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc .nvmrc tsconfig.base.json ./
@@ -17,7 +17,7 @@ RUN pnpm --filter @fintrack/shared run build \
   && pnpm --filter @fintrack/web run build \
   && node tools/web-csp.mjs apps/web/dist/web/browser /out/csp.conf
 
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 # The image's defaults are replaced: its access log would record client addresses, and its
 # default site would answer instead of FinTrack.
 COPY apps/web/nginx/nginx.conf /etc/nginx/nginx.conf
