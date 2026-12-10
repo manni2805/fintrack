@@ -18,7 +18,7 @@ Rules: CLAUDE.md rules 2, 3, 6, 8 and 9.
    If a script does not exist yet, say so in the report instead of improvising a replacement.
 
 3. **Red phase is not committed.** For new behaviour the failing test run was shown in the report before the implementation; the test and the implementation go into the same commit.
-4. **Stage deliberately.** Stage only files that belong to this change. Never stage `.env*` (except `.env.example`), `secrets/`, `.data/`, keys, `.claude/settings.local.json` or build output. Show `git diff --cached --stat`.
+4. **Stage deliberately.** One concern per commit (rule 2): if the staged change mixes concerns or exceeds about 400 changed lines without translation JSON, lockfile and generated files, split it – `git restore --staged` and stage piece by piece; only an indivisible change may be larger, and its body says why. Stage only files that belong to this change. Never stage `.env*` (except `.env.example`), `secrets/`, `.data/`, keys, `.claude/settings.local.json` or build output. Show `git diff --cached --stat`.
 5. **Write the message** in English to a file **outside the repository** (the session scratchpad or the temp directory):
 
    ```

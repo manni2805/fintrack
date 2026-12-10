@@ -48,6 +48,7 @@ and the list screen with German and English texts.
 - `scope` is the area (`web`, `api`, `db`, `shared`, `e2e`, `docs`, `ci`, `deps`) or a feature (`goals`, `exemption`, `households`, …).
 - Breaking changes get `!` after the scope and a `BREAKING CHANGE:` footer. For FinTrack, removed or renamed API endpoints, fields or error codes, migrations that need a manual step, and removed, renamed or newly required environment variables are breaking.
 - commitlint checks every message in a Git hook and, for every commit of a pull request, in CI.
+- Keep commits **small and focused**: one concern per commit (one service, one page, one migration, the docs of a feature) with its tests and translations, about 400 changed lines at most – translation files, the lockfile and generated files do not count. Every commit is green on its own. A pull request may consist of many such commits.
 
 ## Pull requests
 

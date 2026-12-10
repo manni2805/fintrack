@@ -35,8 +35,11 @@ Fill in every section; write "none" where nothing applies. Write the brief in En
 - Files and folders to create or change: <list>
 - Out of scope: <what not to touch, e.g. CLAUDE.md, .claude/settings.json, unrelated refactoring, version bumps>
 
+## Planned commits
+<The cut into small commits (CLAUDE.md rule 2: one concern each, about 400 changed lines at most without translation JSON, lockfile and generated files), in order, e.g. "(1) shared types, (2) API client, (3) page A, (4) page B, (5) docs". The subagent may adjust the cut but keeps the size; it commits as it goes, not everything at the end.>
+
 ## Definition of Done
-- Tests written first; red phase shown in the report, not committed; every commit green.
+- Tests written first; red phase shown in the report, not committed; every commit green, focused and within the size of rule 2.
 - New endpoints: tests for success, validation errors, unauthenticated and access from another household (404).
 - pnpm lint, pnpm test, pnpm build green, plus the checks that exist (check:pinning, test:integration, test:e2e, docs:diagrams:check, Docker build). Name every script that does not exist yet instead of improvising.
 - Texts in German and English; Pane conformance checked for UI changes; Pane candidates listed, not built.
@@ -52,7 +55,7 @@ Fill in every section; write "none" where nothing applies. Write the brief in En
 
 ## Final report (in English, max ~30 lines)
 1. Result: done / partly done / blocked – one sentence.
-2. Branch, commits (hash + subject), PR URL if opened.
+2. Branch, commits (hash + subject + changed lines), PR URL if opened.
 3. Red-phase evidence: failing tests per layer before the implementation (names and shortened assertion messages).
 4. Test results: each check with pass/fail, and the checks that do not exist yet.
 5. Reviewer verdict and how findings were handled.
