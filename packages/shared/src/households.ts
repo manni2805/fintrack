@@ -1,0 +1,34 @@
+import type { HouseholdRole } from './auth.js';
+import type { HouseholdSharing } from './household-permissions.js';
+
+/** At most 30 characters (data model: household.name). */
+export const HOUSEHOLD_NAME_MAX_LENGTH = 30;
+
+/**
+ * Field error code on `name`: the user already has a household with this name (B18, B19;
+ * compared without regard to case). An application check, not a database constraint.
+ */
+export const HOUSEHOLD_NAME_TAKEN = 'HOUSEHOLD_NAME_TAKEN';
+
+/** One entry of `GET /api/households` (B17): a household of the user with their role. */
+export interface HouseholdSummary {
+  id: string;
+  /** `null` for the untouched private household: the client shows its translated name. */
+  name: string | null;
+  isPrivate: boolean;
+  role: HouseholdRole;
+  canEdit: boolean;
+  memberCount: number;
+}
+
+/** `GET /api/households/:hid` (S13): the household with its sharing switches. */
+export interface HouseholdDetail extends HouseholdSummary, HouseholdSharing {
+  /** ISO 8601. */
+  createdAt: string;
+}
+
+/** Body of `POST /api/households` (B18). */
+export interface HouseholdCreateRequest {
+  /** 1–30 characters, trimmed. */
+  name: string;
+}

@@ -276,3 +276,72 @@ export async function signIn(
   if (token === undefined) throw new Error('POST /api/auth/login set no session cookie');
   return fetchCsrf(server, { token, ip });
 }
+
+export interface SeededMember {
+  userId: string;
+  role?: 'admin' | 'member';
+  canEdit?: boolean;
+}
+
+/**
+ * A shared household with its members, written directly to the database. The first member is
+ * the creator; switches not given are on.
+ */
+export async function seedHousehold(
+  app: NestExpressApplication,
+  options: {
+    name?: string;
+    members: SeededMember[];
+    sharing?: Partial<Record<'goals' | 'rates' | 'balances' | 'exemption', boolean>>;
+  },
+): Promise<string> {
+  const dataSource = app.get(DataSource);
+  const id = randomUUID();
+  const share = { goals: true, rates: true, balances: true, exemption: true, ...options.sharing };
+  await dataSource.transaction(async (manager) => {
+    await manager.query(
+      `INSERT INTO household (id, name, is_private, share_goals, share_rates, share_balances,
+                              share_exemption, created_by)
+       VALUES ($1, $2, false, $3, $4, $5, $6, $7)`,
+      [
+        id,
+        options.name ?? 'Wir zwei',
+        share.goals,
+        share.rates,
+        share.balances,
+        share.exemption,
+        options.members[0]?.userId ?? null,
+      ],
+    );
+    let joined = Date.parse('2026-12-01T08:00:00Z');
+    for (const member of options.members) {
+      await manager.query(
+        `INSERT INTO household_member (household_id, user_id, role, can_edit, joined_at)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [id, member.userId, member.role ?? 'member', member.canEdit ?? false, new Date(joined)],
+      );
+      joined += 60_000;
+    }
+  });
+  return id;
+}
+
+/** The audit events of one action, oldest first. */
+export async function auditEvents(
+  app: NestExpressApplication,
+  action: string,
+): Promise<
+  {
+    actor_user_id: string | null;
+    household_id: string | null;
+    target_type: string | null;
+    target_id: string | null;
+    meta: Record<string, unknown>;
+  }[]
+> {
+  return app.get(DataSource).query(
+    `SELECT actor_user_id, household_id, target_type, target_id, meta
+         FROM audit_event WHERE action = $1 ORDER BY occurred_at, id`,
+    [action],
+  );
+}

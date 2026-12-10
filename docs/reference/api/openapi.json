@@ -433,6 +433,102 @@
         ]
       }
     },
+    "/api/households": {
+      "get": {
+        "operationId": "list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HouseholdSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The own households with role and member count, private first",
+        "tags": [
+          "households"
+        ]
+      },
+      "post": {
+        "description": "The creator becomes its admin (with `canEdit`); it becomes the active household.",
+        "operationId": "create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HouseholdCreateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field error `name: HOUSEHOLD_NAME_TAKEN`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a shared household",
+        "tags": [
+          "households"
+        ]
+      }
+    },
     "/api/invitations/preview": {
       "post": {
         "description": "Public; needs the CSRF token of a (pre-)session. Never returns the invited e-mail address.",
@@ -1175,6 +1271,128 @@
           "email",
           "password",
           "language"
+        ]
+      },
+      "HouseholdSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 30,
+            "description": "`null` for the untouched private household: show its translated name."
+          },
+          "isPrivate": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "description": "The role of the signed-in user."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "The permission of the signed-in user."
+          },
+          "memberCount": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isPrivate",
+          "role",
+          "canEdit",
+          "memberCount"
+        ]
+      },
+      "HouseholdCreateRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "Stored trimmed; must differ (without regard to case) from the names of the user’s other households (field error HOUSEHOLD_NAME_TAKEN)."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "HouseholdDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 30,
+            "description": "`null` for the untouched private household: show its translated name."
+          },
+          "isPrivate": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "description": "The role of the signed-in user."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "The permission of the signed-in user."
+          },
+          "memberCount": {
+            "type": "number",
+            "minimum": 1
+          },
+          "shareGoals": {
+            "type": "boolean",
+            "description": "Sharing switch; always true in the private household."
+          },
+          "shareRates": {
+            "type": "boolean",
+            "description": "Sharing switch; always true in the private household."
+          },
+          "shareBalances": {
+            "type": "boolean",
+            "description": "Sharing switch; always true in the private household."
+          },
+          "shareExemption": {
+            "type": "boolean",
+            "description": "Shows exemption data members shared into the household – for admins too; always true in the private household."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isPrivate",
+          "role",
+          "canEdit",
+          "memberCount",
+          "shareGoals",
+          "shareRates",
+          "shareBalances",
+          "shareExemption",
+          "createdAt"
         ]
       },
       "InvitationPreviewRequestDto": {

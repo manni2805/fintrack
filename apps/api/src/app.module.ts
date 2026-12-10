@@ -12,6 +12,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import { HouseholdAccessModule } from './households/access/household-access.module.js';
 import { HouseholdGuard } from './households/access/household.guard.js';
+import { HouseholdsModule } from './households/households.module.js';
 import {
   CrossSiteRequestGuard,
   SYNCHRONIZER_TOKEN_CHECK,
@@ -34,6 +35,7 @@ export class AppModule {
         AuthModule,
         HouseholdAccessModule,
         InstanceModule,
+        HouseholdsModule,
         InvitationsModule,
         AccountModule,
       ],
