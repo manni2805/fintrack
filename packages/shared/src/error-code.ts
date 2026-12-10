@@ -48,6 +48,11 @@ export const ErrorCode = Object.freeze({
    * look the same (A04 "Link expired").
    */
   RESET_TOKEN_INVALID: 'RESET_TOKEN_INVALID',
+  /**
+   * The change would leave a household with members but without an admin: the last admin cannot be
+   * demoted, leave or be removed while others remain (S13, B22).
+   */
+  LAST_ADMIN: 'LAST_ADMIN',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

@@ -284,7 +284,8 @@
       "INVITATION_INVALID": "Diese Einladung ist nicht mehr gültig.",
       "INVITATION_EMAIL_MISMATCH": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
       "EMAIL_TAKEN": "Für diese E-Mail gibt es bereits ein Konto.",
-      "RESET_TOKEN_INVALID": "Dieser Link ist nicht mehr gültig."
+      "RESET_TOKEN_INVALID": "Dieser Link ist nicht mehr gültig.",
+      "LAST_ADMIN": "Mach zuerst eine andere Person zum Verwalter."
     },
     "field": {
       "IS_NOT_EMPTY": "Fülle dieses Feld aus.",

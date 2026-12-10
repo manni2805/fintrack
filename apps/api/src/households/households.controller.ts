@@ -21,6 +21,7 @@ import {
   HouseholdSummaryDto,
 } from './dto/household.dto.js';
 import { HouseholdsService } from './households.service.js';
+import { MembersService } from './members.service.js';
 import { HouseholdUpdateRequestDto } from './dto/household-update.dto.js';
 import { csrfInvalid, forbiddenResponse, notFoundResponse, unauthenticated } from './responses.js';
 
@@ -28,7 +29,10 @@ import { csrfInvalid, forbiddenResponse, notFoundResponse, unauthenticated } fro
 @ApiTags('households')
 @Controller('households')
 export class HouseholdsController {
-  constructor(private readonly households: HouseholdsService) {}
+  constructor(
+    private readonly households: HouseholdsService,
+    private readonly members: MembersService,
+  ) {}
 
   @Get()
   @Header('Cache-Control', 'no-store')
@@ -108,5 +112,25 @@ export class HouseholdsController {
   @ApiResponse({ status: 404, ...notFoundResponse })
   async dissolve(@CurrentHousehold() household: HouseholdContext): Promise<void> {
     await this.households.dissolve(household.userId, household.householdId);
+  }
+  @Post(':hid/leave')
+  @HttpCode(204)
+  @HouseholdAction('household.leave')
+  @ApiParam({ name: 'hid', format: 'uuid' })
+  @ApiOperation({
+    summary: 'Leave a shared household',
+    description:
+      'Never the private household (403 FORBIDDEN). The last admin must make someone else an admin first (409 LAST_ADMIN); the last member leaving deletes the household.',
+  })
+  @ApiNoContentResponse({ description: 'Left.' })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...forbiddenResponse })
+  @ApiResponse({ status: 404, ...notFoundResponse })
+  @ApiResponse({
+    status: 409,
+    ...problemResponse('LAST_ADMIN: other members remain and none of them is an admin.'),
+  })
+  async leave(@CurrentHousehold() household: HouseholdContext): Promise<void> {
+    await this.members.leave(household.userId, household.householdId);
   }
 }

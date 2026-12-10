@@ -40,6 +40,7 @@ export type {
   HouseholdMemberInfo,
   HouseholdSummary,
   HouseholdUpdateRequest,
+  MemberUpdateRequest,
 } from './households.js';
 export type {
   HouseholdAction,

@@ -53,3 +53,9 @@ export interface HouseholdMemberInfo {
 export interface HouseholdUpdateRequest extends Partial<HouseholdSharing> {
   name?: string;
 }
+
+/** Body of `PATCH /api/households/:hid/members/:userId` (B22): only the fields to change. */
+export interface MemberUpdateRequest {
+  role?: HouseholdRole;
+  canEdit?: boolean;
+}

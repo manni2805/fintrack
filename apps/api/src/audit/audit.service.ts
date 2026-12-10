@@ -21,6 +21,9 @@ export type AuditAction =
   | 'household.created'
   | 'household.updated'
   | 'household.dissolved'
+  | 'household.member.updated'
+  | 'household.member.left'
+  | 'household.member.removed'
   | 'rateLimit.exceeded';
 
 /** What an audit event is about (`audit_event.target_type`). */
