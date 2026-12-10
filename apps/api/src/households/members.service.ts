@@ -73,24 +73,28 @@ export class MembersService {
       if (changes.role === 'member' && target.role === 'admin') {
         if ((await this.counts(manager, householdId)).admins <= 1) throw lastAdmin();
       }
-      await manager.query(
-        `UPDATE household_member SET role = COALESCE($3, role), can_edit = COALESCE($4, can_edit)
-          WHERE household_id = $1 AND user_id = $2`,
-        [householdId, memberId, changes.role ?? null, changes.canEdit ?? null],
-      );
       const meta: Record<string, string | boolean> = {};
       if (changes.role !== undefined) meta['role'] = changes.role;
       if (changes.canEdit !== undefined) meta['canEdit'] = changes.canEdit;
-      await this.audit.record(
-        {
-          action: 'household.member.updated',
-          actorUserId: userId,
-          householdId,
-          target: { type: 'app_user', id: memberId },
-          meta,
-        },
-        manager,
-      );
+      // An empty body changes nothing and is not recorded, like PATCH of the household.
+      if (Object.keys(meta).length > 0) {
+        await manager.query(
+          `UPDATE household_member
+              SET role = COALESCE($3, role), can_edit = COALESCE($4, can_edit)
+            WHERE household_id = $1 AND user_id = $2`,
+          [householdId, memberId, changes.role ?? null, changes.canEdit ?? null],
+        );
+        await this.audit.record(
+          {
+            action: 'household.member.updated',
+            actorUserId: userId,
+            householdId,
+            target: { type: 'app_user', id: memberId },
+            meta,
+          },
+          manager,
+        );
+      }
       const members = await this.list(actor, manager);
       const updated = members.find((member) => member.userId === memberId);
       if (updated === undefined) throw householdNotFound();

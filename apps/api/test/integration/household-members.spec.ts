@@ -211,6 +211,18 @@ describe('leave, change and remove members (S13, B22)', () => {
       });
     });
 
+    it('changes nothing and records nothing for an empty body', async () => {
+      const before = await memberships(shared);
+      const response = await update(shared, editor.id, admin, {});
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ userId: editor.id, role: 'member', canEdit: true });
+      expect(await memberships(shared)).toEqual(before);
+      const events = (await auditEvents(app, 'household.member.updated')).filter(
+        (event) => event.household_id === shared,
+      );
+      expect(events).toEqual([]);
+    });
+
     it('never demotes the last admin, not even by themselves', async () => {
       const before = await memberships(shared);
       const response = await update(shared, admin.id, admin, { role: 'member' });
