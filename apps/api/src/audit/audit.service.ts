@@ -19,6 +19,8 @@ export type AuditAction =
   | 'auth.session.endedOthers'
   | 'invitation.app.created'
   | 'household.created'
+  | 'household.updated'
+  | 'household.dissolved'
   | 'rateLimit.exceeded';
 
 /** What an audit event is about (`audit_event.target_type`). */

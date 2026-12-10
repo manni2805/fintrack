@@ -45,3 +45,11 @@ export interface HouseholdMemberInfo {
   /** ISO 8601. */
   joinedAt: string;
 }
+
+/**
+ * Body of `PATCH /api/households/:hid` (B19, S13): only the fields to change. The sharing switches
+ * cannot be changed in the private household.
+ */
+export interface HouseholdUpdateRequest extends Partial<HouseholdSharing> {
+  name?: string;
+}

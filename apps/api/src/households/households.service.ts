@@ -1,11 +1,16 @@
-import { ErrorCode, HOUSEHOLD_NAME_TAKEN } from '@fintrack/shared';
+import {
+  ErrorCode,
+  HOUSEHOLD_NAME_TAKEN,
+  type HouseholdSharing,
+  type HouseholdUpdateRequest,
+} from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { uuidv7 } from '../common/uuid.js';
 import { ApiException } from '../http/api-exception.js';
-import { householdNotFound } from './access/household-access.js';
+import { HouseholdAccess, authorize, householdNotFound } from './access/household-access.js';
 import type { HouseholdDetailDto, HouseholdSummaryDto } from './dto/household.dto.js';
 
 interface HouseholdRow {
@@ -49,6 +54,15 @@ const detailOf = (row: HouseholdRow): HouseholdDetailDto => ({
   createdAt: row.created_at.toISOString(),
 });
 
+/** The sharing switches and their columns. */
+const SHARING_COLUMNS = {
+  shareGoals: 'share_goals',
+  shareRates: 'share_rates',
+  shareBalances: 'share_balances',
+  shareExemption: 'share_exemption',
+} as const satisfies Record<keyof HouseholdSharing, string>;
+const SHARING_FIELDS = Object.keys(SHARING_COLUMNS) as (keyof HouseholdSharing)[];
+
 /** 400 with the field error of B18/B19: the user already has a household of that name. */
 export const nameTaken = () =>
   new ApiException(
@@ -66,6 +80,7 @@ export const nameTaken = () =>
 export class HouseholdsService {
   constructor(
     private readonly dataSource: DataSource,
+    private readonly access: HouseholdAccess,
     private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -149,5 +164,80 @@ export class HouseholdsService {
       [userId, name, exceptHouseholdId],
     )) as { taken: boolean }[];
     if (row?.taken === true) throw nameTaken();
+  }
+  /**
+   * Renames the household and switches sharing (B19, S13). The guard has checked
+   * `household.rename`; under the lock of the household row the membership is checked again, and
+   * `household.changeSharing` when a switch is sent (never in the private household).
+   */
+  async update(
+    userId: string,
+    householdId: string,
+    changes: HouseholdUpdateRequest,
+  ): Promise<HouseholdDetailDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const { membership } = await this.access.require(
+        userId,
+        householdId,
+        'household.rename',
+        manager,
+        {
+          lock: true,
+        },
+      );
+      const switches = SHARING_FIELDS.filter((field) => changes[field] !== undefined);
+      if (switches.length > 0) authorize(membership, 'household.changeSharing');
+      if (changes.name !== undefined) {
+        await this.assertNameFree(manager, userId, changes.name, householdId);
+      }
+      const sets: string[] = [];
+      const values: unknown[] = [householdId];
+      if (changes.name !== undefined) {
+        values.push(changes.name);
+        sets.push(`name = $${values.length}`);
+      }
+      for (const field of switches) {
+        values.push(changes[field]);
+        sets.push(`${SHARING_COLUMNS[field]} = $${values.length}`);
+      }
+      if (sets.length > 0) {
+        await manager.query(`UPDATE household SET ${sets.join(', ')} WHERE id = $1`, values);
+        const meta: Record<string, boolean> = { renamed: changes.name !== undefined };
+        for (const field of switches) meta[field] = changes[field] === true;
+        await this.audit.record(
+          {
+            action: 'household.updated',
+            actorUserId: userId,
+            householdId,
+            target: { type: 'household', id: householdId },
+            meta,
+          },
+          manager,
+        );
+      }
+      return this.detail(userId, householdId, manager);
+    });
+  }
+
+  /** Dissolves a shared household with its memberships and invitations (S13). */
+  async dissolve(userId: string, householdId: string): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await this.access.require(userId, householdId, 'household.dissolve', manager, { lock: true });
+      const [row] = (await manager.query(
+        'SELECT count(*)::int AS count FROM household_member WHERE household_id = $1',
+        [householdId],
+      )) as { count: number }[];
+      await manager.query('DELETE FROM household WHERE id = $1', [householdId]);
+      await this.audit.record(
+        {
+          action: 'household.dissolved',
+          actorUserId: userId,
+          householdId,
+          target: { type: 'household', id: householdId },
+          meta: { memberCount: row?.count ?? 0 },
+        },
+        manager,
+      );
+    });
   }
 }

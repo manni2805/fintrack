@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Header, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Patch, Post } from '@nestjs/common';
 import {
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -20,7 +21,8 @@ import {
   HouseholdSummaryDto,
 } from './dto/household.dto.js';
 import { HouseholdsService } from './households.service.js';
-import { csrfInvalid, notFoundResponse, unauthenticated } from './responses.js';
+import { HouseholdUpdateRequestDto } from './dto/household-update.dto.js';
+import { csrfInvalid, forbiddenResponse, notFoundResponse, unauthenticated } from './responses.js';
 
 /** The signed-in user's households (B17, B18, S13). */
 @ApiTags('households')
@@ -66,5 +68,45 @@ export class HouseholdsController {
   @ApiResponse({ status: 404, ...notFoundResponse })
   detail(@CurrentHousehold() household: HouseholdContext): Promise<HouseholdDetailDto> {
     return this.households.detail(household.userId, household.householdId);
+  }
+
+  @Patch(':hid')
+  @HouseholdAction('household.rename')
+  @ApiParam({ name: 'hid', format: 'uuid' })
+  @ApiOperation({
+    summary: 'Rename a household and switch sharing (admins)',
+    description:
+      'Only the fields sent change. The private household can be renamed, but its sharing cannot be switched off (403 FORBIDDEN).',
+  })
+  @ApiOkResponse({ type: HouseholdDetailDto })
+  @ApiResponse({
+    status: 400,
+    ...problemResponse('VALIDATION_FAILED; field error `name: HOUSEHOLD_NAME_TAKEN`.'),
+  })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...forbiddenResponse })
+  @ApiResponse({ status: 404, ...notFoundResponse })
+  update(
+    @CurrentHousehold() household: HouseholdContext,
+    @Body() dto: HouseholdUpdateRequestDto,
+  ): Promise<HouseholdDetailDto> {
+    return this.households.update(household.userId, household.householdId, dto);
+  }
+
+  @Delete(':hid')
+  @HttpCode(204)
+  @HouseholdAction('household.dissolve')
+  @ApiParam({ name: 'hid', format: 'uuid' })
+  @ApiOperation({
+    summary: 'Dissolve a shared household (admins)',
+    description:
+      'Deletes the household with its memberships and invitations. Never the private household (403 FORBIDDEN).',
+  })
+  @ApiNoContentResponse({ description: 'Dissolved.' })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...forbiddenResponse })
+  @ApiResponse({ status: 404, ...notFoundResponse })
+  async dissolve(@CurrentHousehold() household: HouseholdContext): Promise<void> {
+    await this.households.dissolve(household.userId, household.householdId);
   }
 }
