@@ -94,18 +94,35 @@ export class HouseholdsService {
     return rows.map(summaryOf);
   }
 
+  /** One household of the user as in the list; 404 if the user is not a member. */
+  async summary(
+    userId: string,
+    householdId: string,
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<HouseholdSummaryDto> {
+    return summaryOf(await this.row(userId, householdId, manager));
+  }
+
   /** One household of the user with its sharing switches; 404 if the user is not a member. */
   async detail(
     userId: string,
     householdId: string,
     manager: EntityManager = this.dataSource.manager,
   ): Promise<HouseholdDetailDto> {
+    return detailOf(await this.row(userId, householdId, manager));
+  }
+
+  private async row(
+    userId: string,
+    householdId: string,
+    manager: EntityManager,
+  ): Promise<HouseholdRow> {
     const [row] = (await manager.query(`${HOUSEHOLD_SELECT} AND h.id = $2`, [
       userId,
       householdId,
     ])) as HouseholdRow[];
     if (row === undefined) throw householdNotFound();
-    return detailOf(row);
+    return row;
   }
 
   /**

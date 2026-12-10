@@ -53,6 +53,8 @@ export const ErrorCode = Object.freeze({
    * demoted, leave or be removed while others remain (S13, B22).
    */
   LAST_ADMIN: 'LAST_ADMIN',
+  /** Accepting a household invitation as someone who is already a member; the invitation stays usable. */
+  ALREADY_MEMBER: 'ALREADY_MEMBER',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

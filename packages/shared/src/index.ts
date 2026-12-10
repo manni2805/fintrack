@@ -5,6 +5,8 @@ export type {
   CsrfResponse,
   HouseholdRole,
   InvitationKind,
+  InvitationAcceptRequest,
+  InvitationHouseholdPreview,
   InvitationPreviewRequest,
   InvitationPreviewResponse,
   Language,

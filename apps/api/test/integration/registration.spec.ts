@@ -386,6 +386,7 @@ describe('sign-up and app invitations (ADR 0010)', () => {
         expiresAt: new Date(clock.now().getTime() + 7 * DAY).toISOString(),
         boundToEmail: false,
         signupAllowed: true,
+        household: null,
       });
       const boundPreview = await preview(bound.token);
       expect(boundPreview.body).toMatchObject({

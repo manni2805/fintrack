@@ -20,6 +20,7 @@ describe('ErrorCode', () => {
       'EMAIL_TAKEN',
       'RESET_TOKEN_INVALID',
       'LAST_ADMIN',
+      'ALREADY_MEMBER',
     ]);
   });
 

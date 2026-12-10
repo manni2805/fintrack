@@ -285,7 +285,8 @@
       "INVITATION_EMAIL_MISMATCH": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
       "EMAIL_TAKEN": "Für diese E-Mail gibt es bereits ein Konto.",
       "RESET_TOKEN_INVALID": "Dieser Link ist nicht mehr gültig.",
-      "LAST_ADMIN": "Mach zuerst eine andere Person zum Verwalter."
+      "LAST_ADMIN": "Mach zuerst eine andere Person zum Verwalter.",
+      "ALREADY_MEMBER": "Du bist bereits Mitglied in diesem Haushalt."
     },
     "field": {
       "IS_NOT_EMPTY": "Fülle dieses Feld aus.",

@@ -27,6 +27,7 @@ export type AuditAction =
   | 'invitation.household.created'
   | 'invitation.household.renewed'
   | 'invitation.household.revoked'
+  | 'invitation.household.accepted'
   | 'rateLimit.exceeded';
 
 /** What an audit event is about (`audit_event.target_type`). */

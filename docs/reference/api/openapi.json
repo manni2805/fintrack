@@ -1457,6 +1457,99 @@
         ]
       }
     },
+    "/api/invitations/accept": {
+      "post": {
+        "description": "Joins as a member with the invited permission; the household becomes the active one. Single use. Rate-limited per account; every attempt counts.",
+        "operationId": "accept",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationAcceptRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: not a token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVITATION_EMAIL_MISMATCH: bound to another address; CSRF_INVALID without a CSRF token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "INVITATION_INVALID: unknown, expired, used or revoked (all alike), or an app invitation.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALREADY_MEMBER: the invitation stays usable for someone else.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Accept a household invitation",
+        "tags": [
+          "invitations"
+        ]
+      }
+    },
     "/api/auth/register": {
       "post": {
         "description": "Public; needs the CSRF token of a pre-session. Allowed in registration mode `open`, and in `invite` mode with the token of an app invitation. Creates the account, its private household and preferences, uses up the invitation and signs in (sets a new `__Host-fintrack_session`; fetch the new CSRF token afterwards).",
@@ -2512,6 +2605,28 @@
           "token"
         ]
       },
+      "InvitationHouseholdPreviewDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "inviterName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Display name of the inviting admin; `null` after their account was deleted."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "The permission the invitee gets."
+          }
+        },
+        "required": [
+          "name",
+          "inviterName",
+          "canEdit"
+        ]
+      },
       "InvitationPreviewResponseDto": {
         "type": "object",
         "properties": {
@@ -2521,7 +2636,7 @@
               "app",
               "household"
             ],
-            "description": "`app`: an invitation to create an account. `household` follows with households."
+            "description": "`app`: an invitation to create an account. `household`: an invitation into a shared household."
           },
           "expiresAt": {
             "type": "string",
@@ -2533,14 +2648,38 @@
           },
           "signupAllowed": {
             "type": "boolean",
-            "description": "True if a signed-out visitor may create an account with it."
+            "description": "True if a signed-out visitor may create an account with it. Household invitations: in `open` mode, or in `invite` and `closed` mode when `household_invite_signup` is on."
+          },
+          "household": {
+            "nullable": true,
+            "description": "The household of a household invitation; `null` for an app invitation.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InvitationHouseholdPreviewDto"
+              }
+            ]
           }
         },
         "required": [
           "kind",
           "expiresAt",
           "boundToEmail",
-          "signupAllowed"
+          "signupAllowed",
+          "household"
+        ]
+      },
+      "InvitationAcceptRequestDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "The token from the fragment of the household invitation link."
+          }
+        },
+        "required": [
+          "token"
         ]
       },
       "RegisterRequestDto": {
@@ -2764,7 +2903,8 @@
               "INVITATION_EMAIL_MISMATCH",
               "EMAIL_TAKEN",
               "RESET_TOKEN_INVALID",
-              "LAST_ADMIN"
+              "LAST_ADMIN",
+              "ALREADY_MEMBER"
             ]
           },
           "params": {
