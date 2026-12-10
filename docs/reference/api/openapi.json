@@ -212,6 +212,138 @@
         ]
       }
     },
+    "/api/auth/password": {
+      "put": {
+        "description": "Needs the current password. Ends every other session and replaces this one: a new `__Host-fintrack_session` is set, fetch the new CSRF token afterwards.",
+        "operationId": "change",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChangeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password changed; new session cookie set."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors currentPassword CURRENT_PASSWORD_INCORRECT and newPassword PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, PASSWORD_TOO_COMMON, reported together.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change the own password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/password/reset": {
+      "post": {
+        "description": "Public; needs the CSRF token of a pre-session. Uses up the link and ends every session of the user; sign in afterwards.",
+        "operationId": "reset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password set; every session of the user ended."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; password field errors PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, PASSWORD_TOO_COMMON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESET_TOKEN_INVALID: unknown, expired, used or replaced (all alike).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set a new password with a reset link",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/config": {
       "get": {
         "description": "Public. No versions or secrets.",
@@ -298,6 +430,475 @@
         "summary": "Create the instance admin",
         "tags": [
           "setup"
+        ]
+      }
+    },
+    "/api/invitations/preview": {
+      "post": {
+        "description": "Public; needs the CSRF token of a (pre-)session. Never returns the invited e-mail address.",
+        "operationId": "preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationPreviewRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreviewResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: not a token.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "INVITATION_INVALID: unknown, expired, used or revoked (all alike).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Preview an invitation",
+        "tags": [
+          "invitations"
+        ]
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "description": "Public; needs the CSRF token of a pre-session. Allowed in registration mode `open`, and in `invite` mode with the token of an app invitation. Creates the account, its private household and preferences, uses up the invitation and signs in (sets a new `__Host-fintrack_session`; fetch the new CSRF token afterwards).",
+        "operationId": "register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Signed up and signed in."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; password field errors PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, PASSWORD_TOO_COMMON.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "REGISTRATION_CLOSED: mode `closed`, or `invite` without an invitation; INVITATION_EMAIL_MISMATCH: the invitation is bound to another address; CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "INVITATION_INVALID: unknown, expired, used or revoked (all alike).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EMAIL_TAKEN: the address already has an account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign up",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/me": {
+      "patch": {
+        "description": "Username, photo and e-mail address come later.",
+        "operationId": "updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change the own display name",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/preferences": {
+      "get": {
+        "operationId": "getPreferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The own preferences",
+        "tags": [
+          "me"
+        ]
+      },
+      "patch": {
+        "description": "Only the fields sent change. Notification settings, page views and layouts come with their screens.",
+        "operationId": "updatePreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesUpdateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: the user is not a member of that household.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change the own preferences",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/sessions": {
+      "get": {
+        "operationId": "listSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionInfoDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The own signed-in sessions, the current one first",
+        "tags": [
+          "me"
+        ]
+      },
+      "delete": {
+        "operationId": "endOtherSessions",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Every other session ended."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "End every other session (\"Sign out everywhere else\")",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/sessions/{publicId}": {
+      "delete": {
+        "description": "Ending the current session signs out: the cookie is cleared, `Clear-Site-Data: \"cache\"`.",
+        "operationId": "endSession",
+        "parameters": [
+          {
+            "name": "publicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Session ended."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: publicId is not a UUID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such session of this user (another user’s look the same).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "End one of the own sessions",
+        "tags": [
+          "me"
         ]
       }
     }
@@ -479,6 +1080,43 @@
           "activeHouseholdId"
         ]
       },
+      "PasswordChangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password"
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "description": "12 to 128 characters (Unicode code points, NFC), not a common password."
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "PasswordResetRequestDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "The token from the fragment of the reset link (`/reset-password#token=…`)."
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "description": "12 to 128 characters (Unicode code points, NFC), not a common password."
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ]
+      },
       "ConfigResponseDto": {
         "type": "object",
         "properties": {
@@ -539,6 +1177,230 @@
           "language"
         ]
       },
+      "InvitationPreviewRequestDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "The token from the fragment of the invitation link (`/invitation#token=…`)."
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "InvitationPreviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "app",
+              "household"
+            ],
+            "description": "`app`: an invitation to create an account. `household` follows with households."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "boundToEmail": {
+            "type": "boolean",
+            "description": "True if only the invited e-mail address can use it; the address is not returned."
+          },
+          "signupAllowed": {
+            "type": "boolean",
+            "description": "True if a signed-out visitor may create an account with it."
+          }
+        },
+        "required": [
+          "kind",
+          "expiresAt",
+          "boundToEmail",
+          "signupAllowed"
+        ]
+      },
+      "RegisterRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Display name, not a login."
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "description": "Stored trimmed and in Unicode NFC; unique without regard to case."
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "description": "12 to 128 characters (Unicode code points, NFC), not a common password."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "de",
+              "en"
+            ],
+            "description": "The language used on the setup page."
+          },
+          "invitationToken": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Token from the fragment of an invitation link (`/invitation#token=…`). Required in registration mode `invite`."
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password",
+          "language"
+        ]
+      },
+      "ProfileUpdateRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Display name, stored trimmed."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "PreferencesResponseDto": {
+        "type": "object",
+        "properties": {
+          "activeHouseholdId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The household the app opens first; the private one if the stored one is gone."
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ]
+          },
+          "accent": {
+            "type": "string",
+            "enum": [
+              "petrol",
+              "blue",
+              "violet",
+              "berry"
+            ]
+          },
+          "palette": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "soft"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "de",
+              "en"
+            ],
+            "nullable": true,
+            "description": "null until chosen: the device language applies."
+          }
+        },
+        "required": [
+          "activeHouseholdId",
+          "theme",
+          "accent",
+          "palette",
+          "language"
+        ]
+      },
+      "PreferencesUpdateRequestDto": {
+        "type": "object",
+        "properties": {
+          "activeHouseholdId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A household the user is a member of; otherwise 404 NOT_FOUND."
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ]
+          },
+          "accent": {
+            "type": "string",
+            "enum": [
+              "petrol",
+              "blue",
+              "violet",
+              "berry"
+            ]
+          },
+          "palette": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "soft"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "de",
+              "en"
+            ]
+          }
+        }
+      },
+      "SessionInfoDto": {
+        "type": "object",
+        "properties": {
+          "publicId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Random id; never the internal session id."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Updated at most once a minute."
+          },
+          "userAgent": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "The User-Agent at sign-in, control characters removed, at most 200 characters."
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The session of this request."
+          }
+        },
+        "required": [
+          "publicId",
+          "createdAt",
+          "lastSeenAt",
+          "userAgent",
+          "current"
+        ]
+      },
       "ProblemDetails": {
         "type": "object",
         "required": [
@@ -573,7 +1435,12 @@
               "BAD_REQUEST",
               "INTERNAL_ERROR",
               "INVALID_CREDENTIALS",
-              "SETUP_ALREADY_COMPLETED"
+              "SETUP_ALREADY_COMPLETED",
+              "REGISTRATION_CLOSED",
+              "INVITATION_INVALID",
+              "INVITATION_EMAIL_MISMATCH",
+              "EMAIL_TAKEN",
+              "RESET_TOKEN_INVALID"
             ]
           },
           "params": {

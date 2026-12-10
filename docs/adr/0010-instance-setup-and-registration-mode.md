@@ -53,6 +53,13 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
   - `true`: the invitation also allows creating a new account during acceptance; the account joins the household right away.
 - **Security consequence:** with `true`, every household member can effectively bring new users onto the instance, outside the instance admin's control: household admins invite, and any user can create a shared household and becomes its admin. A link invitation also works for whoever the link is passed on to. Self-hosters who keep the instance to known people leave it `false`; a new account is audited (`audit_event` with the invitation as target).
 
+### Implementation (authentication API, part 2, 2026-12-10)
+
+- `POST /api/auth/register` implements `open` and `invite` with app invitations; household invitations have a seam in the sign-up (`SignUpGrant`) and arrive with the households API. In `closed` mode an app invitation does not allow sign-up either (the rule above names only household invitations as the exception); `POST /api/invitations/preview` then reports `signupAllowed: false`. Before the setup no sign-up is possible in any mode (`403 REGISTRATION_CLOSED`, checked again under the lock of `instance_settings` that the setup takes), so the first account is always the instance admin created on A00.
+- App invitations are created with the CLI for now: `docker compose exec api node dist/cli.js invite [--email <address>]`; the admin endpoints and screens come later. The CLI warns when the mode is not `invite`.
+- An address bound to an app invitation is compared like the sign-in address (trimmed, NFC, `citext`); a mismatch answers `403 INVITATION_EMAIL_MISMATCH` and leaves the invitation usable. The address is never returned by the preview nor written to the audit log.
+- No CLI command to make further instance admins: neither this ADR nor `CLAUDE.md` asks for one (the data model mentions it); it stays open until admin screens are planned.
+
 ### Consequences
 
 - Good: zero-friction setup in a home lab; the default `invite` keeps an instance reachable from the internet closed to strangers.

@@ -4,7 +4,9 @@ import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PasswordHasher } from '../../src/auth/password/password-hasher.js';
+import { PasswordResetLinks } from '../../src/auth/password/password-reset-links.js';
 import { SecurityCleanup } from '../../src/auth/session/security-cleanup.js';
+import { AppInvitationService } from '../../src/invitations/app-invitation.service.js';
 import {
   type BrowserSession,
   TestClock,
@@ -27,6 +29,14 @@ const ADMIN = {
   language: 'de',
 };
 const WRONG = 'certainly not the password';
+const SIGNUP = {
+  name: 'Lena Beispiel',
+  email: 'lena.invited@example.org',
+  password: 'die Einladung wurde angenommen',
+  language: 'de',
+};
+const RESET_PASSWORD = 'a password set with a reset link';
+const CHANGED_PASSWORD = 'a password changed in the profile';
 
 interface AuditRow {
   id: string;
@@ -46,14 +56,22 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
   const clock = new TestClock(new Date('2026-12-08T12:00:00.000Z'));
 
   /** Everything the flow below must never show outside the request that carried it. */
-  const secrets: string[] = [ADMIN.password, WRONG];
+  const secrets: string[] = [
+    ADMIN.password,
+    WRONG,
+    SIGNUP.password,
+    RESET_PASSWORD,
+    CHANGED_PASSWORD,
+  ];
   /** Personal data that may appear in the response that belongs to it, but never in the audit log or a log line. */
-  const addresses: string[] = [ADMIN.email];
+  const addresses: string[] = [ADMIN.email, SIGNUP.email];
   const bodies: string[] = [];
   let logs = '';
   let adminId: string;
   let rotatedId: string;
   let lostId: string;
+  let invitationId: string;
+  let signUpId: string;
 
   const audit = async (): Promise<AuditRow[]> =>
     // Events of one request share their time; the action orders them.
@@ -162,6 +180,106 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
         clock.advance(1000);
         await login('nobody@example.org', WRONG, '192.0.2.100');
       }
+
+      // Sign-up with an app invitation bound to the address.
+      clock.advance(1000);
+      const invitation = await app
+        .get(AppInvitationService)
+        .create({ email: SIGNUP.email, origin: 'cli' });
+      const invitationToken = invitation.link.split('#token=')[1]!;
+      secrets.push(invitationToken);
+      invitationId = invitation.id;
+      clock.advance(1000);
+      const visitor = remember(await fetchCsrf(server, { ip: '192.0.2.20' }));
+      const preview = await request(server)
+        .post('/api/invitations/preview')
+        .set(withSession(visitor, '192.0.2.20'))
+        .send({ token: invitationToken });
+      expect(preview.status).toBe(200);
+      bodies.push(preview.text);
+      clock.advance(1000);
+      const signUp = await request(server)
+        .post('/api/auth/register')
+        .set(withSession(visitor, '192.0.2.20'))
+        .send({ ...SIGNUP, invitationToken });
+      expect(signUp.status).toBe(204);
+      bodies.push(signUp.text);
+      secrets.push(sessionCookieOf(signUp)!);
+      signUpId = (
+        (await dataSource.query('SELECT id FROM app_user WHERE email = $1', [SIGNUP.email])) as {
+          id: string;
+        }[]
+      )[0]!.id;
+
+      // A reset link (as the CLI creates it) and its use.
+      clock.advance(1000);
+      const resetLink = await app
+        .get(PasswordResetLinks)
+        .create({ userId: signUpId, origin: 'cli' });
+      const resetToken = resetLink.link.split('#token=')[1]!;
+      secrets.push(resetToken);
+      clock.advance(1000);
+      const resetVisitor = remember(await fetchCsrf(server, { ip: '192.0.2.21' }));
+      const reset = await request(server)
+        .post('/api/auth/password/reset')
+        .set(withSession(resetVisitor, '192.0.2.21'))
+        .send({ token: resetToken, password: RESET_PASSWORD });
+      expect(reset.status).toBe(204);
+      bodies.push(reset.text);
+
+      /** Signs in as the invited user and returns the session with its CSRF token. */
+      const signInInvited = async (password: string, ip: string) => {
+        const response = await login(SIGNUP.email, password, ip);
+        expect(response.status).toBe(204);
+        return remember(await fetchCsrf(server, { token: sessionCookieOf(response)!, ip }));
+      };
+
+      // Password change: a wrong current password, then the change from one of two sessions.
+      clock.advance(1000);
+      const profile = await signInInvited(RESET_PASSWORD, '192.0.2.22');
+      clock.advance(1000);
+      await signInInvited(RESET_PASSWORD, '192.0.2.23');
+      clock.advance(1000);
+      const refused = await request(server)
+        .put('/api/auth/password')
+        .set(withSession(profile, '192.0.2.22'))
+        .send({ currentPassword: WRONG, newPassword: CHANGED_PASSWORD });
+      expect(refused.status).toBe(400);
+      bodies.push(refused.text);
+      clock.advance(1000);
+      const changed = await request(server)
+        .put('/api/auth/password')
+        .set(withSession(profile, '192.0.2.22'))
+        .send({ currentPassword: RESET_PASSWORD, newPassword: CHANGED_PASSWORD });
+      expect(changed.status).toBe(204);
+      bodies.push(changed.text);
+      const rotatedProfile = remember(
+        await fetchCsrf(server, { token: sessionCookieOf(changed)!, ip: '192.0.2.22' }),
+      );
+
+      // Sessions ended from the list: one by its public id, then every other one.
+      clock.advance(1000);
+      await signInInvited(CHANGED_PASSWORD, '192.0.2.24');
+      clock.advance(1000);
+      const listed = await request(server)
+        .get('/api/me/sessions')
+        .set(withSession(rotatedProfile, '192.0.2.22'));
+      expect(listed.status).toBe(200);
+      bodies.push(listed.text);
+      const other = (listed.body as { publicId: string; current: boolean }[]).find(
+        (entry) => !entry.current,
+      )!;
+      const ended = await request(server)
+        .delete(`/api/me/sessions/${other.publicId}`)
+        .set(withSession(rotatedProfile, '192.0.2.22'));
+      expect(ended.status).toBe(204);
+      clock.advance(1000);
+      await signInInvited(CHANGED_PASSWORD, '192.0.2.25');
+      clock.advance(1000);
+      const endedOthers = await request(server)
+        .delete('/api/me/sessions')
+        .set(withSession(rotatedProfile, '192.0.2.22'));
+      expect(endedOthers.status).toBe(204);
     });
 
     const hashes = (await dataSource.query('SELECT password_hash FROM app_user')) as {
@@ -262,6 +380,90 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
         target_id: null,
         meta: { limiter: 'signIn.accountIp.1m', ip: '192.0.2.100' },
       },
+      {
+        action: 'invitation.app.created',
+        actor_user_id: null,
+        target_type: 'app_invitation',
+        target_id: invitationId,
+        meta: { origin: 'cli', boundToEmail: true },
+      },
+      {
+        action: 'auth.signIn.succeeded',
+        actor_user_id: signUpId,
+        target_type: null,
+        target_id: null,
+        meta: { ip: '192.0.2.20' },
+      },
+      {
+        action: 'auth.signUp',
+        actor_user_id: signUpId,
+        target_type: 'app_invitation',
+        target_id: invitationId,
+        meta: { ip: '192.0.2.20', via: 'appInvitation' },
+      },
+      {
+        action: 'auth.password.resetLinkCreated',
+        actor_user_id: null,
+        target_type: 'app_user',
+        target_id: signUpId,
+        meta: { origin: 'cli' },
+      },
+      {
+        action: 'auth.password.reset',
+        actor_user_id: signUpId,
+        target_type: 'app_user',
+        target_id: signUpId,
+        meta: { ip: '192.0.2.21', origin: 'cli', endedSessions: 1 },
+      },
+      ...['192.0.2.22', '192.0.2.23'].map((ip) => ({
+        action: 'auth.signIn.succeeded',
+        actor_user_id: signUpId,
+        target_type: null,
+        target_id: null,
+        meta: { ip },
+      })),
+      {
+        action: 'auth.password.changeFailed',
+        actor_user_id: signUpId,
+        target_type: 'app_user',
+        target_id: signUpId,
+        meta: { ip: '192.0.2.22' },
+      },
+      {
+        action: 'auth.password.changed',
+        actor_user_id: signUpId,
+        target_type: 'app_user',
+        target_id: signUpId,
+        meta: { ip: '192.0.2.22', endedSessions: 1 },
+      },
+      {
+        action: 'auth.signIn.succeeded',
+        actor_user_id: signUpId,
+        target_type: null,
+        target_id: null,
+        meta: { ip: '192.0.2.24' },
+      },
+      {
+        action: 'auth.session.ended',
+        actor_user_id: signUpId,
+        target_type: 'user_session',
+        target_id: expect.any(String),
+        meta: { ip: '192.0.2.22', current: false },
+      },
+      {
+        action: 'auth.signIn.succeeded',
+        actor_user_id: signUpId,
+        target_type: null,
+        target_id: null,
+        meta: { ip: '192.0.2.25' },
+      },
+      {
+        action: 'auth.session.endedOthers',
+        actor_user_id: signUpId,
+        target_type: null,
+        target_id: null,
+        meta: { ip: '192.0.2.22', endedSessions: 1 },
+      },
     ]);
   });
 
@@ -289,7 +491,7 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
     expect(logs).not.toMatch(/argon2|@example\.org/i);
   });
 
-  it('never answers with a password, hash or session token', () => {
+  it('never answers with a password, hash or token', () => {
     const dump = bodies.join('\n');
     for (const value of secrets) expect(dump).not.toContain(value);
     expect(dump).not.toMatch(/argon2/i);

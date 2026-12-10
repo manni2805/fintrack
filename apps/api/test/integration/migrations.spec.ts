@@ -24,6 +24,7 @@ describe('database migrations', () => {
     expect(migrations.map((migration) => migration.name)).toEqual([
       'Baseline1796688000000',
       'AuthFoundation1796742000000',
+      'InvitationsAndResetTokens1796900000000',
     ]);
   });
 
@@ -73,8 +74,9 @@ describe('migration command', () => {
     expect(lines).toEqual([
       'Applied migration Baseline1796688000000',
       'Applied migration AuthFoundation1796742000000',
-      'Database schema is up to date (2 migrations applied)',
-      'Reverted migration AuthFoundation1796742000000',
+      'Applied migration InvitationsAndResetTokens1796900000000',
+      'Database schema is up to date (3 migrations applied)',
+      'Reverted migration InvitationsAndResetTokens1796900000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

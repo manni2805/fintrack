@@ -39,6 +39,30 @@ export const RATE_LIMITS = {
   signInAccount: { name: 'signIn.account.1h', limit: 100, windowMs: 60 * MINUTE },
   /** `POST /api/setup` per client address. */
   setupIp: { name: 'setup.ip', limit: 10, windowMs: 15 * MINUTE },
+  /**
+   * `POST /api/auth/register` per client address. Sign-up answers `EMAIL_TAKEN` for an address
+   * with an account (A02), so this limit also bounds how fast one address can probe addresses.
+   */
+  signUpIp: { name: 'signUp.ip', limit: 10, windowMs: 15 * MINUTE },
+  /**
+   * `POST /api/invitations/preview` per client address. A token cannot be guessed (256 bits); the
+   * limit bounds the load and probing of known links.
+   */
+  invitationPreviewIp: { name: 'invitationPreview.ip', limit: 30, windowMs: 15 * MINUTE },
+  /**
+   * `POST /api/auth/password/reset` per client address. The account is known only from a valid
+   * token, which cannot be guessed, so there is no per-account limit.
+   */
+  passwordResetIp: { name: 'passwordReset.ip', limit: 10, windowMs: 15 * MINUTE },
+  /** `PUT /api/auth/password` per client address, counted before the account. */
+  passwordChangeIp: { name: 'passwordChange.ip', limit: 20, windowMs: 15 * MINUTE },
+  /**
+   * `PUT /api/auth/password` per account: bounds guessing the current password with a stolen
+   * session. Every attempt counts; a successful change clears it.
+   */
+  passwordChangeAccount: { name: 'passwordChange.account', limit: 5, windowMs: 15 * MINUTE },
+  /** `DELETE /api/me/sessions[/:publicId]` per account. */
+  sessionEndAccount: { name: 'sessionEnd.account', limit: 30, windowMs: 15 * MINUTE },
 } as const satisfies Record<string, RateLimit | readonly RateLimit[]>;
 
 /** Windows older than this are over for every limit and are deleted by the clean-up. */

@@ -13,6 +13,11 @@ describe('ErrorCode', () => {
       'INTERNAL_ERROR',
       'INVALID_CREDENTIALS',
       'SETUP_ALREADY_COMPLETED',
+      'REGISTRATION_CLOSED',
+      'INVITATION_INVALID',
+      'INVITATION_EMAIL_MISMATCH',
+      'EMAIL_TAKEN',
+      'RESET_TOKEN_INVALID',
     ]);
   });
 

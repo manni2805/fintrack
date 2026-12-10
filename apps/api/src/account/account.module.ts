@@ -1,0 +1,18 @@
+import { Module } from '@nestjs/common';
+import { AuditModule } from '../audit/audit.module.js';
+import { AuthModule } from '../auth/auth.module.js';
+import { InstanceModule } from '../instance/instance.module.js';
+import { InvitationsModule } from '../invitations/invitations.module.js';
+import { MeController } from './me.controller.js';
+import { ProfileService } from './profile.service.js';
+import { RegistrationController } from './registration.controller.js';
+import { RegistrationService } from './registration.service.js';
+import { SessionsService } from './sessions.service.js';
+
+/** The user's own account: sign-up (ADR 0010), profile, preferences and sessions. */
+@Module({
+  imports: [AuditModule, AuthModule, InstanceModule, InvitationsModule],
+  controllers: [RegistrationController, MeController],
+  providers: [RegistrationService, ProfileService, SessionsService],
+})
+export class AccountModule {}

@@ -35,6 +35,8 @@ Every setting of FinTrack is an environment variable. This page is the single so
 | `SMTP_FROM`                                | – (required with `SMTP_HOST`) | Sender address, e.g. `FinTrack <fintrack@example.org>`; a single line.                                                                                                                                                                                                      |
 | `LOG_LEVEL`                                | `info`                        | `fatal`, `error`, `warn`, `info`, `debug` or `verbose`. Logs are JSON lines on stdout/stderr and never contain cookies, tokens, passwords, request bodies, client addresses or error messages (only error name, SQLSTATE and stack frames).                                 |
 
+The CLI (`docker compose exec api node dist/cli.js …`) runs with the environment of the `api` container and reads only `APP_URL` (for its links) and the `DATABASE_*` variables; it does not need the pepper and reports invalid values like the API does, by name only.
+
 Only these variables configure FinTrack; the API ignores others. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` are stored in the database at the first start; `HOUSEHOLD_INVITE_SIGNUP` takes effect with household invitations when they arrive.
 
 ## `web` container

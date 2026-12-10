@@ -9,17 +9,21 @@ import {
   COMMON_PASSWORDS,
   loadCommonPasswords,
 } from './password/common-passwords.js';
+import { PasswordChangeService } from './password/password-change.service.js';
 import { PasswordHasher } from './password/password-hasher.js';
+import { PasswordResetLinks } from './password/password-reset-links.js';
+import { PasswordResetService } from './password/password-reset.service.js';
 import { PasswordStartupCheck } from './password/password-startup-check.js';
+import { PasswordController } from './password/password.controller.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
 import { AuthGuard } from './session/auth.guard.js';
 import { SecurityCleanup } from './session/security-cleanup.js';
 import { SessionService } from './session/session.service.js';
 
-/** Passwords, sessions, CSRF, sign-in and its rate limits (ADR 0012). */
+/** Passwords, reset links, sessions, CSRF, sign-in and its rate limits (ADR 0012). */
 @Module({
   imports: [AuditModule],
-  controllers: [AuthController],
+  controllers: [AuthController, PasswordController],
   providers: [
     {
       provide: PasswordHasher,
@@ -31,6 +35,9 @@ import { SessionService } from './session/session.service.js';
       useFactory: () => loadCommonPasswords(BUNDLED_COMMON_PASSWORDS_FILE),
     },
     PasswordStartupCheck,
+    PasswordResetLinks,
+    PasswordResetService,
+    PasswordChangeService,
     AuthService,
     SessionService,
     SessionTokenCheck,
@@ -39,8 +46,10 @@ import { SessionService } from './session/session.service.js';
     SecurityCleanup,
   ],
   exports: [
+    AuthService,
     PasswordHasher,
     COMMON_PASSWORDS,
+    PasswordResetLinks,
     SessionService,
     SessionTokenCheck,
     AuthGuard,

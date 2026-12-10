@@ -2,20 +2,24 @@ import { AuditEvent } from '../audit/audit-event.entity.js';
 import { Household } from '../households/household.entity.js';
 import { HouseholdMember } from '../households/household-member.entity.js';
 import { AppUser } from '../identity/app-user.entity.js';
+import { PasswordResetToken } from '../identity/password-reset-token.entity.js';
 import { UserPreferences } from '../identity/user-preferences.entity.js';
 import { UserSession } from '../identity/user-session.entity.js';
 import { InstanceSettings } from '../instance/instance-settings.entity.js';
+import { AppInvitation } from '../invitations/app-invitation.entity.js';
 
 /**
  * Every TypeORM entity of the API. Listed explicitly (like the migrations) so the API, the CLI and
  * the tests see the same set; the feature slices add their entities here.
  */
 export const entities = [
+  AppInvitation,
   AppUser,
   AuditEvent,
   Household,
   HouseholdMember,
   InstanceSettings,
+  PasswordResetToken,
   UserPreferences,
   UserSession,
 ];

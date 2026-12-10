@@ -4,6 +4,7 @@ import type { Request, Response } from 'express';
 import { DataSource, type EntityManager, LessThanOrEqual } from 'typeorm';
 import { CLOCK, type Clock } from '../../common/clock.js';
 import { uuidv7 } from '../../common/uuid.js';
+import { shortUserAgent } from '../../http/user-agent.js';
 import { UserSession } from '../../identity/user-session.entity.js';
 import { SESSION_COOKIE, readSessionCookie, sessionCookieOptions } from './session-cookie.js';
 import { isExpired, newSessionTimes, touchedTimes } from './session-lifetime.js';
@@ -17,6 +18,19 @@ export interface ActiveSession {
   /** The cookie value, needed to derive the CSRF token. */
   token: string;
   csrfTokenHash: Buffer;
+}
+
+/** What a signed-in session records about its start (session list S15, ADR 0012). */
+export interface SessionDetails {
+  /** The `User-Agent` header as sent; stored shortened (`shortUserAgent`). */
+  userAgent?: unknown;
+  /** The user typed the password for this session: sets `reauthenticated_at`. */
+  passwordConfirmed?: boolean;
+}
+
+/** The details of a session that starts because the user just typed their password. */
+export function passwordSession(request: Request): SessionDetails {
+  return { userAgent: request.headers['user-agent'], passwordConfirmed: true };
 }
 
 /** A session that was just created; its token goes into the cookie, never into a body. */
@@ -51,9 +65,13 @@ export class SessionService {
 
   /**
    * Creates a session with a new token – never one the client chose. `userId` null creates an
-   * anonymous pre-session.
+   * anonymous pre-session, which records no details.
    */
-  async start(userId: string | null, manager?: EntityManager): Promise<StartedSession> {
+  async start(
+    userId: string | null,
+    manager?: EntityManager,
+    details: SessionDetails = {},
+  ): Promise<StartedSession> {
     const now = this.clock.now();
     const token = newSessionToken();
     const row: UserSession = {
@@ -63,6 +81,8 @@ export class SessionService {
       tokenHash: sha256(token),
       csrfTokenHash: sha256(deriveCsrfToken(token)),
       ...newSessionTimes(now, userId !== null),
+      reauthenticatedAt: userId !== null && details.passwordConfirmed === true ? now : null,
+      userAgent: userId === null ? null : shortUserAgent(details.userAgent),
     };
     await (manager ?? this.dataSource.manager).insert(UserSession, row);
     return {
@@ -76,6 +96,22 @@ export class SessionService {
 
   async end(sessionId: string, manager?: EntityManager): Promise<void> {
     await (manager ?? this.dataSource.manager).delete(UserSession, { id: sessionId });
+  }
+
+  /**
+   * Ends every session of a user – after a password reset – or every one except `keepSessionId`
+   * (sign out everywhere else). Returns how many ended.
+   */
+  async endAllOfUser(
+    userId: string,
+    manager?: EntityManager,
+    keepSessionId: string | null = null,
+  ): Promise<number> {
+    const [, count] = (await (manager ?? this.dataSource.manager).query(
+      'DELETE FROM user_session WHERE user_id = $1 AND ($2::uuid IS NULL OR id <> $2::uuid)',
+      [userId, keepSessionId],
+    )) as [unknown, number];
+    return count;
   }
 
   /** Makes `session` the current one of `request` (after a sign-in replaced the old one). */

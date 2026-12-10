@@ -1,12 +1,20 @@
 # 6 Runtime view
 
-Three scenarios that show the security-relevant runtime behaviour. Everything else follows the screen descriptions.
+The scenarios that show the security-relevant runtime behaviour. Everything else follows the screen descriptions.
 
 ## Sign-in with session and CSRF
 
 ![Sign-in](../diagrams/runtime-sign-in.svg)
 
 Source: [`runtime-sign-in.d2`](../diagrams/runtime-sign-in.d2). `GET /api/auth/csrf` creates the anonymous pre-session that carries the CSRF token for the sign-in form – the one deliberate `GET` with a side effect. A successful sign-in replaces it with a new session (rotation); the web app then fetches the CSRF token bound to the new session. Before the password is checked, the attempt is counted per client address and then per account in PostgreSQL; over a limit the API answers `429` with `Retry-After` without checking the password. Success and failure are written to the audit log (without the address typed). Details: [ADR 0012](../adr/0012-passwords-and-sessions.md), limits in the [API reference](../reference/api.md#rate-limits).
+
+## Sign-up with an app invitation
+
+The instance admin runs `docker compose exec api node dist/cli.js invite --email <address>`; the CLI stores the SHA-256 of a new 256-bit token and prints `APP_URL/invitation#token=…` once. The invitee opens the link; the web app reads the token from the fragment (it never reaches a server log), fetches a pre-session CSRF token and asks `POST /api/invitations/preview` whether sign-up is allowed. `POST /api/auth/register` counts the attempt per address, checks the registration mode, the invitation and the bound address, the password policy and whether the address is taken; then one transaction creates the user, the private household, the membership and the preferences, marks the invitation accepted with a conditional update – a second, simultaneous request finds it used and gets `404` – writes the audit events and replaces the pre-session with a new session. Details: [ADR 0010](../adr/0010-instance-setup-and-registration-mode.md), [ADR 0012](../adr/0012-passwords-and-sessions.md).
+
+## Password reset without mail
+
+The instance admin runs `docker compose exec api node dist/cli.js reset-link <email>`. In one transaction the CLI deletes the account's older unused link, stores the hash of a new token (24 hours) and an audit event, then prints `APP_URL/reset-password#token=…` once. The user opens it (A04) and sends the token and a new password to `POST /api/auth/password/reset` with a pre-session CSRF token. After the rate limit, the token check and the password policy, one transaction marks the token used (conditional update, single use under concurrency), stores the new hash with the current pepper, deletes **every** session of the account and writes the audit event; the user then signs in. A password change (B25) works the same way from a signed-in session, but checks the current password, keeps the user signed in with a new session and ends only the other ones. Details: [ADR 0001](../adr/0001-optional-smtp-mail.md), [ADR 0012](../adr/0012-passwords-and-sessions.md), [how-to](../how-to/self-hosting/password-reset-without-mail.md).
 
 ## E5: re-login while a form is open
 

@@ -22,6 +22,9 @@ export function passwordLength(password: string): number {
   return Array.from(normalizePassword(password)).length;
 }
 
+/** Field error of `PUT /api/auth/password` (B25) when the current password is wrong. */
+export const CURRENT_PASSWORD_INCORRECT = 'CURRENT_PASSWORD_INCORRECT';
+
 /** `PASSWORD_TOO_SHORT` / `PASSWORD_TOO_LONG` with the bound, or `null` if the length is fine. */
 export function passwordLengthError(password: string): FieldError | null {
   const length = passwordLength(password);

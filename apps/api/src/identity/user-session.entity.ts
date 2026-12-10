@@ -10,7 +10,7 @@ export class UserSession {
   @PrimaryColumn('uuid')
   id!: string;
 
-  /** Random UUID v4, the only id a client ever sees (session list, later). */
+  /** Random UUID v4, the only id a client ever sees (session list). */
   @Column('uuid')
   publicId!: string;
 
@@ -36,4 +36,12 @@ export class UserSession {
 
   @Column('timestamptz')
   absoluteExpiresAt!: Date;
+
+  /** Last time the user typed their password in this session (sign-in, sign-up, password change). */
+  @Column('timestamptz', { nullable: true })
+  reauthenticatedAt?: Date | null;
+
+  /** The shortened `User-Agent` of a signed-in session, for the session list; null for pre-sessions. */
+  @Column('text', { nullable: true })
+  userAgent?: string | null;
 }

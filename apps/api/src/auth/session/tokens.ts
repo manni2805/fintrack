@@ -5,11 +5,20 @@ export function newSessionToken(): string {
   return randomBytes(32).toString('base64url');
 }
 
-const TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/;
+/**
+ * The token of an invitation or password reset link: 256 random bits like a session token, well
+ * above the 128 bits ADR 0012 asks for. Stored only as its SHA-256.
+ */
+export function newLinkToken(): string {
+  return randomBytes(32).toString('base64url');
+}
+
+/** The shape of every token FinTrack creates: 43 base64url characters. */
+export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 /** True if `value` has the shape of a session or CSRF token; anything else is never looked up. */
 export function isWellFormedToken(value: unknown): value is string {
-  return typeof value === 'string' && TOKEN_FORMAT.test(value);
+  return typeof value === 'string' && TOKEN_PATTERN.test(value);
 }
 
 /** SHA-256 of a token: the only form in which tokens are stored. */

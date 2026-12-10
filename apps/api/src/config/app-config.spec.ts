@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ConfigError,
   configWarnings,
+  loadCliConfig,
   loadConfig,
   loadDatabaseConfig,
   type ReadFile,
@@ -322,5 +323,49 @@ describe('configWarnings', () => {
 
   it.each([{}, smtp, { ...smtp, SMTP_TLS_MODE: 'implicit' }])('has no warning for %j', (env) => {
     expect(configWarnings(loadConfig({ ...valid(), ...env }, noFiles))).toEqual([]);
+  });
+});
+
+describe('loadCliConfig', () => {
+  it('needs the DATABASE_* variables and APP_URL, not the pepper', () => {
+    expect(
+      loadCliConfig(
+        {
+          NODE_ENV: 'production',
+          APP_URL: 'https://fintrack.example.org',
+          DATABASE_HOST: 'db',
+          DATABASE_PASSWORD_FILE: '/run/secrets/db_password',
+        },
+        files({ '/run/secrets/db_password': `${DB_PASSWORD}\n` }),
+      ),
+    ).toEqual({
+      appOrigin: 'https://fintrack.example.org',
+      database: {
+        host: 'db',
+        port: 5432,
+        name: 'fintrack',
+        user: 'fintrack',
+        password: DB_PASSWORD,
+      },
+    });
+  });
+
+  it('applies the rules of APP_URL and names no value', () => {
+    const error = configError(() =>
+      loadCliConfig(
+        {
+          NODE_ENV: 'production',
+          APP_URL: 'http://fintrack.example.org/app',
+          DATABASE_PASSWORD: DB_PASSWORD,
+        },
+        noFiles,
+      ),
+    );
+    expect(error.problems).toEqual([
+      'APP_URL must use https in production',
+      'APP_URL must not contain a path',
+      'DATABASE_HOST is required',
+    ]);
+    expect(error.message).not.toContain(DB_PASSWORD);
   });
 });
