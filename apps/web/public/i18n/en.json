@@ -54,6 +54,26 @@
       "met": "(met)",
       "notMet": "(not met)"
     },
+    "field": {
+      "name": "Name",
+      "namePlaceholder": "First and last name",
+      "email": "Email",
+      "emailPlaceholder": "name@example.com",
+      "password": "Password",
+      "newPassword": "New password",
+      "currentPassword": "Current password",
+      "repeatPassword": "Repeat new password",
+      "showPassword": "Show password"
+    },
+    "signInPage": {
+      "forgot": "Forgot password?",
+      "createNew": "Create new account"
+    },
+    "forgot": {
+      "title": "Reset password",
+      "noMailTitle": "Ask for a reset link",
+      "noMail": "Ask the administrator of this FinTrack for a reset link."
+    },
     "unavailable": {
       "title": "FinTrack can’t be reached",
       "body": "Check your connection or try again in a moment.",

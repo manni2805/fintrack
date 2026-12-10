@@ -418,3 +418,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.ft-auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ft-auth-actions > p {
+  margin: 0;
+}
+
+/* Forms of the auth slice: fields stacked, the primary action last. */
+.ft-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ft-form > p {
+  margin: 0;
+}

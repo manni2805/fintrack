@@ -1,9 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { ConfigResponse, MeResponse } from '@fintrack/shared';
+import type { ConfigResponse, LoginRequest, MeResponse } from '@fintrack/shared';
 import { firstValueFrom } from 'rxjs';
 import { LanguageService } from '../../i18n/language.service';
 import { ApiError } from '../api/api-error';
+import { CsrfService } from '../api/csrf.service';
 import { ThemeService } from '../theme/theme.service';
 
 /**
@@ -18,12 +19,15 @@ export const HOME_URL = '/more';
  * `HttpOnly` cookie, which the app never sees; this service only keeps what the API said about
  * it, in memory.
  *
+ * Every step that replaces the session (sign-in, and later setup, sign-up and password change)
+ * fetches the new CSRF token before it resolves.
  * A signed-in user's language and appearance come from the account: the language for this
  * session only, the appearance also into the device cache (ADR 0003).
  */
 @Injectable({ providedIn: 'root' })
 export class SessionService {
   private readonly http = inject(HttpClient);
+  private readonly csrf = inject(CsrfService);
   private readonly language = inject(LanguageService);
   private readonly theme = inject(ThemeService);
   private started: Promise<void> | null = null;
@@ -53,6 +57,13 @@ export class SessionService {
     return this.start();
   }
 
+  /** A03 sign-in. */
+  async signIn(email: string, password: string): Promise<MeResponse> {
+    const body: LoginRequest = { email, password };
+    await firstValueFrom(this.http.post<null>('/api/auth/login', body));
+    return this.startedNewSession();
+  }
+
   private async load(): Promise<void> {
     try {
       const config = await firstValueFrom(this.http.get<ConfigResponse>('/api/config'));
@@ -76,6 +87,14 @@ export class SessionService {
       }
       throw error;
     }
+  }
+
+  /** After a step that started a new session: its CSRF token and its user. */
+  private async startedNewSession(): Promise<MeResponse> {
+    await this.csrf.refresh();
+    const me = await this.loadUser();
+    if (!me) throw new ApiError(401, null);
+    return me;
   }
 
   private signedIn(me: MeResponse): void {

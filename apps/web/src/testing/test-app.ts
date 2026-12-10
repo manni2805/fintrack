@@ -21,7 +21,7 @@ import { apiInterceptor } from '../app/core/api/api.interceptor';
 import { SessionService } from '../app/core/auth/session.service';
 import { APPEARANCE_STORAGE, COLOR_SCHEME_QUERY } from '../app/core/theme/theme.service';
 import { provideIcuTranspiler } from '../app/i18n/icu-transpiler';
-import { DEVICE_LANGUAGE, LANGUAGE_STORAGE } from '../app/i18n/language.service';
+import { DEVICE_LANGUAGE, LANGUAGE_STORAGE, LanguageService } from '../app/i18n/language.service';
 import { translocoConfig } from '../app/i18n/transloco-config';
 
 /** A `Storage` in memory, so tests can check what the app writes to the device. */
@@ -187,6 +187,67 @@ export async function openSignedIn(url: string, sessions: SessionInfo[] | null =
   };
   await refresh();
   return { harness, root: harness.fixture.nativeElement as HTMLElement, refresh };
+}
+
+/** Opens a page before sign-in (nobody signed in, English). */
+export async function openPage(url: string, config: Partial<ConfigResponse> = {}) {
+  TestBed.inject(LanguageService).useAccountLanguage('en');
+  const harness = await RouterTestingHarness.create();
+  const navigation = harness.navigateByUrl(url);
+  await startSession(config, null);
+  await navigation;
+  await settle();
+  harness.detectChanges();
+  const root = harness.routeNativeElement as HTMLElement;
+  const refresh = async () => {
+    await settle();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+  };
+  return { harness, root, refresh };
+}
+
+/** Answers the CSRF token (unless `csrf` is false), then the request; refreshes the page. */
+export async function respond(
+  refresh: () => Promise<void>,
+  url: string,
+  answer: (url: string) => void,
+  csrf = true,
+): Promise<void> {
+  if (csrf) await answerCsrf();
+  else await settle();
+  answer(url);
+  await refresh();
+}
+
+/** Types into the input named `name` as a user would (Pane fields listen to `input`). */
+export function typeInto(root: ParentNode, name: string, value: string): void {
+  const input = root.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+  if (!input) throw new Error(`no input named ${name}`);
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/** The button whose visible text is `text` (trimmed), or undefined. */
+export function button(root: ParentNode, text: string): HTMLButtonElement | undefined {
+  return [...root.querySelectorAll<HTMLButtonElement>('button')].find(
+    (b) => b.textContent?.trim() === text,
+  );
+}
+
+/** Clicks the button whose visible text is `text`; fails when there is none. */
+export function click(root: ParentNode, text: string): void {
+  const target = button(root, text);
+  if (!target) throw new Error(`no button "${text}"`);
+  target.click();
+}
+
+/** The `pn-text-field` around the input named `name`. */
+export function fieldOf(root: ParentNode, name: string): HTMLElement {
+  const input = root.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+  const host = input?.closest<HTMLElement>('pn-text-field');
+  if (!host) throw new Error(`no field named ${name}`);
+  return host;
 }
 
 export const textOf = (element: Element | null | undefined): string =>

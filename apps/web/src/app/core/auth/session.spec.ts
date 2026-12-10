@@ -1,6 +1,11 @@
+import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { ErrorCode } from '@fintrack/shared';
+import { firstValueFrom } from 'rxjs';
 import {
   MemoryStorage,
+  answerCsrf,
+  failWith,
   http,
   me,
   provideTestApp,
@@ -61,5 +66,37 @@ describe('SessionService', () => {
       accent: 'berry',
       palette: 'standard',
     });
+  });
+
+  it('signs in, refreshes the CSRF token of the new session and loads the user', async () => {
+    await startSession({}, null);
+    const signedIn = session().signIn('user@example.com', 'correct horse battery');
+    await answerCsrf('pre-session');
+    const login = http().expectOne({ method: 'POST', url: '/api/auth/login' });
+    expect(login.request.body).toEqual({
+      email: 'user@example.com',
+      password: 'correct horse battery',
+    });
+    login.flush(null, { status: 204, statusText: 'No Content' });
+    await answerCsrf('signed-in');
+    http().expectOne('/api/auth/me').flush(me());
+    await signedIn;
+    expect(session().user()?.email).toBe('user@example.com');
+
+    const patch = firstValueFrom(TestBed.inject(HttpClient).patch('/api/me', { name: 'x' }));
+    await settle();
+    const request = http().expectOne('/api/me');
+    expect(request.request.headers.get('X-CSRF-Token')).toBe('signed-in');
+    request.flush(me().user);
+    await patch;
+  });
+
+  it('reports wrong credentials as ApiError and stays signed out', async () => {
+    await startSession({}, null);
+    const signedIn = session().signIn('user@example.com', 'wrong password!');
+    await answerCsrf();
+    failWith('/api/auth/login', 401, ErrorCode.INVALID_CREDENTIALS);
+    await expect(signedIn).rejects.toMatchObject({ code: ErrorCode.INVALID_CREDENTIALS });
+    expect(session().user()).toBeNull();
   });
 });

@@ -1,0 +1,111 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { PnBanner, PnButton, PnCheckbox, PnTextField } from '@manni2805/pane';
+import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
+import { HOME_URL, SessionService } from '../../core/auth/session.service';
+import { Connectivity } from '../../core/network/connectivity';
+import { BackBar } from './back-bar';
+
+/**
+ * A03 · Sign in with e-mail and password. Wrong credentials get one message that does not say
+ * which field is wrong; `429` says how long to wait.
+ */
+@Component({
+  selector: 'ft-sign-in-page',
+  imports: [BackBar, PnBanner, PnButton, PnCheckbox, PnTextField, TranslocoDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <main class="ft-auth" *transloco="let t">
+      <ft-back-bar [title]="t('auth.signIn')" (navigate)="go('/welcome')" />
+      @if (!online()) {
+        <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
+      }
+      <form class="ft-form" novalidate (submit)="send($event)">
+        @let emailError = errors()['email'];
+        <pn-text-field
+          name="email"
+          type="email"
+          autocomplete="username"
+          [label]="t('auth.field.email')"
+          [placeholder]="t('auth.field.emailPlaceholder')"
+          [error]="emailError ? t(emailError.key, emailError.params) : undefined"
+          [(value)]="email"
+        />
+        @let passwordError = errors()['password'];
+        <pn-text-field
+          name="password"
+          autocomplete="current-password"
+          [type]="showPassword() ? 'text' : 'password'"
+          [label]="t('auth.field.password')"
+          [error]="passwordError ? t(passwordError.key, passwordError.params) : undefined"
+          [(value)]="password"
+        />
+        <pn-checkbox name="showPassword" [(checked)]="showPassword">{{
+          t('auth.field.showPassword')
+        }}</pn-checkbox>
+        @if (formError(); as error) {
+          <pn-banner tone="danger">{{ t(error.key, error.params) }}</pn-banner>
+        }
+        <button
+          pnButton
+          type="submit"
+          variant="filled"
+          size="lg"
+          block
+          [loading]="showBusy()"
+          [disabled]="busy()"
+        >
+          {{ t('auth.signIn') }}
+        </button>
+      </form>
+      <div class="ft-auth-actions">
+        <button pnButton variant="plain" size="lg" block (click)="go('/forgot-password')">
+          {{ t('auth.signInPage.forgot') }}
+        </button>
+        @if (open()) {
+          <button pnButton variant="plain" size="lg" block (click)="go('/register')">
+            {{ t('auth.signInPage.createNew') }}
+          </button>
+        }
+      </div>
+    </main>
+  `,
+})
+export class SignInPage {
+  private readonly session = inject(SessionService);
+  private readonly router = inject(Router);
+  protected readonly online = inject(Connectivity).online;
+  protected readonly open = computed(() => this.session.config()?.registrationMode === 'open');
+
+  protected readonly email = signal('');
+  protected readonly password = signal('');
+  protected readonly showPassword = signal(false);
+  protected readonly errors = signal<Record<string, Message>>({});
+  protected readonly formError = signal<Message | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
+
+  protected async send(event: Event): Promise<void> {
+    event.preventDefault();
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.errors.set({});
+    this.formError.set(null);
+    try {
+      await this.session.signIn(this.email(), this.password());
+      await this.router.navigateByUrl(HOME_URL);
+    } catch (error) {
+      const fields = fieldMessages(error);
+      if (Object.keys(fields).length > 0) this.errors.set(fields);
+      else this.formError.set(errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected go(url: string): void {
+    void this.router.navigateByUrl(url);
+  }
+}
