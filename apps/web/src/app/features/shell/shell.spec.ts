@@ -18,6 +18,20 @@ describe('shell and S14 More', () => {
     }
   });
 
+  it('puts the app mark first in the sidebar head, so the narrow rail shows the mark, not the name', async () => {
+    const { root } = await openSignedIn('/more');
+    const head = root.querySelector('.pn-sidebar-head');
+    const first = head?.firstElementChild;
+    expect(first?.tagName.toLowerCase()).toBe('ft-app-mark');
+    const mark = first?.querySelector('svg');
+    expect(mark?.getAttribute('role')).toBe('img');
+    expect(mark?.getAttribute('aria-label')).toBe('FinTrack');
+    // The name follows for the expanded sidebar; the mark already names the app for screen readers.
+    const name = head?.children[1];
+    expect(textOf(name ?? null)).toBe('FinTrack');
+    expect(name?.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('opens More as the start page, with exactly one h1 and rows for profile and settings', async () => {
     const { root } = await openSignedIn('/');
     expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);

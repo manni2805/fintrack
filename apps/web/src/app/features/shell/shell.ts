@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { type PnNavItem, PnAppShell, PnIconButton, PnTooltip } from '@manni2805/pane';
 import { filter, map } from 'rxjs';
+import { AppMark } from '../../building-blocks/app-mark/app-mark';
 import { SessionService } from '../../core/auth/session.service';
 import { LanguageService } from '../../i18n/language.service';
 
@@ -15,7 +16,7 @@ import { LanguageService } from '../../i18n/language.service';
  */
 @Component({
   selector: 'ft-shell',
-  imports: [PnAppShell, PnIconButton, PnTooltip, RouterOutlet, TranslocoDirective],
+  imports: [AppMark, PnAppShell, PnIconButton, PnTooltip, RouterOutlet, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pn-app-shell
@@ -24,7 +25,8 @@ import { LanguageService } from '../../i18n/language.service';
       (valueChange)="open($event)"
       *transloco="let t"
     >
-      <span pnHeader class="t-headline">{{ t('app.name') }}</span>
+      <ft-app-mark pnHeader [label]="t('app.name')" />
+      <span pnHeader class="t-headline ft-shell-name" aria-hidden="true">{{ t('app.name') }}</span>
       <pn-tooltip pnFooter [label]="t('nav.profile')">
         <button
           pnIconButton
