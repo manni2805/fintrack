@@ -17,4 +17,4 @@ Step-by-step answers to one task each. Pages are added in the pull request that 
 | [Configure FinTrack](self-hosting/configuration.md): environment variables, secrets, `APP_URL`, reverse proxy, registration mode, SMTP | available |
 | Back up and restore PostgreSQL (and keep the pepper safe)                                                                              | planned   |
 | Update to a new release (migrations, notes for self-hosters)                                                                           | planned   |
-| Reset a password without mail (reset link by the instance admin or the CLI)                                                            | planned   |
+| [Invite people and reset passwords without mail](self-hosting/password-reset-without-mail.md) (CLI in the `api` container)             | available |

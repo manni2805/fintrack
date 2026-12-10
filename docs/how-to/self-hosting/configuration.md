@@ -49,14 +49,14 @@ If your proxy is behind another proxy (e.g. a CDN), list both; `web` takes the r
 `REGISTRATION_MODE` (`open`, `invite`, `closed`; default `invite`) and `HOUSEHOLD_INVITE_SIGNUP` (`true`/`false`; default `false`) are **initial values** ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)): FinTrack stores them in the database on the first start, and from then on they are changed in the app. Changing the variables later has no effect.
 
 - `open`: anyone who can reach FinTrack can create an account.
-- `invite` (recommended): new accounts only with an invitation from the instance admin.
+- `invite` (recommended): new accounts only with an invitation from the instance admin; create one with `docker compose exec api node dist/cli.js invite` ([how-to](password-reset-without-mail.md#invite-a-new-user)).
 - `closed`: no new accounts.
 
 `HOUSEHOLD_INVITE_SIGNUP=true` lets a household invitation create a new account even in `invite` or `closed` mode (in `open` it changes nothing). **Security note:** with `true`, every household member can effectively bring new users onto your instance. Leave it `false` unless you trust every member of every household with that.
 
 ## Mail (SMTP)
 
-Mail is optional ([ADR 0001](../../adr/0001-optional-smtp-mail.md)). Without `SMTP_HOST`, FinTrack runs without mail: invitation links are copied by hand, and password resets use a link created by the instance admin. Mail is enabled exactly when `SMTP_HOST` is set.
+Mail is optional ([ADR 0001](../../adr/0001-optional-smtp-mail.md)). Without `SMTP_HOST`, FinTrack runs without mail: invitation links are copied by hand, and password resets use a link created by the instance admin ([Invite people and reset passwords without mail](password-reset-without-mail.md)). Mail is enabled exactly when `SMTP_HOST` is set.
 
 ```dotenv
 SMTP_HOST=smtp.example.org

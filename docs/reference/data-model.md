@@ -105,7 +105,7 @@ Constraints (migration `InvitationsAndResetTokens1796900000000`): `token_hash` i
 | password_hash       | text               | Argon2id encoded hash (parameters and salt inside)                                                   |
 | password_pepper_id  | smallint           | which pepper produced the hash; rehash on sign-in when it is not the current one                     |
 | password_changed_at | timestamptz        |                                                                                                      |
-| is_instance_admin   | boolean            | true for the user created during setup; more via CLI                                                 |
+| is_instance_admin   | boolean            | true for the user created during setup; further admins: open (no CLI command yet)                    |
 | photo               | bytea null         | re-encoded PNG/WebP, at most 2 MB before re-encoding                                                 |
 | created_at          | timestamptz        |                                                                                                      |
 
@@ -113,19 +113,19 @@ Constraints (migration `InvitationsAndResetTokens1796900000000`): `token_hash` i
 
 Server-side sessions ([ADR 0012](../adr/0012-passwords-and-sessions.md)). A row with `user_id = null` is an **anonymous pre-session** that carries the CSRF token for sign-in, sign-up, setup and reset forms; it expires after 2 hours.
 
-| Column              | Type                 | Note                                                                                   |
-| ------------------- | -------------------- | -------------------------------------------------------------------------------------- |
-| id                  | uuid PK              | internal; never sent to the client                                                     |
-| public_id           | uuid unique          | random UUID (v4), the only id the client sees: `GET/DELETE /api/me/sessions/:publicId` |
-| user_id             | uuid null → app_user | `ON DELETE CASCADE`; null for a pre-session                                            |
-| token_hash          | bytea unique         | SHA-256 of the 256-bit cookie value                                                    |
-| csrf_token_hash     | bytea                | SHA-256 of the synchronizer token (derived from the session token, ADR 0012)           |
-| created_at          | timestamptz          |                                                                                        |
-| last_seen_at        | timestamptz          | updated at most once a minute                                                          |
-| idle_expires_at     | timestamptz          | `last_seen_at` + 14 days                                                               |
-| absolute_expires_at | timestamptz          | `created_at` + 30 days                                                                 |
-| reauthenticated_at  | timestamptz null     | last password confirmation, for sensitive actions                                      |
-| user_agent          | text null            | shortened, for the session list; filled from the session list's pull request on        |
+| Column              | Type                 | Note                                                                                                                                                                                                     |
+| ------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                  | uuid PK              | internal; never sent to the client                                                                                                                                                                       |
+| public_id           | uuid unique          | random UUID (v4), the only id the client sees: `GET/DELETE /api/me/sessions/:publicId`                                                                                                                   |
+| user_id             | uuid null → app_user | `ON DELETE CASCADE`; null for a pre-session                                                                                                                                                              |
+| token_hash          | bytea unique         | SHA-256 of the 256-bit cookie value                                                                                                                                                                      |
+| csrf_token_hash     | bytea                | SHA-256 of the synchronizer token (derived from the session token, ADR 0012)                                                                                                                             |
+| created_at          | timestamptz          |                                                                                                                                                                                                          |
+| last_seen_at        | timestamptz          | updated at most once a minute                                                                                                                                                                            |
+| idle_expires_at     | timestamptz          | `last_seen_at` + 14 days                                                                                                                                                                                 |
+| absolute_expires_at | timestamptz          | `created_at` + 30 days                                                                                                                                                                                   |
+| reauthenticated_at  | timestamptz null     | last password confirmation (sign-in, setup, sign-up, password change), for sensitive actions; null for pre-sessions                                                                                      |
+| user_agent          | text null            | `User-Agent` at the start of a signed-in session for the session list: control and format characters removed, whitespace collapsed, at most 200 code points; null for pre-sessions or when none was sent |
 
 Index: (`user_id`). A changed password ends every other session of the user.
 
@@ -194,7 +194,7 @@ The client renders the text in the reader's current language from `notification.
 | target_id     | uuid null            |                                                                    |
 | meta          | jsonb                | no passwords, tokens, amounts, notes or e-mail addresses           |
 
-Actions so far: `setup.completed`, `auth.signIn.succeeded` and `auth.signOut` (actor, `meta.ip`), `auth.signIn.failed` (no actor; target `app_user` when the account exists; `meta.reason` `unknown_account` / `wrong_password` / `unknown_pepper` and `meta.ip`, never the address typed), `auth.password.rehashed` (`meta.reason` `pepper` / `parameters`) and `rateLimit.exceeded` (`meta.limiter`, `meta.ip`; once per window and key). Ids are UUID v7.
+Actions so far: `setup.completed`, `auth.signIn.succeeded` and `auth.signOut` (actor, `meta.ip`), `auth.signIn.failed` (no actor; target `app_user` when the account exists; `meta.reason` `unknown_account` / `wrong_password` / `unknown_pepper` and `meta.ip`, never the address typed), `auth.password.rehashed` (`meta.reason` `pepper` / `parameters`), `rateLimit.exceeded` (`meta.limiter`, `meta.ip`; once per window and key), `auth.signUp` (actor, target `app_invitation` when one was used, `meta.ip`, `meta.via` `open` / `appInvitation`), `invitation.app.created` (no actor from the CLI; target `app_invitation`; `meta.origin`, `meta.boundToEmail`), `auth.password.resetLinkCreated` (target `app_user`, `meta.origin`), `auth.password.reset` (actor and target the user; `meta.ip`, `meta.origin`, `meta.endedSessions`), `auth.password.changed` (`meta.ip`, `meta.endedSessions`), `auth.password.changeFailed` (wrong current password, `meta.ip`), `auth.session.ended` (target `user_session`, `meta.ip`, `meta.current`) and `auth.session.endedOthers` (`meta.ip`, `meta.endedSessions`). Ids are UUID v7.
 
 Retention: 180 days (they hold client addresses); older events are deleted by `cleanup.security`.
 
@@ -497,7 +497,7 @@ The only reference across households is `exemption_share.holder_id`; the guard r
 | `cleanup.security`         | hourly                                   | delete expired sessions, pre-sessions, reset tokens, rate-limit windows; audit events older than the retention   |
 | `cleanup.deleted`          | hourly                                   | purge bookings and usages whose `deleted_at` is older than 24 hours                                              |
 
-Until pg-boss arrives, `cleanup.security` runs as a timer in the API process (at start, then hourly) and deletes expired sessions, pre-sessions, rate-limit windows and audit events past their retention; an expired session is also deleted when it is presented.
+Until pg-boss arrives, `cleanup.security` runs as a timer in the API process (at start, then hourly) and deletes expired sessions, pre-sessions, expired password reset tokens, rate-limit windows and audit events past their retention; an expired session is also deleted when it is presented.
 
 ## From the prototype to the seed
 

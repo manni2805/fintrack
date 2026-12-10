@@ -19,7 +19,7 @@ FinTrack sends mail for two things: household invitations and password reset. A 
 Chosen option: "optional SMTP", because it keeps the stack small and works in every home lab.
 
 - SMTP is configured by environment variables (host, port, TLS mode, user, password or password file, sender address). Without them, mail is off and `GET /api/config` reports `mailEnabled: false`.
-- Without mail: an invitation shows its link once after creation with "Copy link"; a password reset link is created by the instance admin (`POST /api/admin/users/:id/password-reset-link`) or by a CLI command in the `api` container. Both print the link once; only its hash is stored ([ADR 0012](0012-passwords-and-sessions.md)).
+- Without mail: an invitation shows its link once after creation with "Copy link"; a password reset link is created by the instance admin (`POST /api/admin/users/:id/password-reset-link`) or by a CLI command in the `api` container. Both print the link once; only its hash is stored ([ADR 0012](0012-passwords-and-sessions.md)). Built so far (2026-12-10): the CLI commands `reset-link <email>` and `invite [--email <address>]` (`docker compose exec api node dist/cli.js …`, [how-to](../how-to/self-hosting/password-reset-without-mail.md)); the admin endpoint and reset by mail follow.
 - Links are always built from `APP_URL`, never from the `Host` header.
 - Mail texts exist in German and English. A reset mail uses the recipient's `user_preferences.language_code`; an invitation mail uses the inviter's language, because the invitee may have no account.
 - Development uses Mailpit in the Compose development profile; tests read mails through the Mailpit API.
