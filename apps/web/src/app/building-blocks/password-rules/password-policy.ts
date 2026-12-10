@@ -1,17 +1,10 @@
 // FinTrack's password rules (CLAUDE.md rule 8, ADR 0012): 12 to 128 characters, any Unicode,
 // not on the list of common passwords, no composition rules. The API is the authority; the web
-// app checks the same rules only to guide the user while typing.
-//
-// TODO(auth slice, first API that validates passwords): move the limits to `packages/shared`, so
-// that the API's DTO validation and the web app use the same numbers.
+// app checks the same rules only to guide the user while typing. The limits and the way characters
+// are counted (code points of the NFC form) come from packages/shared, as the API's do.
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, passwordLength } from '@fintrack/shared';
 
-export const PASSWORD_MIN_LENGTH = 12;
-export const PASSWORD_MAX_LENGTH = 128;
-
-/** Characters as people count them: Unicode code points, so "🔑" is one character, not two. */
-export function passwordLength(password: string): number {
-  return [...password].length;
-}
+export { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, passwordLength };
 
 /** Which rules a password meets. */
 export interface PasswordCheck {

@@ -3,7 +3,10 @@
   "compilerOptions": {
     "outDir": "../../out-tsc/web/spec",
     "types": ["vitest/globals"],
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    // Tests import @fintrack/shared from its TypeScript sources, so they run without building
+    // packages/shared first (as the API's tests do). The build uses its compiled output.
+    "paths": { "@fintrack/shared": ["../../packages/shared/src/index.ts"] }
   },
   "include": ["src/**/*.d.ts", "src/**/*.spec.ts", "src/test-setup.ts"]
 }

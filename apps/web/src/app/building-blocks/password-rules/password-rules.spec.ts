@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import * as shared from '@fintrack/shared';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import de from '../../../../public/i18n/de.json';
 import en from '../../../../public/i18n/en.json';
@@ -18,6 +19,16 @@ describe('password policy (ADR 0012)', () => {
   it('allows 12 to 128 characters', () => {
     expect(PASSWORD_MIN_LENGTH).toBe(12);
     expect(PASSWORD_MAX_LENGTH).toBe(128);
+  });
+
+  it('uses the limits of packages/shared, which the API enforces', () => {
+    expect(PASSWORD_MIN_LENGTH).toBe(shared.PASSWORD_MIN_LENGTH);
+    expect(PASSWORD_MAX_LENGTH).toBe(shared.PASSWORD_MAX_LENGTH);
+  });
+
+  it('counts the NFC form like the API: e plus a combining accent is one character', () => {
+    expect(passwordLength('e\u0301'.repeat(12))).toBe(12);
+    expect(checkPassword('e\u0301'.repeat(6), false).length).toBe(false);
   });
 
   it('counts characters (code points), not UTF-16 units', () => {
