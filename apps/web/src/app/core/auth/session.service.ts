@@ -1,6 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { ConfigResponse, LoginRequest, MeResponse } from '@fintrack/shared';
+import type {
+  ConfigResponse,
+  LoginRequest,
+  MeResponse,
+  RegisterRequest,
+  SetupRequest,
+} from '@fintrack/shared';
 import { firstValueFrom } from 'rxjs';
 import { LanguageService } from '../../i18n/language.service';
 import { ApiError } from '../api/api-error';
@@ -13,13 +19,16 @@ import { ThemeService } from '../theme/theme.service';
  */
 export const HOME_URL = '/more';
 
+/** What sign-up and setup send besides the language, which the service adds. */
+export type AccountInput = Omit<SetupRequest, 'language'>;
+
 /**
  * The session as the web app knows it: the instance configuration of `GET /api/config`, the
  * signed-in user of `GET /api/auth/me` and the steps that change them. The session itself is the
  * `HttpOnly` cookie, which the app never sees; this service only keeps what the API said about
  * it, in memory.
  *
- * Every step that replaces the session (sign-in, and later setup, sign-up and password change)
+ * Every step that replaces the session (setup, sign-up, sign-in, and later password change)
  * fetches the new CSRF token before it resolves.
  * A signed-in user's language and appearance come from the account: the language for this
  * session only, the appearance also into the device cache (ADR 0003).
@@ -55,6 +64,26 @@ export class SessionService {
     this.started = null;
     this.unavailableState.set(false);
     return this.start();
+  }
+
+  /** A00: creates the instance admin and signs it in; the active language goes to the account. */
+  async setUp(input: AccountInput): Promise<void> {
+    const body: SetupRequest = { ...input, language: this.language.lang() };
+    await firstValueFrom(this.http.post<null>('/api/setup', body));
+    this.markSetUp();
+    await this.startedNewSession();
+  }
+
+  /** The instance has its admin (after A00, or `409 SETUP_ALREADY_COMPLETED` from someone else). */
+  markSetUp(): void {
+    this.configState.update((config) => config && { ...config, setupRequired: false });
+  }
+
+  /** A02 / A05: creates an account (with the token of an invitation link) and signs it in. */
+  async register(input: AccountInput & { invitationToken?: string }): Promise<void> {
+    const body: RegisterRequest = { ...input, language: this.language.lang() };
+    await firstValueFrom(this.http.post<null>('/api/auth/register', body));
+    await this.startedNewSession();
   }
 
   /** A03 sign-in. */

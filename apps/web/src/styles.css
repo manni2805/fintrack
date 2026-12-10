@@ -444,3 +444,11 @@
 .ft-form > p {
   margin: 0;
 }
+
+.ft-auth-brand {
+  color: var(--ink-muted);
+}
+
+.ft-muted {
+  color: var(--ink-muted);
+}

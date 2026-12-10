@@ -65,12 +65,29 @@
       "repeatPassword": "Neues Passwort wiederholen",
       "showPassword": "Passwort anzeigen"
     },
+    "setup": {
+      "title": "FinTrack einrichten",
+      "intro": "Du bist die erste Person hier. Das Konto, das du jetzt anlegst, verwaltet dieses FinTrack: Es kann Links zum Zurücksetzen erstellen und Personen einladen.",
+      "warning": "Schließe die Einrichtung ab, bevor andere diese Adresse erreichen können. Wer sie zuerst abschließt, wird Administrator.",
+      "submit": "Administrator-Konto anlegen",
+      "mode": {
+        "open": "Neue Konten: Alle können sich registrieren.",
+        "invite": "Neue Konten: nur mit Einladung.",
+        "closed": "Neue Konten: derzeit nicht möglich."
+      },
+      "offline": "Du bist offline. Zum Einrichten von FinTrack brauchst du eine Internetverbindung.",
+      "doneBody": "Melde dich mit deinem Konto an."
+    },
     "welcome": {
       "tagline": "Spare gezielt für das, was dir wichtig ist – allein oder gemeinsam als Haushalt.",
       "benefitGoals": "Sparziele mit Fortschritt",
       "benefitRates": "Sparraten, die sich selbst buchen",
       "benefitExemption": "Freistellung im Blick",
       "inviteOnly": "Registrierung nur mit Einladung. Bitte die Person, die dieses FinTrack verwaltet, um einen Einladungslink."
+    },
+    "signUp": {
+      "intro": "Mit E-Mail und Passwort. Dein privater Haushalt wird automatisch angelegt.",
+      "haveAccount": "Ich habe schon ein Konto"
     },
     "signInPage": {
       "forgot": "Passwort vergessen?",

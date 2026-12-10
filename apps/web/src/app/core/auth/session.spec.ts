@@ -99,4 +99,30 @@ describe('SessionService', () => {
     await expect(signedIn).rejects.toMatchObject({ code: ErrorCode.INVALID_CREDENTIALS });
     expect(session().user()).toBeNull();
   });
+
+  it('sends the active language with the setup', async () => {
+    await startSession({ setupRequired: true }, null);
+    TestBed.inject(LanguageService).use('de');
+    const done = session().setUp({
+      name: 'Admin',
+      email: 'admin@example.com',
+      password: 'x'.repeat(12),
+    });
+    await answerCsrf();
+    const request = http().expectOne('/api/setup');
+    expect(request.request.body).toEqual({
+      name: 'Admin',
+      email: 'admin@example.com',
+      password: 'x'.repeat(12),
+      language: 'de',
+    });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await answerCsrf('admin');
+    http()
+      .expectOne('/api/auth/me')
+      .flush(me({ isInstanceAdmin: true }));
+    await done;
+    expect(session().config()?.setupRequired).toBe(false);
+    expect(session().user()?.isInstanceAdmin).toBe(true);
+  });
 });

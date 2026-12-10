@@ -1,5 +1,10 @@
 import type { Routes } from '@angular/router';
-import { signedInGuard, signedOutGuard } from './core/auth/guards';
+import {
+  registrationOpenGuard,
+  setupGuard,
+  signedInGuard,
+  signedOutGuard,
+} from './core/auth/guards';
 
 /**
  * Routes of the web app. Each page brings its route; the guards of `core/auth/guards.ts` decide
@@ -7,9 +12,19 @@ import { signedInGuard, signedOutGuard } from './core/auth/guards';
  */
 export const routes: Routes = [
   {
+    path: 'setup',
+    canActivate: [setupGuard],
+    loadComponent: () => import('./features/auth/setup-page').then((m) => m.SetupPage),
+  },
+  {
     path: 'welcome',
     canActivate: [signedOutGuard],
     loadComponent: () => import('./features/auth/welcome-page').then((m) => m.WelcomePage),
+  },
+  {
+    path: 'register',
+    canActivate: [signedOutGuard, registrationOpenGuard],
+    loadComponent: () => import('./features/auth/sign-up-page').then((m) => m.SignUpPage),
   },
   {
     path: 'login',

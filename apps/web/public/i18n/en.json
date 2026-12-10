@@ -65,12 +65,29 @@
       "repeatPassword": "Repeat new password",
       "showPassword": "Show password"
     },
+    "setup": {
+      "title": "Set up FinTrack",
+      "intro": "You are the first person here. The account you create now manages this FinTrack: it can create reset links and invite people.",
+      "warning": "Finish the setup before other people can reach this address. Whoever completes it first becomes the administrator.",
+      "submit": "Create administrator account",
+      "mode": {
+        "open": "New accounts: anyone can sign up.",
+        "invite": "New accounts: only with an invitation.",
+        "closed": "New accounts: not possible for now."
+      },
+      "offline": "You are offline. You need an internet connection to set up FinTrack.",
+      "doneBody": "Sign in with your account."
+    },
     "welcome": {
       "tagline": "Save purposefully for what matters to you – on your own or together as a household.",
       "benefitGoals": "Savings goals with progress",
       "benefitRates": "Savings rates that book themselves",
       "benefitExemption": "Tax exemption at a glance",
       "inviteOnly": "Sign-up only with an invitation. Ask the administrator of this FinTrack for an invitation link."
+    },
+    "signUp": {
+      "intro": "With email and password. Your private household is created automatically.",
+      "haveAccount": "I already have an account"
     },
     "signInPage": {
       "forgot": "Forgot password?",
