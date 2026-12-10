@@ -205,6 +205,8 @@ export class HouseholdsService {
       const switches = SHARING_FIELDS.filter((field) => changes[field] !== undefined);
       if (switches.length > 0) authorize(membership, 'household.changeSharing');
       if (changes.name !== undefined) {
+        // The same lock as `create`: two requests of one user never both pass the name check.
+        await manager.query('SELECT 1 FROM app_user WHERE id = $1 FOR NO KEY UPDATE', [userId]);
         await this.assertNameFree(manager, userId, changes.name, householdId);
       }
       const sets: string[] = [];

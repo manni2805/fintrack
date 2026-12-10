@@ -69,22 +69,23 @@ describe('household writes under the household lock (ADR 0011)', () => {
       if (row!.waiting > 0) return;
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
-    throw new Error('the request never waited for the household lock');
+    throw new Error('the request never waited for the row lock');
   };
 
   /**
-   * Locks the household row, starts the request, runs `change` while the request waits and then
+   * Locks the household row (or the row `lock` names), starts the request, runs `change` while the request waits and then
    * commits, releasing the request.
    */
   const whileLocked = async (
     send: () => PromiseLike<request.Response>,
     change: (runner: QueryRunner) => Promise<unknown>,
+    lock: [string, unknown[]] = ['SELECT 1 FROM household WHERE id = $1 FOR UPDATE', [shared]],
   ): Promise<request.Response> => {
     const runner = dataSource.createQueryRunner();
     await runner.connect();
     try {
       await runner.startTransaction();
-      await runner.query('SELECT 1 FROM household WHERE id = $1 FOR UPDATE', [shared]);
+      await runner.query(...lock);
       const pending = Promise.resolve(send());
       await lockWaitStarted();
       await change(runner);
@@ -187,5 +188,19 @@ describe('household writes under the household lock (ADR 0011)', () => {
       [shared],
     )) as unknown[];
     expect(members).toHaveLength(2);
+  });
+
+  it('checks a new name under the lock of the user, as creating does', async () => {
+    const response = await whileLocked(
+      () =>
+        request(server).patch(`/api/households/${shared}`).set(as(second)).send({ name: 'Urlaub' }),
+      () => seedHousehold(app, { name: 'Urlaub', members: [{ userId: second.id, role: 'admin' }] }),
+      ['SELECT 1 FROM app_user WHERE id = $1 FOR NO KEY UPDATE', [second.id]],
+    );
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      code: ErrorCode.VALIDATION_FAILED,
+      errors: { name: { code: 'HOUSEHOLD_NAME_TAKEN' } },
+    });
   });
 });
