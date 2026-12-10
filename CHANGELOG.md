@@ -87,6 +87,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 - commitlint skips Dependabot commits whose header says "Bump" with a capital B (grouped updates across directories), as it already did for "bump".
 - The amount field shows its amount in the new language after a language switch instead of keeping the old format.
+- Settings (S16): all four sections – Appearance, Colours, Language, About – are headed by the same section header (`ft-section-header`, a level-2 heading) instead of two bold field group labels and two grey list headers.
 
 ### Security
 

@@ -8,7 +8,6 @@ import {
   type PnPalette,
   type PnSegmentedOption,
   PnAppearanceSettings,
-  PnFieldGroup,
   PnList,
   PnListRow,
   PnSegmented,
@@ -21,6 +20,7 @@ import { Connectivity } from '../../core/network/connectivity';
 import { type ThemeChoice, ThemeService } from '../../core/theme/theme.service';
 import { type AppLang, LanguageService } from '../../i18n/language.service';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { SectionHeader } from '../../building-blocks/section-header/section-header';
 
 const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
   { value: 'de', label: 'Deutsch', lang: 'de' },
@@ -29,7 +29,10 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
 
 /**
  * S16 · Settings: appearance (System / Light / Dark), colours (`pn-appearance-settings`: accent and
- * softer chart colours), language and About. Every choice applies at once and is saved to the
+ * softer chart colours), language and About. Every section is headed by `ft-section-header`
+ * (level 2), so all four look alike; a choice directly under a section header needs no
+ * `pn-field-group` (Pane brand book), and the lists carry no header of their own.
+ * Every choice applies at once and is saved to the
  * account (`PATCH /api/me/preferences`, E3); offline it applies on this device only, without a
  * deferred write (ADR 0014). The language is the account's: it never replaces the device choice
  * under `fintrack-lang` (owner decision of 2026-12-09). Install app, Notifications and Banks &
@@ -40,10 +43,10 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
   imports: [
     PageHeader,
     PnAppearanceSettings,
-    PnFieldGroup,
     PnList,
     PnListRow,
     PnSegmented,
+    SectionHeader,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,58 +54,63 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
     <ng-container *transloco="let t">
       <ft-page-header [title]="t('nav.settings')" (navigate)="back()" />
       <div class="ft-page">
-        <pn-field-group
-          [label]="t('settings.appearance.title')"
-          [hint]="t('settings.appearance.hint')"
-        >
+        <section>
+          <ft-section-header [title]="t('settings.appearance.title')" />
           <pn-segmented
+            [label]="t('settings.appearance.title')"
             [options]="themeOptions()"
             [value]="appearance().theme"
             (valueChange)="setTheme($event)"
           />
-        </pn-field-group>
+          <p class="ft-section-hint t-footnote">{{ t('settings.appearance.hint') }}</p>
+        </section>
 
-        <pn-appearance-settings
-          [header]="t('settings.colours')"
-          [apply]="false"
-          [accent]="appearance().accent"
-          [palette]="appearance().palette"
-          (accentChange)="setAccent($event)"
-          (paletteChange)="setPalette($event)"
-        />
+        <section>
+          <ft-section-header [title]="t('settings.colours')" />
+          <pn-appearance-settings
+            [apply]="false"
+            [accent]="appearance().accent"
+            [palette]="appearance().palette"
+            (accentChange)="setAccent($event)"
+            (paletteChange)="setPalette($event)"
+          />
+        </section>
 
-        <pn-field-group
-          [label]="t('settings.language.title')"
-          [hint]="t('settings.language.footer')"
-        >
+        <section>
+          <ft-section-header [title]="t('settings.language.title')" />
           <pn-segmented
+            [label]="t('settings.language.title')"
             [options]="languageOptions"
             [value]="language.lang()"
             (valueChange)="setLanguage($event)"
           />
-        </pn-field-group>
+          <p class="ft-section-hint t-footnote">{{ t('settings.language.footer') }}</p>
+        </section>
 
-        <pn-list [header]="t('settings.about.title')">
-          <pn-list-row [title]="t('settings.about.version')">
-            <span pnValue>{{ version }}</span>
-          </pn-list-row>
-        </pn-list>
-        <ul class="ft-links t-footnote">
-          <li>
-            {{ t('settings.about.sourceCodeHint') }}:
-            <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">{{
-              t('settings.about.sourceCode')
-            }}</a>
-          </li>
-          <li>
-            <a href="/licenses/3rdpartylicenses.txt" target="_blank">{{
-              t('settings.about.thirdParty')
-            }}</a>
-          </li>
-          <li>
-            <a href="/licenses/lucide.txt" target="_blank">{{ t('settings.about.icons') }}</a>
-          </li>
-        </ul>
+        <section>
+          <ft-section-header [title]="t('settings.about.title')" />
+          <pn-list>
+            <pn-list-row [title]="t('settings.about.version')">
+              <span pnValue>{{ version }}</span>
+            </pn-list-row>
+          </pn-list>
+          <ul class="ft-links ft-section-hint t-footnote">
+            <li>
+              {{ t('settings.about.sourceCodeHint') }}:
+              <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">{{
+                t('settings.about.sourceCode')
+              }}</a>
+            </li>
+            <li>
+              <a href="/licenses/3rdpartylicenses.txt" target="_blank">{{
+                t('settings.about.thirdParty')
+              }}</a>
+            </li>
+            <li>
+              <a href="/licenses/lucide.txt" target="_blank">{{ t('settings.about.icons') }}</a>
+            </li>
+          </ul>
+        </section>
       </div>
     </ng-container>
   `,
