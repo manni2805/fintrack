@@ -319,6 +319,21 @@
       "action": "Filter zurücksetzen"
     }
   },
+  "profile": {
+    "emailHint": "Die E-Mail-Adresse ändern kannst du später.",
+    "saved": "Änderungen gespeichert",
+    "sessions": "Aktive Sitzungen",
+    "sessionsFooter": "Abmelden eines anderen Geräts beendet dort die Sitzung.",
+    "thisDevice": "Dieses Gerät",
+    "lastUsed": "Zuletzt genutzt {when}",
+    "device": "{browser} unter {os}",
+    "unknownDevice": "Unbekanntes Gerät",
+    "endSession": "Abmelden",
+    "endSessionLabel": "Abmelden: {device}, zuletzt genutzt {when}",
+    "endOthers": "Überall sonst abmelden",
+    "endedOne": "Sitzung beendet",
+    "endedOthers": "Überall sonst abgemeldet"
+  },
   "more": {
     "app": "App"
   }

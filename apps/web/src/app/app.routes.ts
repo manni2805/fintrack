@@ -63,6 +63,10 @@ export const routes: Routes = [
         path: 'more',
         loadComponent: () => import('./features/more/more-page').then((m) => m.MorePage),
       },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

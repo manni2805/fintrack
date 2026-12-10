@@ -4,6 +4,7 @@ import type {
   ConfigResponse,
   LoginRequest,
   MeResponse,
+  MeUser,
   PasswordResetRequest,
   RegisterRequest,
   SetupRequest,
@@ -102,6 +103,11 @@ export class SessionService {
     await firstValueFrom(this.http.post<null>('/api/auth/password/reset', body));
     this.meState.set(null);
     this.csrf.invalidate();
+  }
+
+  /** S15: the user after `PATCH /api/me`. */
+  updateUser(user: MeUser): void {
+    this.meState.update((me) => me && { ...me, user });
   }
 
   private async load(): Promise<void> {

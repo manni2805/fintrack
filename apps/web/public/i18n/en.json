@@ -319,6 +319,21 @@
       "action": "Reset filters"
     }
   },
+  "profile": {
+    "emailHint": "Changing your email address comes later.",
+    "saved": "Changes saved",
+    "sessions": "Active sessions",
+    "sessionsFooter": "Signing out of another device ends its session there.",
+    "thisDevice": "This device",
+    "lastUsed": "Last used {when}",
+    "device": "{browser} on {os}",
+    "unknownDevice": "Unknown device",
+    "endSession": "Sign out",
+    "endSessionLabel": "Sign out: {device}, last used {when}",
+    "endOthers": "Sign out everywhere else",
+    "endedOne": "Session ended",
+    "endedOthers": "Signed out everywhere else"
+  },
   "more": {
     "app": "App"
   }
