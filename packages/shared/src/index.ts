@@ -27,6 +27,21 @@ export type {
 export { ErrorCode, isErrorCode } from './error-code.js';
 export type { HealthResponse } from './health.js';
 export {
+  HOUSEHOLD_ACTIONS,
+  SHARED_AREAS,
+  canPerform,
+  householdPermission,
+  isAreaVisible,
+} from './household-permissions.js';
+export type {
+  HouseholdAction,
+  HouseholdMembership,
+  HouseholdSharing,
+  PermissionContext,
+  PermissionDecision,
+  SharedArea,
+} from './household-permissions.js';
+export {
   CURRENT_PASSWORD_INCORRECT,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
