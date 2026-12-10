@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { ErrorCode } from '@fintrack/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
@@ -15,6 +16,7 @@ import {
   testConfig,
   withSession,
 } from './support.js';
+import { HouseholdInvitationsService } from '../../src/households/household-invitations.service.js';
 
 /**
  * Household writes re-check the caller's membership under the lock of the household row (ADR
@@ -27,6 +29,7 @@ describe('household writes under the household lock (ADR 0011)', () => {
   let dataSource: DataSource;
   let first: SeededUser;
   let second: SeededUser;
+  let third: SeededUser;
   const session: Record<string, BrowserSession> = {};
   let shared: string;
 
@@ -36,7 +39,8 @@ describe('household writes under the household lock (ADR 0011)', () => {
     dataSource = app.get(DataSource);
     first = await seedUser(app, { email: 'first@example.org' });
     second = await seedUser(app, { email: 'second@example.org' });
-    for (const user of [first, second]) session[user.id] = await signIn(server, user);
+    third = await seedUser(app, { email: 'third@example.org' });
+    for (const user of [first, second, third]) session[user.id] = await signIn(server, user);
   });
 
   beforeEach(async () => {
@@ -157,6 +161,27 @@ describe('household writes under the household lock (ADR 0011)', () => {
       (runner) => demote(runner, second),
     );
     expect(response.status).toBe(403);
+    const members = (await dataSource.query(
+      'SELECT user_id FROM household_member WHERE household_id = $1',
+      [shared],
+    )) as unknown[];
+    expect(members).toHaveLength(2);
+  });
+
+  it('refuses a token that was renewed while the acceptance waited', async () => {
+    const { id, token } = await app
+      .get(HouseholdInvitationsService)
+      .create(shared, first.id, { canEdit: false });
+    const response = await whileLocked(
+      () => request(server).post('/api/invitations/accept').set(as(third)).send({ token }),
+      (runner) =>
+        runner.query('UPDATE household_invitation SET token_hash = $2 WHERE id = $1', [
+          id,
+          createHash('sha256').update('renewed').digest(),
+        ]),
+    );
+    expect(response.status).toBe(404);
+    expect(response.body).toMatchObject({ code: ErrorCode.INVITATION_INVALID });
     const members = (await dataSource.query(
       'SELECT user_id FROM household_member WHERE household_id = $1',
       [shared],

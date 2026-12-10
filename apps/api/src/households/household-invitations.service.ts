@@ -32,6 +32,8 @@ export interface IssuedHouseholdInvitation {
 /** A pending household invitation found by its token (A05). */
 export interface UsableHouseholdInvitation {
   id: string;
+  /** The hash of the token it was found by; using it fails if the invitation was renewed since. */
+  tokenHash: Buffer;
   householdId: string;
   householdName: string;
   inviterName: string | null;
@@ -251,6 +253,7 @@ export class HouseholdInvitationsService {
     email: string | null = null,
     manager: EntityManager = this.dataSource.manager,
   ): Promise<UsableHouseholdInvitation | null> {
+    const tokenHash = sha256(token);
     const [row] = (await manager.query(
       `SELECT i.id, i.household_id, h.name AS household_name, u.name AS inviter_name, i.via,
               i.can_edit, i.expires_at, i.email IS NOT NULL AS bound,
@@ -260,11 +263,12 @@ export class HouseholdInvitationsService {
          LEFT JOIN app_user u ON u.id = i.created_by
         WHERE i.token_hash = $1 AND i.revoked_at IS NULL AND i.accepted_at IS NULL
           AND i.expires_at > $3 AND NOT h.is_private`,
-      [sha256(token), email, this.clock.now()],
+      [tokenHash, email, this.clock.now()],
     )) as UsableRow[];
     if (row === undefined) return null;
     return {
       id: row.id,
+      tokenHash,
       householdId: row.household_id,
       householdName: row.household_name,
       inviterName: row.inviter_name,
@@ -301,13 +305,16 @@ export class HouseholdInvitationsService {
   /**
    * Inside the caller's transaction: locks the household row (the same order as every household
    * write, so a concurrent leave, dissolve or revoke is serialised), marks the invitation accepted
-   * with one conditional update, adds the member, makes the household active and records the
+   * with one conditional update (also bound to the token, so a link renewed meanwhile fails), adds the member, makes the household active and records the
    * acceptance. `invalid` if the
    * household is gone or the invitation no longer pending, `member` if the user already belongs.
    */
   async join(
     manager: EntityManager,
-    invitation: Pick<UsableHouseholdInvitation, 'id' | 'householdId' | 'canEdit' | 'via'>,
+    invitation: Pick<
+      UsableHouseholdInvitation,
+      'id' | 'tokenHash' | 'householdId' | 'canEdit' | 'via'
+    >,
     userId: string,
   ): Promise<'joined' | 'invalid' | 'member'> {
     const [household] = (await manager.query(
@@ -323,8 +330,9 @@ export class HouseholdInvitationsService {
     const now = this.clock.now();
     const [, accepted] = (await manager.query(
       `UPDATE household_invitation SET accepted_by = $2, accepted_at = $3
-        WHERE id = $1 AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at > $3`,
-      [invitation.id, userId, now],
+        WHERE id = $1 AND token_hash = $4 AND revoked_at IS NULL AND accepted_at IS NULL
+          AND expires_at > $3`,
+      [invitation.id, userId, now, invitation.tokenHash],
     )) as [unknown, number];
     if (accepted !== 1) return 'invalid';
     await manager.query(
