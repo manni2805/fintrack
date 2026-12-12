@@ -287,6 +287,20 @@
   }
 }
 
+/* The expanded sidebar is too narrow for the mark, "FinTrack" and the household name in one row:
+   both names ended in "…". The head wraps and the switcher takes a row of its own below the app
+   name (Pane candidate: a second row in the sidebar head). The narrow rail still shows only the
+   mark, because Pane hides every head element after the first there. */
+.pn-sidebar-head:has(> .ft-household-switcher-sidebar) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.ft-household-switcher-sidebar {
+  flex: 1 0 100%;
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
 /* Bank logo (building-blocks/bank-logo): a square tile with the household's own logo or the bank's
    initials. Neutral tokens, not the accent (S06): surface-2 with ink, which also holds on the
    accent-tint of a selected row. By default it fills Pane's [pnIcon] tile of a list row. */
