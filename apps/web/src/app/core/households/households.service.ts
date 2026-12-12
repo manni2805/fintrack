@@ -9,6 +9,7 @@ import type {
   HouseholdMemberInfo,
   HouseholdSummary,
   HouseholdUpdateRequest,
+  InvitationAcceptRequest,
   MemberUpdateRequest,
   PreferencesResponse,
   PreferencesUpdateRequest,
@@ -161,6 +162,20 @@ export class HouseholdsService {
     await firstValueFrom(
       this.http.delete<null>(`/api/households/${id}/invitations/${invitationId}`),
     );
+  }
+
+  /**
+   * A05: joins the household of an invitation; the server makes it the active household, so the
+   * session and the list are read again.
+   */
+  async accept(token: string): Promise<HouseholdSummary> {
+    const body: InvitationAcceptRequest = { token };
+    const joined = await firstValueFrom(
+      this.http.post<HouseholdSummary>('/api/invitations/accept', body),
+    );
+    this.offlineCache.clear();
+    await this.refreshQuietly();
+    return joined;
   }
 
   /** S13: the household with its sharing switches. */

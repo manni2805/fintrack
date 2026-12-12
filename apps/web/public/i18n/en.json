@@ -115,7 +115,17 @@
       "signupClosed": "Signing up isn’t possible on this FinTrack right now. Ask the administrator.",
       "signedIn": "You are already signed in. This invitation is for creating a new account.",
       "openApp": "Open FinTrack",
-      "offline": "You are offline. You need an internet connection to accept the invitation."
+      "offline": "You are offline. You need an internet connection to accept the invitation.",
+      "household": "{inviter} invites you to the household “{name}”.",
+      "householdNoInviter": "You are invited to the household “{name}”.",
+      "join": "Join household",
+      "notNow": "Not now",
+      "joined": "You joined “{name}”",
+      "alreadyMember": "You are already a member of “{name}”.",
+      "openHousehold": "Open household",
+      "haveAccount": "I already have an account",
+      "signInToAccept": "Sign in to accept this invitation. You need an existing account.",
+      "comeBack": "After signing in, open the invitation link again."
     },
     "unavailable": {
       "title": "FinTrack can’t be reached",

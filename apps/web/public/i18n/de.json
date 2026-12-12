@@ -115,7 +115,17 @@
       "signupClosed": "Registrieren ist in diesem FinTrack gerade nicht möglich. Frag die Person, die es verwaltet.",
       "signedIn": "Du bist bereits angemeldet. Diese Einladung ist zum Anlegen eines neuen Kontos.",
       "openApp": "FinTrack öffnen",
-      "offline": "Du bist offline. Zum Annehmen der Einladung brauchst du eine Internetverbindung."
+      "offline": "Du bist offline. Zum Annehmen der Einladung brauchst du eine Internetverbindung.",
+      "household": "{inviter} lädt dich in den Haushalt „{name}“ ein.",
+      "householdNoInviter": "Du bist in den Haushalt „{name}“ eingeladen.",
+      "join": "Haushalt beitreten",
+      "notNow": "Nicht jetzt",
+      "joined": "Du bist „{name}“ beigetreten",
+      "alreadyMember": "Du bist bereits Mitglied von „{name}“.",
+      "openHousehold": "Haushalt öffnen",
+      "haveAccount": "Ich habe schon ein Konto",
+      "signInToAccept": "Melde dich an, um diese Einladung anzunehmen. Du brauchst ein bestehendes Konto.",
+      "comeBack": "Öffne den Einladungslink nach der Anmeldung noch einmal."
     },
     "unavailable": {
       "title": "FinTrack ist nicht erreichbar",
