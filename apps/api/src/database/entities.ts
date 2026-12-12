@@ -1,5 +1,6 @@
 import { AuditEvent } from '../audit/audit-event.entity.js';
 import { Household } from '../households/household.entity.js';
+import { HouseholdInvitation } from '../households/household-invitation.entity.js';
 import { HouseholdMember } from '../households/household-member.entity.js';
 import { AppUser } from '../identity/app-user.entity.js';
 import { PasswordResetToken } from '../identity/password-reset-token.entity.js';
@@ -17,6 +18,7 @@ export const entities = [
   AppUser,
   AuditEvent,
   Household,
+  HouseholdInvitation,
   HouseholdMember,
   InstanceSettings,
   PasswordResetToken,

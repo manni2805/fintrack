@@ -60,4 +60,4 @@ FinTrack-own: password rules checklist.
 
 - Built in `features/auth/invitation-page.ts` for **app invitations** (registration mode `invite`): route `/invitation#token=…`, the token is removed from the address at once, `POST /api/invitations/preview` shows the card with the expiry date, then the A02 form with the token.
 - `INVITATION_EMAIL_MISMATCH` is shown at the e-mail field; an invalid link shows an empty state; `signupAllowed: false` shows a note and "Sign in". Signed in, the page shows a note and "Open FinTrack".
-- Deferred to the households slice: household invitations (join, "Not now", sign in and come back to the link).
+- Deferred to the households slice: household invitations (join, "Not now", sign in and come back to the link). The API for them exists (households API, part 1): the preview returns `household` with name, inviter and permission, `POST /api/invitations/accept` joins a signed-in user, and sign-up accepts a household invitation token.

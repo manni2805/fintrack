@@ -5,6 +5,8 @@ export type {
   CsrfResponse,
   HouseholdRole,
   InvitationKind,
+  InvitationAcceptRequest,
+  InvitationHouseholdPreview,
   InvitationPreviewRequest,
   InvitationPreviewResponse,
   Language,
@@ -26,6 +28,40 @@ export type {
 } from './auth.js';
 export { ErrorCode, isErrorCode } from './error-code.js';
 export type { HealthResponse } from './health.js';
+export {
+  HOUSEHOLD_ACTIONS,
+  SHARED_AREAS,
+  canPerform,
+  householdPermission,
+  isAreaVisible,
+} from './household-permissions.js';
+export {
+  HOUSEHOLD_INVITATION_STATUSES,
+  HOUSEHOLD_NAME_MAX_LENGTH,
+  HOUSEHOLD_NAME_TAKEN,
+  MAIL_DISABLED,
+} from './households.js';
+export type {
+  HouseholdCreateRequest,
+  HouseholdDetail,
+  HouseholdMemberInfo,
+  HouseholdSummary,
+  CreatedHouseholdInvitation,
+  HouseholdInvitationCreateRequest,
+  HouseholdInvitationInfo,
+  HouseholdInvitationPage,
+  HouseholdInvitationStatus,
+  HouseholdUpdateRequest,
+  MemberUpdateRequest,
+} from './households.js';
+export type {
+  HouseholdAction,
+  HouseholdMembership,
+  HouseholdSharing,
+  PermissionContext,
+  PermissionDecision,
+  SharedArea,
+} from './household-permissions.js';
 export {
   CURRENT_PASSWORD_INCORRECT,
   PASSWORD_MAX_LENGTH,

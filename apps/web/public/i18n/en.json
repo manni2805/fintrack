@@ -275,6 +275,7 @@
       "UNAUTHENTICATED": "Please sign in again.",
       "CSRF_INVALID": "Your request couldn’t be confirmed. Reload the page and try again.",
       "RATE_LIMITED": "Too many attempts. Try again in {unit, select, seconds {{n, plural, one {# second} other {# seconds}}} other {{n, plural, one {# minute} other {# minutes}}}}.",
+      "FORBIDDEN": "You don’t have permission to do that.",
       "BAD_REQUEST": "The request couldn’t be processed.",
       "INTERNAL_ERROR": "Something went wrong. Try again.",
       "INVALID_CREDENTIALS": "Email or password is incorrect.",
@@ -283,7 +284,9 @@
       "INVITATION_INVALID": "This invitation is no longer valid.",
       "INVITATION_EMAIL_MISMATCH": "This invitation is for a different email address.",
       "EMAIL_TAKEN": "There is already an account for this email.",
-      "RESET_TOKEN_INVALID": "This link is no longer valid."
+      "RESET_TOKEN_INVALID": "This link is no longer valid.",
+      "LAST_ADMIN": "Make someone else a manager first.",
+      "ALREADY_MEMBER": "You’re already a member of this household."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",

@@ -63,6 +63,14 @@ export const RATE_LIMITS = {
   passwordChangeAccount: { name: 'passwordChange.account', limit: 5, windowMs: 15 * MINUTE },
   /** `DELETE /api/me/sessions[/:publicId]` per account. */
   sessionEndAccount: { name: 'sessionEnd.account', limit: 30, windowMs: 15 * MINUTE },
+  /** `POST /api/invitations/accept` per account; every attempt counts. */
+  invitationAcceptAccount: { name: 'invitationAccept.account', limit: 20, windowMs: 15 * MINUTE },
+  /** Creating and renewing household invitations per account, together (B20, B21). */
+  householdInvitationAccount: {
+    name: 'householdInvitation.account',
+    limit: 20,
+    windowMs: 15 * MINUTE,
+  },
 } as const satisfies Record<string, RateLimit | readonly RateLimit[]>;
 
 /** Windows older than this are over for every limit and are deleted by the clean-up. */

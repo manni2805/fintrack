@@ -72,6 +72,22 @@ export interface InvitationPreviewResponse {
   boundToEmail: boolean;
   /** True if a signed-out visitor may create an account with it. */
   signupAllowed: boolean;
+  /** What a household invitation offers; `null` for an app invitation. */
+  household: InvitationHouseholdPreview | null;
+}
+
+/** The household an invitation leads into (A05). */
+export interface InvitationHouseholdPreview {
+  name: string;
+  /** Display name of the inviting admin; `null` after their account was deleted. */
+  inviterName: string | null;
+  /** The permission the invitee gets. */
+  canEdit: boolean;
+}
+
+/** Body of `POST /api/invitations/accept`: a signed-in user joins a household (A05). */
+export interface InvitationAcceptRequest {
+  token: string;
 }
 
 /** Body of `POST /api/auth/password/reset` (A04): the token of the reset link and the new password. */

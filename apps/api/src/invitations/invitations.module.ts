@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { HouseholdsModule } from '../households/households.module.js';
 import { InstanceModule } from '../instance/instance.module.js';
 import { AppInvitationService } from './app-invitation.service.js';
 import { InvitationsController } from './invitations.controller.js';
@@ -10,7 +11,7 @@ import { InvitationsController } from './invitations.controller.js';
  * with the households slice.
  */
 @Module({
-  imports: [AuditModule, AuthModule, InstanceModule],
+  imports: [AuditModule, AuthModule, HouseholdsModule, InstanceModule],
   controllers: [InvitationsController],
   providers: [AppInvitationService],
   exports: [AppInvitationService],

@@ -9,6 +9,7 @@ describe('ErrorCode', () => {
       'UNAUTHENTICATED',
       'CSRF_INVALID',
       'RATE_LIMITED',
+      'FORBIDDEN',
       'BAD_REQUEST',
       'INTERNAL_ERROR',
       'INVALID_CREDENTIALS',
@@ -18,6 +19,8 @@ describe('ErrorCode', () => {
       'INVITATION_EMAIL_MISMATCH',
       'EMAIL_TAKEN',
       'RESET_TOKEN_INVALID',
+      'LAST_ADMIN',
+      'ALREADY_MEMBER',
     ]);
   });
 

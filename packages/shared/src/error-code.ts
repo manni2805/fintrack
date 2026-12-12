@@ -14,6 +14,11 @@ export const ErrorCode = Object.freeze({
   CSRF_INVALID: 'CSRF_INVALID',
   /** Too many attempts; try again later. */
   RATE_LIMITED: 'RATE_LIMITED',
+  /**
+   * The action is visible to the user but not permitted, e.g. a member without admin role renaming
+   * the household (ADR 0011). Data of another household answers NOT_FOUND instead.
+   */
+  FORBIDDEN: 'FORBIDDEN',
   /** The request is malformed (e.g. invalid JSON) or not acceptable for another reason. */
   BAD_REQUEST: 'BAD_REQUEST',
   /** An unexpected error on the server; the response carries no details. */
@@ -43,6 +48,13 @@ export const ErrorCode = Object.freeze({
    * look the same (A04 "Link expired").
    */
   RESET_TOKEN_INVALID: 'RESET_TOKEN_INVALID',
+  /**
+   * The change would leave a household with members but without an admin: the last admin cannot be
+   * demoted, leave or be removed while others remain (S13, B22).
+   */
+  LAST_ADMIN: 'LAST_ADMIN',
+  /** Accepting a household invitation as someone who is already a member; the invitation stays usable. */
+  ALREADY_MEMBER: 'ALREADY_MEMBER',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

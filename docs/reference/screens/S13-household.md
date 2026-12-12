@@ -39,6 +39,11 @@ Manage the active household: members, invitations, sharing.
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 
+## Implementation status
+
+- API implemented (households API, part 1): household with switches, members (e-mail addresses only for admins), rename and switches, dissolve, leave, change and remove members, link invitations with renew and revoke. Invitations by e-mail wait for mail.
+- The screen itself is not built yet.
+
 ## States
 
 Loading, empty, offline and error as in `states.md`.

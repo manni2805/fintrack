@@ -3,7 +3,7 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { uuidv7 } from '../common/uuid.js';
 
-/** The security events FinTrack records so far (ADR 0012). */
+/** The security events FinTrack records so far (ADR 0012, ADR 0011). */
 export type AuditAction =
   | 'setup.completed'
   | 'auth.signUp'
@@ -18,10 +18,21 @@ export type AuditAction =
   | 'auth.session.ended'
   | 'auth.session.endedOthers'
   | 'invitation.app.created'
+  | 'household.created'
+  | 'household.updated'
+  | 'household.dissolved'
+  | 'household.member.updated'
+  | 'household.member.left'
+  | 'household.member.removed'
+  | 'invitation.household.created'
+  | 'invitation.household.renewed'
+  | 'invitation.household.revoked'
+  | 'invitation.household.accepted'
   | 'rateLimit.exceeded';
 
 /** What an audit event is about (`audit_event.target_type`). */
-export type AuditTargetType = 'app_user' | 'app_invitation' | 'user_session';
+export type AuditTargetType =
+  'app_user' | 'app_invitation' | 'user_session' | 'household' | 'household_invitation';
 
 /** Why a sign-in failed; only in the audit log, never in the answer. */
 export type SignInFailure = 'unknown_account' | 'wrong_password' | 'unknown_pepper';

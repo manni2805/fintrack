@@ -60,6 +60,12 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 - An address bound to an app invitation is compared like the sign-in address (trimmed, NFC, `citext`); a mismatch answers `403 INVITATION_EMAIL_MISMATCH` and leaves the invitation usable. The address is never returned by the preview nor written to the audit log.
 - No CLI command to make further instance admins: neither this ADR nor `CLAUDE.md` asks for one (the data model mentions it); it stays open until admin screens are planned.
 
+### Implementation (households API, part 1, 2026-12-10)
+
+- `POST /api/auth/register` resolves a household invitation from the same `invitationToken` after app invitations: allowed in `open` mode, and in `invite` and `closed` mode while `household_invite_signup` is on; otherwise `403 REGISTRATION_CLOSED` and the invitation stays usable. In `closed` mode without the flag the request is refused before any token is looked at, as before. The new account joins the household in the sign-up transaction (membership as `member` with the invited `can_edit`, active household, invitation used once).
+- `POST /api/invitations/preview` reports `kind: household` with the household's name, the inviter's name and the permission, and `signupAllowed` per the table above; `POST /api/invitations/accept` lets a signed-in user join.
+- Household invitations by e-mail are refused (`400`, field error `email: MAIL_DISABLED`) until mail exists; links work without mail.
+
 ### Consequences
 
 - Good: zero-friction setup in a home lab; the default `invite` keeps an instance reachable from the internet closed to strangers.

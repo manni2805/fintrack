@@ -48,10 +48,15 @@ export class AuthGuard implements CanActivate {
   }
 }
 
+/** The signed-in session the `AuthGuard` found for a request, or `undefined` (public routes). */
+export function signedInSessionOf(request: Request): SignedInSession | undefined {
+  return (request as RequestWithSession)[SIGNED_IN];
+}
+
 /** The signed-in session of a route behind the `AuthGuard` (not for `@Public()` routes). */
 export const SignedIn = createParamDecorator(
   (_data: unknown, context: ExecutionContext): SignedInSession => {
-    const session = context.switchToHttp().getRequest<RequestWithSession>()[SIGNED_IN];
+    const session = signedInSessionOf(context.switchToHttp().getRequest<Request>());
     if (session === undefined) throw new Error('@SignedIn() used on a route without a session');
     return session;
   },
