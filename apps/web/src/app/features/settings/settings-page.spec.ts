@@ -74,6 +74,51 @@ describe('S16 Settings', () => {
     expect(TestBed.inject(ThemeService).appearance().theme).toBe('dark');
   });
 
+  it('heads every section with the same section header (level 2), not with labels or list headers', async () => {
+    const { root } = await openSignedIn('/settings');
+    const headers = [...root.querySelectorAll('ft-section-header')];
+    expect(headers.map((header) => textOf(header))).toEqual([
+      'Appearance',
+      'Colours',
+      'Language',
+      'About',
+    ]);
+    expect(headers.every((header) => header.querySelector('h2.t-title-3') !== null)).toBe(true);
+    // No second header style on the page: no field group labels, no visible list headers.
+    expect(root.querySelector('.pn-field-label')).toBeNull();
+    expect([...root.querySelectorAll('.pn-list-head')].every((head) => textOf(head) === '')).toBe(
+      true,
+    );
+    // Each choice is named after its section for screen readers and keeps its hint.
+    const groups = [...root.querySelectorAll('pn-segmented[role="radiogroup"]')];
+    expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
+      'Appearance',
+      'Language',
+    ]);
+    // …and its hint is read with it, as pn-field-group did before.
+    expect(
+      groups.map((group) =>
+        textOf(root.querySelector('#' + (group.getAttribute('aria-describedby') ?? 'missing'))),
+      ),
+    ).toEqual([
+      'System follows the setting of your device.',
+      'On first start, the device language is used.',
+    ]);
+  });
+
+  it.each([
+    [
+      'en',
+      'FinTrack is free software under the AGPL-3.0-or-later: the source code of this version',
+    ],
+    ['de', 'FinTrack ist freie Software unter der AGPL-3.0-or-later: der Quellcode dieser Version'],
+  ] as const)('names the licence AGPL-3.0-or-later in About (%s)', async (lang, text) => {
+    const { root, refresh } = await openSignedIn('/settings');
+    TestBed.inject(LanguageService).use(lang);
+    await refresh();
+    expect(textOf(root.querySelector('.ft-links'))).toContain(text);
+  });
+
   it('links the source code and the licences in About', async () => {
     const { root } = await openSignedIn('/settings');
     const links = [...root.querySelectorAll<HTMLAnchorElement>('a')].map((a) =>

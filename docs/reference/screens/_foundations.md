@@ -51,10 +51,10 @@ Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (pro
 
 ## Feedback
 
-- Done: `PnToast.show()` (e.g. “Deposit saved”), after deleting with an “Undo” action. One `pn-toaster` in the app; on the phone its `bottom` is `size-tabbar` + `space-6` (above the tab bar).
+- Done: `PnToast.show()` (e.g. “Deposit saved”), after deleting with an “Undo” action. One `pn-toaster` in the app; while the shell shows the tab bar (signed in, below 840 px) its `bottom` is `size-tabbar` + `space-6` (Pane Toast: above a `TabBar`); from 840 px, next to the sidebar, and before sign-in it keeps Pane's own distance from the bottom edge.
 - Irreversible: `PnDialog.confirm()` (alertdialog) with the safe action first; destructive actions use `variant="destructive"` – Pane has no red or filled-red button.
 - Sheets: buttons stacked, all `lg block`, primary first, in `.pn-sheet-actions` (or `[pnActions]`). Offline the primary action is disabled and the offline line `PnSheetOffline` (`<p pnSheetOffline>`) comes first in the actions; the button names it in `aria-describedby` ([states](states.md)). A sheet opened with `PnSheet.open()` keeps its title until it closes, also after a language switch.
-- Form controls such as chips, `pn-segmented`, `pn-radio-group` sit in a `pn-field-group` with a label. Chips used as a single choice: FinTrack keeps one selected value.
+- Form controls such as chips, `pn-segmented`, `pn-radio-group` sit in a `pn-field-group` with a label. Exception (Pane brand book): a choice directly under a section header needs no field label; it is then named after the section (`label`) and linked to its hint with `aria-describedby` (S16). Chips used as a single choice: FinTrack keeps one selected value.
 - `pn-empty-state` has one action.
 - States: [states.md](states.md).
 

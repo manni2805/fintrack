@@ -1,7 +1,7 @@
 import { version } from '../../../../../package.json';
 
 /**
- * The source code link of Settings → About (AGPL-3.0 section 13, ADR 0009). It is part of the build
+ * The source code link of Settings → About (AGPL-3.0-or-later section 13, ADR 0009). It is part of the build
  * configuration: whoever runs a modified FinTrack points `SOURCE_REPOSITORY` at their own source.
  */
 export const SOURCE_REPOSITORY = 'https://github.com/manni2805/fintrack';
