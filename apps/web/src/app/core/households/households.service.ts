@@ -4,6 +4,7 @@ import type {
   HouseholdCreateRequest,
   HouseholdDetail,
   HouseholdSummary,
+  HouseholdUpdateRequest,
   PreferencesResponse,
   PreferencesUpdateRequest,
 } from '@fintrack/shared';
@@ -63,6 +64,15 @@ export class HouseholdsService {
     await this.load();
   }
 
+  /** After a change that succeeded: a failed refresh must not look like a failed change. */
+  private async refreshQuietly(): Promise<void> {
+    try {
+      await this.refresh();
+    } catch {
+      // The next page load reads the households again.
+    }
+  }
+
   /**
    * B17: makes another household active (`PATCH /api/me/preferences`). The data of the previous
    * household must not stay, so the offline cache is cleared; pages reload on the new id.
@@ -81,7 +91,16 @@ export class HouseholdsService {
     const body: HouseholdCreateRequest = { name };
     const created = await firstValueFrom(this.http.post<HouseholdDetail>('/api/households', body));
     this.offlineCache.clear();
-    await this.refresh();
+    await this.refreshQuietly();
     return created;
+  }
+
+  /** B19 and S13: changes the name or sharing switches of a household (admins). */
+  async update(id: string, body: HouseholdUpdateRequest): Promise<HouseholdDetail> {
+    const detail = await firstValueFrom(
+      this.http.patch<HouseholdDetail>(`/api/households/${id}`, body),
+    );
+    if (body.name !== undefined) await this.refreshQuietly();
+    return detail;
   }
 }

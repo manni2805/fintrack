@@ -1,5 +1,7 @@
 // Household fixtures for specs: the private household of `me()` and a shared one, as the API
 // returns them. Used by specs only.
+import { ApplicationRef, type Type } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import type {
   HouseholdDetail,
   HouseholdInvitationInfo,
@@ -7,6 +9,8 @@ import type {
   HouseholdSummary,
   MeResponse,
 } from '@fintrack/shared';
+import { PnSheet, type PnSheetRef } from '@manni2805/pane';
+import { settle } from './test-app';
 
 export const PRIVATE_ID = '22222222-2222-4222-8222-222222222222';
 export const SHARED_ID = '33333333-3333-4333-8333-333333333333';
@@ -87,4 +91,21 @@ export function withHouseholds(
     })),
     activeHouseholdId: active,
   };
+}
+
+/** Opens a sheet with `PnSheet.open()` as a page would; `refresh` runs change detection. */
+export async function openSheet<R = unknown>(
+  component: Type<unknown>,
+  data: unknown,
+): Promise<{ sheet: HTMLElement; ref: PnSheetRef<R>; refresh: () => Promise<void> }> {
+  const ref = TestBed.inject(PnSheet).open<R>(component, data, { title: 'Sheet' });
+  const refresh = async () => {
+    await settle();
+    TestBed.inject(ApplicationRef).tick();
+    await settle();
+  };
+  await refresh();
+  const sheet = document.body.querySelector<HTMLElement>('.pn-sheet');
+  if (!sheet) throw new Error('no sheet');
+  return { sheet, ref, refresh };
 }

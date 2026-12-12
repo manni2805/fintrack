@@ -145,7 +145,17 @@
     "switch": "Switch household",
     "switchLabel": "{name}, switch household",
     "create": "Create household",
-    "canEditGoals": "Can edit savings goals"
+    "canEditGoals": "Can edit savings goals",
+    "createText": "You’ll manage this household: you can invite people and decide what is shared and who may edit.",
+    "field": {
+      "name": "Name",
+      "namePlaceholder": "e.g. Family, flatshare, The two of us"
+    },
+    "saveName": "Save name",
+    "rename": "Rename household",
+    "created": "Household created",
+    "renamed": "Name saved",
+    "gone": "This household is no longer available to you."
   },
   "account": {
     "type": {
@@ -297,7 +307,8 @@
       "PASSWORD_TOO_COMMON": "This password is too common. Choose another one.",
       "CURRENT_PASSWORD_INCORRECT": "The current password is incorrect.",
       "PASSWORD_MISMATCH": "The passwords don’t match.",
-      "INVALID": "Check this entry."
+      "INVALID": "Check this entry.",
+      "HOUSEHOLD_NAME_TAKEN": "You already have a household with this name."
     }
   },
   "notification": {

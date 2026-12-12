@@ -1,4 +1,4 @@
-import { ErrorCode, isErrorCode } from '@fintrack/shared';
+import { ErrorCode, HOUSEHOLD_NAME_TAKEN, isErrorCode } from '@fintrack/shared';
 import { ApiError } from './api-error';
 
 /** A translation key with its parameters: `t(message.key, message.params)`. */
@@ -7,7 +7,7 @@ export interface Message {
   params: Record<string, unknown>;
 }
 
-/** Field error codes the auth slice translates (`errors.field.<CODE>`); others read "check this entry". */
+/** Field error codes the app translates (`errors.field.<CODE>`); others read "check this entry". */
 const FIELD_CODES = new Set([
   'IS_NOT_EMPTY',
   'IS_EMAIL',
@@ -17,6 +17,7 @@ const FIELD_CODES = new Set([
   'PASSWORD_TOO_COMMON',
   'CURRENT_PASSWORD_INCORRECT',
   'PASSWORD_MISMATCH',
+  HOUSEHOLD_NAME_TAKEN,
 ]);
 
 /**

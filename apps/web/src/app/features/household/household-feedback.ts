@@ -1,0 +1,58 @@
+import { Injectable, inject } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
+import { PnToast } from '@manni2805/pane';
+import { ApiError } from '../../core/api/api-error';
+import { errorMessage } from '../../core/api/error-message';
+import { HouseholdsService } from '../../core/households/households.service';
+
+/** `404`: the household is gone, or the user is no longer a member of it (ADR 0011). */
+export const isGone = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 404;
+
+/**
+ * Feedback of the household screens (states.md, ADR 0017). A `404` means the household is gone or
+ * the user was removed: say so and read the households again, so the app shows the active one the
+ * server falls back to. A `403` gets the household text, an action outside a sheet that never
+ * reached the server the offline sentence; anything else its error text.
+ */
+@Injectable({ providedIn: 'root' })
+export class HouseholdFeedback {
+  private readonly households = inject(HouseholdsService);
+  private readonly toast = inject(PnToast);
+  private readonly transloco = inject(TranslocoService);
+
+  /** The household is no longer there for the user: toast, then the households again. */
+  async gone(): Promise<void> {
+    this.toast.show(this.transloco.translate('household.gone'), { tone: 'warning' });
+    try {
+      await this.households.refresh();
+    } catch {
+      // The next page load tries again; the toast already said what happened.
+    }
+  }
+
+  /** A failed action outside a sheet (menu item, switch). */
+  async failed(error: unknown): Promise<void> {
+    if (isGone(error)) return this.gone();
+    const t = (key: string, params?: Record<string, unknown>) =>
+      this.transloco.translate(key, params);
+    if (error instanceof ApiError && error.status === 0) {
+      this.toast.show(t('offline.sheetHint'), { tone: 'warning' });
+    } else if (error instanceof ApiError && error.status === 403) {
+      this.toast.show(t('error.forbidden'), { tone: 'danger' });
+    } else {
+      const message = errorMessage(error);
+      this.toast.show(t(message.key, message.params), { tone: 'danger' });
+    }
+  }
+
+  /** Offline an action outside a sheet is not sent at all (ADR 0014). */
+  offline(): void {
+    this.toast.show(this.transloco.translate('offline.sheetHint'), { tone: 'warning' });
+  }
+
+  /** Success: a short toast. */
+  done(key: string, params?: Record<string, unknown>): void {
+    this.toast.show(this.transloco.translate(key, params), { tone: 'success' });
+  }
+}

@@ -145,7 +145,17 @@
     "switch": "Haushalt wechseln",
     "switchLabel": "{name}, Haushalt wechseln",
     "create": "Haushalt erstellen",
-    "canEditGoals": "Darf Sparziele bearbeiten"
+    "canEditGoals": "Darf Sparziele bearbeiten",
+    "createText": "Du verwaltest diesen Haushalt: Du kannst Personen einladen und festlegen, was geteilt wird und wer bearbeiten darf.",
+    "field": {
+      "name": "Name",
+      "namePlaceholder": "z. B. Familie, WG, Wir zwei"
+    },
+    "saveName": "Name speichern",
+    "rename": "Haushalt umbenennen",
+    "created": "Haushalt erstellt",
+    "renamed": "Name gespeichert",
+    "gone": "Dieser Haushalt ist für dich nicht mehr verfügbar."
   },
   "account": {
     "type": {
@@ -297,7 +307,8 @@
       "PASSWORD_TOO_COMMON": "Dieses Passwort ist zu verbreitet. Wähle ein anderes.",
       "CURRENT_PASSWORD_INCORRECT": "Das aktuelle Passwort ist falsch.",
       "PASSWORD_MISMATCH": "Die Passwörter stimmen nicht überein.",
-      "INVALID": "Prüfe diese Eingabe."
+      "INVALID": "Prüfe diese Eingabe.",
+      "HOUSEHOLD_NAME_TAKEN": "Du hast bereits einen Haushalt mit diesem Namen."
     }
   },
   "notification": {
