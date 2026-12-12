@@ -24,6 +24,12 @@ No primary action.
 - The active household is stored per user.
 - Offline: the rows and “Create household” are disabled (Pane 0.2.1 has no disabled `pn-list-row`: the rows are shown without a button and do not switch; Pane candidate), with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status (households slice)
+
+- The sheet is `ft-household-switch-sheet` (`building-blocks/household-switcher/`), used by the sidebar switcher and by the card on S13. It reads `GET /api/households` each time it opens (the session knows no member counts); until the answer arrives the rows show the role only.
+- Deviation: a switch that fails is reported with a toast, not with a "Not saved" banner, because the sheet closes when a row is chosen. A `404` (household gone) says so and reads the households again. Offline nothing is sent and a toast says why.
+- The phone has no switcher in a header yet; there it is reached through More → Household → "Switch household".
+
 ## Data
 
 - `GET /api/households`

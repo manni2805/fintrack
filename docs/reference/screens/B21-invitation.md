@@ -27,6 +27,12 @@ Primary action: “Send again” (`filled lg block`).
 - The status line for a link invitation says “Link not retrievable – renew to copy it again”, because only the hash is stored.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status (households slice)
+
+- Built in `features/household/invitation-sheet.ts`, opened from an invitation row on S13.
+- A link invitation's primary action is "Renew link" and shows the new link once (`ft-invitation-link`); an e-mail invitation's is "Send again" and closes with a toast. "Revoke" asks with `PnDialog.confirm()` (destructive).
+- `409 INVITATION_INVALID` (accepted or revoked meanwhile) shows its text above the buttons; a `404` closes the sheet with a toast and S13 reads its invitations again.
+
 ## Data
 
 - `POST /api/households/:hid/invitations/:id/renew`

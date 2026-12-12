@@ -30,6 +30,13 @@ Primary action: “Send invitation” (`filled lg block`).
 - The invitation e-mail uses the inviter’s language (the invitee has no account yet).
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status (households slice)
+
+- Built in `features/household/invite-sheet.ts`, opened from "More actions" on S13 (admins of a shared household).
+- Without mail (`mailEnabled: false`) the type selector is not shown, the hint for links is, and the primary action reads "Create link". "By email" defaults when mail is configured; the primary action reads "Send invitation" then.
+- The created link is shown once in a read-only field with "Copy link" (`filled`) and "Done" (`plain`) – `ft-invitation-link`, shared with B21. If the clipboard is not available, a toast says to copy it from the field.
+- Until mail exists the API answers an e-mail invitation with the field error `MAIL_DISABLED`, shown at the e-mail field ("Invitations by email aren't available on this FinTrack. Invite by link instead."). `403` shows the household permission text above the buttons.
+
 ## Data
 
 - `POST /api/households/:hid/invitations`
