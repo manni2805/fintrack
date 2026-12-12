@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PasswordResetLinks } from '../../src/auth/password/password-reset-links.js';
 import { BackgroundTasks } from '../../src/common/background-tasks.js';
 import { linkToken, mailpitSmtp, mailsTo, waitForMail, waitForMails } from './mailpit.js';
 import {
@@ -167,6 +168,25 @@ describe('password reset by mail (A04, ADR 0001, ADR 0012)', () => {
     expect(refused.status).toBe(404);
     expect(refused.body).toMatchObject({ code: ErrorCode.RESET_TOKEN_INVALID });
     expect((await reset(newer)).status).toBe(204);
+  });
+
+  it('never replaces a link the admin or the CLI made; using either link ends both', async () => {
+    for (const useAdminLink of [true, false]) {
+      const user = await seedUser(app, { email: `forgot.admin-${useAdminLink}@example.test` });
+      const { link } = await app
+        .get(PasswordResetLinks)
+        .create({ userId: user.id, origin: 'admin' });
+      const adminToken = link.split('#token=')[1]!;
+      await forgot(server, user.email);
+      await settled();
+      const mailedToken = linkToken(await waitForMail(user.email), 'reset-password');
+
+      const [first, second] = useAdminLink ? [adminToken, mailedToken] : [mailedToken, adminToken];
+      expect((await reset(first)).status).toBe(204);
+      const refused = await reset(second);
+      expect(refused.status).toBe(404);
+      expect(refused.body).toMatchObject({ code: ErrorCode.RESET_TOKEN_INVALID });
+    }
   });
 
   it('lets the mailed link expire after 30 minutes', async () => {

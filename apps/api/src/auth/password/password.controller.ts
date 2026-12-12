@@ -60,7 +60,7 @@ export class PasswordController {
   @ApiOperation({
     summary: 'Request a reset link by mail (only with SMTP)',
     description:
-      'Public; needs the CSRF token of a pre-session. Always 204 for a valid address, whether an account exists or not; the link (30 minutes, single use, replaces an older unused one) is mailed to the account after the response. Without SMTP: 400 with the field error `email: MAIL_DISABLED`.',
+      'Public; needs the CSRF token of a pre-session. Always 204 for a valid address, whether an account exists or not; the link (30 minutes, single use, replaces an older unused mailed one but never a link from the admin or the CLI) is mailed to the account after the response. Without SMTP: 400 with the field error `email: MAIL_DISABLED`.',
   })
   @ApiNoContentResponse({ description: 'Accepted; a mail follows if the address has an account.' })
   @ApiResponse({

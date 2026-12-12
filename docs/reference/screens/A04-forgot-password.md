@@ -25,7 +25,7 @@ Request a link to reset the password.
 
 - The confirmation always appears, even if the e-mail is unknown (same response and timing).
 - Without SMTP (`mailEnabled: false`): no form; the page explains “Ask the administrator of this FinTrack for a reset link.” The instance admin creates a one-time link in the app or with a CLI command ([ADR 0001](../../adr/0001-optional-smtp-mail.md)).
-- The link is valid for 30 minutes (links created by the admin or the CLI: 24 hours), single use; a new request invalidates older links. The reset page sends `Referrer-Policy: no-referrer`.
+- The link is valid for 30 minutes (links created by the admin or the CLI: 24 hours), single use; a new request invalidates older requested links, but not a link from the admin or the CLI; using any link invalidates the others. The reset page sends `Referrer-Policy: no-referrer`.
 - After the reset all sessions of the user end; “Password changed” → A03.
 - New password: same rules as A02.
 

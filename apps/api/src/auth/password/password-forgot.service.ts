@@ -63,7 +63,7 @@ export class PasswordForgotService {
   }
 
   /**
-   * Audits the request; for an account, creates a 30-minute link (replacing an older unused one)
+   * Audits the request; for an account, creates a 30-minute link (replacing an older unused one requested by mail)
    * and mails it to the **stored** address in the account's language. A failed delivery is
    * logged by the mail service; the link then expires unused.
    */

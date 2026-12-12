@@ -51,6 +51,8 @@ export class PasswordResetService {
 
     await this.dataSource.transaction(async (manager) => {
       if (!(await this.links.use(token.id, manager))) throw resetTokenInvalid();
+      // The other class's unused link (mailed or issued) stops working too.
+      await this.links.deleteUnused(token.userId, manager);
       await manager.query(
         `UPDATE app_user SET password_hash = $2, password_pepper_id = $3, password_changed_at = $4
           WHERE id = $1`,

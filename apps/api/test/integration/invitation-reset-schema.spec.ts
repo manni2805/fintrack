@@ -135,7 +135,7 @@ describe('invitation and reset token schema', () => {
     ).rejects.toThrow(/ck_app_invitation_expires_after_created/);
   });
 
-  it('defines password_reset_token with one unused token per user', async () => {
+  it('defines password_reset_token with one unused token per user and origin class', async () => {
     expect(await columns('password_reset_token')).toEqual([
       'id uuid',
       'user_id uuid',
@@ -154,15 +154,20 @@ describe('invitation and reset token schema', () => {
       'fk_password_reset_token_user_id',
       'pk_password_reset_token',
       'uq_password_reset_token_token_hash',
-      'uq_password_reset_token_user_id_unused',
+      'uq_password_reset_token_user_id_class_unused',
     ]);
     const userId = await insertUser('reset@example.org');
     await insertResetToken(userId, { token_hash: hash(10), used_at: new Date() });
     await insertResetToken(userId, { token_hash: hash(11), used_at: new Date() });
+    // One unused link per user and origin class: one requested by mail, one issued by admin or CLI.
     await insertResetToken(userId, { token_hash: hash(12) });
-    await expect(insertResetToken(userId, { token_hash: hash(13) })).rejects.toThrow(
-      /uq_password_reset_token_user_id_unused/,
-    );
+    await insertResetToken(userId, { token_hash: hash(14), origin: 'self' });
+    await expect(
+      insertResetToken(userId, { token_hash: hash(13), origin: 'admin' }),
+    ).rejects.toThrow(/uq_password_reset_token_user_id_class_unused/);
+    await expect(
+      insertResetToken(userId, { token_hash: hash(15), origin: 'self' }),
+    ).rejects.toThrow(/uq_password_reset_token_user_id_class_unused/);
     await expect(insertResetToken(userId, { token_hash: hash(12) })).rejects.toThrow(
       /uq_password_reset_token_token_hash/,
     );

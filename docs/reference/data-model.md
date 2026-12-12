@@ -140,9 +140,9 @@ Index: (`user_id`). A changed password ends every other session of the user.
 | created_by | uuid null → app_user | the admin for `admin`; `ON DELETE SET NULL`                                     |
 | created_at | timestamptz          |                                                                                 |
 | expires_at | timestamptz          | 30 minutes (`self`), 24 hours (`admin`, `cli`)                                  |
-| used_at    | timestamptz null     | single use; a new token invalidates older unused ones                           |
+| used_at    | timestamptz null     | single use; a new token invalidates older unused ones of its class              |
 
-Constraints: `token_hash` is exactly 32 bytes (SHA-256 of 256 random bits); `origin` is `self`, `admin` or `cli`; `expires_at > created_at`; the partial unique index `uq_password_reset_token_user_id_unused` on (`user_id`) `WHERE used_at IS NULL` allows **one unused token per user**. Creating a token deletes the user's older unused token in the same transaction, so an older link stops working; a password change or a reset deletes it too. A reset sets `used_at` with a conditional update (`… WHERE used_at IS NULL AND expires_at > now`) inside the reset transaction, so a token works once even under concurrent requests. Expired tokens are deleted by `cleanup.security`.
+Constraints: `token_hash` is exactly 32 bytes (SHA-256 of 256 random bits); `origin` is `self`, `admin` or `cli`; `expires_at > created_at`; the partial unique index `uq_password_reset_token_user_id_class_unused` on (`user_id`, `origin = 'self'`) `WHERE used_at IS NULL` allows **one unused token per user and origin class**: one requested by mail (`self`) and one issued by the admin or the CLI (`admin`, `cli`). Creating a token deletes the user's older unused token of the same class in the same transaction, so that older link stops working; a mailed request never replaces an issued link. A password change or a reset with either link deletes all unused tokens of the user. A reset sets `used_at` with a conditional update (`… WHERE used_at IS NULL AND expires_at > now`) inside the reset transaction, so a token works once even under concurrent requests. Expired tokens are deleted by `cleanup.security`.
 
 ### user_preferences
 

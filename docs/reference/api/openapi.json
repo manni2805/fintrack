@@ -280,7 +280,7 @@
     },
     "/api/auth/password/forgot": {
       "post": {
-        "description": "Public; needs the CSRF token of a pre-session. Always 204 for a valid address, whether an account exists or not; the link (30 minutes, single use, replaces an older unused one) is mailed to the account after the response. Without SMTP: 400 with the field error `email: MAIL_DISABLED`.",
+        "description": "Public; needs the CSRF token of a pre-session. Always 204 for a valid address, whether an account exists or not; the link (30 minutes, single use, replaces an older unused mailed one but never a link from the admin or the CLI) is mailed to the account after the response. Without SMTP: 400 with the field error `email: MAIL_DISABLED`.",
         "operationId": "forgot",
         "parameters": [],
         "requestBody": {

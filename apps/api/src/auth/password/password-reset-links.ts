@@ -34,8 +34,9 @@ export interface UsableResetToken {
 
 /**
  * One-time password reset links (ADR 0001, ADR 0012): 256-bit tokens stored only as SHA-256, single
- * use, one unused link per user (a new one replaces the older one), the token in the URL fragment.
- * Used by the CLI now, by mail and the admin screens later.
+ * use, the token in the URL fragment. One unused link per user and origin class – requested by
+ * mail (`self`) or issued by the admin or the CLI: a new link replaces the older one of its class
+ * only, and using any link deletes all unused links of the user.
  */
 @Injectable()
 export class PasswordResetLinks {
@@ -47,8 +48,8 @@ export class PasswordResetLinks {
   ) {}
 
   /**
-   * Creates a link for a user and deletes the user's older unused link in the same transaction.
-   * Audited without the token.
+   * Creates a link for a user and deletes the user's older unused link **of the same class** in the
+   * same transaction (a mailed request never replaces an issued link). Audited without the token.
    */
   async create(input: {
     userId: string;
@@ -60,7 +61,11 @@ export class PasswordResetLinks {
     const expiresAt = new Date(now.getTime() + RESET_LINK_LIFETIME_MS[input.origin]);
     const createdBy = input.createdBy ?? null;
     await this.dataSource.transaction(async (manager) => {
-      await this.deleteUnused(input.userId, manager);
+      await manager.query(
+        `DELETE FROM password_reset_token
+          WHERE user_id = $1 AND used_at IS NULL AND (origin = 'self') = $2`,
+        [input.userId, input.origin === 'self'],
+      );
       await manager.query(
         `INSERT INTO password_reset_token (id, user_id, token_hash, origin, created_by, created_at, expires_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7)`,
@@ -104,7 +109,7 @@ export class PasswordResetLinks {
     return affected === 1;
   }
 
-  /** Deletes the user's unused link, if any (a new link, a password change). */
+  /** Deletes all unused links of the user (a link was used, the password changed). */
   async deleteUnused(userId: string, manager: EntityManager): Promise<void> {
     await manager.query('DELETE FROM password_reset_token WHERE user_id = $1 AND used_at IS NULL', [
       userId,

@@ -10,6 +10,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Database migration `ResetTokenPerOriginClass1797100000000`:** replaces one index of `password_reset_token`, so an account can have one unused reset link requested by mail and one made by the admin or the CLI; "Forgot password" no longer invalidates a link the admin handed out. Fast on any instance. Reverting it keeps the admin or CLI link and deletes a mailed one.
 - **Mail (with SMTP only):** when `SMTP_HOST` is set, FinTrack now sends mail – "Forgot password" mails a reset link (30 minutes) and household admins can invite by e-mail. Without `SMTP_HOST` nothing changes. `SMTP_FROM` must now be exactly one address (`fintrack@example.org` or `FinTrack <fintrack@example.org>`); the API refuses to start otherwise. With `SMTP_TLS_MODE=starttls` a server without STARTTLS gets no mail, and certificates are verified (TLS 1.2 or newer). Test the settings with Mailpit first (`docs/how-to/self-hosting/configuration.md#mail-smtp`). No database migration, no new environment variables.
 - **Households API part 1, database migration `HouseholdInvitations1797000000000`:** the table `household_invitation` (tokens stored as SHA-256 only). Fast on any instance: the table is new and empty. No new environment variables; `HOUSEHOLD_INVITE_SIGNUP` (stored in `instance_settings`) now decides whether a household invitation allows sign-up in `invite` and `closed` mode.
 - **Authentication API part 2, database migration `InvitationsAndResetTokens1796900000000`:** the tables `app_invitation` and `password_reset_token` (tokens stored as SHA-256 only). Fast on any instance: both tables are new and empty.
@@ -76,6 +77,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- The API waits at most 10 seconds for a database connection from its pool of 10 (before: forever); a request that cannot get one answers `500` instead of hanging, and connecting to PostgreSQL gives up after 10 seconds too.
 - The web app's password rules use the limits and the character count (NFC code points) of `packages/shared`, as the API does.
 - Commits are small and focused: one concern each, about 400 changed lines at most without translation files, the lockfile and generated files (`CLAUDE.md` rule 2, `CONTRIBUTING.md`); the `prepare-commit` and `delegate-task` skills and the PR reviewer check it.
 - Node.js 26.13.1 → 26.14.0 (`.nvmrc`, `engines`, the `api` and `web` build images) and the `web` image from nginx 1.30.6 (stable) to 1.31.7 (mainline, see ADR 0022). Developers switch with `nvm install 26.14.0` and `nvm use 26.14.0`.
