@@ -606,3 +606,10 @@ ft-page-header {
 .ft-links a {
   color: var(--accent);
 }
+
+/* A note below the content of a section (S16: the hints under the choices, the About links):
+   13 px in ink-muted like Pane's field hints and list footers, aligned with the section header. */
+.ft-section-hint {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+}
