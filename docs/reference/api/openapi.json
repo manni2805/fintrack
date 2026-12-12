@@ -278,6 +278,62 @@
         ]
       }
     },
+    "/api/auth/password/forgot": {
+      "post": {
+        "description": "Public; needs the CSRF token of a pre-session. Always 204 for a valid address, whether an account exists or not; the link (30 minutes, single use, replaces an older unused one) is mailed to the account after the response. Without SMTP: 400 with the field error `email: MAIL_DISABLED`.",
+        "operationId": "forgot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordForgotRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Accepted; a mail follows if the address has an account."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors on email, MAIL_DISABLED without SMTP.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED per client address or per e-mail address, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Request a reset link by mail (only with SMTP)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/password/reset": {
       "post": {
         "description": "Public; needs the CSRF token of a pre-session. Uses up the link and ends every session of the user; sign in afterwards.",
@@ -2140,6 +2196,19 @@
         "required": [
           "currentPassword",
           "newPassword"
+        ]
+      },
+      "PasswordForgotRequestDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "example": "erika@example.org"
+          }
+        },
+        "required": [
+          "email"
         ]
       },
       "PasswordResetRequestDto": {

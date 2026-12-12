@@ -3,15 +3,17 @@ import { ApiNoContentResponse, ApiOperation, ApiResponse, ApiTags } from '@nestj
 import type { Request, Response } from 'express';
 import { problemResponse } from '../../openapi/problem-response.js';
 import { PasswordChangeRequestDto } from '../dto/password-change-request.dto.js';
+import { PasswordForgotRequestDto } from '../dto/password-forgot-request.dto.js';
 import { PasswordResetRequestDto } from '../dto/password-reset-request.dto.js';
 import { SignedIn, type SignedInSession } from '../session/auth.guard.js';
 import { Public } from '../session/public.decorator.js';
 import { SessionService, setSessionCookie } from '../session/session.service.js';
 import { PasswordChangeService } from './password-change.service.js';
+import { PasswordForgotService } from './password-forgot.service.js';
 import { PasswordResetService } from './password-reset.service.js';
 
 /**
- * `POST /api/auth/password/forgot` (reset by mail) needs SMTP and comes with mail; without SMTP the
+ * Password change, reset by mail (`forgot`, only with SMTP) and reset with a link. Without SMTP the
  * instance admin creates the link with the CLI (ADR 0001).
  */
 @ApiTags('auth')
@@ -20,6 +22,7 @@ export class PasswordController {
   constructor(
     private readonly resets: PasswordResetService,
     private readonly changes: PasswordChangeService,
+    private readonly forgotten: PasswordForgotService,
     private readonly sessions: SessionService,
   ) {}
 
@@ -49,6 +52,28 @@ export class PasswordController {
     const started = await this.changes.change(dto, session, request);
     setSessionCookie(response, started);
     this.sessions.replaceCurrent(request, started);
+  }
+
+  @Public()
+  @Post('forgot')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Request a reset link by mail (only with SMTP)',
+    description:
+      'Public; needs the CSRF token of a pre-session. Always 204 for a valid address, whether an account exists or not; the link (30 minutes, single use, replaces an older unused one) is mailed to the account after the response. Without SMTP: 400 with the field error `email: MAIL_DISABLED`.',
+  })
+  @ApiNoContentResponse({ description: 'Accepted; a mail follows if the address has an account.' })
+  @ApiResponse({
+    status: 400,
+    ...problemResponse('VALIDATION_FAILED; field errors on email, MAIL_DISABLED without SMTP.'),
+  })
+  @ApiResponse({ status: 403, ...problemResponse('CSRF_INVALID') })
+  @ApiResponse({
+    status: 429,
+    ...problemResponse('RATE_LIMITED per client address or per e-mail address, with Retry-After.'),
+  })
+  async forgot(@Body() dto: PasswordForgotRequestDto, @Req() request: Request): Promise<void> {
+    await this.forgotten.request(dto, request);
   }
 
   @Public()

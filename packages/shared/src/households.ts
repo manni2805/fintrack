@@ -61,8 +61,9 @@ export interface MemberUpdateRequest {
 }
 
 /**
- * Field error of `POST /api/households/:hid/invitations` when an e-mail address is given: invitations
- * by e-mail need SMTP, which the instance does not offer yet. The link invitation always works.
+ * Field error `email` when a request needs mail and the instance has no SMTP (ADR 0001):
+ * `POST /api/households/:hid/invitations` with an address (the link invitation always works) and
+ * `POST /api/auth/password/forgot`.
  */
 export const MAIL_DISABLED = 'MAIL_DISABLED';
 

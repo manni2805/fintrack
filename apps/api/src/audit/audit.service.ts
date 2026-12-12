@@ -11,6 +11,7 @@ export type AuditAction =
   | 'auth.signIn.failed'
   | 'auth.signOut'
   | 'auth.password.rehashed'
+  | 'auth.password.resetRequested'
   | 'auth.password.resetLinkCreated'
   | 'auth.password.reset'
   | 'auth.password.changed'

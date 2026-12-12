@@ -16,6 +16,7 @@ export type {
   MeUser,
   Palette,
   PasswordChangeRequest,
+  PasswordForgotRequest,
   PasswordResetRequest,
   PreferencesResponse,
   PreferencesUpdateRequest,
