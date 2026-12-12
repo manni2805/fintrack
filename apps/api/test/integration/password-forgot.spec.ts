@@ -205,6 +205,22 @@ describe('password reset by mail (A04, ADR 0001, ADR 0012)', () => {
     expect(refused.headers['retry-after']).toMatch(/^\d+$/);
   });
 
+  it('answers 403 CSRF_INVALID without the token of a pre-session and sends nothing', async () => {
+    await seedUser(app, { email: 'forgot.csrf@example.test' });
+    const ip = clientIp();
+    const pre = await fetchCsrf(server, { ip });
+    const withoutToken = withSession(pre, ip);
+    delete withoutToken['X-CSRF-Token'];
+    const response = await request(server)
+      .post('/api/auth/password/forgot')
+      .set(withoutToken)
+      .send({ email: 'forgot.csrf@example.test' });
+    expect(response.status).toBe(403);
+    expect(response.body).toMatchObject({ code: ErrorCode.CSRF_INVALID });
+    await settled();
+    expect(await mailsTo('forgot.csrf@example.test')).toHaveLength(0);
+  });
+
   it('refuses a value that is not an e-mail address', async () => {
     const response = await forgot(server, 'not-an-address');
     expect(response.status).toBe(400);
