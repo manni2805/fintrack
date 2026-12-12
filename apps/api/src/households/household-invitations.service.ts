@@ -440,11 +440,14 @@ export class HouseholdInvitationsService {
       [userId, invitation.householdId, now],
     );
     if (invitation.via === 'email') {
-      // Only the bound address received the link (it is never shown), and the callers checked that
-      // it is this account's address: the address is verified.
+      // Only the bound address received the link (it is never shown): accepting it with the
+      // account of that address verifies the address. The callers check the match; it is checked
+      // here once more, so a careless caller can never verify another address.
       await manager.query(
-        'UPDATE app_user SET email_verified_at = $2 WHERE id = $1 AND email_verified_at IS NULL',
-        [userId, now],
+        `UPDATE app_user u SET email_verified_at = $2
+           FROM household_invitation i
+          WHERE u.id = $1 AND i.id = $3 AND i.email = u.email AND u.email_verified_at IS NULL`,
+        [userId, now, invitation.id],
       );
     }
     await this.audit.record(

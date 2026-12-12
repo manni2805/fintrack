@@ -5,6 +5,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { HouseholdInvitationsService } from '../../src/households/household-invitations.service.js';
 import { linkToken, mailpitSmtp, mailsTo, waitForMail, waitForMails } from './mailpit.js';
 import {
   type BrowserSession,
@@ -156,6 +157,33 @@ describe('household invitations by e-mail (B20, B21, ADR 0001, ADR 0010)', () =>
     // The mailed link proves the address: it counts as verified from now on.
     expect(await verifiedAt(invited.id)).toBeInstanceOf(Date);
     expect(await verifiedAt(stranger.id)).toBeNull();
+  });
+
+  it('verifies the address in join() only for the account with the bound address', async () => {
+    const address = invitee('join-guard');
+    const created = (await create(shared, admin, { canEdit: false, email: address })).body as {
+      id: string;
+    };
+    const [row] = (await dataSource.query(
+      'SELECT token_hash FROM household_invitation WHERE id = $1',
+      [created.id],
+    )) as { token_hash: Buffer }[];
+    const outsider = await seedUser(app, { email: invitee('join-outsider') });
+    // A caller that forgot the address check must still not verify another address.
+    await dataSource.transaction((manager) =>
+      app.get(HouseholdInvitationsService).join(
+        manager,
+        {
+          id: created.id,
+          tokenHash: row!.token_hash,
+          householdId: shared,
+          canEdit: false,
+          via: 'email',
+        },
+        outsider.id,
+      ),
+    );
+    expect(await verifiedAt(outsider.id)).toBeNull();
   });
 
   it('verifies no address when a link invitation is accepted', async () => {
