@@ -27,7 +27,7 @@ import { type Message, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
-import { HouseholdFeedback, isGone, sheetError } from './household-feedback';
+import { HouseholdFeedback, invitationError, isGone } from './household-feedback';
 import { InvitationLink } from './invitation-link';
 import { LanguageService } from '../../i18n/language.service';
 
@@ -179,7 +179,7 @@ export class InviteSheet {
     this.busy.set(true);
     try {
       const created = await this.households.invite(this.data.household.id, body);
-      if (created.via === 'link') {
+      if (created.via === 'link' && created.link !== null) {
         this.link.set(created.link);
       } else {
         this.feedback.done('household.invite.sent');
@@ -194,7 +194,7 @@ export class InviteSheet {
       const fields = fieldMessages(error);
       // Only the e-mail field is shown (and only for "By email"); any other field error goes above.
       if (this.via() === 'email' && fields['email']) this.errors.set({ email: fields['email'] });
-      else this.formError.set(sheetError(error));
+      else this.formError.set(invitationError(error));
     } finally {
       this.busy.set(false);
     }

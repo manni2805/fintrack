@@ -19,6 +19,13 @@ import { SessionService } from '../auth/session.service';
 import { OfflineCache } from '../offline/offline-cache';
 
 /**
+ * A created or renewed invitation as the web app reads it: once invitations are mailed, `link` is
+ * `null` for an e-mail invitation (the link is only in the mail). Nullable here even where the shared
+ * type still says `string`, so the sheets never offer "Copy link" without a link.
+ */
+export type IssuedInvitation = Omit<CreatedHouseholdInvitation, 'link'> & { link: string | null };
+
+/**
  * A household of the user as the app knows it: the summary of `GET /api/households`, or – until
  * that list is loaded – the entry of `GET /api/auth/me`, which has no member count (`null`).
  */
@@ -141,16 +148,16 @@ export class HouseholdsService {
   }
 
   /** B20: invites a person (admins); the answer carries the link, once. */
-  invite(id: string, body: HouseholdInvitationCreateRequest): Promise<CreatedHouseholdInvitation> {
+  invite(id: string, body: HouseholdInvitationCreateRequest): Promise<IssuedInvitation> {
     return firstValueFrom(
-      this.http.post<CreatedHouseholdInvitation>(`/api/households/${id}/invitations`, body),
+      this.http.post<IssuedInvitation>(`/api/households/${id}/invitations`, body),
     );
   }
 
   /** B21: a new link, or the e-mail again; 7 more days either way. */
-  renewInvitation(id: string, invitationId: string): Promise<CreatedHouseholdInvitation> {
+  renewInvitation(id: string, invitationId: string): Promise<IssuedInvitation> {
     return firstValueFrom(
-      this.http.post<CreatedHouseholdInvitation>(
+      this.http.post<IssuedInvitation>(
         `/api/households/${id}/invitations/${invitationId}/renew`,
         null,
       ),

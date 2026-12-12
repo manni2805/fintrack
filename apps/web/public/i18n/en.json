@@ -251,7 +251,8 @@
       "linkText": "Send this link to the person you are inviting. It is shown only now.",
       "copy": "Copy link",
       "copied": "Link copied",
-      "copyFailed": "Couldn’t copy the link. Select it in the field and copy it yourself."
+      "copyFailed": "Couldn’t copy the link. Select it in the field and copy it yourself.",
+      "sendFailed": "The invitation couldn’t be sent. Nothing was changed – try again later or invite by link."
     }
   },
   "account": {
@@ -406,7 +407,7 @@
       "PASSWORD_MISMATCH": "The passwords don’t match.",
       "INVALID": "Check this entry.",
       "HOUSEHOLD_NAME_TAKEN": "You already have a household with this name.",
-      "MAIL_DISABLED": "Invitations by email aren’t available on this FinTrack. Invite by link instead."
+      "MAIL_DISABLED": "This FinTrack can’t send email. Ask the administrator."
     }
   },
   "notification": {

@@ -100,10 +100,8 @@ describe('B20 invite person', () => {
       url: `/api/households/${SHARED_ID}/invitations`,
     });
     expect(post.request.body).toEqual({ canEdit: false, email: 'drei@example.com' });
-    post.flush({
-      ...invitationInfo({ via: 'email', email: 'drei@example.com' }),
-      link: LINK,
-    });
+    // With mail the link is only mailed: the answer carries none.
+    post.flush({ ...invitationInfo({ via: 'email', email: 'drei@example.com' }), link: null });
     expect(await ref.closed).toBe(true);
   });
 
@@ -121,7 +119,27 @@ describe('B20 invite person', () => {
     );
     await refresh();
     expect(textOf(fieldOf(sheet, 'email'))).toContain(
-      'Invitations by email aren’t available on this FinTrack. Invite by link instead.',
+      'This FinTrack can’t send email. Ask the administrator.',
+    );
+  });
+
+  it('says the e-mail could not be sent (503) and keeps the input', async () => {
+    const { sheet, refresh } = await open(true);
+    typeInto(sheet, 'email', 'drei@example.com');
+    await refresh();
+    click(sheet, 'Send invitation');
+    await answerCsrf();
+    failWith(
+      { method: 'POST', url: `/api/households/${SHARED_ID}/invitations` },
+      503,
+      'MAIL_DELIVERY_FAILED' as ErrorCode,
+    );
+    await refresh();
+    expect(textOf(sheet.querySelector('pn-banner'))).toContain(
+      'The invitation couldn’t be sent. Nothing was changed',
+    );
+    expect(sheet.querySelector<HTMLInputElement>('input[name="email"]')?.value).toBe(
+      'drei@example.com',
     );
   });
 

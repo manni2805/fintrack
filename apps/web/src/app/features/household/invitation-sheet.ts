@@ -25,7 +25,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
-import { HouseholdFeedback, isGone, sheetError } from './household-feedback';
+import { HouseholdFeedback, invitationError, isGone } from './household-feedback';
 import { InvitationLink } from './invitation-link';
 
 export interface InvitationSheetData {
@@ -165,7 +165,7 @@ export class InvitationSheet {
   protected async renew(): Promise<void> {
     await this.run(async () => {
       const renewed = await this.households.renewInvitation(...this.ids());
-      if (renewed.via === 'link') {
+      if (renewed.via === 'link' && renewed.link !== null) {
         this.link.set(renewed.link);
       } else {
         this.feedback.done('household.invitation.sentAgain');
@@ -204,7 +204,7 @@ export class InvitationSheet {
         this.ref.close(true);
         return;
       }
-      this.error.set(sheetError(error));
+      this.error.set(invitationError(error));
     } finally {
       this.busy.set(false);
     }

@@ -251,7 +251,8 @@
       "linkText": "Schick diesen Link an die Person, die du einlädst. Er wird nur jetzt angezeigt.",
       "copy": "Link kopieren",
       "copied": "Link kopiert",
-      "copyFailed": "Der Link konnte nicht kopiert werden. Markiere ihn im Feld und kopiere ihn selbst."
+      "copyFailed": "Der Link konnte nicht kopiert werden. Markiere ihn im Feld und kopiere ihn selbst.",
+      "sendFailed": "Die Einladung konnte nicht gesendet werden. Es wurde nichts geändert – versuche es später noch einmal oder lade per Link ein."
     }
   },
   "account": {
@@ -406,7 +407,7 @@
       "PASSWORD_MISMATCH": "Die Passwörter stimmen nicht überein.",
       "INVALID": "Prüfe diese Eingabe.",
       "HOUSEHOLD_NAME_TAKEN": "Du hast bereits einen Haushalt mit diesem Namen.",
-      "MAIL_DISABLED": "Einladungen per E-Mail gibt es in diesem FinTrack nicht. Lade stattdessen per Link ein."
+      "MAIL_DISABLED": "Dieses FinTrack kann keine E-Mails senden. Bitte die Person, die es verwaltet, um Hilfe."
     }
   },
   "notification": {

@@ -16,6 +16,15 @@ export const sheetError = (error: unknown): Message =>
     : errorMessage(error);
 
 /**
+ * The text above the buttons of B20 and B21 when an invitation was created or renewed: `503` means
+ * the e-mail could not be sent and nothing was changed; other errors as `sheetError`.
+ */
+export const invitationError = (error: unknown): Message =>
+  error instanceof ApiError && error.status === 503
+    ? { key: 'household.invite.sendFailed', params: {} }
+    : sheetError(error);
+
+/**
  * Feedback of the household screens (states.md, ADR 0017). A `404` means the household is gone or
  * the user was removed: say so and read the households again, so the app shows the active one the
  * server falls back to. A `403` gets the household text, an action outside a sheet that never

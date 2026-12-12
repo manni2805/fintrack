@@ -88,7 +88,8 @@ describe('B21 invitation', () => {
     await answerCsrf();
     http()
       .expectOne({ method: 'POST', url: `${URL}/renew` })
-      .flush({ ...INVITATION, via: 'email', email: 'drei@example.com', link: LINK });
+      .flush({ ...INVITATION, via: 'email', email: 'drei@example.com', link: null });
+    expect(sheet.querySelector('input[name="link"]')).toBeNull();
     expect(await ref.closed).toBe(true);
     expect(toast).toHaveBeenCalledWith('Invitation sent again', { tone: 'success' });
   });
@@ -125,6 +126,17 @@ describe('B21 invitation', () => {
     failWith({ method: 'POST', url: `${URL}/renew` }, 404, ErrorCode.NOT_FOUND);
     expect(await ref.closed).toBe(true);
     expect(toast).toHaveBeenCalledWith('This invitation no longer exists.', { tone: 'warning' });
+  });
+
+  it('says the e-mail could not be sent again (503)', async () => {
+    const { sheet, refresh } = await open(
+      invitationInfo({ via: 'email', email: 'drei@example.com' }),
+    );
+    click(sheet, 'Send again');
+    await answerCsrf();
+    failWith({ method: 'POST', url: `${URL}/renew` }, 503, 'MAIL_DELIVERY_FAILED' as ErrorCode);
+    await refresh();
+    expect(textOf(sheet.querySelector('pn-banner'))).toContain('The invitation couldn’t be sent.');
   });
 
   it('offline: disables renewing and revoking and names the reason', async () => {
