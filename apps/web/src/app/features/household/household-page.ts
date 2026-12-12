@@ -22,6 +22,7 @@ import {
   PnBanner,
   PnButton,
   PnCard,
+  PnDialog,
   PnIconButton,
   PnIconGroup,
   PnList,
@@ -237,6 +238,7 @@ export class HouseholdPage {
   );
   protected readonly userId = computed(() => this.session.user()?.id ?? null);
   private readonly sheet = inject(PnSheet);
+  private readonly dialog = inject(PnDialog);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   /** What the shared policy allows the user in this household (ADR 0011). */
@@ -262,6 +264,21 @@ export class HouseholdPage {
       icon: 'plus',
       onSelect: () => void this.actions.create(),
     });
+    if (this.allows('household.leave')) {
+      items.push({
+        label: t('household.leave.action'),
+        icon: 'logout',
+        onSelect: () => void this.leave(false),
+      });
+    }
+    if (this.allows('household.dissolve')) {
+      items.push({
+        label: t('household.dissolve.action'),
+        icon: 'trash',
+        destructive: true,
+        onSelect: () => void this.leave(true),
+      });
+    }
     return items;
   });
   protected readonly canInvite = computed(() => this.allows('invitations.manage'));
@@ -292,6 +309,33 @@ export class HouseholdPage {
       { title: this.transloco.translate('household.rename') },
     );
     if (await ref.closed) this.retry();
+  }
+
+  /** Leave or dissolve after confirming (PnDialog.confirm), then the start page. */
+  protected async leave(dissolve: boolean): Promise<void> {
+    const detail = this.data()?.detail;
+    if (!detail?.name) return;
+    const kind = dissolve ? 'household.dissolve' : 'household.leave';
+    const t = (key: string, params?: Record<string, unknown>) =>
+      this.transloco.translate(key, params);
+    const confirmed = await this.dialog.confirm({
+      title: t(`${kind}.title`, { name: detail.name }),
+      text: t(`${kind}.text`),
+      confirmLabel: t(`${kind}.action`),
+      cancelLabel: t('common.cancel'),
+      kind: 'destructive',
+    });
+    if (!confirmed) return;
+    if (!this.online()) return this.feedback.offline();
+    try {
+      this.leaving = true;
+      await this.households.leave(detail.id, dissolve);
+      this.feedback.done(`${kind}.done`, { name: detail.name });
+      this.go(HOME_URL);
+    } catch (error) {
+      this.leaving = false;
+      await this.feedback.failed(error);
+    }
   }
 
   /** A section saved a change: show the household as the server returned it. */

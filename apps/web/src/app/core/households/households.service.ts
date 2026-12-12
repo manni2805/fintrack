@@ -106,6 +106,20 @@ export class HouseholdsService {
     return detail;
   }
 
+  /**
+   * S13: leaves a shared household, or dissolves it (admins). The server falls back to the private
+   * household where this one was active, so the session and the list are read again.
+   */
+  async leave(id: string, dissolve = false): Promise<void> {
+    await firstValueFrom(
+      dissolve
+        ? this.http.delete<null>(`/api/households/${id}`)
+        : this.http.post<null>(`/api/households/${id}/leave`, null),
+    );
+    this.offlineCache.clear();
+    await this.refreshQuietly();
+  }
+
   /** S13: the household with its sharing switches. */
   detail(id: string): Promise<HouseholdDetail> {
     return firstValueFrom(this.http.get<HouseholdDetail>(`/api/households/${id}`));

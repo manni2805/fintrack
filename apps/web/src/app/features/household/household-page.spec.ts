@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { PnToast } from '@manni2805/pane';
+import { PnDialog, PnToast } from '@manni2805/pane';
 import { ErrorCode, type HouseholdInvitationInfo } from '@fintrack/shared';
 import {
   OTHER_ID,
@@ -194,6 +194,95 @@ describe('S13 household', () => {
       await refresh();
       expect(textOf(root.querySelector('pn-card'))).toContain('Wir drei');
       document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+    });
+  });
+
+  describe('leave and dissolve', () => {
+    const choose = async (root: HTMLElement, refresh: () => Promise<void>, label: string) => {
+      root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')?.click();
+      await refresh();
+      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+        .find((i) => textOf(i) === label)
+        ?.click();
+      await refresh();
+    };
+    const menuLabels = async (root: HTMLElement, refresh: () => Promise<void>) => {
+      root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')?.click();
+      await refresh();
+      return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((i) => textOf(i));
+    };
+    const afterwards = async (refresh: () => Promise<void>) => {
+      await settle();
+      http()
+        .expectOne('/api/auth/me')
+        .flush(withHouseholds(me({}, 'en'), [privateSummary()]));
+      await settle();
+      http().expectOne('/api/households').flush([privateSummary()]);
+      await refresh();
+    };
+
+    it('offers neither in the private household', async () => {
+      const { root, refresh } = await openSignedIn('/household');
+      await answerHousehold(detailOf(privateSummary()), [memberInfo()]);
+      await refresh();
+      const labels = await menuLabels(root, refresh);
+      expect(labels).not.toContain('Leave household');
+      expect(labels).not.toContain('Dissolve household');
+    });
+
+    it('lets a member leave after confirming, then opens the start page', async () => {
+      const { root, refresh } = await openShared('member', null);
+      expect(await menuLabels(root, refresh)).not.toContain('Dissolve household');
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      await choose(root, refresh, 'Leave household');
+      expect(confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Leave “Wir zwei”?', confirmLabel: 'Leave household' }),
+      );
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'POST', url: `/api/households/${SHARED_ID}/leave` })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await afterwards(refresh);
+      expect(toast).toHaveBeenCalledWith('You left “Wir zwei”', { tone: 'success' });
+      expect(TestBed.inject(Router).url).toBe('/more');
+    });
+
+    it('says so when the last manager wants to leave (409 LAST_ADMIN)', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      await choose(root, refresh, 'Leave household');
+      await answerCsrf();
+      failWith(
+        { method: 'POST', url: `/api/households/${SHARED_ID}/leave` },
+        409,
+        ErrorCode.LAST_ADMIN,
+      );
+      await refresh();
+      expect(toast).toHaveBeenCalledWith('Make someone else a manager first.', { tone: 'danger' });
+      expect(TestBed.inject(Router).url).toBe('/household');
+    });
+
+    it('dissolves the household after a destructive confirmation', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      await choose(root, refresh, 'Dissolve household');
+      expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ kind: 'destructive' }));
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'DELETE', url: `/api/households/${SHARED_ID}` })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await afterwards(refresh);
+      expect(TestBed.inject(Router).url).toBe('/more');
+    });
+
+    it('sends nothing when the confirmation is cancelled or the device is offline', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
+      await choose(root, refresh, 'Dissolve household');
+      await settle();
+      http().expectNone(`/api/households/${SHARED_ID}`);
     });
   });
 

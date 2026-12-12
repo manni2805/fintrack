@@ -183,6 +183,18 @@
       "exemption": "Freistellung",
       "exemptionHint": "Nur was Mitglieder selbst geteilt haben. Aus blendet es für alle aus, auch für Verwalter.",
       "footer": "Ein ausgeschalteter Bereich ist für Mitglieder ohne Verwalterrolle nicht sichtbar."
+    },
+    "leave": {
+      "action": "Haushalt verlassen",
+      "title": "„{name}“ verlassen?",
+      "text": "Du siehst diesen Haushalt dann nicht mehr. Um zurückzukommen, brauchst du eine neue Einladung.",
+      "done": "Du hast „{name}“ verlassen"
+    },
+    "dissolve": {
+      "action": "Haushalt auflösen",
+      "title": "„{name}“ auflösen?",
+      "text": "Der Haushalt und alles darin werden für alle Mitglieder gelöscht, zusammen mit seinen Einladungen. Das lässt sich nicht rückgängig machen.",
+      "done": "„{name}“ aufgelöst"
     }
   },
   "account": {
