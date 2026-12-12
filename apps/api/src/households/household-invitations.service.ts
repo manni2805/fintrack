@@ -1,5 +1,5 @@
 import { ErrorCode, type HouseholdInvitationStatus, MAIL_DISABLED } from '@fintrack/shared';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import { RateLimiter } from '../auth/rate-limit/rate-limiter.js';
@@ -133,6 +133,8 @@ export const mailDisabled = () =>
  */
 @Injectable()
 export class HouseholdInvitationsService {
+  private readonly logger = new Logger('HouseholdInvitations');
+
   constructor(
     private readonly dataSource: DataSource,
     private readonly access: HouseholdAccess,
@@ -250,10 +252,12 @@ export class HouseholdInvitationsService {
     context: InvitationRequestContext = WITHOUT_REQUEST,
   ): Promise<IssuedHouseholdInvitation> {
     // The recipient limit is counted before the transaction (no second connection while the
-    // household row is locked); the guard has checked membership and permission already.
+    // household row is locked); the guard has checked membership and permission already. Closed
+    // invitations are left to the 409 inside the transaction.
     const [bound] = (await this.dataSource.query(
       `SELECT email FROM household_invitation
-        WHERE id = $1 AND household_id = $2 AND via = 'email'`,
+        WHERE id = $1 AND household_id = $2 AND via = 'email'
+          AND accepted_at IS NULL AND revoked_at IS NULL`,
       [invitationId, householdId],
     )) as { email: string }[];
     if (bound !== undefined) {
@@ -536,12 +540,23 @@ export class HouseholdInvitationsService {
       );
     } catch (error) {
       if (!(error instanceof MailDeliveryError)) throw error;
-      await undo();
+      try {
+        await undo();
+      } catch (undoError) {
+        // The admin still learns that nothing was delivered and can revoke the invitation.
+        this.logger.error({
+          message: 'Undoing an undelivered invitation failed',
+          error: undoError instanceof Error ? undoError.name : typeof undoError,
+        });
+      }
       throw new ApiException(503, ErrorCode.MAIL_DELIVERY_FAILED);
     }
   }
 
-  /** Reverts an undelivered invitation mail and records it (`invitation.household.mailFailed`). */
+  /**
+   * Reverts an undelivered invitation mail and records it (`invitation.household.mailFailed`);
+   * `meta.reverted` is false when the invitation changed meanwhile and was left as it is.
+   */
   private async undo(
     householdId: string,
     invitationId: string,
@@ -550,14 +565,14 @@ export class HouseholdInvitationsService {
     revert: (manager: EntityManager) => Promise<unknown>,
   ): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      await revert(manager);
+      const [, affected] = (await revert(manager)) as [unknown, number];
       await this.audit.record(
         {
           action: 'invitation.household.mailFailed',
           actorUserId: userId,
           householdId,
           target: { type: 'household_invitation', id: invitationId },
-          meta: { renewal },
+          meta: { renewal, reverted: affected === 1 },
         },
         manager,
       );

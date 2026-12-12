@@ -267,7 +267,7 @@ describe('household invitations by e-mail when delivery fails', () => {
         household_id: shared,
         target_type: 'household_invitation',
         target_id: created?.target_id,
-        meta: { renewal: false },
+        meta: { renewal: false, reverted: true },
       },
     ]);
     expect(logs).toContain('Mail delivery failed');
@@ -296,7 +296,7 @@ describe('household invitations by e-mail when delivery fails', () => {
     expect(row?.token_hash.equals(oldHash)).toBe(true);
     expect(row?.expires_at).toEqual(oldExpiry);
     expect(await auditEvents(app, 'invitation.household.mailFailed')).toContainEqual(
-      expect.objectContaining({ target_id: id, meta: { renewal: true } }),
+      expect.objectContaining({ target_id: id, meta: { renewal: true, reverted: true } }),
     );
   });
 });
@@ -317,15 +317,26 @@ describe('household invitations by e-mail without SMTP', () => {
                  now() + interval '7 days')`,
         [id, shared, Buffer.alloc(32, 9), admin.id],
       );
+      const session = withSession(await signIn(server, admin));
       const response = await request(server)
         .post(`/api/households/${shared}/invitations/${id}/renew`)
-        .set(withSession(await signIn(server, admin)))
+        .set(session)
         .send();
       expect(response.status).toBe(400);
       expect(response.body).toMatchObject({
         code: ErrorCode.VALIDATION_FAILED,
         errors: { email: { code: 'MAIL_DISABLED' } },
       });
+      // A revoked one stays closed (409) whether or not it could be mailed.
+      await app
+        .get(DataSource)
+        .query('UPDATE household_invitation SET revoked_at = now() WHERE id = $1', [id]);
+      const closed = await request(server)
+        .post(`/api/households/${shared}/invitations/${id}/renew`)
+        .set(session)
+        .send();
+      expect(closed.status).toBe(409);
+      expect(closed.body).toMatchObject({ code: ErrorCode.INVITATION_INVALID });
     } finally {
       await app.close();
     }
