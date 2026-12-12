@@ -34,7 +34,7 @@ Primary action: “Send again” (`filled lg block`).
 
 ## API status
 
-With SMTP (since 2026-12-12) renewing an e-mail invitation (“Send again”) mails a new link to the bound address and answers with `link: null`; the old link stops working only if the mail was sent (otherwise `503 MAIL_DELIVERY_FAILED`). Without SMTP an e-mail invitation cannot be renewed (`400`, `email: MAIL_DISABLED`); it can still be revoked.
+With SMTP (since 2026-12-12) renewing an e-mail invitation (“Send again”) mails a new link to the bound address and answers with `link: null`; if the mail cannot be sent, the old link works again and the request answers `503 MAIL_DELIVERY_FAILED`. Without SMTP an e-mail invitation cannot be renewed (`400`, `email: MAIL_DISABLED`); it can still be revoked.
 
 ## Pane components
 

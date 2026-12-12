@@ -27,6 +27,13 @@ const LIFETIME_DAYS = 7;
 /** A household invitation is valid for 7 days (ADR 0010, B20). */
 export const HOUSEHOLD_INVITATION_LIFETIME_MS = LIFETIME_DAYS * DAY_MS;
 
+/** Who sends an invitation mail, as the mail shows it. */
+interface MailSender {
+  household: string;
+  name: string | null;
+  language: string | null;
+}
+
 /** What the mail of an e-mail invitation needs from the request (B20, B21). */
 export interface InvitationRequestContext {
   /** The client address, for the audit event of an exceeded rate limit. */
@@ -120,8 +127,8 @@ export const mailDisabled = () =>
 /**
  * Household invitations by link and by e-mail (B20, B21; ADR 0001, ADR 0010, ADR 0012). The token
  * is 256 random bits; only its SHA-256 is stored. The link of a link invitation is returned once;
- * the link of an e-mail invitation is only mailed to the bound address, inside the transaction
- * that creates or renews it, so a failed delivery leaves nothing behind (503
+ * the link of an e-mail invitation is only mailed to the bound address, after the transaction that
+ * creates or renews it; a failed delivery is undone, so it leaves nothing behind (503
  * MAIL_DELIVERY_FAILED).
  */
 @Injectable()
@@ -179,7 +186,8 @@ export class HouseholdInvitationsService {
     if (input.email !== undefined && !this.mail.enabled) throw mailDisabled();
     const email = input.email ?? null;
     const via: HouseholdInvitationVia = email === null ? 'link' : 'email';
-    return this.dataSource.transaction(async (manager) => {
+    if (email !== null) await this.consumeRecipient(email, context);
+    const issued = await this.dataSource.transaction(async (manager) => {
       await this.access.require(userId, householdId, 'invitations.manage', manager, { lock: true });
       const now = this.clock.now();
       const id = uuidv7(now);
@@ -211,18 +219,22 @@ export class HouseholdInvitationsService {
         manager,
       );
       const invitation = await this.issued(manager, householdId, id, token);
-      if (email !== null) {
-        await this.mailInvitation(manager, {
-          householdId,
-          senderId: userId,
-          to: email,
-          canEdit: input.canEdit,
-          token,
-          context,
-        });
-      }
-      return { id, invitation, token };
+      const mail = email === null ? null : await this.mailSender(manager, householdId, userId);
+      return { id, invitation, token, mail };
     });
+    const { id } = issued;
+    if (email !== null && issued.mail !== null) {
+      await this.deliver(email, input.canEdit, issued.token, issued.mail, context, () =>
+        // Never delivered, so nobody can have accepted it: the invitation goes again.
+        this.undo(householdId, id, userId, false, (manager) =>
+          manager.query(
+            'DELETE FROM household_invitation WHERE id = $1 AND household_id = $2 AND accepted_at IS NULL',
+            [id, householdId],
+          ),
+        ),
+      );
+    }
+    return { id, invitation: issued.invitation, token: issued.token };
   }
 
   /**
@@ -237,11 +249,26 @@ export class HouseholdInvitationsService {
     userId: string,
     context: InvitationRequestContext = WITHOUT_REQUEST,
   ): Promise<IssuedHouseholdInvitation> {
-    return this.dataSource.transaction(async (manager) => {
+    // The recipient limit is counted before the transaction (no second connection while the
+    // household row is locked); the guard has checked membership and permission already.
+    const [bound] = (await this.dataSource.query(
+      `SELECT email FROM household_invitation
+        WHERE id = $1 AND household_id = $2 AND via = 'email'`,
+      [invitationId, householdId],
+    )) as { email: string }[];
+    if (bound !== undefined) {
+      if (!this.mail.enabled) throw mailDisabled();
+      await this.consumeRecipient(bound.email, context);
+    }
+    const renewed = await this.dataSource.transaction(async (manager) => {
       await this.access.require(userId, householdId, 'invitations.manage', manager, { lock: true });
       const row = await this.find(manager, householdId, invitationId);
       if (row.accepted_at !== null || row.revoked_at !== null) throw invitationClosed();
       if (row.via === 'email' && !this.mail.enabled) throw mailDisabled();
+      const [previous] = (await manager.query(
+        'SELECT token_hash, expires_at FROM household_invitation WHERE id = $1',
+        [invitationId],
+      )) as { token_hash: Buffer; expires_at: Date }[];
       const now = this.clock.now();
       const token = newLinkToken();
       await manager.query(
@@ -264,18 +291,24 @@ export class HouseholdInvitationsService {
         manager,
       );
       const invitation = await this.issued(manager, householdId, invitationId, token);
-      if (row.via === 'email' && row.email !== null) {
-        await this.mailInvitation(manager, {
-          householdId,
-          senderId: userId,
-          to: row.email,
-          canEdit: row.can_edit,
-          token,
-          context,
-        });
-      }
-      return { id: invitationId, invitation, token };
+      const to = row.via === 'email' ? row.email : null;
+      const mail = to === null ? null : await this.mailSender(manager, householdId, userId);
+      return { invitation, token, to, canEdit: row.can_edit, mail, previous };
     });
+    const { to, mail, previous, token } = renewed;
+    if (to !== null && mail !== null && previous !== undefined) {
+      await this.deliver(to, renewed.canEdit, token, mail, context, () =>
+        // The new link never arrived: the old one works again, unless the invitation changed.
+        this.undo(householdId, invitationId, userId, true, (manager) =>
+          manager.query(
+            `UPDATE household_invitation SET token_hash = $3, expires_at = $4
+              WHERE id = $1 AND token_hash = $2 AND accepted_at IS NULL AND revoked_at IS NULL`,
+            [invitationId, sha256(token), previous.token_hash, previous.expires_at],
+          ),
+        ),
+      );
+    }
+    return { id: invitationId, invitation: renewed.invitation, token };
   }
 
   /** Revokes an invitation at once (B21); revoking it again changes nothing. */
@@ -442,53 +475,93 @@ export class HouseholdInvitationsService {
   }
 
   /**
-   * Mails the link of an e-mail invitation (B20, B21), inside the caller's transaction: if the
-   * recipient limit is reached or the delivery fails, the creation or renewal is rolled back. The
-   * mail names the admin who sends it and uses that admin's language (ADR 0001: the inviter's
-   * language), then `Accept-Language`, then English. A failed delivery answers 503
-   * MAIL_DELIVERY_FAILED without the cause; the mail service logs it without personal data.
+   * Counts one invitation mail to `to` (5 per hour per address from all households), before any
+   * transaction: the limiter uses its own connection, which must never wait behind a row lock.
    */
-  private async mailInvitation(
-    manager: EntityManager,
-    input: {
-      householdId: string;
-      senderId: string;
-      to: string;
-      canEdit: boolean;
-      token: string;
-      context: InvitationRequestContext;
-    },
-  ): Promise<void> {
-    await this.limiter.consume(
-      [{ limit: RATE_LIMITS.householdInvitationRecipient, subject: input.to.toLowerCase() }],
-      input.context.ip,
+  private consumeRecipient(to: string, context: InvitationRequestContext): Promise<void> {
+    return this.limiter.consume(
+      [{ limit: RATE_LIMITS.householdInvitationRecipient, subject: to.toLowerCase() }],
+      context.ip,
     );
-    const [sender] = (await manager.query(
+  }
+
+  /** Household name, the sending admin's name and language, read inside the transaction. */
+  private async mailSender(
+    manager: EntityManager,
+    householdId: string,
+    senderId: string,
+  ): Promise<MailSender> {
+    const [row] = (await manager.query(
       `SELECT h.name AS household_name, u.name AS sender_name, p.language_code
          FROM household h
         CROSS JOIN app_user u
          LEFT JOIN user_preferences p ON p.user_id = u.id
         WHERE h.id = $1 AND u.id = $2`,
-      [input.householdId, input.senderId],
+      [householdId, senderId],
     )) as { household_name: string | null; sender_name: string; language_code: string | null }[];
+    return {
+      household: row?.household_name ?? '',
+      name: row?.sender_name ?? null,
+      language: row?.language_code ?? null,
+    };
+  }
+
+  /**
+   * Mails the link of an e-mail invitation (B20, B21) **after** its transaction committed, so
+   * neither a pool connection nor the household row lock waits for the SMTP server. If the
+   * delivery fails, `undo` reverts the creation or renewal in a short second transaction and the
+   * request answers 503 MAIL_DELIVERY_FAILED without the cause; the mail service has logged it
+   * without personal data. The mail names the admin who sends it and uses that admin's language
+   * (ADR 0001: the inviter's language), then `Accept-Language`, then English.
+   */
+  private async deliver(
+    to: string,
+    canEdit: boolean,
+    token: string,
+    sender: MailSender,
+    context: InvitationRequestContext,
+    undo: () => Promise<void>,
+  ): Promise<void> {
     try {
       await this.mail.sendHouseholdInvitation(
-        input.to,
-        mailLanguage(sender?.language_code, input.context.acceptLanguage),
+        to,
+        mailLanguage(sender.language, context.acceptLanguage),
         {
-          link: this.link(input.token),
-          inviter: sender?.sender_name ?? null,
-          household: sender?.household_name ?? '',
-          canEdit: input.canEdit,
+          link: this.link(token),
+          inviter: sender.name,
+          household: sender.household,
+          canEdit,
           days: LIFETIME_DAYS,
         },
       );
     } catch (error) {
-      if (error instanceof MailDeliveryError) {
-        throw new ApiException(503, ErrorCode.MAIL_DELIVERY_FAILED);
-      }
-      throw error;
+      if (!(error instanceof MailDeliveryError)) throw error;
+      await undo();
+      throw new ApiException(503, ErrorCode.MAIL_DELIVERY_FAILED);
     }
+  }
+
+  /** Reverts an undelivered invitation mail and records it (`invitation.household.mailFailed`). */
+  private async undo(
+    householdId: string,
+    invitationId: string,
+    userId: string,
+    renewal: boolean,
+    revert: (manager: EntityManager) => Promise<unknown>,
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await revert(manager);
+      await this.audit.record(
+        {
+          action: 'invitation.household.mailFailed',
+          actorUserId: userId,
+          householdId,
+          target: { type: 'household_invitation', id: invitationId },
+          meta: { renewal },
+        },
+        manager,
+      );
+    });
   }
 
   private toDto(row: InvitationRow, now: Date): HouseholdInvitationDto {

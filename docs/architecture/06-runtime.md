@@ -22,7 +22,7 @@ With SMTP the user enters the address on A04 and the web app sends it to `POST /
 
 ## Household invitation by e-mail
 
-With SMTP an admin sends `{ canEdit, email }`. In one transaction, under the lock of the household row, the API stores the invitation bound to the address, writes the audit event, counts the mail against the recipient limit and sends the mail with the link in the admin's language. Only then does the transaction commit; if the SMTP server refuses, it rolls back and the admin gets `503 MAIL_DELIVERY_FAILED`. The response never carries the link. Renewing works the same way with a new token. The invitee accepts with the account of exactly that address (`403 INVITATION_EMAIL_MISMATCH` otherwise).
+With SMTP an admin sends `{ canEdit, email }`. The API first counts the mail against the recipient limit. In one transaction, under the lock of the household row, it stores the invitation bound to the address and writes the audit event; after the commit it sends the mail with the link in the admin's language. If the SMTP server refuses, a second short transaction deletes the invitation (on renew: restores the old token) and records `invitation.household.mailFailed`, and the admin gets `503 MAIL_DELIVERY_FAILED`. No connection or lock is held while the SMTP server answers. The response never carries the link. Renewing works the same way with a new token. The invitee accepts with the account of exactly that address (`403 INVITATION_EMAIL_MISMATCH` otherwise).
 
 ## Password reset without mail
 

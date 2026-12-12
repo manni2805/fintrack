@@ -42,8 +42,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
     const problem = toProblem(exception);
-    // A deliberate 5xx (ApiException, e.g. MAIL_DELIVERY_FAILED) was logged where it was decided.
-    if (problem.status >= 500 && !(exception instanceof ApiException)) {
+    if (problem.status >= 500) {
       this.logger.error('Unexpected error', describeError(exception));
     }
     if (response.headersSent) return;

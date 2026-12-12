@@ -190,6 +190,15 @@ describe('household invitations by e-mail (B20, B21, ADR 0001, ADR 0010)', () =>
     expect(await mailsTo(address)).toHaveLength(0);
   });
 
+  it('answers many parallel e-mail invitations to one household (no pool starvation)', async () => {
+    const addresses = Array.from({ length: 15 }, () => invitee('parallel'));
+    const responses = await Promise.all(
+      addresses.map((email) => create(shared, admin, { canEdit: false, email })),
+    );
+    expect(responses.map((response) => response.status)).toEqual(addresses.map(() => 201));
+    for (const address of addresses) await waitForMail(address);
+  });
+
   it('limits mails to one address to 5 an hour, creating and renewing together', async () => {
     const address = invitee('limit');
     const statuses: number[] = [];
@@ -251,7 +260,16 @@ describe('household invitations by e-mail when delivery fails', () => {
         shared,
       ]),
     ).toHaveLength(0);
-    expect(await auditEvents(app, 'invitation.household.created')).toHaveLength(0);
+    const [created] = await auditEvents(app, 'invitation.household.created');
+    expect(await auditEvents(app, 'invitation.household.mailFailed')).toEqual([
+      {
+        actor_user_id: admin.id,
+        household_id: shared,
+        target_type: 'household_invitation',
+        target_id: created?.target_id,
+        meta: { renewal: false },
+      },
+    ]);
     expect(logs).toContain('Mail delivery failed');
     expect(logs).not.toContain('hh-fail-invitee');
   });
@@ -259,12 +277,12 @@ describe('household invitations by e-mail when delivery fails', () => {
   it('keeps the old link working when renewing fails', async () => {
     const id = randomUUID();
     const oldHash = Buffer.alloc(32, 7);
+    const oldExpiry = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
     await dataSource.query(
       `INSERT INTO household_invitation
          (id, household_id, email, via, token_hash, can_edit, created_by, created_at, expires_at)
-       VALUES ($1, $2, 'hh-fail-renew@example.test', 'email', $3, false, $4, now(),
-               now() + interval '7 days')`,
-      [id, shared, oldHash, admin.id],
+       VALUES ($1, $2, 'hh-fail-renew@example.test', 'email', $3, false, $4, now(), $5)`,
+      [id, shared, oldHash, admin.id, oldExpiry],
     );
     const response = await request(server)
       .post(`/api/households/${shared}/invitations/${id}/renew`)
@@ -272,10 +290,14 @@ describe('household invitations by e-mail when delivery fails', () => {
       .send();
     expect(response.status).toBe(503);
     const [row] = (await dataSource.query(
-      'SELECT token_hash FROM household_invitation WHERE id = $1',
+      'SELECT token_hash, expires_at FROM household_invitation WHERE id = $1',
       [id],
-    )) as { token_hash: Buffer }[];
+    )) as { token_hash: Buffer; expires_at: Date }[];
     expect(row?.token_hash.equals(oldHash)).toBe(true);
+    expect(row?.expires_at).toEqual(oldExpiry);
+    expect(await auditEvents(app, 'invitation.household.mailFailed')).toContainEqual(
+      expect.objectContaining({ target_id: id, meta: { renewal: true } }),
+    );
   });
 });
 
