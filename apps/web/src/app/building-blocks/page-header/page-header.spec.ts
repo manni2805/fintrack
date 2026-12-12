@@ -19,13 +19,21 @@ class Host {
   readonly events: string[] = [];
 }
 
+@Component({
+  imports: [PageHeader],
+  template: `<ft-page-header title="Household"
+    ><span pnTrailing data-action>Menu</span></ft-page-header
+  >`,
+})
+class WithActions {}
+
 describe('PageHeader', () => {
   let scrollY = 0;
 
   beforeEach(() => {
     scrollY = 0;
     Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrollY });
-    TestBed.configureTestingModule({ imports: [Host], providers: provideTestApp() });
+    TestBed.configureTestingModule({ imports: [Host, WithActions], providers: provideTestApp() });
   });
 
   afterEach(() => {
@@ -105,6 +113,16 @@ describe('PageHeader', () => {
       expect(textOf(headings[0])).toBe('Profile');
       root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
       expect(fixture.componentInstance.events).toEqual(['back']);
+    });
+
+    it('puts the actions of the page on the right of the bar (pnTrailing)', async () => {
+      const fixture = TestBed.createComponent(WithActions);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const root = fixture.nativeElement as HTMLElement;
+      const trailing = root.querySelector('.pn-nav [data-action]');
+      expect(trailing?.closest('pn-nav-bar')).not.toBeNull();
+      expect(textOf(trailing)).toBe('Menu');
     });
 
     it('leaves out the Back button when back is false', async () => {

@@ -42,7 +42,13 @@ Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 ## Implementation status
 
 - API implemented (households API, part 1): household with switches, members (e-mail addresses only for admins), rename and switches, dissolve, leave, change and remove members, link invitations with renew and revoke. Invitations by e-mail wait for mail.
-- The screen itself is not built yet.
+- Built in `features/household/household-page.ts` (`/household`), reached from More → Household on the phone and the sidebar group "Manage" on desktop. The page reads the active household, its members and – for admins of a shared household – its invitations, and loads again when the active household changes. A `404` (household gone, user removed) shows a toast, reads the households again and opens the start page.
+- Members are `pn-list-row icon="user"` rows, not avatars: Pane 0.2.1 has only the round `pn-avatar` and no avatar slot in `pn-list-row` (Pane candidate, see the square avatar of Pane 3.19.0). Rows open B22 only for admins (`members.update`); for everyone else they are plain rows.
+- Invitations lists pending and expired invitations from the newest 100 (the API has no status filter; with more than 100 accepted or revoked invitations older open ones would not show). Each row opens B21.
+- "Sharing": admins of a shared household get the four `pn-switch` rows; they apply at once (`PATCH`), flip back with a toast offline or on failure. Members who are not admins see no Sharing section at all; the private household keeps its explanation.
+- "More actions" (`pn-menu` from a `more` icon button in the nav bar, via `ft-page-header`'s `pnTrailing` slot) lists only what the shared policy allows: Rename household (B19), Invite person (B20), Create household (B18), Leave household, Dissolve household. Leave and dissolve ask with `PnDialog.confirm()` (destructive), clear the offline cache, read the session again and open the start page; `409 LAST_ADMIN` shows its text in a toast.
+- "Hand over admin" has no menu item of its own: an admin makes another member Manager in B22 and then steps down with "Make member" on their own row (confirmed).
+- Switching from the card opens B17 (`ft-household-switch-sheet`), which reads `GET /api/households` for the member counts when it opens.
 
 ## States
 

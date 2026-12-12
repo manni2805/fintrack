@@ -45,6 +45,7 @@ const GUEST: HouseholdView = {
     [canCreate]="canCreate()"
     (choose)="events.push('choose:' + $event)"
     (create)="events.push('create')"
+    (opened)="events.push('opened')"
   />`,
 })
 class Host {
@@ -236,6 +237,18 @@ describe('HouseholdSwitcher', () => {
       expect(subtitles()).toEqual(['Only for you', '3 members · Manager', '2 members']);
     });
 
+    it('shows only the role while the member count is unknown (list not loaded yet)', async () => {
+      const { subtitles, open } = await render('en', (host) =>
+        host.households.set([
+          PRIVATE,
+          { ...SHARED, memberCount: null },
+          { ...GUEST, memberCount: null },
+        ]),
+      );
+      await open();
+      expect(subtitles()).toEqual(['Only for you', 'Manager', 'Member']);
+    });
+
     it('in German', async () => {
       const { subtitles, open } = await render('de');
       await open();
@@ -271,7 +284,7 @@ describe('HouseholdSwitcher', () => {
       await open();
       row('Wir zwei').querySelector<HTMLButtonElement>('button.pn-row')!.click();
       await stable();
-      expect(host.events).toEqual(['choose:h-shared']);
+      expect(host.events).toEqual(['opened', 'choose:h-shared']);
       expect(trigger().getAttribute('aria-expanded')).toBe('false');
     });
 
@@ -280,7 +293,7 @@ describe('HouseholdSwitcher', () => {
       await open();
       row('Private').querySelector<HTMLButtonElement>('button.pn-row')!.click();
       await stable();
-      expect(host.events).toEqual([]);
+      expect(host.events).toEqual(['opened']);
       expect(trigger().getAttribute('aria-expanded')).toBe('false');
     });
 
@@ -302,7 +315,7 @@ describe('HouseholdSwitcher', () => {
       expect(button.classList).toContain('pn-btn-block');
       button.click();
       await stable();
-      expect(host.events).toEqual(['create']);
+      expect(host.events).toEqual(['opened', 'create']);
       expect(trigger().getAttribute('aria-expanded')).toBe('false');
     });
 
@@ -352,7 +365,7 @@ describe('HouseholdSwitcher', () => {
       await open();
       expect(rows().every((item) => item.querySelector('button') === null)).toBe(true);
       expect(row('Private').querySelector('.pn-row')?.classList).toContain('pn-row-selected');
-      expect(host.events).toEqual([]);
+      expect(host.events).toEqual(['opened']);
     });
   });
 });

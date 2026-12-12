@@ -115,7 +115,17 @@
       "signupClosed": "Registrieren ist in diesem FinTrack gerade nicht möglich. Frag die Person, die es verwaltet.",
       "signedIn": "Du bist bereits angemeldet. Diese Einladung ist zum Anlegen eines neuen Kontos.",
       "openApp": "FinTrack öffnen",
-      "offline": "Du bist offline. Zum Annehmen der Einladung brauchst du eine Internetverbindung."
+      "offline": "Du bist offline. Zum Annehmen der Einladung brauchst du eine Internetverbindung.",
+      "household": "{inviter} lädt dich in den Haushalt „{name}“ ein.",
+      "householdNoInviter": "Du bist in den Haushalt „{name}“ eingeladen.",
+      "join": "Haushalt beitreten",
+      "notNow": "Nicht jetzt",
+      "joined": "Du bist „{name}“ beigetreten",
+      "alreadyMember": "Du bist bereits Mitglied von „{name}“.",
+      "openHousehold": "Haushalt öffnen",
+      "haveAccount": "Ich habe schon ein Konto",
+      "signInToAccept": "Melde dich an, um diese Einladung anzunehmen. Du brauchst ein bestehendes Konto.",
+      "comeBack": "Öffne den Einladungslink nach der Anmeldung noch einmal."
     },
     "unavailable": {
       "title": "FinTrack ist nicht erreichbar",
@@ -145,7 +155,105 @@
     "switch": "Haushalt wechseln",
     "switchLabel": "{name}, Haushalt wechseln",
     "create": "Haushalt erstellen",
-    "canEditGoals": "Darf Sparziele bearbeiten"
+    "canEditGoals": "Darf Sparziele bearbeiten",
+    "createText": "Du verwaltest diesen Haushalt: Du kannst Personen einladen und festlegen, was geteilt wird und wer bearbeiten darf.",
+    "field": {
+      "name": "Name",
+      "namePlaceholder": "z. B. Familie, WG, Wir zwei"
+    },
+    "saveName": "Name speichern",
+    "rename": "Haushalt umbenennen",
+    "created": "Haushalt erstellt",
+    "renamed": "Name gespeichert",
+    "gone": "Dieser Haushalt ist für dich nicht mehr verfügbar.",
+    "membersTitle": "Mitglieder",
+    "you": "{name} (du)",
+    "memberLine": "{role} · {permission}",
+    "canEdit": "Darf bearbeiten",
+    "viewOnly": "Nur ansehen",
+    "invitationsTitle": "Einladungen",
+    "noInvitations": "Keine offenen Einladungen.",
+    "invitation": {
+      "byLink": "Einladung per Link",
+      "validUntil": "Gültig bis {date}",
+      "expiredOn": "Abgelaufen am {date}",
+      "status": {
+        "pending": "Offen",
+        "expired": "Abgelaufen",
+        "accepted": "Angenommen",
+        "revoked": "Zurückgezogen"
+      },
+      "title": "Einladung",
+      "invitedBy": "Eingeladen von",
+      "deletedUser": "Gelöschte Person",
+      "sent": "Gesendet",
+      "validUntilLabel": "Gültig bis",
+      "permission": "Berechtigung",
+      "notRetrievable": "Link nicht abrufbar – erneuern, um ihn wieder zu kopieren.",
+      "renew": "Link erneuern",
+      "sendAgain": "Erneut senden",
+      "sentAgain": "Einladung erneut gesendet",
+      "revoke": "Widerrufen",
+      "revokeTitle": "Einladung widerrufen?",
+      "revokeText": "Der Link oder die E-Mail funktioniert dann nicht mehr. Du kannst die Person jederzeit neu einladen.",
+      "revoked": "Einladung widerrufen",
+      "gone": "Diese Einladung gibt es nicht mehr."
+    },
+    "sharingTitle": "Teilen",
+    "privateSharing": "Dein privater Haushalt ist nur für dich. Um Sparziele, Sparraten, Kontostände oder deine Freistellung mit anderen zu teilen, erstelle einen gemeinsamen Haushalt.",
+    "share": {
+      "goals": "Sparziele",
+      "rates": "Sparraten",
+      "balances": "Kontostände",
+      "exemption": "Freistellung",
+      "exemptionHint": "Nur selbst Geteiltes. Aus blendet es für alle aus.",
+      "footer": "Ein ausgeschalteter Bereich ist für Mitglieder ohne Verwalterrolle nicht sichtbar."
+    },
+    "leave": {
+      "action": "Haushalt verlassen",
+      "title": "„{name}“ verlassen?",
+      "text": "Du siehst diesen Haushalt dann nicht mehr. Um zurückzukommen, brauchst du eine neue Einladung.",
+      "done": "Du hast „{name}“ verlassen"
+    },
+    "dissolve": {
+      "action": "Haushalt auflösen",
+      "title": "„{name}“ auflösen?",
+      "text": "Der Haushalt und alles darin werden für alle Mitglieder gelöscht, zusammen mit seinen Einladungen. Das lässt sich nicht rückgängig machen.",
+      "done": "„{name}“ aufgelöst"
+    },
+    "member": {
+      "title": "Mitglied",
+      "since": "Mitglied seit {date}",
+      "canEditHint": "Sparziele, Sparraten, Buchungen und Kontostände geteilter Bereiche",
+      "makeAdmin": "Zum Verwalter machen",
+      "makeMember": "Zum Mitglied machen",
+      "remove": "Mitglied entfernen",
+      "removeTitle": "{name} entfernen?",
+      "removeText": "{name} sieht diesen Haushalt dann nicht mehr. Für eine Rückkehr ist eine neue Einladung nötig.",
+      "removed": "{name} entfernt",
+      "stepDownTitle": "Als Verwalter zurücktreten?",
+      "stepDownText": "Du verwaltest diesen Haushalt dann nicht mehr. Eine andere Person mit Verwalterrolle kann dich wieder zum Verwalter machen.",
+      "gone": "{name} ist kein Mitglied dieses Haushalts mehr."
+    },
+    "invite": {
+      "action": "Person einladen",
+      "to": "In „{name}“. Einladungen gelten 7 Tage.",
+      "type": "Art der Einladung",
+      "byEmail": "Per E-Mail",
+      "byLink": "Per Link",
+      "emailHint": "Per E-Mail: Nur diese Adresse kann annehmen.",
+      "linkHint": "Wer den Link hat, kann ihn einmal annehmen.",
+      "canEditHint": "Sonst nur ansehen. Gilt für Sparziele, Sparraten, Buchungen und Kontostände geteilter Bereiche.",
+      "send": "Einladung senden",
+      "createLink": "Link erstellen",
+      "sent": "Einladung gesendet",
+      "link": "Einladungslink",
+      "linkText": "Schick diesen Link an die Person, die du einlädst. Er wird nur jetzt angezeigt.",
+      "copy": "Link kopieren",
+      "copied": "Link kopiert",
+      "copyFailed": "Der Link konnte nicht kopiert werden. Markiere ihn im Feld und kopiere ihn selbst.",
+      "sendFailed": "Die Einladung konnte nicht gesendet werden. Es wurde nichts geändert – versuche es später noch einmal oder lade per Link ein."
+    }
   },
   "account": {
     "type": {
@@ -297,7 +405,9 @@
       "PASSWORD_TOO_COMMON": "Dieses Passwort ist zu verbreitet. Wähle ein anderes.",
       "CURRENT_PASSWORD_INCORRECT": "Das aktuelle Passwort ist falsch.",
       "PASSWORD_MISMATCH": "Die Passwörter stimmen nicht überein.",
-      "INVALID": "Prüfe diese Eingabe."
+      "INVALID": "Prüfe diese Eingabe.",
+      "HOUSEHOLD_NAME_TAKEN": "Du hast bereits einen Haushalt mit diesem Namen.",
+      "MAIL_DISABLED": "Dieses FinTrack kann keine E-Mails senden. Bitte die Person, die es verwaltet, um Hilfe."
     }
   },
   "notification": {
@@ -362,6 +472,7 @@
     "endedOthers": "Überall sonst abgemeldet"
   },
   "more": {
-    "app": "App"
+    "app": "App",
+    "manage": "Verwalten"
   }
 }

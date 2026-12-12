@@ -115,7 +115,17 @@
       "signupClosed": "Signing up isn’t possible on this FinTrack right now. Ask the administrator.",
       "signedIn": "You are already signed in. This invitation is for creating a new account.",
       "openApp": "Open FinTrack",
-      "offline": "You are offline. You need an internet connection to accept the invitation."
+      "offline": "You are offline. You need an internet connection to accept the invitation.",
+      "household": "{inviter} invites you to the household “{name}”.",
+      "householdNoInviter": "You are invited to the household “{name}”.",
+      "join": "Join household",
+      "notNow": "Not now",
+      "joined": "You joined “{name}”",
+      "alreadyMember": "You are already a member of “{name}”.",
+      "openHousehold": "Open household",
+      "haveAccount": "I already have an account",
+      "signInToAccept": "Sign in to accept this invitation. You need an existing account.",
+      "comeBack": "After signing in, open the invitation link again."
     },
     "unavailable": {
       "title": "FinTrack can’t be reached",
@@ -145,7 +155,105 @@
     "switch": "Switch household",
     "switchLabel": "{name}, switch household",
     "create": "Create household",
-    "canEditGoals": "Can edit savings goals"
+    "canEditGoals": "Can edit savings goals",
+    "createText": "You’ll manage this household: you can invite people and decide what is shared and who may edit.",
+    "field": {
+      "name": "Name",
+      "namePlaceholder": "e.g. Family, flatshare, The two of us"
+    },
+    "saveName": "Save name",
+    "rename": "Rename household",
+    "created": "Household created",
+    "renamed": "Name saved",
+    "gone": "This household is no longer available to you.",
+    "membersTitle": "Members",
+    "you": "{name} (you)",
+    "memberLine": "{role} · {permission}",
+    "canEdit": "Can edit",
+    "viewOnly": "View only",
+    "invitationsTitle": "Invitations",
+    "noInvitations": "No open invitations.",
+    "invitation": {
+      "byLink": "Invitation by link",
+      "validUntil": "Valid until {date}",
+      "expiredOn": "Expired on {date}",
+      "status": {
+        "pending": "Open",
+        "expired": "Expired",
+        "accepted": "Accepted",
+        "revoked": "Revoked"
+      },
+      "title": "Invitation",
+      "invitedBy": "Invited by",
+      "deletedUser": "Deleted user",
+      "sent": "Sent",
+      "validUntilLabel": "Valid until",
+      "permission": "Permission",
+      "notRetrievable": "Link not retrievable – renew to copy it again.",
+      "renew": "Renew link",
+      "sendAgain": "Send again",
+      "sentAgain": "Invitation sent again",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke invitation?",
+      "revokeText": "The link or e-mail no longer works. You can invite the person again at any time.",
+      "revoked": "Invitation revoked",
+      "gone": "This invitation no longer exists."
+    },
+    "sharingTitle": "Sharing",
+    "privateSharing": "Your private household is only for you. To share savings goals, savings rates, balances or your tax exemption with others, create a shared household.",
+    "share": {
+      "goals": "Savings goals",
+      "rates": "Savings rates",
+      "balances": "Balances",
+      "exemption": "Tax exemption",
+      "exemptionHint": "Only what members shared. Off hides it for everyone.",
+      "footer": "A switch that is off hides that area from members who aren’t managers."
+    },
+    "leave": {
+      "action": "Leave household",
+      "title": "Leave “{name}”?",
+      "text": "You will no longer see this household. To come back you need a new invitation.",
+      "done": "You left “{name}”"
+    },
+    "dissolve": {
+      "action": "Dissolve household",
+      "title": "Dissolve “{name}”?",
+      "text": "The household and everything in it are deleted for all members, together with its invitations. This can’t be undone.",
+      "done": "“{name}” dissolved"
+    },
+    "member": {
+      "title": "Member",
+      "since": "Member since {date}",
+      "canEditHint": "Savings goals, savings rates, bookings and balances of shared areas",
+      "makeAdmin": "Make manager",
+      "makeMember": "Make member",
+      "remove": "Remove member",
+      "removeTitle": "Remove {name}?",
+      "removeText": "{name} will no longer see this household. To come back, they need a new invitation.",
+      "removed": "{name} removed",
+      "stepDownTitle": "Step down as manager?",
+      "stepDownText": "You will no longer manage this household. Another manager can make you a manager again.",
+      "gone": "{name} is no longer a member of this household."
+    },
+    "invite": {
+      "action": "Invite person",
+      "to": "To “{name}”. Invitations are valid for 7 days.",
+      "type": "Type of invitation",
+      "byEmail": "By email",
+      "byLink": "By link",
+      "emailHint": "By email: only this address can accept.",
+      "linkHint": "Anyone with the link can accept it once.",
+      "canEditHint": "Otherwise view only. Applies to savings goals, savings rates, bookings and balances of shared areas.",
+      "send": "Send invitation",
+      "createLink": "Create link",
+      "sent": "Invitation sent",
+      "link": "Invitation link",
+      "linkText": "Send this link to the person you are inviting. It is shown only now.",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "copyFailed": "Couldn’t copy the link. Select it in the field and copy it yourself.",
+      "sendFailed": "The invitation couldn’t be sent. Nothing was changed – try again later or invite by link."
+    }
   },
   "account": {
     "type": {
@@ -297,7 +405,9 @@
       "PASSWORD_TOO_COMMON": "This password is too common. Choose another one.",
       "CURRENT_PASSWORD_INCORRECT": "The current password is incorrect.",
       "PASSWORD_MISMATCH": "The passwords don’t match.",
-      "INVALID": "Check this entry."
+      "INVALID": "Check this entry.",
+      "HOUSEHOLD_NAME_TAKEN": "You already have a household with this name.",
+      "MAIL_DISABLED": "This FinTrack can’t send email. Ask the administrator."
     }
   },
   "notification": {
@@ -362,6 +472,7 @@
     "endedOthers": "Signed out everywhere else"
   },
   "more": {
-    "app": "App"
+    "app": "App",
+    "manage": "Manage"
   }
 }

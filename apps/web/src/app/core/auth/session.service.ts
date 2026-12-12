@@ -171,6 +171,15 @@ export class SessionService {
     }
   }
 
+  /**
+   * Reads `GET /api/auth/me` again after the server changed what it says (B18 and A05 make a
+   * household active, leaving or dissolving one falls back to the private household). Unlike the
+   * check at start, an expired session opens the re-login dialog (E5).
+   */
+  async refresh(): Promise<void> {
+    this.signedIn(await firstValueFrom(this.http.get<MeResponse>('/api/auth/me')));
+  }
+
   /** S15: the user after `PATCH /api/me`. */
   updateUser(user: MeUser): void {
     this.meState.update((me) => me && { ...me, user });

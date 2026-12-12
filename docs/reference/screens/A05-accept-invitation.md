@@ -16,8 +16,8 @@ Accept an invitation: a **household invitation** (join a shared household) or an
 - On load the app sends the token to the API and shows a preview card:
   - household invitation: “{inviter} invites you to the household “{household}”.” and the permission (“Can edit” or “View only”), valid until …;
   - app invitation: “You are invited to use this FinTrack.”, valid until ….
-- Signed out, household invitation, sign-up allowed (`signupAllowed` in the preview): “Create account” (`filled lg block`, A02 with the invitation) and “I already have an account” (`plain lg block`, A03, then back here).
-- Signed out, household invitation, sign-up not allowed: text “Sign in to accept this invitation. You need an existing account.” and only “Sign in” (`filled lg block`, A03, then back here); no sign-up.
+- Signed out, household invitation, sign-up allowed (`signupAllowed` in the preview): the sign-up form of A02 inline with the invitation (“Create account”) and “I already have an account” (`plain lg block`, A03).
+- Signed out, household invitation, sign-up not allowed: text “Sign in to accept this invitation. You need an existing account.” and only “Sign in” (`filled lg block`, A03); no sign-up.
 - Signed out, app invitation: the sign-up form of A02 inline (Name, E-mail, Password), “Create account”.
 - Signed in, household invitation: “Join household” (`filled lg block`) and “Not now” (`plain lg block`).
 - Invalid link: `pn-empty-state` “This invitation is no longer valid” – “Ask for a new invitation.” (unknown, expired, used or revoked look the same).
@@ -60,4 +60,10 @@ FinTrack-own: password rules checklist.
 
 - Built in `features/auth/invitation-page.ts` for **app invitations** (registration mode `invite`): route `/invitation#token=…`, the token is removed from the address at once, `POST /api/invitations/preview` shows the card with the expiry date, then the A02 form with the token.
 - `INVITATION_EMAIL_MISMATCH` is shown at the e-mail field; an invalid link shows an empty state; `signupAllowed: false` shows a note and "Sign in". Signed in, the page shows a note and "Open FinTrack".
-- Deferred to the households slice: household invitations (join, "Not now", sign in and come back to the link). The API for them exists (households API, part 1): the preview returns `household` with name, inviter and permission, `POST /api/invitations/accept` joins a signed-in user, and sign-up accepts a household invitation token.
+
+## Implementation status (households slice)
+
+- Household invitations are built: the card names inviter, household, permission and expiry ("You are invited to the household …" when the inviting account was deleted). Signed in: "Join household" and "Not now"; joining clears the offline cache, reads the session and the households again (the server makes the household active), shows the toast and opens the start page.
+- `409 ALREADY_MEMBER` shows "You are already a member of “…”." with "Open household": the answer carries no household id, so the household is found by name among the user's shared households and made active when the name is unique; otherwise S13 opens the active one.
+- `403 INVITATION_EMAIL_MISMATCH` shows the error text with "Sign out" (`plain lg block`); afterwards the page shows the signed-out variant.
+- Deviation: signing in does not come back to the invitation. The token is kept in memory only (never in storage), so after A03 the page cannot continue; signed out, the page says "After signing in, open the invitation link again." Coming back would need the token kept across the sign-in (open question for the owner).

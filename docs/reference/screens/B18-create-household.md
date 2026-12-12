@@ -22,6 +22,11 @@ Primary action: “Create household” (`filled lg block`).
 - The creator becomes admin; afterwards the new household is active.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status (households slice)
+
+- B18 and B19 are one component, `features/household/household-name-sheet.ts`. The name is checked on the device (not empty, at most 30 characters counted as code points) before it is sent; `HOUSEHOLD_NAME_TAKEN` appears at the field.
+- After creating, the session and the household list are read again, the offline cache is cleared and S13 opens with the new, active household. Opened from B17 or from "More actions" on S13.
+
 ## Data
 
 - `POST /api/households`
