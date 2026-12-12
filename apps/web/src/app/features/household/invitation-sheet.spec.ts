@@ -117,6 +117,16 @@ describe('B21 invitation', () => {
     );
   });
 
+  it('closes with a toast when the invitation is gone (404)', async () => {
+    const { sheet, ref } = await open();
+    const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+    click(sheet, 'Renew link');
+    await answerCsrf();
+    failWith({ method: 'POST', url: `${URL}/renew` }, 404, ErrorCode.NOT_FOUND);
+    expect(await ref.closed).toBe(true);
+    expect(toast).toHaveBeenCalledWith('This invitation no longer exists.', { tone: 'warning' });
+  });
+
   it('offline: disables renewing and revoking and names the reason', async () => {
     const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     const { sheet } = await open();

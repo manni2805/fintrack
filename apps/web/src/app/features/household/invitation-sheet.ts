@@ -43,7 +43,7 @@ let nextId = 0;
  * e-mail invitation offers "Send again". "Revoke" asks first. The sheet closes with `true` when
  * something changed, so S13 reads its invitations again. An invitation accepted or revoked
  * meanwhile (409 INVITATION_INVALID) says so above the buttons; a household or invitation that is
- * gone (404) closes the sheet. Offline both actions are disabled with the offline line.
+ * gone (404) closes the sheet with a toast. Offline both actions are disabled with the offline line.
  */
 @Component({
   selector: 'ft-invitation-sheet',
@@ -199,7 +199,8 @@ export class InvitationSheet {
       await action();
     } catch (error) {
       if (isGone(error)) {
-        // The invitation or the household is gone: S13 reads it again and finds out which.
+        // The invitation or the household is gone: S13 reads it again (and says if the household is).
+        this.feedback.notice('household.invitation.gone');
         this.ref.close(true);
         return;
       }

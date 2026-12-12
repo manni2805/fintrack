@@ -104,6 +104,9 @@ type State =
               </p>
             </pn-card>
             @if (household && signedIn()) {
+              @if (joinError(); as message) {
+                <pn-banner tone="danger">{{ t(message.key, message.params) }}</pn-banner>
+              }
               @switch (outcome()) {
                 @case ('member') {
                   <p class="t-body">
@@ -126,9 +129,6 @@ type State =
                   </button>
                 }
                 @default {
-                  @if (joinError(); as message) {
-                    <pn-banner tone="danger">{{ t(message.key, message.params) }}</pn-banner>
-                  }
                   <button
                     pnButton
                     variant="filled"
@@ -258,8 +258,12 @@ export class InvitationPage {
 
   /** The invitation is for another address: sign out; the page then offers the signed-out way. */
   protected async signOut(): Promise<void> {
-    await this.session.signOut();
-    this.outcome.set(null);
+    try {
+      await this.session.signOut();
+      this.outcome.set(null);
+    } catch (error) {
+      this.joinError.set(errorMessage(error));
+    }
   }
 
   protected home(): void {

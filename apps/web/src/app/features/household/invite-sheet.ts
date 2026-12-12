@@ -192,7 +192,8 @@ export class InviteSheet {
         return;
       }
       const fields = fieldMessages(error);
-      if (Object.keys(fields).length > 0) this.errors.set(fields);
+      // Only the e-mail field is shown (and only for "By email"); any other field error goes above.
+      if (this.via() === 'email' && fields['email']) this.errors.set({ email: fields['email'] });
       else this.formError.set(sheetError(error));
     } finally {
       this.busy.set(false);

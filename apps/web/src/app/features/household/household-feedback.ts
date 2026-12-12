@@ -57,6 +57,11 @@ export class HouseholdFeedback {
     this.toast.show(this.transloco.translate('offline.sheetHint'), { tone: 'warning' });
   }
 
+  /** Something changed meanwhile (e.g. a member or invitation is gone): a warning toast. */
+  notice(key: string, params?: Record<string, unknown>): void {
+    this.toast.show(this.transloco.translate(key, params), { tone: 'warning' });
+  }
+
   /** Success: a short toast. */
   done(key: string, params?: Record<string, unknown>): void {
     this.toast.show(this.transloco.translate(key, params), { tone: 'success' });

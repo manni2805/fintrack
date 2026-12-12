@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { ErrorCode } from '@fintrack/shared';
+import { PnToast } from '@manni2805/pane';
 import {
   PRIVATE_ID,
   SHARED_ID,
@@ -9,10 +11,12 @@ import {
 import {
   LEVEL_1,
   answerCsrf,
+  failWith,
   http,
   me,
   openSignedIn,
   provideTestApp,
+  settle,
   textOf,
 } from '../../../testing/test-app';
 import { OfflineCache } from '../../core/offline/offline-cache';
@@ -110,6 +114,26 @@ describe('shell and S14 More', () => {
       await refresh();
       expect(clear).toHaveBeenCalled();
       expect(textOf(trigger(root))).toBe('Wir zwei');
+    });
+
+    it('says so and reads the households again when the household is gone (404)', async () => {
+      const { root, refresh } = await openSignedIn('/more', null, user());
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      await openSwitcher(root, refresh);
+      sheetRows()[1]?.querySelector('button')?.click();
+      await answerCsrf();
+      failWith({ method: 'PATCH', url: '/api/me/preferences' }, 404, ErrorCode.NOT_FOUND);
+      await settle();
+      http()
+        .expectOne('/api/auth/me')
+        .flush(withHouseholds(me({}, 'en'), [privateSummary()]));
+      await settle();
+      http().expectOne('/api/households').flush([privateSummary()]);
+      await refresh();
+      expect(toast).toHaveBeenCalledWith('This household is no longer available to you.', {
+        tone: 'warning',
+      });
+      expect(textOf(trigger(root))).toBe('Private');
     });
 
     it('opens B18 from "Create household"', async () => {

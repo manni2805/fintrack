@@ -140,6 +140,21 @@ describe('B20 invite person', () => {
     expect(button(sheet, 'Create link')).toBeDefined();
   });
 
+  it('says so above the buttons when the user may not invite (403)', async () => {
+    const { sheet, refresh } = await open();
+    click(sheet, 'Create link');
+    await answerCsrf();
+    failWith(
+      { method: 'POST', url: `/api/households/${SHARED_ID}/invitations` },
+      403,
+      ErrorCode.FORBIDDEN,
+    );
+    await refresh();
+    expect(textOf(sheet.querySelector('pn-banner'))).toContain(
+      'You don’t have permission for this in this household.',
+    );
+  });
+
   it('offline: disables the primary action and names the reason', async () => {
     const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     const { sheet } = await open();

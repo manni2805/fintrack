@@ -135,7 +135,11 @@ describe('A05 accept an invitation', () => {
         });
 
     async function openAsUser() {
-      const page = await openSignedIn(`/invitation#token=${TOKEN}`);
+      const page = await openSignedIn(
+        `/invitation#token=${TOKEN}`,
+        null,
+        withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()]),
+      );
       await answerCsrf();
       preview();
       await page.refresh();
@@ -187,6 +191,23 @@ describe('A05 accept an invitation', () => {
       expect(textOf(root)).toContain('You are already a member of “Wir zwei”.');
       expect(button(root, 'Open household')).toBeDefined();
       expect(button(root, 'Join household')).toBeUndefined();
+    });
+
+    it('"Open household" makes the household of that name active and opens S13', async () => {
+      const { root, refresh } = await openAsUser();
+      click(root, 'Join household');
+      await settle();
+      failWith('/api/invitations/accept', 409, ErrorCode.ALREADY_MEMBER);
+      await refresh();
+      click(root, 'Open household');
+      await settle();
+      const patch = http().expectOne({ method: 'PATCH', url: '/api/me/preferences' });
+      expect(patch.request.body).toEqual({ activeHouseholdId: SHARED_ID });
+      patch.flush({ ...me().preferences, activeHouseholdId: SHARED_ID });
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/household');
+      // S13 starts loading the household; this test ends here.
+      http().match(() => true);
     });
 
     it('offers to sign out when the invitation is for another address', async () => {

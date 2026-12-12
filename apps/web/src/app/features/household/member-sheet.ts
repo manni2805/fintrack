@@ -44,8 +44,9 @@ let nextId = 0;
  * and there is no "Remove member" – leaving is on S13. The last manager cannot be demoted or
  * removed: the API answers `409 LAST_ADMIN`, shown above the buttons. The sheet closes with `true`
  * when the role changed or the member was removed; S13 reads the members again whenever it closes.
- * A member or household that is gone (404) closes it, and S13 finds out which. Offline the changes are disabled with the offline
- * line.
+ * A member or household that is gone (404) closes it with a toast; S13 then reads the household
+ * again (and says so if the household itself is gone). Offline the changes are disabled with the
+ * offline line.
  */
 @Component({
   selector: 'ft-member-sheet',
@@ -226,7 +227,8 @@ export class MemberSheet {
 
   private async failed(error: unknown): Promise<void> {
     if (isGone(error)) {
-      // The member left or the household is gone: S13 reads it again and says which.
+      // The member left or the household is gone: S13 reads it again (and says if the household is).
+      this.feedback.notice('household.member.gone', { name: this.member().name });
       this.ref.close(true);
       return;
     }

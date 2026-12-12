@@ -196,7 +196,8 @@
       "revoke": "Widerrufen",
       "revokeTitle": "Einladung widerrufen?",
       "revokeText": "Der Link oder die E-Mail funktioniert dann nicht mehr. Du kannst die Person jederzeit neu einladen.",
-      "revoked": "Einladung widerrufen"
+      "revoked": "Einladung widerrufen",
+      "gone": "Diese Einladung gibt es nicht mehr."
     },
     "sharingTitle": "Teilen",
     "privateSharing": "Dein privater Haushalt ist nur für dich. Um Sparziele, Sparraten, Kontostände oder deine Freistellung mit anderen zu teilen, erstelle einen gemeinsamen Haushalt.",
@@ -231,7 +232,8 @@
       "removeText": "{name} sieht diesen Haushalt dann nicht mehr. Für eine Rückkehr ist eine neue Einladung nötig.",
       "removed": "{name} entfernt",
       "stepDownTitle": "Als Verwalter zurücktreten?",
-      "stepDownText": "Du verwaltest diesen Haushalt dann nicht mehr. Eine andere Person mit Verwalterrolle kann dich wieder zum Verwalter machen."
+      "stepDownText": "Du verwaltest diesen Haushalt dann nicht mehr. Eine andere Person mit Verwalterrolle kann dich wieder zum Verwalter machen.",
+      "gone": "{name} ist kein Mitglied dieses Haushalts mehr."
     },
     "invite": {
       "action": "Person einladen",

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
-import { PnDialog } from '@manni2805/pane';
+import { PnDialog, PnToast } from '@manni2805/pane';
 import {
   OTHER_ID,
   SHARED_ID,
@@ -132,6 +132,39 @@ describe('B22 member', () => {
     expect(textOf(sheet.querySelector('pn-banner'))).toContain(
       'Make someone else a manager first.',
     );
+  });
+
+  it('moves "Can edit" back and says why when the change fails (403)', async () => {
+    const { sheet, refresh } = await open();
+    canEdit(sheet)?.click();
+    await answerCsrf();
+    failWith(
+      { method: 'PATCH', url: `/api/households/${SHARED_ID}/members/${OTHER_ID}` },
+      403,
+      ErrorCode.FORBIDDEN,
+    );
+    await refresh();
+    await refresh();
+    expect(canEdit(sheet)?.getAttribute('aria-checked')).toBe('false');
+    expect(textOf(sheet.querySelector('pn-banner'))).toContain(
+      'You don’t have permission for this in this household.',
+    );
+  });
+
+  it('closes with a toast when the member is gone (404)', async () => {
+    const { sheet, ref } = await open();
+    const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+    click(sheet, 'Make manager');
+    await answerCsrf();
+    failWith(
+      { method: 'PATCH', url: `/api/households/${SHARED_ID}/members/${OTHER_ID}` },
+      404,
+      ErrorCode.NOT_FOUND,
+    );
+    expect(await ref.closed).toBe(true);
+    expect(toast).toHaveBeenCalledWith('Zweite Person is no longer a member of this household.', {
+      tone: 'warning',
+    });
   });
 
   it('offline: disables the changes and names the reason', async () => {

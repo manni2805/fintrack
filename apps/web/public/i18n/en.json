@@ -196,7 +196,8 @@
       "revoke": "Revoke",
       "revokeTitle": "Revoke invitation?",
       "revokeText": "The link or e-mail no longer works. You can invite the person again at any time.",
-      "revoked": "Invitation revoked"
+      "revoked": "Invitation revoked",
+      "gone": "This invitation no longer exists."
     },
     "sharingTitle": "Sharing",
     "privateSharing": "Your private household is only for you. To share savings goals, savings rates, balances or your tax exemption with others, create a shared household.",
@@ -231,7 +232,8 @@
       "removeText": "{name} will no longer see this household. To come back, they need a new invitation.",
       "removed": "{name} removed",
       "stepDownTitle": "Step down as manager?",
-      "stepDownText": "You will no longer manage this household. Another manager can make you a manager again."
+      "stepDownText": "You will no longer manage this household. Another manager can make you a manager again.",
+      "gone": "{name} is no longer a member of this household."
     },
     "invite": {
       "action": "Invite person",
