@@ -119,6 +119,20 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
       expect(textOf(root)).not.toContain('Check your inbox');
     });
 
+    it('says at the field when mail was turned off meanwhile (MAIL_DISABLED)', async () => {
+      const { root, refresh } = await openPage('/forgot-password', { mailEnabled: true });
+      typeInto(root, 'email', 'user@example.com');
+      click(root, 'Send link');
+      await respond(refresh, '/api/auth/password/forgot', (url) =>
+        failWith(url, 400, ErrorCode.VALIDATION_FAILED, {
+          errors: { email: field('MAIL_DISABLED') },
+        }),
+      );
+      expect(textOf(fieldOf(root, 'email'))).toContain(
+        'This FinTrack can’t send email. Ask the administrator.',
+      );
+    });
+
     it('with mail shows the waiting time of a 429 and keeps the form', async () => {
       const { root, refresh } = await openPage('/forgot-password', { mailEnabled: true });
       typeInto(root, 'email', 'user@example.com');

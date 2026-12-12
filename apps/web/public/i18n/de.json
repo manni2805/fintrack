@@ -305,6 +305,7 @@
       "PASSWORD_TOO_COMMON": "Dieses Passwort ist zu verbreitet. Wähle ein anderes.",
       "CURRENT_PASSWORD_INCORRECT": "Das aktuelle Passwort ist falsch.",
       "PASSWORD_MISMATCH": "Die Passwörter stimmen nicht überein.",
+      "MAIL_DISABLED": "Dieses FinTrack kann keine E-Mails senden. Bitte die Person, die es verwaltet, um Hilfe.",
       "INVALID": "Prüfe diese Eingabe."
     }
   },
