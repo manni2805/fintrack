@@ -600,6 +600,11 @@ ft-page-header {
   gap: var(--space-2);
 }
 
+/* B20, B21: the invitation link replaces the content of the sheet; its host takes no room. */
+.ft-invitation-link {
+  display: contents;
+}
+
 /* B22: the member's avatar next to name, e-mail and joining date. */
 .ft-member-head {
   display: flex;

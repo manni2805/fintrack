@@ -1,8 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type {
+  CreatedHouseholdInvitation,
   HouseholdCreateRequest,
   HouseholdDetail,
+  HouseholdInvitationCreateRequest,
   HouseholdInvitationPage,
   HouseholdMemberInfo,
   HouseholdSummary,
@@ -135,6 +137,13 @@ export class HouseholdsService {
   /** B22: removes a member (admins). */
   async removeMember(id: string, userId: string): Promise<void> {
     await firstValueFrom(this.http.delete<null>(`/api/households/${id}/members/${userId}`));
+  }
+
+  /** B20: invites a person (admins); the answer carries the link, once. */
+  invite(id: string, body: HouseholdInvitationCreateRequest): Promise<CreatedHouseholdInvitation> {
+    return firstValueFrom(
+      this.http.post<CreatedHouseholdInvitation>(`/api/households/${id}/invitations`, body),
+    );
   }
 
   /** S13: the household with its sharing switches. */

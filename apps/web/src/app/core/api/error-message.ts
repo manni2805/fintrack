@@ -1,4 +1,4 @@
-import { ErrorCode, HOUSEHOLD_NAME_TAKEN, isErrorCode } from '@fintrack/shared';
+import { ErrorCode, HOUSEHOLD_NAME_TAKEN, MAIL_DISABLED, isErrorCode } from '@fintrack/shared';
 import { ApiError } from './api-error';
 
 /** A translation key with its parameters: `t(message.key, message.params)`. */
@@ -18,6 +18,7 @@ const FIELD_CODES = new Set([
   'CURRENT_PASSWORD_INCORRECT',
   'PASSWORD_MISMATCH',
   HOUSEHOLD_NAME_TAKEN,
+  MAIL_DISABLED,
 ]);
 
 /**

@@ -22,13 +22,12 @@ import {
   PnSheetRef,
   PnSwitch,
 } from '@manni2805/pane';
-import { ApiError } from '../../core/api/api-error';
-import { type Message, errorMessage } from '../../core/api/error-message';
+import type { Message } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
-import { HouseholdFeedback, isGone } from './household-feedback';
+import { HouseholdFeedback, isGone, sheetError } from './household-feedback';
 
 export interface MemberSheetData {
   household: HouseholdDetail;
@@ -231,10 +230,6 @@ export class MemberSheet {
       this.ref.close(true);
       return;
     }
-    this.error.set(
-      error instanceof ApiError && error.status === 403
-        ? { key: 'error.forbidden', params: {} }
-        : errorMessage(error),
-    );
+    this.error.set(sheetError(error));
   }
 }

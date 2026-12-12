@@ -208,6 +208,24 @@
       "removed": "{name} removed",
       "stepDownTitle": "Step down as manager?",
       "stepDownText": "You will no longer manage this household. Another manager can make you a manager again."
+    },
+    "invite": {
+      "action": "Invite person",
+      "to": "To “{name}”. Invitations are valid for 7 days.",
+      "type": "Type of invitation",
+      "byEmail": "By email",
+      "byLink": "By link",
+      "emailHint": "By email: only this address can accept.",
+      "linkHint": "Anyone with the link can accept it once.",
+      "canEditHint": "Otherwise view only. Applies to savings goals, savings rates, bookings and balances of shared areas.",
+      "send": "Send invitation",
+      "createLink": "Create link",
+      "sent": "Invitation sent",
+      "link": "Invitation link",
+      "linkText": "Send this link to the person you are inviting. It is shown only now.",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "copyFailed": "Couldn’t copy the link. Select it in the field and copy it yourself."
     }
   },
   "account": {
@@ -361,7 +379,8 @@
       "CURRENT_PASSWORD_INCORRECT": "The current password is incorrect.",
       "PASSWORD_MISMATCH": "The passwords don’t match.",
       "INVALID": "Check this entry.",
-      "HOUSEHOLD_NAME_TAKEN": "You already have a household with this name."
+      "HOUSEHOLD_NAME_TAKEN": "You already have a household with this name.",
+      "MAIL_DISABLED": "Invitations by email aren’t available on this FinTrack. Invite by link instead."
     }
   },
   "notification": {

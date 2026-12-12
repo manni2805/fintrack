@@ -1,0 +1,151 @@
+import { TestBed } from '@angular/core/testing';
+import { ErrorCode, MAIL_DISABLED } from '@fintrack/shared';
+import { PnToast } from '@manni2805/pane';
+import {
+  SHARED_ID,
+  detailOf,
+  invitationInfo,
+  openSheet,
+  privateSummary,
+  sharedSummary,
+  withHouseholds,
+} from '../../../testing/households';
+import {
+  answerCsrf,
+  button,
+  click,
+  failWith,
+  field,
+  fieldOf,
+  http,
+  me,
+  provideTestApp,
+  startSession,
+  textOf,
+  typeInto,
+} from '../../../testing/test-app';
+import { InviteSheet, type InviteSheetData } from './invite-sheet';
+
+const LINK = 'https://fintrack.example.test/invitation#token=abc';
+
+describe('B20 invite person', () => {
+  let writeText: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: provideTestApp() });
+    writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  });
+  afterEach(() => {
+    http().verify();
+    document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+    Reflect.deleteProperty(navigator, 'clipboard');
+  });
+
+  async function open(mailEnabled = false) {
+    await startSession(
+      { mailEnabled },
+      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], SHARED_ID),
+    );
+    const data: InviteSheetData = { household: detailOf(sharedSummary()) };
+    return openSheet<boolean>(InviteSheet, data);
+  }
+
+  const canEdit = (sheet: HTMLElement) =>
+    sheet.querySelector<HTMLButtonElement>('button[role="switch"]');
+
+  it('without mail invites by link only and says how long it is valid', async () => {
+    const { sheet } = await open();
+    expect(textOf(sheet)).toContain('To “Wir zwei”. Invitations are valid for 7 days.');
+    expect(textOf(sheet)).toContain('Anyone with the link can accept it once.');
+    expect(sheet.querySelector('pn-segmented')).toBeNull();
+    expect(sheet.querySelector('input[name="email"]')).toBeNull();
+    expect(canEdit(sheet)?.getAttribute('aria-label')).toBe('Can edit');
+  });
+
+  it('creates a link, shows it once and copies it', async () => {
+    const { sheet, refresh } = await open();
+    const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+    canEdit(sheet)?.click();
+    await refresh();
+    click(sheet, 'Create link');
+    await answerCsrf();
+    const post = http().expectOne({
+      method: 'POST',
+      url: `/api/households/${SHARED_ID}/invitations`,
+    });
+    expect(post.request.body).toEqual({ canEdit: true });
+    post.flush({ ...invitationInfo({ canEdit: true }), link: LINK });
+    await refresh();
+    expect(sheet.querySelector<HTMLInputElement>('input[name="link"]')?.value).toBe(LINK);
+    expect(textOf(sheet)).toContain('It is shown only now.');
+    click(sheet, 'Copy link');
+    await refresh();
+    expect(writeText).toHaveBeenCalledWith(LINK);
+    expect(toast).toHaveBeenCalledWith('Link copied', { tone: 'success' });
+  });
+
+  it('with mail offers both kinds and sends an e-mail invitation', async () => {
+    const { sheet, refresh, ref } = await open(true);
+    const segmented = sheet.querySelector('pn-segmented');
+    expect(textOf(segmented)).toContain('By email');
+    expect(textOf(segmented)).toContain('By link');
+    expect(textOf(sheet)).toContain('By email: only this address can accept.');
+    typeInto(sheet, 'email', 'drei@example.com');
+    await refresh();
+    click(sheet, 'Send invitation');
+    await answerCsrf();
+    const post = http().expectOne({
+      method: 'POST',
+      url: `/api/households/${SHARED_ID}/invitations`,
+    });
+    expect(post.request.body).toEqual({ canEdit: false, email: 'drei@example.com' });
+    post.flush({
+      ...invitationInfo({ via: 'email', email: 'drei@example.com' }),
+      link: LINK,
+    });
+    expect(await ref.closed).toBe(true);
+  });
+
+  it('shows MAIL_DISABLED at the e-mail field', async () => {
+    const { sheet, refresh } = await open(true);
+    typeInto(sheet, 'email', 'drei@example.com');
+    await refresh();
+    click(sheet, 'Send invitation');
+    await answerCsrf();
+    failWith(
+      { method: 'POST', url: `/api/households/${SHARED_ID}/invitations` },
+      400,
+      ErrorCode.VALIDATION_FAILED,
+      { errors: { email: field(MAIL_DISABLED) } },
+    );
+    await refresh();
+    expect(textOf(fieldOf(sheet, 'email'))).toContain(
+      'Invitations by email aren’t available on this FinTrack. Invite by link instead.',
+    );
+  });
+
+  it('keeps the input and says "Not saved" when too many invitations were sent', async () => {
+    const { sheet, refresh } = await open();
+    click(sheet, 'Create link');
+    await answerCsrf();
+    failWith(
+      { method: 'POST', url: `/api/households/${SHARED_ID}/invitations` },
+      429,
+      ErrorCode.RATE_LIMITED,
+      { headers: { 'Retry-After': '120' } },
+    );
+    await refresh();
+    expect(textOf(sheet.querySelector('pn-banner'))).toContain('Try again in 2 minutes.');
+    expect(button(sheet, 'Create link')).toBeDefined();
+  });
+
+  it('offline: disables the primary action and names the reason', async () => {
+    const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const { sheet } = await open();
+    const line = sheet.querySelector('[pnSheetOffline]');
+    expect(button(sheet, 'Create link')?.disabled).toBe(true);
+    expect(button(sheet, 'Create link')?.getAttribute('aria-describedby')).toBe(line?.id);
+    offline.mockRestore();
+  });
+});

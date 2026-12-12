@@ -2,12 +2,18 @@ import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { PnToast } from '@manni2805/pane';
 import { ApiError } from '../../core/api/api-error';
-import { errorMessage } from '../../core/api/error-message';
+import { type Message, errorMessage } from '../../core/api/error-message';
 import { HouseholdsService } from '../../core/households/households.service';
 
 /** `404`: the household is gone, or the user is no longer a member of it (ADR 0011). */
 export const isGone = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 404;
+
+/** The text above the buttons of a household sheet: `403` gets the household text (states.md). */
+export const sheetError = (error: unknown): Message =>
+  error instanceof ApiError && error.status === 403
+    ? { key: 'error.forbidden', params: {} }
+    : errorMessage(error);
 
 /**
  * Feedback of the household screens (states.md, ADR 0017). A `404` means the household is gone or

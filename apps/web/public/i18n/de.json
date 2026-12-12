@@ -208,6 +208,24 @@
       "removed": "{name} entfernt",
       "stepDownTitle": "Als Verwalter zurücktreten?",
       "stepDownText": "Du verwaltest diesen Haushalt dann nicht mehr. Eine andere Person mit Verwalterrolle kann dich wieder zum Verwalter machen."
+    },
+    "invite": {
+      "action": "Person einladen",
+      "to": "In „{name}“. Einladungen gelten 7 Tage.",
+      "type": "Art der Einladung",
+      "byEmail": "Per E-Mail",
+      "byLink": "Per Link",
+      "emailHint": "Per E-Mail: Nur diese Adresse kann annehmen.",
+      "linkHint": "Wer den Link hat, kann ihn einmal annehmen.",
+      "canEditHint": "Sonst nur ansehen. Gilt für Sparziele, Sparraten, Buchungen und Kontostände geteilter Bereiche.",
+      "send": "Einladung senden",
+      "createLink": "Link erstellen",
+      "sent": "Einladung gesendet",
+      "link": "Einladungslink",
+      "linkText": "Schick diesen Link an die Person, die du einlädst. Er wird nur jetzt angezeigt.",
+      "copy": "Link kopieren",
+      "copied": "Link kopiert",
+      "copyFailed": "Der Link konnte nicht kopiert werden. Markiere ihn im Feld und kopiere ihn selbst."
     }
   },
   "account": {
@@ -361,7 +379,8 @@
       "CURRENT_PASSWORD_INCORRECT": "Das aktuelle Passwort ist falsch.",
       "PASSWORD_MISMATCH": "Die Passwörter stimmen nicht überein.",
       "INVALID": "Prüfe diese Eingabe.",
-      "HOUSEHOLD_NAME_TAKEN": "Du hast bereits einen Haushalt mit diesem Namen."
+      "HOUSEHOLD_NAME_TAKEN": "Du hast bereits einen Haushalt mit diesem Namen.",
+      "MAIL_DISABLED": "Einladungen per E-Mail gibt es in diesem FinTrack nicht. Lade stattdessen per Link ein."
     }
   },
   "notification": {
