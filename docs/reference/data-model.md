@@ -95,19 +95,19 @@ Constraints (migration `InvitationsAndResetTokens1796900000000`): `token_hash` i
 
 ### app_user
 
-| Column              | Type               | Note                                                                                                 |
-| ------------------- | ------------------ | ---------------------------------------------------------------------------------------------------- |
-| id                  | uuid PK            |                                                                                                      |
-| name                | text               | display name, not a login                                                                            |
-| username            | citext null unique | 3–20 characters, a–z, 0–9, dot, underscore; display only, never a login (open question: drop for v1) |
-| email               | citext unique      | the only sign-in identifier; stored normalised (trimmed, Unicode NFC)                                |
-| email_verified_at   | timestamptz null   | set when a mail link was used (SMTP only)                                                            |
-| password_hash       | text               | Argon2id encoded hash (parameters and salt inside)                                                   |
-| password_pepper_id  | smallint           | which pepper produced the hash; rehash on sign-in when it is not the current one                     |
-| password_changed_at | timestamptz        |                                                                                                      |
-| is_instance_admin   | boolean            | true for the user created during setup; further admins: open (no CLI command yet)                    |
-| photo               | bytea null         | re-encoded PNG/WebP, at most 2 MB before re-encoding                                                 |
-| created_at          | timestamptz        |                                                                                                      |
+| Column              | Type               | Note                                                                                                                                                                                                                            |
+| ------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                  | uuid PK            |                                                                                                                                                                                                                                 |
+| name                | text               | display name, not a login                                                                                                                                                                                                       |
+| username            | citext null unique | 3–20 characters, a–z, 0–9, dot, underscore; display only, never a login (open question: drop for v1)                                                                                                                            |
+| email               | citext unique      | the only sign-in identifier; stored normalised (trimmed, Unicode NFC)                                                                                                                                                           |
+| email_verified_at   | timestamptz null   | set once (if still null) when a mailed link proves the address: a reset link requested by mail (`self`) is used, or an e-mail household invitation is accepted by this account; never by admin or CLI links or link invitations |
+| password_hash       | text               | Argon2id encoded hash (parameters and salt inside)                                                                                                                                                                              |
+| password_pepper_id  | smallint           | which pepper produced the hash; rehash on sign-in when it is not the current one                                                                                                                                                |
+| password_changed_at | timestamptz        |                                                                                                                                                                                                                                 |
+| is_instance_admin   | boolean            | true for the user created during setup; further admins: open (no CLI command yet)                                                                                                                                               |
+| photo               | bytea null         | re-encoded PNG/WebP, at most 2 MB before re-encoding                                                                                                                                                                            |
+| created_at          | timestamptz        |                                                                                                                                                                                                                                 |
 
 ### user_session
 

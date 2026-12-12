@@ -91,6 +91,12 @@ describe('household invitations by e-mail (B20, B21, ADR 0001, ADR 0010)', () =>
     const pre = await fetchCsrf(server);
     return request(server).post('/api/invitations/preview').set(withSession(pre)).send({ token });
   };
+  const verifiedAt = async (userId: string) => {
+    const [row] = (await dataSource.query('SELECT email_verified_at FROM app_user WHERE id = $1', [
+      userId,
+    ])) as { email_verified_at: Date | null }[];
+    return row?.email_verified_at ?? null;
+  };
   const accept = (user: SeededUser, token: string) =>
     request(server).post('/api/invitations/accept').set(as(user)).send({ token });
 
@@ -147,6 +153,17 @@ describe('household invitations by e-mail (B20, B21, ADR 0001, ADR 0010)', () =>
     const right = await accept(invited, token);
     expect(right.status).toBe(200);
     expect(right.body).toMatchObject({ id: shared, role: 'member', canEdit: false });
+    // The mailed link proves the address: it counts as verified from now on.
+    expect(await verifiedAt(invited.id)).toBeInstanceOf(Date);
+    expect(await verifiedAt(stranger.id)).toBeNull();
+  });
+
+  it('verifies no address when a link invitation is accepted', async () => {
+    const link = (await create(shared, admin, { canEdit: false })).body as { link: string };
+    const joiner = await seedUser(app, { email: invitee('link-joiner') });
+    session[joiner.id] = await signIn(server, joiner);
+    expect((await accept(joiner, link.link.split('#token=')[1]!)).status).toBe(200);
+    expect(await verifiedAt(joiner.id)).toBeNull();
   });
 
   it('mails a new link on renew; the old one stops working at once', async () => {

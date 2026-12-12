@@ -170,6 +170,32 @@ describe('password reset by mail (A04, ADR 0001, ADR 0012)', () => {
     expect((await reset(newer)).status).toBe(204);
   });
 
+  it('verifies the address when the mailed link is used, but not with an admin link', async () => {
+    const verifiedAt = async (userId: string) => {
+      const [row] = (await app
+        .get(DataSource)
+        .query('SELECT email_verified_at FROM app_user WHERE id = $1', [userId])) as {
+        email_verified_at: Date | null;
+      }[];
+      return row?.email_verified_at ?? null;
+    };
+    const mailed = await seedUser(app, { email: 'forgot.verify-mail@example.test' });
+    await forgot(server, mailed.email);
+    await settled();
+    expect(await verifiedAt(mailed.id)).toBeNull();
+    expect((await reset(linkToken(await waitForMail(mailed.email), 'reset-password'))).status).toBe(
+      204,
+    );
+    expect(await verifiedAt(mailed.id)).toEqual(clock.now());
+
+    const issued = await seedUser(app, { email: 'forgot.verify-admin@example.test' });
+    const { link } = await app
+      .get(PasswordResetLinks)
+      .create({ userId: issued.id, origin: 'admin' });
+    expect((await reset(link.split('#token=')[1]!)).status).toBe(204);
+    expect(await verifiedAt(issued.id)).toBeNull();
+  });
+
   it('never replaces a link the admin or the CLI made; using either link ends both', async () => {
     for (const useAdminLink of [true, false]) {
       const user = await seedUser(app, { email: `forgot.admin-${useAdminLink}@example.test` });

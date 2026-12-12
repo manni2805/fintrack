@@ -58,6 +58,13 @@ export class PasswordResetService {
           WHERE id = $1`,
         [token.userId, stored.hash, stored.pepperId, this.clock.now()],
       );
+      if (token.origin === 'self') {
+        // A requested link was mailed to the stored address: using it proves the address.
+        await manager.query(
+          'UPDATE app_user SET email_verified_at = $2 WHERE id = $1 AND email_verified_at IS NULL',
+          [token.userId, this.clock.now()],
+        );
+      }
       const endedSessions = await this.sessions.endAllOfUser(token.userId, manager);
       // A valid link proves the account's owner (or the admin who made the link): attempts from
       // many addresses that used up the per-account sign-in limit no longer lock them out.

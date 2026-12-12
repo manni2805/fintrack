@@ -399,9 +399,10 @@ export class HouseholdInvitationsService {
   /**
    * Inside the caller's transaction: locks the household row (the same order as every household
    * write, so a concurrent leave, dissolve or revoke is serialised), marks the invitation accepted
-   * with one conditional update (also bound to the token, so a link renewed meanwhile fails), adds the member, makes the household active and records the
-   * acceptance. `invalid` if the
-   * household is gone or the invitation no longer pending, `member` if the user already belongs.
+   * with one conditional update (also bound to the token, so a link renewed meanwhile fails), adds
+   * the member, makes the household active, verifies the address of an e-mail invitation and
+   * records the acceptance. `invalid` if the household is gone or the invitation no longer
+   * pending, `member` if the user already belongs.
    */
   async join(
     manager: EntityManager,
@@ -438,6 +439,14 @@ export class HouseholdInvitationsService {
       'UPDATE user_preferences SET active_household_id = $2, updated_at = $3 WHERE user_id = $1',
       [userId, invitation.householdId, now],
     );
+    if (invitation.via === 'email') {
+      // Only the bound address received the link (it is never shown), and the callers checked that
+      // it is this account's address: the address is verified.
+      await manager.query(
+        'UPDATE app_user SET email_verified_at = $2 WHERE id = $1 AND email_verified_at IS NULL',
+        [userId, now],
+      );
+    }
     await this.audit.record(
       {
         action: 'invitation.household.accepted',
