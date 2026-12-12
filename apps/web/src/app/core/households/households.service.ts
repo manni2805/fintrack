@@ -1,0 +1,87 @@
+import { HttpClient } from '@angular/common/http';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import type {
+  HouseholdCreateRequest,
+  HouseholdDetail,
+  HouseholdSummary,
+  PreferencesResponse,
+  PreferencesUpdateRequest,
+} from '@fintrack/shared';
+import { firstValueFrom } from 'rxjs';
+import { SessionService } from '../auth/session.service';
+import { OfflineCache } from '../offline/offline-cache';
+
+/**
+ * A household of the user as the app knows it: the summary of `GET /api/households`, or – until
+ * that list is loaded – the entry of `GET /api/auth/me`, which has no member count (`null`).
+ */
+export type KnownHousehold = Omit<HouseholdSummary, 'memberCount'> & {
+  memberCount: number | null;
+};
+
+/**
+ * The user's households and the active one (B17, B18, S13). The active household is the
+ * session's (`activeHouseholdId` of `GET /api/auth/me`); the list with member counts comes from
+ * `GET /api/households`. Whenever the server changes the active household itself – creating a
+ * household, accepting an invitation, leaving or dissolving one – `refresh()` reads both again.
+ * The server stays the authority for permissions (ADR 0011); the list is only what it said.
+ */
+@Injectable({ providedIn: 'root' })
+export class HouseholdsService {
+  private readonly http = inject(HttpClient);
+  private readonly session = inject(SessionService);
+  private readonly offlineCache = inject(OfflineCache);
+  private readonly summaries = signal<HouseholdSummary[] | null>(null);
+
+  /** Id of the active household; `null` while signed out. */
+  readonly activeId = computed(() => this.session.me()?.activeHouseholdId ?? null);
+  /** The user's households, the private one first. */
+  readonly households = computed<KnownHousehold[]>(() => {
+    const loaded = this.summaries();
+    if (loaded) return loaded;
+    return (this.session.me()?.households ?? []).map((h) => ({ ...h, memberCount: null }));
+  });
+  /** The active household, or `null` while it is unknown. */
+  readonly active = computed(
+    () => this.households().find((household) => household.id === this.activeId()) ?? null,
+  );
+
+  constructor() {
+    // Nothing of a previous user may stay (sign-out, another user signed in; ADR 0014).
+    const subscription = this.session.ended.subscribe(() => this.summaries.set(null));
+    inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
+  }
+
+  /** `GET /api/households`: the list with roles and member counts. */
+  async load(): Promise<void> {
+    this.summaries.set(await firstValueFrom(this.http.get<HouseholdSummary[]>('/api/households')));
+  }
+
+  /** Reads the session and the list again after the server changed them. */
+  async refresh(): Promise<void> {
+    await this.session.refresh();
+    await this.load();
+  }
+
+  /**
+   * B17: makes another household active (`PATCH /api/me/preferences`). The data of the previous
+   * household must not stay, so the offline cache is cleared; pages reload on the new id.
+   */
+  async switchTo(id: string): Promise<void> {
+    const body: PreferencesUpdateRequest = { activeHouseholdId: id };
+    const preferences = await firstValueFrom(
+      this.http.patch<PreferencesResponse>('/api/me/preferences', body),
+    );
+    this.offlineCache.clear();
+    this.session.updatePreferences(preferences);
+  }
+
+  /** B18: creates a shared household; the server makes it active. */
+  async create(name: string): Promise<HouseholdDetail> {
+    const body: HouseholdCreateRequest = { name };
+    const created = await firstValueFrom(this.http.post<HouseholdDetail>('/api/households', body));
+    this.offlineCache.clear();
+    await this.refresh();
+    return created;
+  }
+}
