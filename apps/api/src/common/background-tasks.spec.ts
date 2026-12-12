@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BackgroundTasks } from './background-tasks.js';
+import { BACKGROUND_TASK_LIMITS, BackgroundTasks } from './background-tasks.js';
 
 describe('BackgroundTasks', () => {
   it('starts a task only after the caller has returned', async () => {
@@ -50,5 +50,46 @@ describe('BackgroundTasks', () => {
     expect(logs).toContain('passwordForgot');
     expect(logs).toContain('TypeError');
     expect(logs).not.toContain('erika');
+  });
+
+  it('runs at most 4 tasks at once by default and queues up to 100 more', () => {
+    expect(BACKGROUND_TASK_LIMITS).toEqual({ running: 4, queued: 100 });
+  });
+
+  it('runs at most the limit at once, queues the next ones and drops beyond the queue', async () => {
+    const tasks = new BackgroundTasks({ running: 2, queued: 1 });
+    let running = 0;
+    let peak = 0;
+    const started: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const task = (name: string) => async () => {
+      started.push(name);
+      running += 1;
+      peak = Math.max(peak, running);
+      await gate;
+      running -= 1;
+    };
+    const written: string[] = [];
+    const stdout = vi.spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
+      written.push(String(chunk));
+      return true;
+    });
+    let accepted: boolean[];
+    try {
+      accepted = ['a', 'b', 'c', 'd'].map((name) => tasks.run(name, task(name)));
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(started).toEqual(['a', 'b']);
+      release();
+      await tasks.drain();
+    } finally {
+      stdout.mockRestore();
+    }
+    expect(accepted).toEqual([true, true, true, false]);
+    expect(started).toEqual(['a', 'b', 'c']);
+    expect(peak).toBe(2);
+    const logs = written.join('');
+    expect(logs).toContain('Background task dropped');
+    expect(logs).toMatch(/['"]d['"]/);
   });
 });
