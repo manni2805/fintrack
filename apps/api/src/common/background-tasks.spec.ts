@@ -92,4 +92,45 @@ describe('BackgroundTasks', () => {
     expect(logs).toContain('Background task dropped');
     expect(logs).toMatch(/['"]d['"]/);
   });
+
+  it('never starts a queued task before the caller has returned, even when a slot frees', async () => {
+    const tasks = new BackgroundTasks({ running: 1, queued: 1 });
+    const started: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    tasks.run('a', async () => {
+      started.push('a');
+      await gate;
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    // A request handler: queues a task while 'a' runs, and 'a' finishes meanwhile.
+    tasks.run('b', () => {
+      started.push('b');
+      return Promise.resolve();
+    });
+    release();
+    for (let tick = 0; tick < 10; tick++) await Promise.resolve();
+    expect(started).toEqual(['a']);
+    await tasks.drain();
+    expect(started).toEqual(['a', 'b']);
+  });
+
+  it('on shutdown waits for running tasks only and drops the queued ones', async () => {
+    const tasks = new BackgroundTasks({ running: 1, queued: 5 });
+    const started: string[] = [];
+    for (const name of ['a', 'b', 'c']) {
+      tasks.run(name, async () => {
+        started.push(name);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      });
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+    const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    try {
+      await tasks.onApplicationShutdown();
+    } finally {
+      stdout.mockRestore();
+    }
+    expect(started).toEqual(['a']);
+  });
 });

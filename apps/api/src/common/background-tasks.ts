@@ -24,7 +24,8 @@ interface Job {
  * reset request: the response then takes the same time whether the account exists or not
  * (ADR 0012). At most `running` tasks run at once; up to `queued` more wait, and beyond that a
  * task is dropped. Dropped and failing tasks are logged by name (and error class) only – never a
- * message, which may hold personal data (ADR 0019). Shutdown waits for running and queued tasks.
+ * message, which may hold personal data (ADR 0019). Shutdown waits for running tasks and drops
+ * queued ones (logged by count), so it stays within the container's stop grace period.
  */
 @Injectable()
 export class BackgroundTasks implements OnApplicationShutdown {
@@ -32,6 +33,9 @@ export class BackgroundTasks implements OnApplicationShutdown {
   private readonly pending = new Set<Promise<void>>();
   private readonly queue: Job[] = [];
   private running = 0;
+  /** Accepted in a handler, not yet queued (they join the queue after the handler returned). */
+  private scheduled = 0;
+  private stopping = false;
 
   constructor(@Optional() private readonly limits: BackgroundTaskLimits = BACKGROUND_TASK_LIMITS) {}
 
@@ -40,14 +44,23 @@ export class BackgroundTasks implements OnApplicationShutdown {
    * of running tasks is reached. Returns false if the queue is full and the task was dropped.
    */
   run(name: string, task: () => Promise<void>): boolean {
-    if (this.running + this.queue.length >= this.limits.running + this.limits.queued) {
+    const taken = this.running + this.queue.length + this.scheduled;
+    if (taken >= this.limits.running + this.limits.queued) {
       this.logger.warn({ message: 'Background task dropped', task: name });
       return false;
     }
-    const promise = new Promise<void>((done) => this.queue.push({ name, task, done }));
+    let done!: () => void;
+    const promise = new Promise<void>((resolve) => (done = resolve));
     this.pending.add(promise);
     void promise.finally(() => this.pending.delete(promise));
-    setImmediate(() => this.next());
+    this.scheduled += 1;
+    // Queued only now: a slot freed during the handler cannot start it before the response.
+    setImmediate(() => {
+      this.scheduled -= 1;
+      if (this.stopping) return done();
+      this.queue.push({ name, task, done });
+      this.next();
+    });
     return true;
   }
 
@@ -56,7 +69,14 @@ export class BackgroundTasks implements OnApplicationShutdown {
     while (this.pending.size > 0) await Promise.all([...this.pending]);
   }
 
+  /** Waits for the running tasks; queued ones are dropped and counted in the log. */
   async onApplicationShutdown(): Promise<void> {
+    this.stopping = true;
+    const dropped = this.queue.splice(0);
+    for (const job of dropped) job.done();
+    if (dropped.length > 0) {
+      this.logger.warn({ message: 'Background tasks dropped at shutdown', count: dropped.length });
+    }
     await this.drain();
   }
 
