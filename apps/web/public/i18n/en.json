@@ -195,6 +195,19 @@
       "title": "Dissolve “{name}”?",
       "text": "The household and everything in it are deleted for all members, together with its invitations. This can’t be undone.",
       "done": "“{name}” dissolved"
+    },
+    "member": {
+      "title": "Member",
+      "since": "Member since {date}",
+      "canEditHint": "Savings goals, savings rates, bookings and balances of shared areas",
+      "makeAdmin": "Make manager",
+      "makeMember": "Make member",
+      "remove": "Remove member",
+      "removeTitle": "Remove {name}?",
+      "removeText": "{name} will no longer see this household. To come back, they need a new invitation.",
+      "removed": "{name} removed",
+      "stepDownTitle": "Step down as manager?",
+      "stepDownText": "You will no longer manage this household. Another manager can make you a manager again."
     }
   },
   "account": {

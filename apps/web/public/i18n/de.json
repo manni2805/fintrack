@@ -195,6 +195,19 @@
       "title": "„{name}“ auflösen?",
       "text": "Der Haushalt und alles darin werden für alle Mitglieder gelöscht, zusammen mit seinen Einladungen. Das lässt sich nicht rückgängig machen.",
       "done": "„{name}“ aufgelöst"
+    },
+    "member": {
+      "title": "Mitglied",
+      "since": "Mitglied seit {date}",
+      "canEditHint": "Sparziele, Sparraten, Buchungen und Kontostände geteilter Bereiche",
+      "makeAdmin": "Zum Verwalter machen",
+      "makeMember": "Zum Mitglied machen",
+      "remove": "Mitglied entfernen",
+      "removeTitle": "{name} entfernen?",
+      "removeText": "{name} sieht diesen Haushalt dann nicht mehr. Für eine Rückkehr ist eine neue Einladung nötig.",
+      "removed": "{name} entfernt",
+      "stepDownTitle": "Als Verwalter zurücktreten?",
+      "stepDownText": "Du verwaltest diesen Haushalt dann nicht mehr. Eine andere Person mit Verwalterrolle kann dich wieder zum Verwalter machen."
     }
   },
   "account": {

@@ -7,6 +7,7 @@ import type {
   HouseholdMemberInfo,
   HouseholdSummary,
   HouseholdUpdateRequest,
+  MemberUpdateRequest,
   PreferencesResponse,
   PreferencesUpdateRequest,
 } from '@fintrack/shared';
@@ -118,6 +119,22 @@ export class HouseholdsService {
     );
     this.offlineCache.clear();
     await this.refreshQuietly();
+  }
+
+  /** B22: changes the role or `canEdit` of a member (admins). */
+  updateMember(
+    id: string,
+    userId: string,
+    body: MemberUpdateRequest,
+  ): Promise<HouseholdMemberInfo> {
+    return firstValueFrom(
+      this.http.patch<HouseholdMemberInfo>(`/api/households/${id}/members/${userId}`, body),
+    );
+  }
+
+  /** B22: removes a member (admins). */
+  async removeMember(id: string, userId: string): Promise<void> {
+    await firstValueFrom(this.http.delete<null>(`/api/households/${id}/members/${userId}`));
   }
 
   /** S13: the household with its sharing switches. */

@@ -600,6 +600,17 @@ ft-page-header {
   gap: var(--space-2);
 }
 
+/* B22: the member's avatar next to name, e-mail and joining date. */
+.ft-member-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.ft-member-head p {
+  margin: 0;
+}
+
 .ft-household-card > h2,
 .ft-household-card > p {
   margin: 0;
