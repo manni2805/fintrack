@@ -206,7 +206,7 @@
       "rates": "Sparraten",
       "balances": "Kontostände",
       "exemption": "Freistellung",
-      "exemptionHint": "Nur was Mitglieder selbst geteilt haben. Aus blendet es für alle aus, auch für Verwalter.",
+      "exemptionHint": "Nur selbst Geteiltes. Aus blendet es für alle aus.",
       "footer": "Ein ausgeschalteter Bereich ist für Mitglieder ohne Verwalterrolle nicht sichtbar."
     },
     "leave": {

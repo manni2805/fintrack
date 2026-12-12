@@ -206,7 +206,7 @@
       "rates": "Savings rates",
       "balances": "Balances",
       "exemption": "Tax exemption",
-      "exemptionHint": "Only what members shared themselves. Off hides it from everyone, managers included.",
+      "exemptionHint": "Only what members shared. Off hides it for everyone.",
       "footer": "A switch that is off hides that area from members who aren’t managers."
     },
     "leave": {
