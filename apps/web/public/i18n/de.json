@@ -96,7 +96,12 @@
     "forgot": {
       "title": "Passwort zurücksetzen",
       "noMailTitle": "Link zum Zurücksetzen anfragen",
-      "noMail": "Bitte die Person, die dieses FinTrack verwaltet, um einen Link zum Zurücksetzen."
+      "noMail": "Bitte die Person, die dieses FinTrack verwaltet, um einen Link zum Zurücksetzen.",
+      "intro": "Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.",
+      "submit": "Link senden",
+      "sentTitle": "Schau in dein Postfach",
+      "sentBody": "Wenn es zu dieser Adresse ein Konto gibt, haben wir ihr einen Link für ein neues Passwort geschickt. Der Link gilt 30 Minuten.",
+      "backToSignIn": "Zurück zur Anmeldung"
     },
     "reset": {
       "title": "Neues Passwort",
@@ -104,7 +109,9 @@
       "doneTitle": "Passwort geändert",
       "doneBody": "Melde dich mit deinem neuen Passwort an.",
       "expiredTitle": "Link abgelaufen",
-      "expiredBody": "Dieser Link ist nicht mehr gültig. Bitte die Person, die dieses FinTrack verwaltet, um einen neuen Link."
+      "expiredBody": "Dieser Link ist nicht mehr gültig. Bitte die Person, die dieses FinTrack verwaltet, um einen neuen Link.",
+      "expiredBodyMail": "Dieser Link gilt nicht mehr. Fordere einen neuen an.",
+      "requestNew": "Neuen Link anfordern"
     },
     "invitation": {
       "title": "Einladung",

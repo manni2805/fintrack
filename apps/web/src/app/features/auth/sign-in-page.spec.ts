@@ -7,6 +7,8 @@ import {
   button,
   click,
   failWith,
+  field,
+  fieldOf,
   http,
   me,
   openPage,
@@ -81,6 +83,51 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
       expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);
       expect(textOf(root)).toContain('Ask the administrator of this FinTrack for a reset link.');
       expect(root.querySelector('input')).toBeNull();
+    });
+
+    it('with mail sends the address and confirms in the same words for every address', async () => {
+      const { root, refresh } = await openPage('/forgot-password', { mailEnabled: true });
+      expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);
+      typeInto(root, 'email', 'user@example.com');
+      click(root, 'Send link');
+      await respond(refresh, '/api/auth/password/forgot', (url) => {
+        const request = http().expectOne(url);
+        expect(request.request.method).toBe('POST');
+        expect(request.request.body).toEqual({ email: 'user@example.com' });
+        request.flush(null, { status: 204, statusText: 'No Content' });
+      });
+      expect(textOf(root)).toContain('Check your inbox');
+      expect(textOf(root)).toContain(
+        'If an account exists for this address, we’ve sent it a link to set a new password. The link works for 30 minutes.',
+      );
+      expect(root.querySelector('input')).toBeNull();
+      click(root, 'Back to sign-in');
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/login');
+    });
+
+    it('with mail shows an invalid address at the field', async () => {
+      const { root, refresh } = await openPage('/forgot-password', { mailEnabled: true });
+      typeInto(root, 'email', 'nope');
+      click(root, 'Send link');
+      await respond(refresh, '/api/auth/password/forgot', (url) =>
+        failWith(url, 400, ErrorCode.VALIDATION_FAILED, { errors: { email: field('IS_EMAIL') } }),
+      );
+      expect(textOf(fieldOf(root, 'email'))).toContain(
+        'Enter an email address such as name@example.com.',
+      );
+      expect(textOf(root)).not.toContain('Check your inbox');
+    });
+
+    it('with mail shows the waiting time of a 429 and keeps the form', async () => {
+      const { root, refresh } = await openPage('/forgot-password', { mailEnabled: true });
+      typeInto(root, 'email', 'user@example.com');
+      click(root, 'Send link');
+      await respond(refresh, '/api/auth/password/forgot', (url) =>
+        failWith(url, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '1800' } }),
+      );
+      expect(textOf(root.querySelector('pn-banner'))).toContain('Try again in 30 minutes.');
+      expect(root.querySelector('input[name="email"]')).not.toBeNull();
     });
   });
 });
