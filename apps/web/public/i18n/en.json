@@ -96,7 +96,12 @@
     "forgot": {
       "title": "Reset password",
       "noMailTitle": "Ask for a reset link",
-      "noMail": "Ask the administrator of this FinTrack for a reset link."
+      "noMail": "Ask the administrator of this FinTrack for a reset link.",
+      "intro": "Enter the email address of your account. We’ll send you a link to set a new password.",
+      "submit": "Send link",
+      "sentTitle": "Check your inbox",
+      "sentBody": "If an account exists for this address, we’ve sent it a link to set a new password. The link works for 30 minutes.",
+      "backToSignIn": "Back to sign-in"
     },
     "reset": {
       "title": "New password",
@@ -104,7 +109,9 @@
       "doneTitle": "Password changed",
       "doneBody": "Sign in with your new password.",
       "expiredTitle": "Link expired",
-      "expiredBody": "This link is no longer valid. Ask the administrator of this FinTrack for a new reset link."
+      "expiredBody": "This link is no longer valid. Ask the administrator of this FinTrack for a new reset link.",
+      "expiredBodyMail": "This link is no longer valid. Request a new one.",
+      "requestNew": "Request new link"
     },
     "invitation": {
       "title": "Invitation",
@@ -286,7 +293,8 @@
       "EMAIL_TAKEN": "There is already an account for this email.",
       "RESET_TOKEN_INVALID": "This link is no longer valid.",
       "LAST_ADMIN": "Make someone else a manager first.",
-      "ALREADY_MEMBER": "You’re already a member of this household."
+      "ALREADY_MEMBER": "You’re already a member of this household.",
+      "MAIL_DELIVERY_FAILED": "The email couldn’t be sent. Nothing was changed – try again later or invite by link."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",
@@ -297,6 +305,7 @@
       "PASSWORD_TOO_COMMON": "This password is too common. Choose another one.",
       "CURRENT_PASSWORD_INCORRECT": "The current password is incorrect.",
       "PASSWORD_MISMATCH": "The passwords don’t match.",
+      "MAIL_DISABLED": "This FinTrack can’t send email. Ask the administrator.",
       "INVALID": "Check this entry."
     }
   },

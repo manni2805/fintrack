@@ -69,6 +69,17 @@ describe('A04 reset password from a link', () => {
     it('shows "Link expired" at once without a token', async () => {
       const { root } = await openPage('/reset-password');
       expect(textOf(root)).toContain('Link expired');
+      expect(textOf(root)).toContain(
+        'Ask the administrator of this FinTrack for a new reset link.',
+      );
+    });
+
+    it('with mail offers to request a new link when it has expired', async () => {
+      const { root, refresh } = await openPage('/reset-password', { mailEnabled: true });
+      expect(textOf(root)).toContain('This link is no longer valid. Request a new one.');
+      click(root, 'Request new link');
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/forgot-password');
     });
   });
 });

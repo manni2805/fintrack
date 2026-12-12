@@ -90,6 +90,11 @@ export interface InvitationAcceptRequest {
   token: string;
 }
 
+/** Body of `POST /api/auth/password/forgot` (A04, only with SMTP): the account's e-mail address. */
+export interface PasswordForgotRequest {
+  email: string;
+}
+
 /** Body of `POST /api/auth/password/reset` (A04): the token of the reset link and the new password. */
 export interface PasswordResetRequest {
   token: string;

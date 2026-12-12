@@ -54,6 +54,14 @@ export const RATE_LIMITS = {
    * token, which cannot be guessed, so there is no per-account limit.
    */
   passwordResetIp: { name: 'passwordReset.ip', limit: 10, windowMs: 15 * MINUTE },
+  /** `POST /api/auth/password/forgot` per client address, counted before the account. */
+  passwordForgotIp: { name: 'passwordForgot.ip', limit: 10, windowMs: 15 * MINUTE },
+  /**
+   * `POST /api/auth/password/forgot` per normalised e-mail address as typed, whether an account
+   * exists or not (so the answer reveals nothing): bounds the mails one address can receive and how
+   * often its newest link can be replaced.
+   */
+  passwordForgotAccount: { name: 'passwordForgot.account', limit: 3, windowMs: 60 * MINUTE },
   /** `PUT /api/auth/password` per client address, counted before the account. */
   passwordChangeIp: { name: 'passwordChange.ip', limit: 20, windowMs: 15 * MINUTE },
   /**
@@ -70,6 +78,25 @@ export const RATE_LIMITS = {
     name: 'householdInvitation.account',
     limit: 20,
     windowMs: 15 * MINUTE,
+  },
+  /**
+   * Invitation mails (create and renew of e-mail invitations) per normalised recipient address,
+   * from every household together: FinTrack cannot be used to flood an address with mail.
+   */
+  householdInvitationRecipient: {
+    name: 'householdInvitation.recipient',
+    limit: 5,
+    windowMs: 60 * MINUTE,
+  },
+  /**
+   * Invitation mails of the whole instance (subject `instance`): with open registration anyone can
+   * create an account and household and send mails with text they chose (household and admin
+   * name) from the instance's address; this bounds how many leave per hour.
+   */
+  householdInvitationInstance: {
+    name: 'householdInvitation.instance',
+    limit: 50,
+    windowMs: 60 * MINUTE,
   },
 } as const satisfies Record<string, RateLimit | readonly RateLimit[]>;
 

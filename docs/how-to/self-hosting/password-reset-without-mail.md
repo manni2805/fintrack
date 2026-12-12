@@ -55,4 +55,4 @@ Every link created is recorded in the audit log (`invitation.app.created`, `auth
 
 - [CLI reference](../../reference/api.md#cli)
 - [Configure FinTrack](configuration.md#registration): registration mode
-- “Forgot password” by mail is not built yet: even with SMTP configured, use this guide until it arrives.
+- With SMTP configured ([Configure FinTrack → Mail](configuration.md#mail-smtp)), users request a reset link themselves on “Forgot password” and household admins can invite by e-mail. The commands here keep working as a fallback, for example for a user who no longer receives mail at the account's address.

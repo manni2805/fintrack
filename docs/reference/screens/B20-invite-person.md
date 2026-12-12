@@ -34,6 +34,10 @@ Primary action: “Send invitation” (`filled lg block`).
 
 - `POST /api/households/:hid/invitations`
 
+## API status
+
+With SMTP (since 2026-12-12) `POST /api/households/:hid/invitations` with `email` binds the invitation to the address and mails the link in the inviter’s language; the response has `link: null`, so the sheet shows no “Copy link” for it. A failed delivery answers `503 MAIL_DELIVERY_FAILED` and nothing is created; at most 5 invitation mails per hour reach one address.
+
 ## Pane components
 
 Pane 0.2.1: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-segmented` in `pn-field-group`, `pn-text-field`, `pn-switch`, `PnToast.show()` (“Link copied”).

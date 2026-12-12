@@ -61,8 +61,9 @@ export interface MemberUpdateRequest {
 }
 
 /**
- * Field error of `POST /api/households/:hid/invitations` when an e-mail address is given: invitations
- * by e-mail need SMTP, which the instance does not offer yet. The link invitation always works.
+ * Field error `email` when a request needs mail and the instance has no SMTP (ADR 0001):
+ * `POST /api/households/:hid/invitations` with an address (the link invitation always works) and
+ * `POST /api/auth/password/forgot`.
  */
 export const MAIL_DISABLED = 'MAIL_DISABLED';
 
@@ -85,9 +86,12 @@ export interface HouseholdInvitationInfo {
   invitedByName: string | null;
 }
 
-/** A created or renewed invitation: the only response that carries the link (B20). */
+/**
+ * A created or renewed invitation: the only response that carries the link of a link invitation
+ * (B20). An e-mail invitation's link is only mailed, so `link` is `null` for `via: 'email'` (B21).
+ */
 export interface CreatedHouseholdInvitation extends HouseholdInvitationInfo {
-  link: string;
+  link: string | null;
 }
 
 /** One page of `GET /api/households/:hid/invitations`, newest first. */
@@ -101,6 +105,6 @@ export interface HouseholdInvitationPage {
 /** Body of `POST /api/households/:hid/invitations` (B20). */
 export interface HouseholdInvitationCreateRequest {
   canEdit: boolean;
-  /** Invite by e-mail; refused with the field error `MAIL_DISABLED` until mail exists. */
+  /** Invite by e-mail (bound to it, mailed); only with SMTP, else the field error `MAIL_DISABLED`. */
   email?: string;
 }

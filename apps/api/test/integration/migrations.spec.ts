@@ -26,6 +26,7 @@ describe('database migrations', () => {
       'AuthFoundation1796742000000',
       'InvitationsAndResetTokens1796900000000',
       'HouseholdInvitations1797000000000',
+      'ResetTokenPerOriginClass1797100000000',
     ]);
   });
 
@@ -56,6 +57,32 @@ describe('database migrations', () => {
     expect(reapplied.map((migration) => migration.name)).toEqual(names);
   });
 
+  it('keeps the issued reset link over a mailed one when going back to one link per user', async () => {
+    await dataSource.runMigrations({ transaction: 'each' });
+    const [user] = (await dataSource.query(
+      `INSERT INTO app_user (id, email, name, password_hash, password_pepper_id, password_changed_at, created_at)
+       VALUES (gen_random_uuid(), 'migration-reset@example.test', 'Erika Musterfrau', 'not-a-hash', 1, now(), now())
+       RETURNING id`,
+    )) as { id: string }[];
+    for (const [origin, byte] of [
+      ['self', 1],
+      ['cli', 2],
+    ] as const) {
+      await dataSource.query(
+        `INSERT INTO password_reset_token (id, user_id, token_hash, origin, created_at, expires_at)
+         VALUES (gen_random_uuid(), $1, $2, $3, now(), now() + interval '1 hour')`,
+        [user!.id, Buffer.alloc(32, byte), origin],
+      );
+    }
+    await dataSource.undoLastMigration({ transaction: 'each' });
+    expect(
+      await dataSource.query('SELECT origin FROM password_reset_token WHERE user_id = $1', [
+        user!.id,
+      ]),
+    ).toEqual([{ origin: 'cli' }]);
+    await dataSource.runMigrations({ transaction: 'each' });
+  });
+
   it('never synchronizes the schema from entities', () => {
     expect(dataSource.options.synchronize).toBe(false);
     expect(dataSource.options.migrationsRun).toBe(false);
@@ -77,8 +104,9 @@ describe('migration command', () => {
       'Applied migration AuthFoundation1796742000000',
       'Applied migration InvitationsAndResetTokens1796900000000',
       'Applied migration HouseholdInvitations1797000000000',
-      'Database schema is up to date (4 migrations applied)',
-      'Reverted migration HouseholdInvitations1797000000000',
+      'Applied migration ResetTokenPerOriginClass1797100000000',
+      'Database schema is up to date (5 migrations applied)',
+      'Reverted migration ResetTokenPerOriginClass1797100000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

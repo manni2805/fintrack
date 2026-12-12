@@ -6,6 +6,7 @@ import type {
   MeResponse,
   MeUser,
   PasswordChangeRequest,
+  PasswordForgotRequest,
   PasswordResetRequest,
   PreferencesResponse,
   RegisterRequest,
@@ -112,6 +113,15 @@ export class SessionService {
   async changePassword(body: PasswordChangeRequest): Promise<void> {
     await firstValueFrom(this.http.put<null>('/api/auth/password', body));
     await this.csrf.refresh();
+  }
+
+  /**
+   * A04 with mail: asks for a reset link by e-mail. The API answers the same for every address,
+   * so nothing here tells whether an account exists.
+   */
+  async requestPasswordReset(email: string): Promise<void> {
+    const body: PasswordForgotRequest = { email };
+    await firstValueFrom(this.http.post<null>('/api/auth/password/forgot', body, noRelogin()));
   }
 
   /**
