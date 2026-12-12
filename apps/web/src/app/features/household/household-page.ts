@@ -46,6 +46,7 @@ import { HouseholdActions } from './household-actions';
 import { HouseholdFeedback, isGone } from './household-feedback';
 import { HouseholdNameSheet } from './household-name-sheet';
 import { HouseholdSharingSettings } from './household-sharing';
+import { MemberSheet, type MemberSheetData } from './member-sheet';
 import { LanguageService } from '../../i18n/language.service';
 
 /** What S13 shows of the active household. */
@@ -153,15 +154,21 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
             <ft-section-header [title]="t('household.membersTitle')" />
             <pn-list class="ft-members">
               @for (member of current.members; track member.userId) {
-                <pn-list-row
-                  icon="user"
-                  [title]="
-                    member.userId === userId()
-                      ? t('household.you', { name: member.name })
-                      : member.name
-                  "
-                  [subtitle]="memberLine(member, t)"
-                />
+                @let title =
+                  member.userId === userId()
+                    ? t('household.you', { name: member.name })
+                    : member.name;
+                @if (canManageMembers()) {
+                  <pn-list-row
+                    icon="user"
+                    chevron
+                    [title]="title"
+                    [subtitle]="memberLine(member, t)"
+                    (click)="openMember(member)"
+                  />
+                } @else {
+                  <pn-list-row icon="user" [title]="title" [subtitle]="memberLine(member, t)" />
+                }
               }
             </pn-list>
           </section>
@@ -247,6 +254,7 @@ export class HouseholdPage {
     return detail ? canPerform(detail, action) : false;
   }
   protected readonly canChangeSharing = computed(() => this.allows('household.changeSharing'));
+  protected readonly canManageMembers = computed(() => this.allows('members.update'));
   /** "More actions": what the user may do here; actions without permission are missing. */
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
     this.language.lang();
@@ -336,6 +344,17 @@ export class HouseholdPage {
       this.leaving = false;
       await this.feedback.failed(error);
     }
+  }
+
+  /** B22; S13 reads the household again when it closes. */
+  protected async openMember(member: HouseholdMemberInfo): Promise<void> {
+    const household = this.data()?.detail;
+    if (!household) return;
+    const data: MemberSheetData = { household, member };
+    await this.sheet.open<boolean>(MemberSheet, data, {
+      title: this.transloco.translate('household.member.title'),
+    }).closed;
+    this.retry();
   }
 
   /** A section saved a change: show the household as the server returned it. */

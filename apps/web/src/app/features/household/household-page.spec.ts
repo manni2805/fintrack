@@ -145,6 +145,38 @@ describe('S13 household', () => {
     expect(textOf(root.querySelector('pn-card'))).toContain('Wir zwei');
   });
 
+  it('opens B22 for a member when the user is a manager, and reads the members again', async () => {
+    const { root, refresh } = await openShared('admin', []);
+    const rows = [...root.querySelectorAll<HTMLElement>('.ft-members pn-list-row')];
+    expect(rows.every((r) => r.querySelector('button.pn-row') !== null)).toBe(true);
+    rows[1]?.querySelector<HTMLButtonElement>('button.pn-row')?.click();
+    await refresh();
+    const sheet = document.querySelector<HTMLElement>('.pn-sheet')!;
+    expect(textOf(sheet)).toContain('Zweite Person');
+    click(sheet, 'Make manager');
+    await answerCsrf();
+    http()
+      .expectOne({ method: 'PATCH', url: `/api/households/${SHARED_ID}/members/${OTHER_ID}` })
+      .flush({ ...OTHER, role: 'admin' });
+    await refresh();
+    await answerHousehold(
+      detailOf(sharedSummary()),
+      [memberInfo(), { ...OTHER, role: 'admin' }],
+      [],
+    );
+    await refresh();
+    expect(textOf(root.querySelectorAll('.ft-members pn-list-row')[1] ?? null)).toContain(
+      'Manager',
+    );
+    document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+  });
+
+  it('lets a member only look at the member list', async () => {
+    const { root } = await openShared('member', null);
+    const rows = [...root.querySelectorAll<HTMLElement>('.ft-members pn-list-row')];
+    expect(rows.some((r) => r.querySelector('button.pn-row') !== null)).toBe(false);
+  });
+
   describe('More actions', () => {
     const menuItems = async (root: HTMLElement, refresh: () => Promise<void>) => {
       root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')?.click();
