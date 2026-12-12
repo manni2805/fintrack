@@ -15,7 +15,16 @@ import {
   canPerform,
 } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBadge, PnBanner, PnCard, PnList, PnListRow, PnSkeleton } from '@manni2805/pane';
+import {
+  PnBadge,
+  PnBanner,
+  PnButton,
+  PnCard,
+  PnList,
+  PnListRow,
+  PnSkeleton,
+} from '@manni2805/pane';
+import { HouseholdSwitchSheet } from '../../building-blocks/household-switcher/household-switch-sheet';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { SectionHeader } from '../../building-blocks/section-header/section-header';
@@ -24,6 +33,7 @@ import { HOME_URL, SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { HouseholdActions } from './household-actions';
 import { HouseholdFeedback, isGone } from './household-feedback';
 
 /** What S13 shows of the active household. */
@@ -46,7 +56,9 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
 @Component({
   selector: 'ft-household-page',
   imports: [
+    HouseholdSwitchSheet,
     PageHeader,
+    PnButton,
     PnBadge,
     PnBanner,
     PnCard,
@@ -88,7 +100,24 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
                 {{ t('household.members', { n: current.members.length }) }}
               }
             </p>
+            <button
+              pnButton
+              variant="tinted"
+              type="button"
+              aria-haspopup="dialog"
+              (click)="openSwitch()"
+            >
+              {{ t('household.switch') }}
+            </button>
           </pn-card>
+          <ft-household-switch-sheet
+            [households]="households.households()"
+            [activeId]="detail.id"
+            [offline]="!online()"
+            [(open)]="switchOpen"
+            (choose)="actions.switchTo($event)"
+            (create)="actions.create()"
+          />
 
           <section>
             <ft-section-header [title]="t('household.membersTitle')" />
@@ -157,7 +186,8 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
   `,
 })
 export class HouseholdPage {
-  private readonly households = inject(HouseholdsService);
+  protected readonly households = inject(HouseholdsService);
+  protected readonly actions = inject(HouseholdActions);
   private readonly session = inject(SessionService);
   private readonly feedback = inject(HouseholdFeedback);
   private readonly router = inject(Router);
@@ -167,6 +197,7 @@ export class HouseholdPage {
 
   protected readonly data = signal<HouseholdData | null>(null);
   protected readonly loadError = signal<Message | null>(null);
+  protected readonly switchOpen = signal(false);
   protected readonly skeleton = delayedLoading(
     computed(() => this.data() === null && this.loadError() === null),
   );
@@ -191,6 +222,11 @@ export class HouseholdPage {
     const id = this.households.activeId();
     if (id) void this.load(id);
   };
+
+  protected openSwitch(): void {
+    this.switchOpen.set(true);
+    void this.actions.loadList();
+  }
 
   protected go(url: string): void {
     void this.router.navigateByUrl(url);

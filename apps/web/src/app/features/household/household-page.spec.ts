@@ -15,6 +15,7 @@ import {
 } from '../../../testing/households';
 import {
   LEVEL_1,
+  answerCsrf,
   failWith,
   http,
   me,
@@ -112,6 +113,33 @@ describe('S13 household', () => {
     expect(textOf(root)).not.toContain('Invitations');
     expect(textOf(root.querySelector('pn-card'))).toContain('2 members');
     expect(textOf(root.querySelector('pn-card'))).not.toContain('Manager');
+  });
+
+  it('switches the household from the card (B17) and shows the new one', async () => {
+    const { root, refresh } = await openSignedIn(
+      '/household',
+      null,
+      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], PRIVATE_ID),
+    );
+    await answerHousehold(detailOf(privateSummary()), [memberInfo()]);
+    await refresh();
+    const card = root.querySelector('pn-card');
+    [...(card?.querySelectorAll('button') ?? [])]
+      .find((b) => textOf(b) === 'Switch household')
+      ?.click();
+    await refresh();
+    http().expectOne('/api/households').flush([privateSummary(), sharedSummary()]);
+    await refresh();
+    const rows = [...document.querySelectorAll<HTMLElement>('[role="dialog"] pn-list-row')];
+    rows[1]?.querySelector('button')?.click();
+    await answerCsrf();
+    http()
+      .expectOne({ method: 'PATCH', url: '/api/me/preferences' })
+      .flush({ ...me().preferences, activeHouseholdId: SHARED_ID });
+    await refresh();
+    await answerHousehold(detailOf(sharedSummary()), [memberInfo(), OTHER], []);
+    await refresh();
+    expect(textOf(root.querySelector('pn-card'))).toContain('Wir zwei');
   });
 
   it('offers to try again when loading fails', async () => {

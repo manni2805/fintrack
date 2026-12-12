@@ -11,7 +11,11 @@ import {
 } from '@manni2805/pane';
 import { filter, map } from 'rxjs';
 import { AppMark } from '../../building-blocks/app-mark/app-mark';
+import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
 import { SessionService } from '../../core/auth/session.service';
+import { HouseholdsService } from '../../core/households/households.service';
+import { Connectivity } from '../../core/network/connectivity';
+import { HouseholdActions } from '../household/household-actions';
 import { LanguageService } from '../../i18n/language.service';
 
 /**
@@ -19,11 +23,20 @@ import { LanguageService } from '../../i18n/language.service';
  * 840 px and the sidebar from there. Only entries whose pages exist are listed; each later slice
  * adds its own (Overview, Savings goals, Accounts, Tax exemption). "More" is phone only,
  * "Household" and "Settings" desktop only, in the groups "Manage" and "App"; the profile sits at
- * the bottom of the sidebar.
+ * the bottom of the sidebar. From 1200 px the household switcher (B17) follows the app name in
+ * the sidebar head; the narrow rail shows only the app mark.
  */
 @Component({
   selector: 'ft-shell',
-  imports: [AppMark, PnAppShell, PnIconButton, PnTooltip, RouterOutlet, TranslocoDirective],
+  imports: [
+    AppMark,
+    HouseholdSwitcher,
+    PnAppShell,
+    PnIconButton,
+    PnTooltip,
+    RouterOutlet,
+    TranslocoDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pn-app-shell
@@ -35,6 +48,16 @@ import { LanguageService } from '../../i18n/language.service';
     >
       <ft-app-mark pnHeader [label]="t('app.name')" />
       <span pnHeader class="t-headline ft-shell-name" aria-hidden="true">{{ t('app.name') }}</span>
+      <ft-household-switcher
+        pnHeader
+        placement="sidebar"
+        [households]="households.households()"
+        [activeId]="households.activeId() ?? ''"
+        [offline]="!online()"
+        (opened)="actions.loadList()"
+        (choose)="actions.switchTo($event)"
+        (create)="actions.create()"
+      />
       <pn-tooltip pnFooter [label]="t('nav.profile')">
         <button
           pnIconButton
@@ -54,6 +77,9 @@ export class Shell {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly session = inject(SessionService);
+  protected readonly households = inject(HouseholdsService);
+  protected readonly actions = inject(HouseholdActions);
+  protected readonly online = inject(Connectivity).online;
   protected readonly name = computed(() => this.session.user()?.name ?? '');
 
   private readonly url = toSignal(
