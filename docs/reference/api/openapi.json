@@ -1163,7 +1163,7 @@
         ]
       },
       "post": {
-        "description": "Single use, valid 7 days, not bound to an address. The link is returned only in this response. Invitations by e-mail need mail, which is not available yet: a request with `email` answers 400 with the field error `email: MAIL_DISABLED`. Rate-limited per account together with renew.",
+        "description": "Single use, valid 7 days. Without `email`: a link invitation, not bound to an address; the link is returned only in this response. With `email` (only with SMTP, else 400 with the field error `email: MAIL_DISABLED`): bound to that address and mailed to it in the inviter's language; `link` is `null`. Rate-limited per account together with renew, and invitation mails per recipient address.",
         "operationId": "create",
         "parameters": [
           {
@@ -1197,7 +1197,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_FAILED; field error `email: MAIL_DISABLED`.",
+            "description": "VALIDATION_FAILED; field error `email: MAIL_DISABLED` without SMTP.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1245,9 +1245,19 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "MAIL_DELIVERY_FAILED: the invitation mail could not be sent; nothing was created or changed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
-        "summary": "Invite a person by link (admins; never into the private household)",
+        "summary": "Invite a person by link or e-mail (admins; never into the private household)",
         "tags": [
           "households"
         ]
@@ -1255,7 +1265,7 @@
     },
     "/api/households/{hid}/invitations/{id}/renew": {
       "post": {
-        "description": "The old link stops working at once; the new one is returned only in this response. For pending and expired invitations.",
+        "description": "The old link stops working at once. A link invitation returns the new link only in this response; an e-mail invitation stays bound and is mailed again (`link` is `null`; without SMTP 400 with the field error `email: MAIL_DISABLED`). For pending and expired invitations.",
         "operationId": "renew",
         "parameters": [
           {
@@ -1289,7 +1299,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_FAILED: the id is not a UUID.",
+            "description": "VALIDATION_FAILED: the id is not a UUID, or field error `email: MAIL_DISABLED` for an e-mail invitation without SMTP.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1340,6 +1350,16 @@
           },
           "429": {
             "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "MAIL_DELIVERY_FAILED: the invitation mail could not be sent; nothing was created or changed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2590,7 +2610,7 @@
           "email": {
             "type": "string",
             "maxLength": 254,
-            "description": "Invite by e-mail (bound to this address). Not available yet: answered with 400 and the field error `email: MAIL_DISABLED`. Omit it for a link invitation."
+            "description": "Invite by e-mail: bound to this address (normalised) and mailed to it. Only with SMTP; otherwise 400 with the field error `email: MAIL_DISABLED`. Omit it for a link invitation."
           }
         },
         "required": [
@@ -2646,7 +2666,8 @@
           },
           "link": {
             "type": "string",
-            "description": "`APP_URL/invitation#token=…`, returned only in this response; only the hash of the token is stored."
+            "nullable": true,
+            "description": "`APP_URL/invitation#token=…` of a link invitation, returned only in this response; only the hash of the token is stored. `null` for an e-mail invitation: its link is only mailed."
           }
         },
         "required": [
@@ -2973,7 +2994,8 @@
               "EMAIL_TAKEN",
               "RESET_TOKEN_INVALID",
               "LAST_ADMIN",
-              "ALREADY_MEMBER"
+              "ALREADY_MEMBER",
+              "MAIL_DELIVERY_FAILED"
             ]
           },
           "params": {

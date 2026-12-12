@@ -79,6 +79,15 @@ export const RATE_LIMITS = {
     limit: 20,
     windowMs: 15 * MINUTE,
   },
+  /**
+   * Invitation mails (create and renew of e-mail invitations) per normalised recipient address,
+   * from every household together: FinTrack cannot be used to flood an address with mail.
+   */
+  householdInvitationRecipient: {
+    name: 'householdInvitation.recipient',
+    limit: 5,
+    windowMs: 60 * MINUTE,
+  },
 } as const satisfies Record<string, RateLimit | readonly RateLimit[]>;
 
 /** Windows older than this are over for every limit and are deleted by the clean-up. */

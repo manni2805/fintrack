@@ -150,7 +150,7 @@ describe('household link invitations (B20, B21)', () => {
       expect(logs).not.toContain(LINK.exec(link)![1]!);
     });
 
-    it('refuses an invitation by e-mail: mail is not available yet', async () => {
+    it('refuses an invitation by e-mail without SMTP (MAIL_DISABLED)', async () => {
       const response = await create(shared, admin, { canEdit: false, email: 'lena@example.org' });
       expect(response.status).toBe(400);
       expect(response.body).toMatchObject({

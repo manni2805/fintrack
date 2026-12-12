@@ -293,7 +293,8 @@
       "EMAIL_TAKEN": "There is already an account for this email.",
       "RESET_TOKEN_INVALID": "This link is no longer valid.",
       "LAST_ADMIN": "Make someone else a manager first.",
-      "ALREADY_MEMBER": "You’re already a member of this household."
+      "ALREADY_MEMBER": "You’re already a member of this household.",
+      "MAIL_DELIVERY_FAILED": "The email couldn’t be sent. Nothing was changed – try again later or invite by link."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",

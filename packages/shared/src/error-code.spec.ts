@@ -21,6 +21,7 @@ describe('ErrorCode', () => {
       'RESET_TOKEN_INVALID',
       'LAST_ADMIN',
       'ALREADY_MEMBER',
+      'MAIL_DELIVERY_FAILED',
     ]);
   });
 

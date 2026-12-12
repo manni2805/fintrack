@@ -1,12 +1,16 @@
-import { ErrorCode, type HouseholdInvitationStatus } from '@fintrack/shared';
+import { ErrorCode, type HouseholdInvitationStatus, MAIL_DISABLED } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
+import { RateLimiter } from '../auth/rate-limit/rate-limiter.js';
+import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
 import { newLinkToken, sha256 } from '../auth/session/tokens.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { uuidv7 } from '../common/uuid.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { ApiException } from '../http/api-exception.js';
+import { mailLanguage } from '../mail/mail-language.js';
+import { MailDeliveryError, MailService } from '../mail/mail.service.js';
 import { HouseholdAccess } from './access/household-access.js';
 import type { HouseholdSummaryDto } from './dto/household.dto.js';
 import type {
@@ -18,9 +22,18 @@ import type { HouseholdInvitationVia } from './household-invitation.entity.js';
 import { HouseholdsService } from './households.service.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const LIFETIME_DAYS = 7;
 
 /** A household invitation is valid for 7 days (ADR 0010, B20). */
-export const HOUSEHOLD_INVITATION_LIFETIME_MS = 7 * DAY_MS;
+export const HOUSEHOLD_INVITATION_LIFETIME_MS = LIFETIME_DAYS * DAY_MS;
+
+/** What the mail of an e-mail invitation needs from the request (B20, B21). */
+export interface InvitationRequestContext {
+  /** The client address, for the audit event of an exceeded rate limit. */
+  ip: string;
+  /** The fallback when the sending admin has no language stored. */
+  acceptLanguage: string | undefined;
+}
 
 /** A newly created or renewed invitation with its plain token (shown once, never stored). */
 export interface IssuedHouseholdInvitation {
@@ -90,13 +103,26 @@ export function invitationStatus(
 const invitationNotFound = () => new ApiException(404, ErrorCode.NOT_FOUND);
 /** Unknown, expired, used or revoked token: the four cases look the same (A05). */
 const invitationInvalid = () => new ApiException(404, ErrorCode.INVITATION_INVALID);
+/** For calls without an HTTP request (tests, later jobs): no address, no language header. */
+const WITHOUT_REQUEST: InvitationRequestContext = { ip: 'unknown', acceptLanguage: undefined };
+
 /** Renewing or revoking an invitation that was accepted (or renewing a revoked one). */
 const invitationClosed = () => new ApiException(409, ErrorCode.INVITATION_INVALID);
+/** An e-mail invitation needs SMTP (ADR 0001). */
+export const mailDisabled = () =>
+  new ApiException(
+    400,
+    ErrorCode.VALIDATION_FAILED,
+    {},
+    { email: { code: MAIL_DISABLED, params: {} } },
+  );
 
 /**
- * Household invitations by link (B20, B21; ADR 0010, ADR 0012). The token is 256 random bits; only
- * its SHA-256 is stored, the plain token exists only in the link returned once. Invitations by
- * e-mail need SMTP and come with mail.
+ * Household invitations by link and by e-mail (B20, B21; ADR 0001, ADR 0010, ADR 0012). The token
+ * is 256 random bits; only its SHA-256 is stored. The link of a link invitation is returned once;
+ * the link of an e-mail invitation is only mailed to the bound address, inside the transaction
+ * that creates or renews it, so a failed delivery leaves nothing behind (503
+ * MAIL_DELIVERY_FAILED).
  */
 @Injectable()
 export class HouseholdInvitationsService {
@@ -107,6 +133,8 @@ export class HouseholdInvitationsService {
     private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(APP_CONFIG) private readonly config: Pick<AppConfig, 'appOrigin'>,
+    private readonly mail: MailService,
+    private readonly limiter: RateLimiter,
   ) {}
 
   /** The link for a token, built from `APP_URL` only (never from the `Host` header). */
@@ -138,14 +166,19 @@ export class HouseholdInvitationsService {
   }
 
   /**
-   * Creates a link invitation (not bound to an address) into a shared household. The membership
-   * and the policy are checked again under the lock of the household row.
+   * Creates an invitation into a shared household: by link (not bound) or, with `email`, bound to
+   * that normalised address and mailed to it. The membership and the policy are checked again
+   * under the lock of the household row.
    */
   async create(
     householdId: string,
     userId: string,
-    input: { canEdit: boolean },
+    input: { canEdit: boolean; email?: string },
+    context: InvitationRequestContext = WITHOUT_REQUEST,
   ): Promise<IssuedHouseholdInvitation> {
+    if (input.email !== undefined && !this.mail.enabled) throw mailDisabled();
+    const email = input.email ?? null;
+    const via: HouseholdInvitationVia = email === null ? 'link' : 'email';
     return this.dataSource.transaction(async (manager) => {
       await this.access.require(userId, householdId, 'invitations.manage', manager, { lock: true });
       const now = this.clock.now();
@@ -154,7 +187,7 @@ export class HouseholdInvitationsService {
       await manager.query(
         `INSERT INTO household_invitation
            (id, household_id, email, via, token_hash, can_edit, created_by, created_at, expires_at)
-         VALUES ($1, $2, NULL, 'link', $3, $4, $5, $6, $7)`,
+         VALUES ($1, $2, $8, $9, $3, $4, $5, $6, $7)`,
         [
           id,
           householdId,
@@ -163,6 +196,8 @@ export class HouseholdInvitationsService {
           userId,
           now,
           new Date(now.getTime() + HOUSEHOLD_INVITATION_LIFETIME_MS),
+          email,
+          via,
         ],
       );
       await this.audit.record(
@@ -171,27 +206,42 @@ export class HouseholdInvitationsService {
           actorUserId: userId,
           householdId,
           target: { type: 'household_invitation', id },
-          meta: { via: 'link', canEdit: input.canEdit },
+          meta: { via, canEdit: input.canEdit },
         },
         manager,
       );
-      return { id, invitation: await this.issued(manager, householdId, id, token), token };
+      const invitation = await this.issued(manager, householdId, id, token);
+      if (email !== null) {
+        await this.mailInvitation(manager, {
+          householdId,
+          senderId: userId,
+          to: email,
+          canEdit: input.canEdit,
+          token,
+          context,
+        });
+      }
+      return { id, invitation, token };
     });
   }
 
   /**
    * A new token and 7 more days (B21): the old link stops working at once. Only for pending or
-   * expired invitations; accepted or revoked ones answer 409 INVITATION_INVALID.
+   * expired invitations; accepted or revoked ones answer 409 INVITATION_INVALID. An e-mail
+   * invitation stays bound to its address and is mailed again; without SMTP it cannot be renewed
+   * (400 `email: MAIL_DISABLED`).
    */
   async renew(
     householdId: string,
     invitationId: string,
     userId: string,
+    context: InvitationRequestContext = WITHOUT_REQUEST,
   ): Promise<IssuedHouseholdInvitation> {
     return this.dataSource.transaction(async (manager) => {
       await this.access.require(userId, householdId, 'invitations.manage', manager, { lock: true });
       const row = await this.find(manager, householdId, invitationId);
       if (row.accepted_at !== null || row.revoked_at !== null) throw invitationClosed();
+      if (row.via === 'email' && !this.mail.enabled) throw mailDisabled();
       const now = this.clock.now();
       const token = newLinkToken();
       await manager.query(
@@ -213,11 +263,18 @@ export class HouseholdInvitationsService {
         },
         manager,
       );
-      return {
-        id: invitationId,
-        invitation: await this.issued(manager, householdId, invitationId, token),
-        token,
-      };
+      const invitation = await this.issued(manager, householdId, invitationId, token);
+      if (row.via === 'email' && row.email !== null) {
+        await this.mailInvitation(manager, {
+          householdId,
+          senderId: userId,
+          to: row.email,
+          canEdit: row.can_edit,
+          token,
+          context,
+        });
+      }
+      return { id: invitationId, invitation, token };
     });
   }
 
@@ -378,7 +435,60 @@ export class HouseholdInvitationsService {
     token: string,
   ): Promise<CreatedHouseholdInvitationDto> {
     const row = await this.find(manager, householdId, invitationId);
-    return { ...this.toDto(row, this.clock.now()), link: this.link(token) };
+    return {
+      ...this.toDto(row, this.clock.now()),
+      link: row.via === 'email' ? null : this.link(token),
+    };
+  }
+
+  /**
+   * Mails the link of an e-mail invitation (B20, B21), inside the caller's transaction: if the
+   * recipient limit is reached or the delivery fails, the creation or renewal is rolled back. The
+   * mail names the admin who sends it and uses that admin's language (ADR 0001: the inviter's
+   * language), then `Accept-Language`, then English. A failed delivery answers 503
+   * MAIL_DELIVERY_FAILED without the cause; the mail service logs it without personal data.
+   */
+  private async mailInvitation(
+    manager: EntityManager,
+    input: {
+      householdId: string;
+      senderId: string;
+      to: string;
+      canEdit: boolean;
+      token: string;
+      context: InvitationRequestContext;
+    },
+  ): Promise<void> {
+    await this.limiter.consume(
+      [{ limit: RATE_LIMITS.householdInvitationRecipient, subject: input.to.toLowerCase() }],
+      input.context.ip,
+    );
+    const [sender] = (await manager.query(
+      `SELECT h.name AS household_name, u.name AS sender_name, p.language_code
+         FROM household h
+        CROSS JOIN app_user u
+         LEFT JOIN user_preferences p ON p.user_id = u.id
+        WHERE h.id = $1 AND u.id = $2`,
+      [input.householdId, input.senderId],
+    )) as { household_name: string | null; sender_name: string; language_code: string | null }[];
+    try {
+      await this.mail.sendHouseholdInvitation(
+        input.to,
+        mailLanguage(sender?.language_code, input.context.acceptLanguage),
+        {
+          link: this.link(input.token),
+          inviter: sender?.sender_name ?? null,
+          household: sender?.household_name ?? '',
+          canEdit: input.canEdit,
+          days: LIFETIME_DAYS,
+        },
+      );
+    } catch (error) {
+      if (error instanceof MailDeliveryError) {
+        throw new ApiException(503, ErrorCode.MAIL_DELIVERY_FAILED);
+      }
+      throw error;
+    }
   }
 
   private toDto(row: InvitationRow, now: Date): HouseholdInvitationDto {
