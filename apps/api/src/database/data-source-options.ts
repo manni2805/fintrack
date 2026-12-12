@@ -20,6 +20,10 @@ export function createDataSourceOptions(database: DatabaseConfig): DataSourceOpt
     username: database.user,
     password: database.password,
     applicationName: 'fintrack-api',
+    // pg's pool of 10 connections; a request that waits longer than 10 s for one fails (500)
+    // instead of hanging forever when the pool is exhausted. Also the timeout for connecting.
+    poolSize: 10,
+    connectTimeoutMS: 10_000,
     entities,
     migrations,
     migrationsTableName: MIGRATIONS_TABLE,
