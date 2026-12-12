@@ -479,12 +479,16 @@ export class HouseholdInvitationsService {
   }
 
   /**
-   * Counts one invitation mail to `to` (5 per hour per address from all households), before any
-   * transaction: the limiter uses its own connection, which must never wait behind a row lock.
+   * Counts one invitation mail to `to` (5 per hour per address from all households) and one for
+   * the instance (50 per hour), before any transaction: the limiter uses its own connection, which
+   * must never wait behind a row lock.
    */
   private consumeRecipient(to: string, context: InvitationRequestContext): Promise<void> {
     return this.limiter.consume(
-      [{ limit: RATE_LIMITS.householdInvitationRecipient, subject: to.toLowerCase() }],
+      [
+        { limit: RATE_LIMITS.householdInvitationRecipient, subject: to.toLowerCase() },
+        { limit: RATE_LIMITS.householdInvitationInstance, subject: 'instance' },
+      ],
       context.ip,
     );
   }

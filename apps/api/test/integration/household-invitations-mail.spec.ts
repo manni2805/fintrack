@@ -217,6 +217,35 @@ describe('household invitations by e-mail (B20, B21, ADR 0001, ADR 0010)', () =>
     // A link invitation is not limited per recipient.
     expect((await create(shared, admin, { canEdit: false })).status).toBe(201);
   });
+
+  it('limits invitation mails of the whole instance to 50 an hour', async () => {
+    const admins = [admin];
+    const households = [shared];
+    for (const name of ['cap-a', 'cap-b']) {
+      const other = await seedUser(app, { email: invitee(name) });
+      session[other.id] = await signIn(server, other);
+      admins.push(other);
+      households.push(await seedHousehold(app, { members: [{ userId: other.id, role: 'admin' }] }));
+    }
+    const statuses: number[] = [];
+    for (let index = 0; index < 51; index++) {
+      const sender = index % 3;
+      const response = await create(households[sender]!, admins[sender]!, {
+        canEdit: false,
+        email: invitee('cap'),
+      });
+      statuses.push(response.status);
+    }
+    expect(statuses.slice(0, 50)).toEqual(Array.from({ length: 50 }, () => 201));
+    expect(statuses[50]).toBe(429);
+    const [count] = (await dataSource.query(
+      `SELECT count(*)::int AS total FROM household_invitation WHERE household_id = ANY($1)`,
+      [households],
+    )) as { total: number }[];
+    expect(count?.total).toBe(50);
+    // Link invitations send no mail and are not limited by it.
+    expect((await create(shared, admin, { canEdit: false })).status).toBe(201);
+  });
 });
 
 describe('household invitations by e-mail when delivery fails', () => {

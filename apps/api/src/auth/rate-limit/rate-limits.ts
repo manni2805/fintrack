@@ -88,6 +88,16 @@ export const RATE_LIMITS = {
     limit: 5,
     windowMs: 60 * MINUTE,
   },
+  /**
+   * Invitation mails of the whole instance (subject `instance`): with open registration anyone can
+   * create an account and household and send mails with text they chose (household and admin
+   * name) from the instance's address; this bounds how many leave per hour.
+   */
+  householdInvitationInstance: {
+    name: 'householdInvitation.instance',
+    limit: 50,
+    windowMs: 60 * MINUTE,
+  },
 } as const satisfies Record<string, RateLimit | readonly RateLimit[]>;
 
 /** Windows older than this are over for every limit and are deleted by the clean-up. */
