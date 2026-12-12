@@ -155,7 +155,27 @@
     "rename": "Rename household",
     "created": "Household created",
     "renamed": "Name saved",
-    "gone": "This household is no longer available to you."
+    "gone": "This household is no longer available to you.",
+    "membersTitle": "Members",
+    "you": "{name} (you)",
+    "memberLine": "{role} · {permission}",
+    "canEdit": "Can edit",
+    "viewOnly": "View only",
+    "invitationsTitle": "Invitations",
+    "noInvitations": "No open invitations.",
+    "invitation": {
+      "byLink": "Invitation by link",
+      "validUntil": "Valid until {date}",
+      "expiredOn": "Expired on {date}",
+      "status": {
+        "pending": "Open",
+        "expired": "Expired",
+        "accepted": "Accepted",
+        "revoked": "Revoked"
+      }
+    },
+    "sharingTitle": "Sharing",
+    "privateSharing": "Your private household is only for you. To share savings goals, savings rates, balances or your tax exemption with others, create a shared household."
   },
   "account": {
     "type": {
@@ -373,6 +393,7 @@
     "endedOthers": "Signed out everywhere else"
   },
   "more": {
-    "app": "App"
+    "app": "App",
+    "manage": "Manage"
   }
 }

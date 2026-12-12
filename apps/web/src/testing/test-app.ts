@@ -172,11 +172,18 @@ export async function startSession(
   await started;
 }
 
-/** Opens a signed-in page as "Test User" (English); answers `GET /api/me/sessions` if given. */
-export async function openSignedIn(url: string, sessions: SessionInfo[] | null = null) {
+/**
+ * Opens a signed-in page as "Test User" (English, or the given user); answers
+ * `GET /api/me/sessions` if given.
+ */
+export async function openSignedIn(
+  url: string,
+  sessions: SessionInfo[] | null = null,
+  user: MeResponse = me({}, 'en'),
+) {
   const harness = await RouterTestingHarness.create();
   const navigation = harness.navigateByUrl(url);
-  await startSession({}, me({}, 'en'));
+  await startSession({}, user);
   await navigation;
   await settle();
   if (sessions) http().expectOne('/api/me/sessions').flush(sessions);

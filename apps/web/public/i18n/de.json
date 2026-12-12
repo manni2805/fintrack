@@ -155,7 +155,27 @@
     "rename": "Haushalt umbenennen",
     "created": "Haushalt erstellt",
     "renamed": "Name gespeichert",
-    "gone": "Dieser Haushalt ist für dich nicht mehr verfügbar."
+    "gone": "Dieser Haushalt ist für dich nicht mehr verfügbar.",
+    "membersTitle": "Mitglieder",
+    "you": "{name} (du)",
+    "memberLine": "{role} · {permission}",
+    "canEdit": "Darf bearbeiten",
+    "viewOnly": "Nur ansehen",
+    "invitationsTitle": "Einladungen",
+    "noInvitations": "Keine offenen Einladungen.",
+    "invitation": {
+      "byLink": "Einladung per Link",
+      "validUntil": "Gültig bis {date}",
+      "expiredOn": "Abgelaufen am {date}",
+      "status": {
+        "pending": "Offen",
+        "expired": "Abgelaufen",
+        "accepted": "Angenommen",
+        "revoked": "Zurückgezogen"
+      }
+    },
+    "sharingTitle": "Teilen",
+    "privateSharing": "Dein privater Haushalt ist nur für dich. Um Sparziele, Sparraten, Kontostände oder deine Freistellung mit anderen zu teilen, erstelle einen gemeinsamen Haushalt."
   },
   "account": {
     "type": {
@@ -373,6 +393,7 @@
     "endedOthers": "Überall sonst abgemeldet"
   },
   "more": {
-    "app": "App"
+    "app": "App",
+    "manage": "Verwalten"
   }
 }

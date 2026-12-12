@@ -10,7 +10,7 @@ import type {
   MeResponse,
 } from '@fintrack/shared';
 import { PnSheet, type PnSheetRef } from '@manni2805/pane';
-import { settle } from './test-app';
+import { http, settle } from './test-app';
 
 export const PRIVATE_ID = '22222222-2222-4222-8222-222222222222';
 export const SHARED_ID = '33333333-3333-4333-8333-333333333333';
@@ -108,4 +108,27 @@ export async function openSheet<R = unknown>(
   const sheet = document.body.querySelector<HTMLElement>('.pn-sheet');
   if (!sheet) throw new Error('no sheet');
   return { sheet, ref, refresh };
+}
+
+/** Answers what S13 loads for a household: detail, members and (admins) invitations. */
+export async function answerHousehold(
+  detail: HouseholdDetail,
+  members: HouseholdMemberInfo[],
+  invitations: HouseholdInvitationInfo[] | null = null,
+): Promise<void> {
+  http()
+    .expectOne({ method: 'GET', url: `/api/households/${detail.id}` })
+    .flush(detail);
+  http()
+    .expectOne({ method: 'GET', url: `/api/households/${detail.id}/members` })
+    .flush(members);
+  await settle();
+  if (invitations) {
+    http()
+      .expectOne({
+        method: 'GET',
+        url: `/api/households/${detail.id}/invitations?page=1&pageSize=100`,
+      })
+      .flush({ items: invitations, total: invitations.length, page: 1, pageSize: 100 });
+  }
 }

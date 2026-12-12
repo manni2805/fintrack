@@ -3,6 +3,8 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import type {
   HouseholdCreateRequest,
   HouseholdDetail,
+  HouseholdInvitationPage,
+  HouseholdMemberInfo,
   HouseholdSummary,
   HouseholdUpdateRequest,
   PreferencesResponse,
@@ -102,5 +104,24 @@ export class HouseholdsService {
     );
     if (body.name !== undefined) await this.refreshQuietly();
     return detail;
+  }
+
+  /** S13: the household with its sharing switches. */
+  detail(id: string): Promise<HouseholdDetail> {
+    return firstValueFrom(this.http.get<HouseholdDetail>(`/api/households/${id}`));
+  }
+
+  /** S13: the members in the order they joined; e-mail addresses only for admins. */
+  members(id: string): Promise<HouseholdMemberInfo[]> {
+    return firstValueFrom(this.http.get<HouseholdMemberInfo[]>(`/api/households/${id}/members`));
+  }
+
+  /** S13 (admins): the newest 100 invitations with their derived status. */
+  invitations(id: string): Promise<HouseholdInvitationPage> {
+    return firstValueFrom(
+      this.http.get<HouseholdInvitationPage>(`/api/households/${id}/invitations`, {
+        params: { page: 1, pageSize: 100 },
+      }),
+    );
   }
 }
