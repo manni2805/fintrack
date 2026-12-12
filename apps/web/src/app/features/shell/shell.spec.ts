@@ -1,5 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { LEVEL_1, http, openSignedIn, provideTestApp, textOf } from '../../../testing/test-app';
+import {
+  SHARED_ID,
+  privateSummary,
+  sharedSummary,
+  withHouseholds,
+} from '../../../testing/households';
+import { LEVEL_1, http, me, openSignedIn, provideTestApp, textOf } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
 
 describe('shell and S14 More', () => {
@@ -13,7 +19,8 @@ describe('shell and S14 More', () => {
     ].map((e) => textOf(e));
     expect(labels.some((l) => l.includes('More'))).toBe(true);
     expect(labels.some((l) => l.includes('Settings'))).toBe(true);
-    for (const later of ['Overview', 'Savings goals', 'Accounts', 'Tax exemption', 'Household']) {
+    expect(labels.some((l) => l.includes('Household'))).toBe(true);
+    for (const later of ['Overview', 'Savings goals', 'Accounts', 'Tax exemption']) {
       expect(labels.some((l) => l.includes(later))).toBe(false);
     }
   });
@@ -42,6 +49,16 @@ describe('shell and S14 More', () => {
     const lists = [...root.querySelectorAll('pn-list')].map((l) => textOf(l));
     expect(lists[0]).toContain('Test User');
     expect(lists[0]).toContain('user@example.com');
-    expect(lists[1]).toContain('Settings');
+    expect(lists[1]).toContain('Household');
+    expect(lists[2]).toContain('Settings');
+  });
+
+  it('shows the active household with its name under Manage in S14 More', async () => {
+    const user = withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], SHARED_ID);
+    const { root } = await openSignedIn('/more', null, user);
+    const row = [...root.querySelectorAll('pn-list-row')].find(
+      (r) => textOf(r.querySelector('.pn-row-title')) === 'Household',
+    );
+    expect(textOf(row?.querySelector('.pn-row-sub'))).toBe('Wir zwei');
   });
 });

@@ -2,7 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { type PnNavItem, PnAppShell, PnIconButton, PnTooltip } from '@manni2805/pane';
+import {
+  type PnNavItem,
+  type PnNavSection,
+  PnAppShell,
+  PnIconButton,
+  PnTooltip,
+} from '@manni2805/pane';
 import { filter, map } from 'rxjs';
 import { AppMark } from '../../building-blocks/app-mark/app-mark';
 import { SessionService } from '../../core/auth/session.service';
@@ -11,8 +17,9 @@ import { LanguageService } from '../../i18n/language.service';
 /**
  * The signed-in frame (`_foundations.md` → Navigation): `pn-app-shell` with a tab bar below
  * 840 px and the sidebar from there. Only entries whose pages exist are listed; each later slice
- * adds its own (Overview, Savings goals, Accounts, Tax exemption, Household). "More" is phone
- * only, "Settings" desktop only; the profile sits at the bottom of the sidebar.
+ * adds its own (Overview, Savings goals, Accounts, Tax exemption). "More" is phone only,
+ * "Household" and "Settings" desktop only, in the groups "Manage" and "App"; the profile sits at
+ * the bottom of the sidebar.
  */
 @Component({
   selector: 'ft-shell',
@@ -20,7 +27,8 @@ import { LanguageService } from '../../i18n/language.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pn-app-shell
-      [items]="items()"
+      [items]="[]"
+      [sections]="sections()"
       [value]="active()"
       (valueChange)="open($event)"
       *transloco="let t"
@@ -59,15 +67,24 @@ export class Shell {
   /** The first path segment: `more`, `settings`, `profile`. */
   protected readonly active = computed(() => this.url().split(/[/?#]/)[1] ?? '');
 
-  protected readonly items = computed<PnNavItem[]>(() => {
+  /** From 1200 px the groups "Manage" (Household) and "App" (Settings); More is phone only. */
+  protected readonly sections = computed<PnNavSection[]>(() => {
     this.language.lang();
+    const t = (key: string) => this.transloco.translate(key);
+    const household: PnNavItem = {
+      value: 'household',
+      label: t('nav.household'),
+      icon: 'home',
+      mobile: false,
+    };
     return [
-      { value: 'more', label: this.transloco.translate('nav.more'), icon: 'more', desktop: false },
+      { title: t('more.manage'), items: [household] },
       {
-        value: 'settings',
-        label: this.transloco.translate('nav.settings'),
-        icon: 'settings',
-        mobile: false,
+        title: t('more.app'),
+        items: [
+          { value: 'more', label: t('nav.more'), icon: 'more', desktop: false },
+          { value: 'settings', label: t('nav.settings'), icon: 'settings', mobile: false },
+        ],
       },
     ];
   });
