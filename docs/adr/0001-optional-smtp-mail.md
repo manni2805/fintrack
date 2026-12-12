@@ -35,3 +35,12 @@ Chosen option: "optional SMTP", because it keeps the stack small and works in ev
 
 - Screens: [A04](../reference/screens/A04-forgot-password.md), [B20](../reference/screens/B20-invite-person.md), [B21](../reference/screens/B21-invitation.md)
 - API: [api.md → Mail](../reference/api.md#mail)
+
+## Implementation notes (2026-12-12, mail slice)
+
+Details within the decision above, decided while building mail delivery:
+
+- **Library:** [nodemailer](https://nodemailer.com) 10.6.3 (license MIT-0, no dependencies, ships its own types, maintained since 2010), pinned exactly like every dependency. It is only used for its SMTP transport; FinTrack builds the messages itself (plain text).
+- **TLS per `SMTP_TLS_MODE`:** `starttls` requires the STARTTLS upgrade – a server that does not offer it fails the delivery instead of receiving the mail in plain text (`requireTLS`); `implicit` uses TLS from the first byte; `none` never upgrades, even if the server offers it (a relay on the same host, Mailpit). Whenever TLS is used the certificate is verified and TLS 1.2 is the minimum. The library's logger is off (it would write addresses and message parts, [ADR 0019](0019-structured-logging-without-personal-data.md)).
+- **Authentication** only with `SMTP_USER` and `SMTP_PASSWORD` together (otherwise none). Connection, greeting and socket timeouts are 10, 10 and 20 seconds, so a stuck server cannot hold a request for minutes.
+- **Header injection:** `SMTP_FROM` must be exactly one address (`fintrack@example.org` or `FinTrack <fintrack@example.org>`; lists, groups and quoted names are refused at start). Recipients are addresses validated by the DTOs or the stored account address; recipient and subject are checked once more to be a single line before sending, and subjects are fixed texts without user input.

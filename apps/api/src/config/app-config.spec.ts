@@ -240,6 +240,32 @@ describe('loadConfig', () => {
     expect(error.problems).toContain(message);
   });
 
+  it.each([
+    'not an address',
+    'FinTrack <a@example.org',
+    'a@example.org, b@example.org',
+    '<>',
+    'a b@example.org',
+    'FinTrack <a@example.org> trailing',
+    '"Quoted, Name" <a@example.org>',
+  ])('rejects SMTP_FROM %j: not exactly one address', (from) => {
+    const error = configError(() =>
+      loadConfig({ ...valid(), SMTP_HOST: 'mail', SMTP_FROM: from }, noFiles),
+    );
+    expect(error.problems).toContain(
+      'SMTP_FROM must be one address, e.g. fintrack@example.org or FinTrack <fintrack@example.org>',
+    );
+  });
+
+  it.each(['fintrack@example.org', 'FinTrack <fintrack@example.org>', '<fintrack@example.org>'])(
+    'accepts SMTP_FROM %j',
+    (from) => {
+      expect(
+        loadConfig({ ...valid(), SMTP_HOST: 'mail', SMTP_FROM: from }, noFiles).smtp?.from,
+      ).toBe(from);
+    },
+  );
+
   it('rejects a variable that is set both directly and as *_FILE', () => {
     const error = configError(() =>
       loadConfig({ ...valid(), PEPPER_FILE: '/run/secrets/pepper' }, files({})),
