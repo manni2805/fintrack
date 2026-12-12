@@ -46,8 +46,8 @@ Pane 0.2.1: `pn-text-field`, `button[pnButton]`, `pn-empty-state` (confirmation,
 
 ## Implementation status (first slice, auth UI)
 
-- Built in `features/auth/forgot-password-page.ts` (`/forgot-password`): without mail it says to ask the instance admin for a reset link. The mail request form comes with the mail slice.
-- The reset link page `/reset-password#token=…` is `features/auth/reset-password-page.ts`: the token is read from the fragment and removed from the address with `history.replaceState`. Unknown, used and expired links all show "Link expired". Success shows "Password changed" with "Sign in".
+- Built in `features/auth/forgot-password-page.ts` (`/forgot-password`): without mail it says to ask the instance admin for a reset link. With mail (since the mail slice, 2026-12-12) a form with the e-mail address and “Send link”, then “Check your inbox” with the same text for every address; field errors at the field, `429` and other failures in a banner, the form is kept.
+- The reset link page `/reset-password#token=…` is `features/auth/reset-password-page.ts`: the token is read from the fragment and removed from the address with `history.replaceState`. Unknown, used and expired links all show "Link expired" – with mail it offers “Request new link”, without mail it asks for a new link from the admin. Success shows "Password changed" with "Sign in".
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

@@ -64,7 +64,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 
 - `POST /api/auth/register` resolves a household invitation from the same `invitationToken` after app invitations: allowed in `open` mode, and in `invite` and `closed` mode while `household_invite_signup` is on; otherwise `403 REGISTRATION_CLOSED` and the invitation stays usable. In `closed` mode without the flag the request is refused before any token is looked at, as before. The new account joins the household in the sign-up transaction (membership as `member` with the invited `can_edit`, active household, invitation used once).
 - `POST /api/invitations/preview` reports `kind: household` with the household's name, the inviter's name and the permission, and `signupAllowed` per the table above; `POST /api/invitations/accept` lets a signed-in user join.
-- Household invitations by e-mail are refused (`400`, field error `email: MAIL_DISABLED`) until mail exists; links work without mail.
+- Household invitations by e-mail need SMTP: without it they are refused (`400`, field error `email: MAIL_DISABLED`); links work without mail. With SMTP (2026-12-12) the invitation is bound to the address and its link is only mailed ([ADR 0001](0001-optional-smtp-mail.md#implementation-notes-2026-12-12-mail-slice)).
 
 ### Consequences
 
