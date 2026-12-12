@@ -172,7 +172,21 @@
         "expired": "Expired",
         "accepted": "Accepted",
         "revoked": "Revoked"
-      }
+      },
+      "title": "Invitation",
+      "invitedBy": "Invited by",
+      "deletedUser": "Deleted user",
+      "sent": "Sent",
+      "validUntilLabel": "Valid until",
+      "permission": "Permission",
+      "notRetrievable": "Link not retrievable – renew to copy it again.",
+      "renew": "Renew link",
+      "sendAgain": "Send again",
+      "sentAgain": "Invitation sent again",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke invitation?",
+      "revokeText": "The link or e-mail no longer works. You can invite the person again at any time.",
+      "revoked": "Invitation revoked"
     },
     "sharingTitle": "Sharing",
     "privateSharing": "Your private household is only for you. To share savings goals, savings rates, balances or your tax exemption with others, create a shared household.",

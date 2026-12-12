@@ -146,6 +146,23 @@ export class HouseholdsService {
     );
   }
 
+  /** B21: a new link, or the e-mail again; 7 more days either way. */
+  renewInvitation(id: string, invitationId: string): Promise<CreatedHouseholdInvitation> {
+    return firstValueFrom(
+      this.http.post<CreatedHouseholdInvitation>(
+        `/api/households/${id}/invitations/${invitationId}/renew`,
+        null,
+      ),
+    );
+  }
+
+  /** B21: revokes an invitation. */
+  async revokeInvitation(id: string, invitationId: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<null>(`/api/households/${id}/invitations/${invitationId}`),
+    );
+  }
+
   /** S13: the household with its sharing switches. */
   detail(id: string): Promise<HouseholdDetail> {
     return firstValueFrom(this.http.get<HouseholdDetail>(`/api/households/${id}`));

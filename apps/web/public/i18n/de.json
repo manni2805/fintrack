@@ -172,7 +172,21 @@
         "expired": "Abgelaufen",
         "accepted": "Angenommen",
         "revoked": "Zurückgezogen"
-      }
+      },
+      "title": "Einladung",
+      "invitedBy": "Eingeladen von",
+      "deletedUser": "Gelöschte Person",
+      "sent": "Gesendet",
+      "validUntilLabel": "Gültig bis",
+      "permission": "Berechtigung",
+      "notRetrievable": "Link nicht abrufbar – erneuern, um ihn wieder zu kopieren.",
+      "renew": "Link erneuern",
+      "sendAgain": "Erneut senden",
+      "sentAgain": "Einladung erneut gesendet",
+      "revoke": "Widerrufen",
+      "revokeTitle": "Einladung widerrufen?",
+      "revokeText": "Der Link oder die E-Mail funktioniert dann nicht mehr. Du kannst die Person jederzeit neu einladen.",
+      "revoked": "Einladung widerrufen"
     },
     "sharingTitle": "Teilen",
     "privateSharing": "Dein privater Haushalt ist nur für dich. Um Sparziele, Sparraten, Kontostände oder deine Freistellung mit anderen zu teilen, erstelle einen gemeinsamen Haushalt.",

@@ -605,6 +605,19 @@ ft-page-header {
   display: contents;
 }
 
+/* B21: the address or "Invitation by link" with the status badge. */
+.ft-invitation-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ft-invitation-head p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* B22: the member's avatar next to name, e-mail and joining date. */
 .ft-member-head {
   display: flex;
