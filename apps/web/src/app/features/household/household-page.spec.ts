@@ -192,11 +192,57 @@ describe('S13 household', () => {
       );
     });
 
+    it('offers Invite person to an admin of a shared household only', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      expect((await menuItems(root, refresh)).map((i) => textOf(i))).toContain('Invite person');
+    });
+
+    it('opens B20 and lists the new invitation when it closes', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      (await menuItems(root, refresh)).find((i) => textOf(i) === 'Invite person')?.click();
+      await refresh();
+      const sheet = document.querySelector<HTMLElement>('.pn-sheet')!;
+      click(sheet, 'Create link');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'POST', url: `/api/households/${SHARED_ID}/invitations` })
+        .flush({ ...invitationInfo(), link: 'https://fintrack.example.test/invitation#token=a' });
+      await refresh();
+      click(sheet, 'Done');
+      await refresh();
+      await answerHousehold(detailOf(sharedSummary()), [memberInfo(), OTHER], [invitationInfo()]);
+      await refresh();
+      expect(root.querySelectorAll('.ft-invitations pn-list-row')).toHaveLength(1);
+      document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+    });
+
+    it('opens B21 from an invitation and reads the invitations again', async () => {
+      const { root, refresh } = await openShared('admin', [invitationInfo()]);
+      root.querySelector<HTMLButtonElement>('.ft-invitations button.pn-row')?.click();
+      await refresh();
+      const sheet = document.querySelector<HTMLElement>('.pn-sheet')!;
+      vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      click(sheet, 'Revoke');
+      await answerCsrf();
+      http()
+        .expectOne({
+          method: 'DELETE',
+          url: `/api/households/${SHARED_ID}/invitations/${invitationInfo().id}`,
+        })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await refresh();
+      await answerHousehold(detailOf(sharedSummary()), [memberInfo(), OTHER], []);
+      await refresh();
+      expect(textOf(root.querySelector('.ft-invitations'))).toContain('No open invitations.');
+      document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+    });
+
     it('offers no Rename to a member', async () => {
       const { root, refresh } = await openShared('member', null);
       const items = (await menuItems(root, refresh)).map((i) => textOf(i));
       expect(items).toContain('Create household');
       expect(items).not.toContain('Rename household');
+      expect(items).not.toContain('Invite person');
     });
 
     it('renames the household through B19 and shows the new name', async () => {

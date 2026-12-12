@@ -46,6 +46,8 @@ import { HouseholdActions } from './household-actions';
 import { HouseholdFeedback, isGone } from './household-feedback';
 import { HouseholdNameSheet } from './household-name-sheet';
 import { HouseholdSharingSettings } from './household-sharing';
+import { InvitationSheet, type InvitationSheetData } from './invitation-sheet';
+import { InviteSheet, type InviteSheetData } from './invite-sheet';
 import { MemberSheet, type MemberSheetData } from './member-sheet';
 import { LanguageService } from '../../i18n/language.service';
 
@@ -182,6 +184,8 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
               >
                 @for (invitation of current.invitations; track invitation.id) {
                   <pn-list-row
+                    chevron
+                    (click)="openInvitation(invitation)"
                     [icon]="invitation.via === 'email' ? 'mail' : 'share'"
                     [title]="invitation.email ?? t('household.invitation.byLink')"
                     [subtitle]="
@@ -267,6 +271,13 @@ export class HouseholdPage {
         onSelect: () => void this.rename(),
       });
     }
+    if (this.allows('invitations.manage')) {
+      items.push({
+        label: t('household.invite.action'),
+        icon: 'send',
+        onSelect: () => void this.invite(),
+      });
+    }
     items.push({
       label: t('household.create'),
       icon: 'plus',
@@ -344,6 +355,28 @@ export class HouseholdPage {
       this.leaving = false;
       await this.feedback.failed(error);
     }
+  }
+
+  /** B20; S13 reads the invitations again when it closes. */
+  protected async invite(): Promise<void> {
+    const household = this.data()?.detail;
+    if (!household) return;
+    const data: InviteSheetData = { household };
+    await this.sheet.open<boolean>(InviteSheet, data, {
+      title: this.transloco.translate('household.invite.action'),
+    }).closed;
+    this.retry();
+  }
+
+  /** B21; S13 reads the invitations again when it closes. */
+  protected async openInvitation(invitation: HouseholdInvitationInfo): Promise<void> {
+    const household = this.data()?.detail;
+    if (!household) return;
+    const data: InvitationSheetData = { household, invitation };
+    await this.sheet.open<boolean>(InvitationSheet, data, {
+      title: this.transloco.translate('household.invitation.title'),
+    }).closed;
+    this.retry();
   }
 
   /** B22; S13 reads the household again when it closes. */
