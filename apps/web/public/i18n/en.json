@@ -175,7 +175,15 @@
       }
     },
     "sharingTitle": "Sharing",
-    "privateSharing": "Your private household is only for you. To share savings goals, savings rates, balances or your tax exemption with others, create a shared household."
+    "privateSharing": "Your private household is only for you. To share savings goals, savings rates, balances or your tax exemption with others, create a shared household.",
+    "share": {
+      "goals": "Savings goals",
+      "rates": "Savings rates",
+      "balances": "Balances",
+      "exemption": "Tax exemption",
+      "exemptionHint": "Only what members shared themselves. Off hides it from everyone, managers included.",
+      "footer": "A switch that is off hides that area from members who aren’t managers."
+    }
   },
   "account": {
     "type": {

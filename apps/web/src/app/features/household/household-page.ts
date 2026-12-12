@@ -9,20 +9,28 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import {
+  type HouseholdAction,
   type HouseholdDetail,
   type HouseholdInvitationInfo,
   type HouseholdMemberInfo,
   canPerform,
 } from '@fintrack/shared';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
+  type PnMenuItem,
   PnBadge,
   PnBanner,
   PnButton,
   PnCard,
+  PnIconButton,
+  PnIconGroup,
   PnList,
   PnListRow,
+  PnMenu,
+  PnMenuTrigger,
+  PnSheet,
   PnSkeleton,
+  PnTooltip,
 } from '@manni2805/pane';
 import { HouseholdSwitchSheet } from '../../building-blocks/household-switcher/household-switch-sheet';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
@@ -35,6 +43,9 @@ import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { HouseholdActions } from './household-actions';
 import { HouseholdFeedback, isGone } from './household-feedback';
+import { HouseholdNameSheet } from './household-name-sheet';
+import { HouseholdSharingSettings } from './household-sharing';
+import { LanguageService } from '../../i18n/language.service';
 
 /** What S13 shows of the active household. */
 export interface HouseholdData {
@@ -56,22 +67,40 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
 @Component({
   selector: 'ft-household-page',
   imports: [
+    HouseholdSharingSettings,
     HouseholdSwitchSheet,
     PageHeader,
     PnButton,
     PnBadge,
     PnBanner,
     PnCard,
+    PnIconButton,
+    PnIconGroup,
     PnList,
     PnListRow,
+    PnMenu,
+    PnMenuTrigger,
     PnSkeleton,
+    PnTooltip,
     SectionHeader,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header [title]="t('nav.household')" (navigate)="go(homeUrl)" />
+      <ft-page-header [title]="t('nav.household')" (navigate)="go(homeUrl)">
+        <pn-icon-group pnTrailing [label]="t('common.moreActions')">
+          <pn-tooltip [label]="t('common.moreActions')">
+            <button
+              pnIconButton
+              icon="more"
+              [label]="t('common.moreActions')"
+              [pnMenuTrigger]="menu"
+            ></button>
+          </pn-tooltip>
+        </pn-icon-group>
+      </ft-page-header>
+      <pn-menu #menu [label]="t('nav.household')" [items]="menuItems()" />
       <div class="ft-page">
         @if (!online()) {
           <pn-banner tone="warning" [title]="t('offline.title')">
@@ -168,12 +197,17 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
             </section>
           }
 
-          <section>
-            <ft-section-header [title]="t('household.sharingTitle')" />
-            @if (detail.isPrivate) {
+          @if (detail.isPrivate) {
+            <section>
+              <ft-section-header [title]="t('household.sharingTitle')" />
               <p class="ft-section-hint t-footnote">{{ t('household.privateSharing') }}</p>
-            }
-          </section>
+            </section>
+          } @else if (canChangeSharing()) {
+            <section>
+              <ft-section-header [title]="t('household.sharingTitle')" />
+              <ft-household-sharing [household]="detail" (changed)="updated($event)" />
+            </section>
+          }
         } @else {
           <div [attr.aria-busy]="true">
             @if (skeleton()) {
@@ -202,10 +236,35 @@ export class HouseholdPage {
     computed(() => this.data() === null && this.loadError() === null),
   );
   protected readonly userId = computed(() => this.session.user()?.id ?? null);
-  protected readonly canInvite = computed(() => {
+  private readonly sheet = inject(PnSheet);
+  private readonly transloco = inject(TranslocoService);
+  private readonly language = inject(LanguageService);
+  /** What the shared policy allows the user in this household (ADR 0011). */
+  private allows(action: HouseholdAction): boolean {
     const detail = this.data()?.detail;
-    return detail ? canPerform(detail, 'invitations.manage') : false;
+    return detail ? canPerform(detail, action) : false;
+  }
+  protected readonly canChangeSharing = computed(() => this.allows('household.changeSharing'));
+  /** "More actions": what the user may do here; actions without permission are missing. */
+  protected readonly menuItems = computed<PnMenuItem[]>(() => {
+    this.language.lang();
+    const t = (key: string) => this.transloco.translate(key);
+    const items: PnMenuItem[] = [];
+    if (this.allows('household.rename')) {
+      items.push({
+        label: t('household.rename'),
+        icon: 'edit',
+        onSelect: () => void this.rename(),
+      });
+    }
+    items.push({
+      label: t('household.create'),
+      icon: 'plus',
+      onSelect: () => void this.actions.create(),
+    });
+    return items;
   });
+  protected readonly canInvite = computed(() => this.allows('invitations.manage'));
   /** Ignores answers for a household that is no longer the one shown. */
   private loads = 0;
   /** Set when the household is gone and the page is being left. */
@@ -222,6 +281,23 @@ export class HouseholdPage {
     const id = this.households.activeId();
     if (id) void this.load(id);
   };
+
+  /** B19, then the household again. */
+  protected async rename(): Promise<void> {
+    const detail = this.data()?.detail;
+    if (!detail) return;
+    const ref = this.sheet.open<HouseholdDetail>(
+      HouseholdNameSheet,
+      { household: detail },
+      { title: this.transloco.translate('household.rename') },
+    );
+    if (await ref.closed) this.retry();
+  }
+
+  /** A section saved a change: show the household as the server returned it. */
+  protected updated(detail: HouseholdDetail): void {
+    this.data.update((data) => data && { ...data, detail });
+  }
 
   protected openSwitch(): void {
     this.switchOpen.set(true);

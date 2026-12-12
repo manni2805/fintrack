@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { PnToast } from '@manni2805/pane';
 import { ErrorCode, type HouseholdInvitationInfo } from '@fintrack/shared';
 import {
   OTHER_ID,
@@ -16,6 +17,7 @@ import {
 import {
   LEVEL_1,
   answerCsrf,
+  click,
   failWith,
   http,
   me,
@@ -23,6 +25,7 @@ import {
   provideTestApp,
   settle,
   textOf,
+  typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
 
@@ -140,6 +143,110 @@ describe('S13 household', () => {
     await answerHousehold(detailOf(sharedSummary()), [memberInfo(), OTHER], []);
     await refresh();
     expect(textOf(root.querySelector('pn-card'))).toContain('Wir zwei');
+  });
+
+  describe('More actions', () => {
+    const menuItems = async (root: HTMLElement, refresh: () => Promise<void>) => {
+      root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')?.click();
+      await refresh();
+      return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    };
+
+    it('offers Rename and Create household to an admin', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const items = await menuItems(root, refresh);
+      expect(items.map((i) => textOf(i))).toEqual(
+        expect.arrayContaining(['Rename household', 'Create household']),
+      );
+    });
+
+    it('offers no Rename to a member', async () => {
+      const { root, refresh } = await openShared('member', null);
+      const items = (await menuItems(root, refresh)).map((i) => textOf(i));
+      expect(items).toContain('Create household');
+      expect(items).not.toContain('Rename household');
+    });
+
+    it('renames the household through B19 and shows the new name', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      (await menuItems(root, refresh)).find((i) => textOf(i) === 'Rename household')?.click();
+      await refresh();
+      const sheet = document.querySelector<HTMLElement>('.pn-sheet')!;
+      typeInto(sheet, 'name', 'Wir drei');
+      await refresh();
+      click(sheet, 'Save name');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'PATCH', url: `/api/households/${SHARED_ID}` })
+        .flush(detailOf(sharedSummary({ name: 'Wir drei' })));
+      await settle();
+      http().expectOne('/api/auth/me').flush(sharedUser());
+      await settle();
+      http()
+        .expectOne('/api/households')
+        .flush([privateSummary(), sharedSummary({ name: 'Wir drei' })]);
+      await refresh();
+      await answerHousehold(
+        detailOf(sharedSummary({ name: 'Wir drei' })),
+        [memberInfo(), OTHER],
+        [],
+      );
+      await refresh();
+      expect(textOf(root.querySelector('pn-card'))).toContain('Wir drei');
+      document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+    });
+  });
+
+  describe('sharing', () => {
+    const switches = (root: HTMLElement) => [
+      ...root.querySelectorAll<HTMLButtonElement>('.ft-sharing button[role="switch"]'),
+    ];
+
+    it('shows the four switches to an admin of a shared household', async () => {
+      const { root } = await openShared('admin', []);
+      expect(switches(root).map((s) => s.getAttribute('aria-label'))).toEqual([
+        'Savings goals',
+        'Savings rates',
+        'Balances',
+        'Tax exemption',
+      ]);
+      expect(switches(root).every((s) => s.getAttribute('aria-checked') === 'true')).toBe(true);
+    });
+
+    it('switches an area off at once (PATCH /api/households/:hid)', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      switches(root)[0]?.click();
+      await answerCsrf();
+      const patch = http().expectOne({ method: 'PATCH', url: `/api/households/${SHARED_ID}` });
+      expect(patch.request.body).toEqual({ shareGoals: false });
+      patch.flush(detailOf(sharedSummary(), { shareGoals: false }));
+      await refresh();
+      expect(switches(root)[0]?.getAttribute('aria-checked')).toBe('false');
+    });
+
+    it('offline: sends nothing, says so and keeps the switch as it was', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      window.dispatchEvent(new Event('offline'));
+      await refresh();
+      switches(root)[0]?.click();
+      await refresh();
+      await refresh();
+      expect(toast).toHaveBeenCalledWith(
+        'You are offline. You can make changes again once you are online.',
+        { tone: 'warning' },
+      );
+      expect(switches(root)[0]?.getAttribute('aria-checked')).toBe('true');
+      offline.mockRestore();
+      window.dispatchEvent(new Event('online'));
+    });
+
+    it('shows no switches to a member', async () => {
+      const { root } = await openShared('member', null);
+      expect(switches(root)).toHaveLength(0);
+      expect(textOf(root)).not.toContain('Sharing');
+    });
   });
 
   it('offers to try again when loading fails', async () => {

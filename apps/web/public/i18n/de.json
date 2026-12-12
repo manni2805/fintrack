@@ -175,7 +175,15 @@
       }
     },
     "sharingTitle": "Teilen",
-    "privateSharing": "Dein privater Haushalt ist nur für dich. Um Sparziele, Sparraten, Kontostände oder deine Freistellung mit anderen zu teilen, erstelle einen gemeinsamen Haushalt."
+    "privateSharing": "Dein privater Haushalt ist nur für dich. Um Sparziele, Sparraten, Kontostände oder deine Freistellung mit anderen zu teilen, erstelle einen gemeinsamen Haushalt.",
+    "share": {
+      "goals": "Sparziele",
+      "rates": "Sparraten",
+      "balances": "Kontostände",
+      "exemption": "Freistellung",
+      "exemptionHint": "Nur was Mitglieder selbst geteilt haben. Aus blendet es für alle aus, auch für Verwalter.",
+      "footer": "Ein ausgeschalteter Bereich ist für Mitglieder ohne Verwalterrolle nicht sichtbar."
+    }
   },
   "account": {
     "type": {

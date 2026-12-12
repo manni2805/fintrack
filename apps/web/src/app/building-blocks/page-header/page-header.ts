@@ -25,7 +25,8 @@ const SUB_THRESHOLD = 24;
  *   after 44 px of scrolling a sticky compact bar with the same title fades in over the content.
  *   It repeats the title without being a heading and is hidden and inert until then.
  * - **Sub-page**: one sticky compact bar with Back (unless `back` is false) and the title as `h1`;
- *   at the top without a bar surface, the glass surface comes after 24 px of scrolling.
+ *   at the top without a bar surface, the glass surface comes after 24 px of scrolling. Content
+ *   marked `pnTrailing` (the page's `pn-icon-group`) goes to the right of the bar.
  *
  * Below 840 px the bars reach the screen edges; from 840 px Pane draws the compact bar as a
  * floating capsule over the content column. The host is `display: contents`, so the sticky bars
@@ -61,6 +62,9 @@ const SUB_THRESHOLD = 24;
               ></button>
             </pn-tooltip>
           }
+          <ng-container ngProjectAs="[pnTrailing]">
+            <ng-content select="[pnTrailing]" />
+          </ng-container>
         </pn-nav-bar>
       </div>
     }
