@@ -399,7 +399,7 @@
       "NOT_FOUND": "Not found.",
       "UNAUTHENTICATED": "Please sign in again.",
       "CSRF_INVALID": "Your request couldn’t be confirmed. Reload the page and try again.",
-      "RATE_LIMITED": "Too many attempts. Try again in {unit, select, seconds {{n, plural, one {# second} other {# seconds}}} other {{n, plural, one {# minute} other {# minutes}}}}.",
+      "RATE_LIMITED": "Too many attempts. Try again in {unit, select, seconds {{n, plural, one {# second} other {# seconds}}} hours {about {n, plural, one {# hour} other {# hours}}} other {{n, plural, one {# minute} other {# minutes}}}}.",
       "FORBIDDEN": "You don’t have permission to do that.",
       "BAD_REQUEST": "The request couldn’t be processed.",
       "INTERNAL_ERROR": "Something went wrong. Try again.",
@@ -520,7 +520,7 @@
       "recoveryHint": "Upper or lower case and dashes don’t matter.",
       "useRecovery": "Use a recovery code",
       "useApp": "Use the authenticator app",
-      "recoveryStillWorks": "A recovery code still works."
+      "recoveryStillWorks": "You can use a recovery code instead."
     },
     "copyFailed": "Copying didn’t work. Select the text and copy it yourself.",
     "recovery": {

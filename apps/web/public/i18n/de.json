@@ -399,7 +399,7 @@
       "NOT_FOUND": "Nicht gefunden.",
       "UNAUTHENTICATED": "Bitte melde dich erneut an.",
       "CSRF_INVALID": "Deine Anfrage konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.",
-      "RATE_LIMITED": "Zu viele Versuche. Versuche es in {unit, select, seconds {{n, plural, one {# Sekunde} other {# Sekunden}}} other {{n, plural, one {# Minute} other {# Minuten}}}} erneut.",
+      "RATE_LIMITED": "Zu viele Versuche. Versuche es in {unit, select, seconds {{n, plural, one {# Sekunde} other {# Sekunden}}} hours {etwa {n, plural, one {# Stunde} other {# Stunden}}} other {{n, plural, one {# Minute} other {# Minuten}}}} erneut.",
       "FORBIDDEN": "Dafür fehlt dir die Berechtigung.",
       "BAD_REQUEST": "Die Anfrage konnte nicht verarbeitet werden.",
       "INTERNAL_ERROR": "Etwas ist schiefgelaufen. Versuche es erneut.",
@@ -520,7 +520,7 @@
       "recoveryHint": "Groß- und Kleinschreibung und Striche spielen keine Rolle.",
       "useRecovery": "Wiederherstellungscode verwenden",
       "useApp": "Authenticator-App verwenden",
-      "recoveryStillWorks": "Ein Wiederherstellungscode funktioniert trotzdem."
+      "recoveryStillWorks": "Du kannst stattdessen einen Wiederherstellungscode verwenden."
     },
     "copyFailed": "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn selbst.",
     "recovery": {

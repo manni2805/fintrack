@@ -121,7 +121,9 @@ describe('D02 with a second factor', () => {
     failWith(VERIFY, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '45' } });
     await refresh();
     expect(textOf(dialog().querySelector('pn-banner'))).toContain('Try again in 45 seconds.');
-    expect(textOf(dialog().querySelector('pn-banner'))).toContain('A recovery code still works.');
+    expect(textOf(dialog().querySelector('pn-banner'))).toContain(
+      'You can use a recovery code instead.',
+    );
   });
 
   it('returns to the password when the sign-in expired; the input is still kept', async () => {

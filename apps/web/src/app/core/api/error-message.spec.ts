@@ -25,9 +25,20 @@ describe('error messages (ADR 0017)', () => {
     [60, 'Too many attempts. Try again in 1 minute.'],
     [61, 'Too many attempts. Try again in 2 minutes.'],
     [900, 'Too many attempts. Try again in 15 minutes.'],
+    [5400, 'Too many attempts. Try again in 90 minutes.'],
+    [5401, 'Too many attempts. Try again in about 2 hours.'],
+    [17_940, 'Too many attempts. Try again in about 5 hours.'],
+    [86_400, 'Too many attempts. Try again in about 24 hours.'],
   ])('shows a Retry-After of %s s as "%s"', (seconds, expected) => {
     const error = new ApiError(429, ErrorCode.RATE_LIMITED, {}, {}, seconds);
     expect(text(errorMessage(error))).toBe(expected);
+  });
+
+  it('says hours in German too, until the limit of a day ends', () => {
+    const error = new ApiError(429, ErrorCode.RATE_LIMITED, {}, {}, 5 * 3600);
+    expect(text(errorMessage(error), 'de')).toBe(
+      'Zu viele Versuche. Versuche es in etwa 5 Stunden erneut.',
+    );
   });
 
   it('says "later" when a 429 has no Retry-After', () => {

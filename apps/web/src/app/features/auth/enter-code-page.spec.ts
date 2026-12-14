@@ -147,14 +147,35 @@ describe('A06 enter code', () => {
     await send('000000', limited);
     const banner = () => textOf(root().querySelector('pn-banner'));
     expect(banner()).toContain('Try again in 45 seconds.');
-    expect(banner()).toContain('A recovery code still works.');
+    expect(banner()).toContain('You can use a recovery code instead.');
 
     click(root(), 'Use a recovery code');
     await refresh();
     expect(root().querySelector('pn-banner')).toBeNull();
     await send('ABCD-EFGH-IJKL-MNOP', limited, false);
     expect(banner()).toContain('Try again in 45 seconds.');
-    expect(banner()).not.toContain('A recovery code still works.');
+    expect(banner()).not.toContain('You can use a recovery code instead.');
+  });
+
+  it('stays usable when the limit of the day is reached: hours, and the recovery code works', async () => {
+    const { root, input, refresh, send } = await openCodePage();
+    await send('000000', (path) =>
+      failWith(path, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '17940' } }),
+    );
+    expect(textOf(root().querySelector('pn-banner'))).toContain('Try again in about 5 hours.');
+    expect(input().disabled).toBe(false);
+    expect(button(root(), 'Sign in')?.disabled).toBe(false);
+    click(root(), 'Use a recovery code');
+    await refresh();
+    await send(
+      'ABCD-EFGH-IJKL-MNOP',
+      (path) => http().expectOne(path).flush({ status: 'signedIn' }),
+      false,
+    );
+    await answerCsrf('signed-in');
+    http().expectOne('/api/auth/me').flush(me());
+    await refresh();
+    expect(url()).toBe('/more');
   });
 
   it('an expired sign-in leads back to the password and says why, once', async () => {
