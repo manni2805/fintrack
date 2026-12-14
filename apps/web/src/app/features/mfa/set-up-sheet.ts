@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, model, output } from '@angu
 import { ErrorCode, type MfaEnrolmentResponse, type MfaProofRequest } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnSheetComponent, PnToast } from '@manni2805/pane';
-import { ApiError } from '../../core/api/api-error';
+import { hasErrorCode } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { MfaService } from '../../core/auth/mfa.service';
 import { MfaAuthenticatorStep } from './authenticator-step';
@@ -39,32 +39,22 @@ type State =
     >
       @if (steps.rendered()) {
         @let current = steps.state();
-        @switch (current.kind) {
-          @case ('password') {
-            @if (current.kind === 'password') {
-              <ft-mfa-proof-step
-                [text]="t('mfa.setUp.intro')"
-                [submitLabel]="t('mfa.setUp.continue')"
-                [reason]="current.reason"
-                [prove]="start"
-              />
-            }
-          }
-          @case ('authenticator') {
-            @if (current.kind === 'authenticator') {
-              <ft-mfa-authenticator-step
-                [enrolment]="current.enrolment"
-                [submitLabel]="t('mfa.setUp.turnOn')"
-                [note]="t('mfa.setUp.othersSignedOut')"
-                [confirm]="confirm"
-              />
-            }
-          }
-          @case ('codes') {
-            @if (current.kind === 'codes') {
-              <ft-mfa-recovery-codes-step [codes]="current.codes" (saved)="finish()" />
-            }
-          }
+        @if (current.kind === 'password') {
+          <ft-mfa-proof-step
+            [text]="t('mfa.setUp.intro')"
+            [submitLabel]="t('mfa.setUp.continue')"
+            [reason]="current.reason"
+            [prove]="start"
+          />
+        } @else if (current.kind === 'authenticator') {
+          <ft-mfa-authenticator-step
+            [enrolment]="current.enrolment"
+            [submitLabel]="t('mfa.setUp.turnOn')"
+            [note]="t('mfa.setUp.othersSignedOut')"
+            [confirm]="confirm"
+          />
+        } @else {
+          <ft-mfa-recovery-codes-step [codes]="current.codes" (saved)="finish()" />
         }
       }
     </pn-sheet>
@@ -90,7 +80,7 @@ export class MfaSetUpSheet {
       const enrolment = await this.mfa.startEnrolment(currentPassword);
       this.steps.show({ kind: 'authenticator', enrolment });
     } catch (error) {
-      if (hasCode(error, ErrorCode.MFA_ALREADY_ENABLED)) this.changed.emit();
+      if (hasErrorCode(error, ErrorCode.MFA_ALREADY_ENABLED)) this.changed.emit();
       throw error;
     }
   };
@@ -100,7 +90,7 @@ export class MfaSetUpSheet {
       this.steps.showCodes(await this.mfa.confirmEnrolment(code));
       this.changed.emit();
     } catch (error) {
-      if (!hasCode(error, ErrorCode.MFA_ENROLMENT_EXPIRED)) throw error;
+      if (!hasErrorCode(error, ErrorCode.MFA_ENROLMENT_EXPIRED)) throw error;
       this.steps.show({ kind: 'password', reason: errorMessage(error) });
     }
   };
@@ -110,6 +100,3 @@ export class MfaSetUpSheet {
     this.toast.show(this.transloco.translate('mfa.setUp.done'), { tone: 'success' });
   }
 }
-
-const hasCode = (error: unknown, code: ErrorCode): boolean =>
-  error instanceof ApiError && error.code === code;
