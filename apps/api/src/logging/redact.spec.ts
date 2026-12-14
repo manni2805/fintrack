@@ -45,6 +45,14 @@ describe('redactSensitive', () => {
     'hash',
     'passwordHash',
     'tokenHash',
+    'code',
+    'codes',
+    'recoveryCode',
+    'recoveryCodes',
+    'recovery_code',
+    'totpCode',
+    'otpauthUri',
+    'otpauth_uri',
   ])('masks the property %s', (key) => {
     expect(redactSensitive({ [key]: 'value' })).toEqual({ [key]: REDACTED });
   });
@@ -62,6 +70,10 @@ describe('redactSensitive', () => {
     'recipe',
     'monkey',
     'keyboard',
+    'errorCode',
+    'statusCode',
+    'languageCode',
+    'footprint',
   ])('keeps the harmless property %s', (key) => {
     expect(redactSensitive({ [key]: 'value' })).toEqual({ [key]: 'value' });
   });
