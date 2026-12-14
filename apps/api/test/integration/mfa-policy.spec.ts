@@ -147,6 +147,8 @@ describe('AUTH_LOCAL_MFA', () => {
         .set(withSession(session))
         .send({ currentPassword: user.password, newPassword: 'a fresh and rather long one' });
       expect(changePassword.status).toBe(401);
+      // Ended, not only hidden: going back to optional does not bring it back.
+      expect((await me(optional, session.token)).status).toBe(401);
       // The browser gets a new pre-session and can sign in again.
       const next = await fetchCsrf(serverOf(required), { token: session.token, ip: clientIp() });
       expect(next.token).not.toBe(session.token);

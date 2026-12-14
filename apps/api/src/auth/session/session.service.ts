@@ -275,12 +275,11 @@ export class SessionService {
     const row = await sessions.findOneBy({ tokenHash: sha256(token) });
     if (row === null) return null;
     const now = this.clock.now();
-    if (isExpired(row, now)) {
+    // Checked on every request, so `AUTH_LOCAL_MFA=required` also ends sessions from before it.
+    if (isExpired(row, now) || lacksSecondFactor(row, this.policy.local)) {
       await sessions.delete({ id: row.id });
       return null;
     }
-    // Checked on every request, so `AUTH_LOCAL_MFA=required` also ends sessions from before it.
-    if (lacksSecondFactor(row, this.policy.local)) return null;
     const touched = touchedTimes(row, now, row.userId !== null);
     if (touched !== null) await sessions.update({ id: row.id }, touched);
     return { id: row.id, userId: row.userId, token, csrfTokenHash: row.csrfTokenHash };
