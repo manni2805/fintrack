@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { ErrorCode } from '@fintrack/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { MfaCodeLimiter } from '../../src/auth/mfa/mfa-code-limiter.js';
 import { type Authenticator, enrolAuthenticator } from './mfa-support.js';
 import {
   type BrowserSession,
@@ -183,5 +185,92 @@ describe('limits of the codes of an account (ADR 0024)', () => {
       await wrongCodes(person, 1);
       expectLimited(await signInWith(person, authenticator.code()));
     });
+  });
+
+  describe('recovery codes', () => {
+    it('sign in when someone else used up every limit of the account', async () => {
+      const person = await newUser();
+      const { user, authenticator } = person;
+      await wrongCodes(person, 25);
+      const pending = await pendingSignIn(user);
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await verify(pending, authenticator.wrongCode());
+      }
+      // Both limits, the one of 15 minutes and the one of the day, are used up.
+      expectLimited(await signInWith(person, authenticator.code()));
+      const session = await signedIn(person, authenticator.recoveryCodes[0]!);
+      const typed = authenticator.recoveryCodes[1]!.replaceAll('-', ' ').toLowerCase();
+      expect((await signInWith(person, typed)).status).toBe(200);
+
+      const body = { currentPassword: user.password };
+      clock.advance(15 * MINUTE);
+      expectLimited(await change(RENEW, session, { ...body, code: authenticator.code() }));
+      const renewed = await change(RENEW, session, {
+        ...body,
+        code: authenticator.recoveryCodes[2],
+      });
+      expect(renewed.status).toBe(200);
+      // The day stays used up.
+      expectLimited(await signInWith(person, authenticator.code()));
+    });
+
+    it('use up no limit of the account when they are wrong', async () => {
+      const person = await newUser();
+      for (let round = 0; round < 7; round += 1) {
+        const pending = await pendingSignIn(person.user);
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          expect((await verify(pending, 'AAAA-AAAA-AAAA-AAAA')).status).toBe(400);
+        }
+      }
+      expect((await signInWith(person, person.authenticator.code())).status).toBe(200);
+    });
+
+    it('are limited by the 5 attempts of the pending sign-in', async () => {
+      const person = await newUser();
+      const pending = await pendingSignIn(person.user);
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await verify(pending, 'AAAA-AAAA-AAAA-AAAA');
+      }
+      const late = await verify(pending, person.authenticator.recoveryCodes[0]!);
+      expect(late.status).not.toBe(200);
+    });
+
+    it('are limited by the client address at the sign-in', async () => {
+      const person = await newUser();
+      const ip = clientIp();
+      for (let round = 0; round < 4; round += 1) {
+        const pending = await pendingSignIn(person.user);
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          expect((await verify(pending, 'AAAA-AAAA-AAAA-AAAA', ip)).status).toBe(400);
+        }
+      }
+      const { recoveryCodes } = person.authenticator;
+      const pending = await pendingSignIn(person.user);
+      expectLimited(await verify(pending, recoveryCodes[0]!, ip));
+      expect((await verify(pending, recoveryCodes[0]!)).status).toBe(200);
+    });
+
+    it('are limited to 20 in 15 minutes per account and address in the profile', async () => {
+      const codes = app.get(MfaCodeLimiter);
+      const count = (userId: string, ip: string) =>
+        codes.count(userId, 'AAAA-AAAA-AAAA-AAAA', ip, 'change');
+      const [mine, other] = [randomUUID(), randomUUID()];
+      for (let attempt = 0; attempt < 20; attempt += 1) await count(mine, '203.0.113.1');
+      await expect(count(mine, '203.0.113.1')).rejects.toMatchObject({ status: 429 });
+      await count(mine, '203.0.113.2');
+      await count(other, '203.0.113.1');
+    });
+
+    it.each(['ABCD-EFGH', 'AAAA-AAAA-AAAA-AAA1', '12345', '1234567', 'no code at all'])(
+      'are only texts of exactly their form: "%s" counts as a code of the authenticator',
+      async (text) => {
+        const person = await newUser();
+        const pending = await pendingSignIn(person.user);
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          expect((await verify(pending, text)).status).toBe(400);
+        }
+        expectLimited(await signInWith(person, person.authenticator.code()));
+      },
+    );
   });
 });

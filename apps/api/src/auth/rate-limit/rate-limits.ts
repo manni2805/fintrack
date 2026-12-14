@@ -43,7 +43,8 @@ export const RATE_LIMITS = {
   /**
    * Codes of the second factor per account, from all addresses, sign-ins and changes together: an
    * attacker who knows the password could otherwise try codes from many addresses. The price: they
-   * can keep the owner from using the authenticator (arc42, chapter 11). A right code clears it.
+   * can keep the owner from using the authenticator (arc42, chapter 11). Recovery codes are exempt
+   * for that reason (`MfaCodeLimiter`). A right code clears it.
    */
   mfaVerifyAccount: { name: 'mfaVerify.account', limit: 5, windowMs: 15 * MINUTE },
   /**
@@ -51,6 +52,8 @@ export const RATE_LIMITS = {
    * nothing clears it (`MfaCodeLimiter`).
    */
   mfaVerifyAccountDay: { name: 'mfaVerify.account.1d', limit: 30, windowMs: DAY },
+  /** Recovery codes for changes of the second factor, per account and client address. */
+  mfaRecoveryAccountIp: { name: 'mfaRecovery.accountIp', limit: 20, windowMs: 15 * MINUTE },
   /**
    * Starting and confirming the set-up of an authenticator per account: bounds the load. Guessing
    * gains nothing, because whoever confirms has just been given the secret.

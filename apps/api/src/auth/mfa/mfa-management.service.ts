@@ -136,7 +136,7 @@ export class MfaManagementService {
       throw passwordIncorrect();
     }
     await this.currentPassword.clear(userId);
-    const counted = await this.codes.count(userId, ip);
+    const counted = await this.codes.count(userId, proof.code, ip, 'change');
 
     type Outcome = { refused: CodeFailure } | { result: T };
     const outcome = await this.dataSource.transaction(async (manager): Promise<Outcome> => {

@@ -30,16 +30,17 @@ export class MfaSignInService {
   ) {}
 
   /**
-   * Limits per address, then per account, then per pending sign-in: at most five codes, counted
-   * before the check, after which it ends. A right code ends the pending sign-in, is taken off the
-   * account's limits and starts the signed-in session, all in one transaction.
+   * Limits per address, then per account (not for recovery codes), then per pending sign-in: at
+   * most five codes, counted before the check, after which it ends. A right code ends the pending
+   * sign-in, is taken off the account's limits and starts the signed-in session, all in one
+   * transaction.
    */
   async verify(code: string, request: Request): Promise<SignInResult> {
     const ip = clientAddress(request);
     await this.limiter.consume([perAddress(RATE_LIMITS.mfaVerifyIp, ip)], ip);
     const pending = await this.sessions.pendingSignIn(request, 'verify');
     if (pending === null) throw signInExpired();
-    const counted = await this.codes.count(pending.userId, ip);
+    const counted = await this.codes.count(pending.userId, code, ip, 'signIn');
     const attemptsLeft = await this.sessions.claimPendingAttempt(pending.sessionId);
     if (attemptsLeft === null) throw signInExpired();
 
