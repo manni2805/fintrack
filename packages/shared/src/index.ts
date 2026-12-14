@@ -60,6 +60,8 @@ export { BANKS, bankByKey, isBankKey } from './banks.js';
 export type { Bank, BankKey } from './banks.js';
 export { CLIENT_ID_OUT_OF_WINDOW } from './client-id.js';
 export { ErrorCode, isErrorCode } from './error-code.js';
+export { GOAL_ICONS } from './goal-icons.js';
+export type { GoalIcon } from './goal-icons.js';
 export type { HealthResponse } from './health.js';
 export {
   HOUSEHOLD_ACTIONS,

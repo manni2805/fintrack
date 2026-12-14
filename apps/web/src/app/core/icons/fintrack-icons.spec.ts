@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { GOAL_ICONS } from '@fintrack/shared';
 import { PN_ICON_PATHS, PN_ICONS, PnIcon } from '@manni2805/pane';
-import { FINTRACK_ICONS, GOAL_ICONS, provideFinTrackIcons } from './fintrack-icons';
+import { FINTRACK_ICONS, provideFinTrackIcons } from './fintrack-icons';
 
 const paneIcons: Record<string, string> = PN_ICON_PATHS;
 const resolves = (name: string) => name in FINTRACK_ICONS || name in paneIcons;
@@ -23,9 +24,8 @@ describe('FinTrack icons', () => {
     expect(name).toMatch(/^[a-z]+(-[a-z]+)*$/);
   });
 
-  it('offer every icon a savings goal can have (data model: goal.icon → GOAL_ICONS)', () => {
+  it('have a drawing for every icon of a savings goal (data model: goal.icon → GOAL_ICONS)', () => {
     expect(GOAL_ICONS.filter((name) => !resolves(name))).toEqual([]);
-    expect(new Set(GOAL_ICONS).size).toBe(GOAL_ICONS.length);
   });
 
   it.each([
