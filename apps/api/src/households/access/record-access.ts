@@ -33,15 +33,16 @@ export const RECORD_ACTION = 'fintrack:recordAction';
 
 export interface RecordRule {
   record: HouseholdRecord;
-  action: HouseholdAction;
+  actions: readonly [HouseholdAction, ...HouseholdAction[]];
 }
 
 /**
- * Declares which record the `:id` of a short path names and what the route does with it (an action
- * of the permission policy). The central `RecordGuard` refuses every short path without it.
+ * Declares which record the `:id` of a short path names and what the route does with it (actions of
+ * the permission policy; the user needs all of them). The central `RecordGuard` refuses every short
+ * path without it.
  */
-export const RecordAction = (record: HouseholdRecord, action: HouseholdAction) =>
-  SetMetadata(RECORD_ACTION, { record, action } satisfies RecordRule);
+export const RecordAction = (record: HouseholdRecord, ...actions: RecordRule['actions']) =>
+  SetMetadata(RECORD_ACTION, { record, actions } satisfies RecordRule);
 
 /** The record of a request and its household, resolved once by the guard for the signed-in user. */
 export interface RecordContext extends HouseholdContext {
@@ -83,7 +84,7 @@ export class RecordAccess {
   async require(
     userId: string,
     recordId: string,
-    { record, action }: RecordRule,
+    { record, actions }: RecordRule,
     manager: EntityManager = this.dataSource.manager,
   ): Promise<RecordContext> {
     if (!isUuid(recordId)) throw householdNotFound();
@@ -100,7 +101,7 @@ export class RecordAccess {
     )) as RecordRow[];
     if (row === undefined) throw householdNotFound();
     const membership = membershipOf(row);
-    authorize(membership, action, { ownsAccount: row.owned });
+    authorize(membership, actions, { ownsAccount: row.owned });
     return {
       record,
       recordId: row.id,
@@ -124,7 +125,7 @@ export class RecordAccess {
     return this.require(
       context.userId,
       context.recordId,
-      { record: context.record, action },
+      { record: context.record, actions: [action] },
       manager,
     );
   }
