@@ -63,7 +63,7 @@ FinTrack holds financial data and is often reachable from the internet. Until no
 
 - Codes of the authenticator, per account, for the sign-in and the changes together and from every address: 5 in 15 minutes and 30 a day (from 0:00 UTC). Six digits can be guessed by someone who has the password, and a new pending sign-in is one request away. Everything that is not a recovery code by its form counts, also malformed input.
 - Every code is counted before it is checked, so simultaneous requests cannot exceed a limit. A right code clears the 15 minutes, but of the day it gives back only itself, in the transaction that uses it: an owner who signs in often is not blocked, and their sign-ins do not give someone who knows the password 30 new tries.
-- Recovery codes are exempt from both: 80 random bits cannot be guessed. So nobody can lock the owner out by using up the codes; the owner signs in with a recovery code and changes the password. What limits them: the client address and the pending sign-in, and for changes 20 in 15 minutes per account and address.
+- Recovery codes are exempt from both: 80 random bits cannot be guessed. So nobody can lock the owner out by using up the codes; the owner signs in with a recovery code and changes the password. What limits them: the client address and the pending sign-in, and for changes 20 in 15 minutes per account and address (a second layer: the current password, checked first, has the same limit per address).
 - A new password clears none of these counters, neither a change nor a reset. Someone with access to the mailbox could otherwise renew the codes of the day with every reset link, and the second factor protects against exactly that person.
 - The sign-in also allows 20 codes per client address in 15 minutes; the changes count per address with the current password they ask for.
 - The counters of the password are cleared only when the sign-in is complete.
@@ -92,7 +92,7 @@ None of these exists yet.
 - Good: a forgotten check cannot open an endpoint to a half-finished sign-in.
 - Bad: the pepper now also protects the authenticator secrets. A lost pepper makes them unreadable; recovery codes still work.
 - Bad: after a pepper rotation, a user who did not sign in with the authenticator while the previous pepper was configured needs a recovery code or `mfa-reset`. The API logs at the start how many users that concerns.
-- Bad: someone who knows the password can block the authenticator of the owner for up to a day; recovery codes always work ([arc42 §11](../architecture/11-risks.md)).
+- Bad: someone who knows the password can block the authenticator of the owner for up to a day; recovery codes are not affected ([arc42 §11](../architecture/11-risks.md)).
 - Bad: with `required`, whoever has the password of an account without a second factor can set up theirs first; `mfa-reset` and a new password undo that.
 
 ## More information

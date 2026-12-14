@@ -52,7 +52,10 @@ export const RATE_LIMITS = {
    * nothing clears it (`MfaCodeLimiter`).
    */
   mfaVerifyAccountDay: { name: 'mfaVerify.account.1d', limit: 30, windowMs: DAY },
-  /** Recovery codes for changes of the second factor, per account and client address. */
+  /**
+   * Recovery codes for changes of the second factor, per account and client address. A second layer:
+   * `passwordChangeIp`, counted before, allows the same number.
+   */
   mfaRecoveryAccountIp: { name: 'mfaRecovery.accountIp', limit: 20, windowMs: 15 * MINUTE },
   /**
    * Starting and confirming the set-up of an authenticator per account: bounds the load. Guessing

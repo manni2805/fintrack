@@ -17,7 +17,7 @@ web -> api: any other endpoint {class: later}
 api -> web: 401, a pending sign-in is not signed in {class: later}
 user -> web: code of the authenticator app or recovery code
 web -> api: POST /api/auth/mfa/verify + new CSRF token {class: flow}
-api -> db: count the code per address and per account, take one of 5 attempts {class: flow}
+api -> db: count the code per address and (not a recovery code) per account, take one of 5 attempts {class: flow}
 api -> api: decrypt the secret, compare the code (one step to either side) {class: flow}
 api -> db: "one transaction: use the code up, end the pending sign-in, start the session" {class: flow}
 api -> web: "200 { status: signedIn }, new cookie" {class: flow}
