@@ -138,5 +138,6 @@ export type {
   MailTemplate,
   PasswordResetMailParams,
 } from './mail.js';
+export { nextRepeatDate } from './repeat-dates.js';
 export { MAX_REPEAT_EVERY, REPEAT_TYPES, REPEAT_UNITS } from './repeat-rule.js';
 export type { RepeatRule, RepeatType, RepeatUnit } from './repeat-rule.js';
