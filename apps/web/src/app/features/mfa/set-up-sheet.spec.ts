@@ -275,6 +275,19 @@ describe('B29 set up two-factor sign-in', () => {
     expect(host.open()).toBe(false);
   });
 
+  it('shows no codes that arrive after the session ended: they belong to a user who is gone', async () => {
+    const { sheet, host, refresh } = await openWithKey();
+    typeInto(sheet(), 'code', '123456');
+    click(sheet(), 'Turn on');
+    await settle();
+    const confirm = http().expectOne(CONFIRM);
+    TestBed.inject(SessionService).endLocally();
+    confirm.flush({ recoveryCodes: RECOVERY_CODES });
+    await refresh();
+    expect(host.open()).toBe(false);
+    expect(document.body.textContent).not.toContain(RECOVERY_CODES[0]);
+  });
+
   it('offline: the action is disabled and says why', async () => {
     const { sheet, refresh } = await openSheet();
     app.online.set(false);

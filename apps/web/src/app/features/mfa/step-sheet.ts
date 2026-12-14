@@ -35,9 +35,13 @@ export class StepSheet<S extends { kind: string }> {
 
   /** The codes came while the sheet was closed. */
   private codesArrived = false;
-  /** Settled once the codes are shown, the request failed or the session ended. */
-  private codesOnTheWay: Promise<void> = Promise.resolve();
-  private stopWaiting: () => void = () => undefined;
+  /** Settled once every request for codes was answered or the session ended. */
+  private codesOnTheWay: Promise<unknown> = Promise.resolve();
+  /** Requests for codes so far, and the newest of them whose codes were shown. */
+  private codeRequests = 0;
+  private newestShown = 0;
+  private sessionOver = false;
+  private readonly sessionEnds: Promise<void>;
 
   constructor(
     private readonly open: ModelSignal<boolean>,
@@ -62,11 +66,16 @@ export class StepSheet<S extends { kind: string }> {
         else this.current.set(this.first);
       });
     });
-    const ended = inject(SessionService).ended.subscribe(() => {
-      this.stopWaiting();
-      this.open.set(false);
+    const session = inject(SessionService);
+    const destroyRef = inject(DestroyRef);
+    this.sessionEnds = new Promise((resolve) => {
+      const ended = session.ended.subscribe(() => {
+        this.sessionOver = true;
+        this.open.set(false);
+        resolve();
+      });
+      destroyRef.onDestroy(() => ended.unsubscribe());
     });
-    inject(DestroyRef).onDestroy(() => ended.unsubscribe());
   }
 
   /** The next step, unless the sheet was closed meanwhile: a key must not wait for the next time. */
@@ -78,23 +87,20 @@ export class StepSheet<S extends { kind: string }> {
    * Shows the recovery codes of a request. They exist only in its answer, so they open the sheet
    * again if it was closed meanwhile, and `leavePage()` waits for them. Not beyond the session: the
    * request may itself wait for the navigation that a user change in another tab started, and codes
-   * that still arrive belong to a user who is gone.
+   * that still arrive belong to a user who is gone. Closing allows a second request while the first
+   * one runs: its codes replace those of the first, so a late first answer is not shown.
    */
   showCodes(request: Promise<string[]>): Promise<void> {
-    let sessionEnded = false;
-    const stopped = new Promise<void>((resolve) => {
-      this.stopWaiting = () => {
-        sessionEnded = true;
-        resolve();
-      };
-    });
+    const number = ++this.codeRequests;
     const shown = request.then((codes) => {
-      if (sessionEnded) return;
+      if (this.sessionOver || number < this.newestShown) return;
+      this.newestShown = number;
       this.current.set({ kind: 'codes', codes });
       this.codesArrived = !this.open();
       this.open.set(true);
     });
-    this.codesOnTheWay = Promise.race([stopped, shown.catch(() => undefined)]);
+    const answered = Promise.allSettled([this.codesOnTheWay, shown]);
+    this.codesOnTheWay = Promise.race([this.sessionEnds, answered]);
     return shown;
   }
 

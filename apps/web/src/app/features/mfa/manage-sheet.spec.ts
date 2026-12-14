@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
 import {
   ENROLMENT,
@@ -22,6 +23,7 @@ import {
   textOf,
   typeInto,
 } from '../../../testing/test-app';
+import { SessionService } from '../../core/auth/session.service';
 import { MfaManageSheet } from './manage-sheet';
 
 const CODES = '/api/me/mfa/recovery-codes';
@@ -299,6 +301,47 @@ describe('B30 two-factor sign-in', () => {
     expect(textOf(fieldOf(sheet(), 'code'))).toContain('Enter the code.');
     expect(document.activeElement).toBe(sheet().querySelector('input[name="code"]'));
     expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
+  });
+
+  describe('asked for new codes twice, because the sheet was closed while the first request ran', () => {
+    const NEWER = RECOVERY_CODES.map((code) => code.replace(/^.{4}/, 'ZZZZ'));
+
+    async function askTwice() {
+      const page = await openSheet();
+      const ask = async () => {
+        await page.choose('New recovery codes');
+        await page.prove('Create new codes');
+      };
+      await ask();
+      await answerCsrf('old');
+      const first = http().expectOne(CODES);
+      page.sheet().querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+      await page.refresh();
+      page.row.click();
+      await page.refresh();
+      await ask();
+      const second = http().expectOne(CODES);
+      const shown = () => [...document.body.querySelectorAll('.pn-sheet li')].map(textOf);
+      return { ...page, first, second, shown };
+    }
+
+    it('a late first answer does not replace the newer codes', async () => {
+      const { first, second, shown, refresh } = await askTwice();
+      second.flush({ recoveryCodes: NEWER });
+      await refresh();
+      first.flush({ recoveryCodes: RECOVERY_CODES });
+      await refresh();
+      expect(shown()).toEqual(NEWER);
+    });
+
+    it('neither answer shows codes after the session ended', async () => {
+      const { first, second, host, refresh } = await askTwice();
+      TestBed.inject(SessionService).endLocally();
+      first.flush({ recoveryCodes: RECOVERY_CODES });
+      second.flush({ recoveryCodes: NEWER });
+      await refresh();
+      expect(host.open()).toBe(false);
+    });
   });
 
   it('"Back" is disabled while a request runs, so a late answer cannot jump ahead', async () => {
