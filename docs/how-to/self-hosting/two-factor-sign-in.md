@@ -1,8 +1,6 @@
 # Two-factor sign-in
 
-Users can protect their account with a second factor: an authenticator app that shows a new six-digit code every 30 seconds, and ten single-use recovery codes for the day the phone is gone ([ADR 0024](../../adr/0024-mfa-for-local-sign-in.md)). Each user sets it up in their own profile. This guide shows what you do as the operator: make it mandatory, and help a user who lost both.
-
-> **The web app has no screens for this yet**, only the API is ready. Until they arrive, leave `AUTH_LOCAL_MFA` at `optional`: with `required`, nobody could get past the sign-in page.
+Users can protect their account with a second factor: an authenticator app that shows a new six-digit code every 30 seconds, and ten single-use recovery codes for the day the phone is gone ([ADR 0024](../../adr/0024-mfa-for-local-sign-in.md)). Each user sets it up in their own profile ([guide for users](../two-factor-sign-in.md)). This guide shows what you do as the operator: make it mandatory, and help a user who lost both.
 
 ## Make the second factor mandatory
 
