@@ -1,0 +1,88 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { ErrorCode } from '@fintrack/shared';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { PnBanner, PnButton } from '@manni2805/pane';
+import { ApiError } from '../../core/api/api-error';
+import { ReloginService } from '../../core/auth/relogin.service';
+import { MfaCodeField } from '../mfa/code-field';
+import { focusStep } from '../mfa/focus-step';
+import { StepErrors } from '../mfa/step-errors';
+
+/**
+ * The second step of D02 for an account with a second factor (ADR 0024): the code of the
+ * authenticator app or a recovery code. The dialog's "Sign in" calls `submit()`. Loaded only when a
+ * code is asked for, because the dialog belongs to the initial bundle. The code lives in this step
+ * only and is gone with it.
+ */
+@Component({
+  selector: 'ft-relogin-code-step',
+  imports: [MfaCodeField, PnBanner, PnButton, TranslocoDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="ft-form" *transloco="let t">
+      <p class="t-body">{{ t(recovery() ? 'auth.code.recovery' : 'auth.code.app') }}</p>
+      <ft-mfa-code-field
+        [error]="errors.fields()['code']"
+        [(recovery)]="recovery"
+        [(value)]="code"
+        (keydown.enter)="submit()"
+      />
+      @if (errors.form(); as error) {
+        <pn-banner tone="danger">
+          {{ t(error.key, error.params) }}
+          @if (errors.limited() && !recovery()) {
+            {{ t('mfa.code.recoveryStillWorks') }}
+          }
+        </pn-banner>
+      }
+      <button pnButton variant="plain" block type="button" (click)="switchKind()">
+        {{ t(recovery() ? 'mfa.code.useApp' : 'mfa.code.useRecovery') }}
+      </button>
+    </div>
+  `,
+})
+export class ReloginCodeStep {
+  /** The sign-in ended before the right code: the dialog asks for the password again. */
+  readonly expired = output<unknown>();
+
+  private readonly relogin = inject(ReloginService);
+  private readonly field = viewChild(MfaCodeField);
+  protected readonly code = signal('');
+  protected readonly recovery = signal(false);
+  protected readonly errors = new StepErrors();
+  private busy = false;
+
+  constructor() {
+    focusStep(() => this.field());
+  }
+
+  async submit(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    this.errors.clear();
+    try {
+      await this.relogin.verifyCode(this.code());
+    } catch (error) {
+      if (error instanceof ApiError && error.code === ErrorCode.MFA_SIGN_IN_EXPIRED) {
+        this.expired.emit(error);
+        return;
+      }
+      this.errors.show(error);
+      this.field()?.focus();
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  protected switchKind(): void {
+    this.errors.clear();
+    this.field()?.switchKind();
+  }
+}
