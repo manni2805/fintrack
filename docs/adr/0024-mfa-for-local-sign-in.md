@@ -29,8 +29,9 @@ FinTrack holds financial data and is often reachable from the internet. Until no
 ### The pending sign-in fails closed
 
 - After a right password the browser gets a pre-session with `pending_user_id` and `pending_purpose` (`verify` or `enrol`). Its `user_id` is null, so every endpoint that needs a user answers `401` without knowing about MFA; only the endpoints below `/api/auth/mfa` read the pending columns. Database constraints keep a row from being signed in and pending at once.
-- It lives 10 minutes, absolutely, and ends after 5 codes.
+- It lives 10 minutes, absolutely. One that waits for a code (`verify`) ends after 5 codes.
 - A password reset or change, a change or reset of the second factor and "sign out everywhere" delete the pending sign-ins of the user as well.
+- A password is checked without a lock, because Argon2 takes a while. Before a session or a pending sign-in starts, the user's row is locked and `password_changed_at` compared: if a reset or change committed in between, the sign-in is refused like a wrong password.
 
 ### TOTP
 
@@ -60,9 +61,9 @@ FinTrack holds financial data and is often reachable from the internet. Until no
 
 ### Limits
 
-- 5 codes per account and 20 per client address in 15 minutes, for the sign-in and the changes together. The account limit counts every address together: six digits can be guessed by someone who has the password, and a new pending sign-in is one request away. A right code clears it.
+- 5 codes per account in 15 minutes, for the sign-in and the changes together, and 20 per client address at the sign-in; the changes count per address with the current password they ask for. The account limit counts every address together: six digits can be guessed by someone who has the password, and a new pending sign-in is one request away. A right code clears it.
 - The counters of the password are cleared only when the sign-in is complete.
-- Setting up is limited to 20 requests per account in 15 minutes. Guessing gains nothing there, because whoever confirms was just given the secret.
+- Setting up is limited to 20 requests per account in 15 minutes instead of 5 codes. Guessing gains nothing there, because whoever confirms was just given the secret.
 - The client address behind a proxy is the one of [ADR 0020](0020-client-address-and-rate-limits.md).
 
 ### Not offered
