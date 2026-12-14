@@ -2,15 +2,22 @@ import {
   ACCOUNTS_PER_HOUSEHOLD,
   ACCOUNT_NAME_TAKEN,
   type AccountCreateRequest,
+  type AccountUpdateRequest,
   BANK_KEY_AND_NAME,
   ErrorCode,
+  type HouseholdAction,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { assertClientId } from '../common/client-id.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { violatedUniqueConstraint } from '../database/unique-violation.js';
-import { HouseholdAccess, type HouseholdContext } from '../households/access/household-access.js';
+import {
+  HouseholdAccess,
+  type HouseholdContext,
+  householdNotFound,
+} from '../households/access/household-access.js';
+import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException } from '../http/api-exception.js';
 import { Account } from './account.entity.js';
 import type { AccountDto } from './dto/account.dto.js';
@@ -65,6 +72,7 @@ export class AccountsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly access: HouseholdAccess,
+    private readonly records: RecordAccess,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -123,6 +131,46 @@ export class AccountsService {
         };
         await manager.insert(Account, account);
         return { account: accountDto(account, userId), created: true };
+      });
+    } catch (error) {
+      throw accountWriteError(error);
+    }
+  }
+
+  /** One account; 404 if it was deleted since the guard found it. */
+  async read({ householdId, recordId, userId }: RecordContext): Promise<AccountDto> {
+    const account = await this.dataSource.manager.findOneBy(Account, { householdId, id: recordId });
+    if (account === null) throw householdNotFound();
+    return accountDto(account, userId);
+  }
+
+  /** Edits the account itself (B09); neither the balance nor one of its times changes. */
+  update(record: RecordContext, request: AccountUpdateRequest): Promise<AccountDto> {
+    return this.change(record, 'accounts.update', (account) => {
+      const { name = account.name, type = account.type } = request;
+      const { bankKey = account.bankKey, bankName = account.bankName } = request;
+      assertOneBank({ bankKey, bankName });
+      return { name, type, bankKey, bankName };
+    });
+  }
+
+  /**
+   * Changes one account: under the lock of its household, after the membership and the account were
+   * read again. `change` gets the account as it is now and returns the new values.
+   */
+  private async change(
+    record: RecordContext,
+    action: HouseholdAction,
+    change: (account: Account) => Partial<Account>,
+  ): Promise<AccountDto> {
+    const key = { householdId: record.householdId, id: record.recordId };
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        await this.records.requireLocked(record, action, manager);
+        const account = await manager.findOneByOrFail(Account, key);
+        const values = change(account);
+        await manager.update(Account, key, values);
+        return accountDto({ ...account, ...values }, record.userId);
       });
     } catch (error) {
       throw accountWriteError(error);

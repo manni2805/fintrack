@@ -4,13 +4,14 @@ import {
   type AccountCreateRequest,
   type AccountInfo,
   type AccountType,
+  type AccountUpdateRequest,
   BANKS,
   BANK_NAME_MAX_LENGTH,
   type BankKey,
   MAX_BALANCE_CENTS,
   MIN_BALANCE_CENTS,
 } from '@fintrack/shared';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType, PickType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsIn,
@@ -141,3 +142,14 @@ export class AccountCreateRequestDto implements AccountCreateRequest {
   @Max(MAX_BALANCE_CENTS)
   balanceCents?: number;
 }
+
+/**
+ * `PATCH /api/accounts/:id`: only the fields to change, with the same rules as for a new account. A
+ * name or type of `null` is refused; a bank of `null` removes the bank.
+ */
+export class AccountUpdateRequestDto
+  extends PartialType(
+    PickType(AccountCreateRequestDto, ['name', 'type', 'bankKey', 'bankName'] as const),
+    { skipNullProperties: false },
+  )
+  implements AccountUpdateRequest {}

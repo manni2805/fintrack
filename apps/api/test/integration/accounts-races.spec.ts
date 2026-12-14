@@ -95,4 +95,62 @@ describe('accounts under the household lock', () => {
     expect(response!.status).toBe(404);
     expect(await t.stored(hid)).toEqual([]);
   });
+
+  describe.each<['patch', string, object | undefined]>([['patch', '', { name: 'Neu' }]])(
+    '%s /api/accounts/:id%s',
+    (method, suffix, values) => {
+      let id: string;
+      beforeEach(async () => {
+        id = await seedAccount(t.app, hid, { ownerId: t.users.editor.id, name: 'Girokonto' });
+      });
+      const change = (person: Person) => () =>
+        t.send(person, method, `/accounts/${id}${suffix}`).send(values);
+
+      it('answers 404 to a member who was removed while the request waited', async () => {
+        const before = await t.stored(hid);
+        const [response] = await whileLocked(
+          t.dataSource,
+          householdLock(hid),
+          [change('editor')],
+          removeMember('editor'),
+        );
+        expect(response!.status).toBe(404);
+        expect(await t.stored(hid)).toEqual(before);
+      });
+
+      it('answers 404 if the account was deleted while the request waited', async () => {
+        const [response] = await whileLocked(
+          t.dataSource,
+          householdLock(hid),
+          [change('editor')],
+          (runner) =>
+            runner.query('DELETE FROM account WHERE household_id = $1 AND id = $2', [hid, id]),
+        );
+        expect(response!.status).toBe(404);
+        expect(response!.body).toMatchObject({ code: ErrorCode.NOT_FOUND });
+      });
+    },
+  );
+
+  it('answers 403 to an owner who lost the account while the edit waited', async () => {
+    const id = await seedAccount(t.app, hid, { ownerId: t.users.viewer.id, name: 'Girokonto' });
+    const [response] = await whileLocked(
+      t.dataSource,
+      householdLock(hid),
+      [() => t.send('viewer', 'patch', `/accounts/${id}`).send({ name: 'Neu' })],
+      (runner) => runner.query('UPDATE account SET owner_id = NULL WHERE household_id = $1', [hid]),
+    );
+    expect(response!.status).toBe(403);
+    expect((await t.stored(hid))[0]!.name).toBe('Girokonto');
+  });
+
+  it('gives a name to one of two edits', async () => {
+    const ids = [await seedAccount(t.app, hid), await seedAccount(t.app, hid)];
+    const responses = await whileLocked(
+      t.dataSource,
+      householdLock(hid),
+      ids.map((id) => () => t.send('admin', 'patch', `/accounts/${id}`).send({ name: 'Eins' })),
+    );
+    expect(statuses(responses)).toEqual([200, 400]);
+  });
 });
