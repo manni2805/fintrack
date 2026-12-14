@@ -6,6 +6,8 @@ import { MailModule } from '../mail/mail.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { SessionTokenCheck } from './csrf/session-token.check.js';
+import { SecondFactorService } from './mfa/second-factor.service.js';
+import { TotpSecretCipher } from './mfa/totp-secret-cipher.js';
 import {
   BUNDLED_COMMON_PASSWORDS_FILE,
   COMMON_PASSWORDS,
@@ -38,6 +40,12 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
       provide: COMMON_PASSWORDS,
       useFactory: () => loadCommonPasswords(BUNDLED_COMMON_PASSWORDS_FILE),
     },
+    {
+      provide: TotpSecretCipher,
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig) => new TotpSecretCipher(config.pepper),
+    },
+    SecondFactorService,
     PasswordStartupCheck,
     PasswordResetLinks,
     PasswordResetService,
