@@ -2,7 +2,11 @@ import { parseArgs } from 'node:util';
 import { isEmail } from 'class-validator';
 import { DataSource } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
-import { PasswordResetLinks } from '../auth/password/password-reset-links.js';
+import {
+  AccountWithoutPasswordError,
+  type CreatedResetLink,
+  PasswordResetLinks,
+} from '../auth/password/password-reset-links.js';
 import type { Clock } from '../common/clock.js';
 import { ConfigError, type DatabaseConfig } from '../config/app-config.js';
 import { createDataSourceOptions } from '../database/data-source-options.js';
@@ -190,7 +194,16 @@ async function resetLink(
     return 1;
   }
   const links = new PasswordResetLinks(dataSource, context.clock, context, audit);
-  const created = await links.create({ userId: user.id, origin: 'cli' });
+  let created: CreatedResetLink;
+  try {
+    created = await links.create({ userId: user.id, origin: 'cli' });
+  } catch (error) {
+    if (!(error instanceof AccountWithoutPasswordError)) throw error;
+    io.err(
+      'This account signs in without a password, so there is nothing to reset. No link was created.',
+    );
+    return 1;
+  }
   io.out(created.link);
   io.err(
     `Password reset link created; valid until ${created.expiresAt.toISOString()}, single use. The link is shown only this once.`,

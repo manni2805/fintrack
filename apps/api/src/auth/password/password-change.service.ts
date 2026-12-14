@@ -6,7 +6,7 @@ import { AuditService } from '../../audit/audit.service.js';
 import { CLOCK, type Clock } from '../../common/clock.js';
 import { ApiException } from '../../http/api-exception.js';
 import { clientAddress } from '../../http/client-address.js';
-import { AppUser } from '../../identity/app-user.entity.js';
+import { AppUser, storedPasswordOf } from '../../identity/app-user.entity.js';
 import type { PasswordChangeRequestDto } from '../dto/password-change-request.dto.js';
 import { type RateLimitCheck, RateLimiter, perAddress } from '../rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../rate-limit/rate-limits.js';
@@ -52,10 +52,8 @@ export class PasswordChangeService {
 
     const user = await this.dataSource.getRepository(AppUser).findOneBy({ id: session.userId });
     if (user === null) throw new ApiException(401, ErrorCode.UNAUTHENTICATED);
-    const current = await this.hasher.verify(
-      { hash: user.passwordHash, pepperId: user.passwordPepperId },
-      dto.currentPassword,
-    );
+    // An account without a password has no current one, so it cannot set a first one here (ADR 0024).
+    const current = await this.hasher.verify(storedPasswordOf(user), dto.currentPassword);
     const errors: Record<string, FieldError> = {};
     if (!current.valid)
       errors['currentPassword'] = { code: CURRENT_PASSWORD_INCORRECT, params: {} };

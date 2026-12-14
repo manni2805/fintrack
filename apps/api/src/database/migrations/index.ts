@@ -4,6 +4,7 @@ import { InvitationsAndResetTokens1796900000000 } from './1796900000000-Invitati
 import { HouseholdInvitations1797000000000 } from './1797000000000-HouseholdInvitations.js';
 import { ResetTokenPerOriginClass1797100000000 } from './1797100000000-ResetTokenPerOriginClass.js';
 import { SessionAuthMethod1797200000000 } from './1797200000000-SessionAuthMethod.js';
+import { AccountsWithoutPassword1797210000000 } from './1797210000000-AccountsWithoutPassword.js';
 
 /**
  * Every migration in the order it runs. Listed explicitly instead of a file glob, so the API, the
@@ -17,4 +18,5 @@ export const migrations = [
   HouseholdInvitations1797000000000,
   ResetTokenPerOriginClass1797100000000,
   SessionAuthMethod1797200000000,
+  AccountsWithoutPassword1797210000000,
 ];

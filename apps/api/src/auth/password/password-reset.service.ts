@@ -53,11 +53,13 @@ export class PasswordResetService {
       if (!(await this.links.use(token.id, manager))) throw resetTokenInvalid();
       // The other class's unused link (mailed or issued) stops working too.
       await this.links.deleteUnused(token.userId, manager);
-      await manager.query(
+      // Never a first password, even if the account lost its password a moment ago (ADR 0024).
+      const [, updated] = (await manager.query(
         `UPDATE app_user SET password_hash = $2, password_pepper_id = $3, password_changed_at = $4
-          WHERE id = $1`,
+          WHERE id = $1 AND password_hash IS NOT NULL`,
         [token.userId, stored.hash, stored.pepperId, this.clock.now()],
-      );
+      )) as [unknown, number];
+      if (updated === 0) throw resetTokenInvalid();
       if (token.origin === 'self') {
         // A requested link was mailed to the stored address: using it proves the address.
         await manager.query(

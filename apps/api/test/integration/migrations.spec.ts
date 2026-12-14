@@ -37,6 +37,7 @@ describe('database migrations', () => {
       'HouseholdInvitations1797000000000',
       'ResetTokenPerOriginClass1797100000000',
       'SessionAuthMethod1797200000000',
+      'AccountsWithoutPassword1797210000000',
     ]);
   });
 
@@ -145,8 +146,9 @@ describe('migration command', () => {
       'Applied migration HouseholdInvitations1797000000000',
       'Applied migration ResetTokenPerOriginClass1797100000000',
       'Applied migration SessionAuthMethod1797200000000',
-      'Database schema is up to date (6 migrations applied)',
-      'Reverted migration SessionAuthMethod1797200000000',
+      'Applied migration AccountsWithoutPassword1797210000000',
+      'Database schema is up to date (7 migrations applied)',
+      'Reverted migration AccountsWithoutPassword1797210000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

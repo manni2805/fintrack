@@ -37,7 +37,7 @@ export type AuditTargetType =
   'app_user' | 'app_invitation' | 'user_session' | 'household' | 'household_invitation';
 
 /** Why a sign-in failed; only in the audit log, never in the answer. */
-export type SignInFailure = 'unknown_account' | 'wrong_password' | 'unknown_pepper';
+export type SignInFailure = 'unknown_account' | 'wrong_password' | 'unknown_pepper' | 'no_password';
 
 export interface AuditEntry {
   action: AuditAction;

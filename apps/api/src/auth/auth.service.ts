@@ -5,10 +5,10 @@ import { DataSource } from 'typeorm';
 import { AuditService, type SignInFailure } from '../audit/audit.service.js';
 import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
-import { AppUser } from '../identity/app-user.entity.js';
+import { AppUser, storedPasswordOf } from '../identity/app-user.entity.js';
 import type { LoginRequestDto } from './dto/login-request.dto.js';
 import type { MeHouseholdDto, MeResponseDto } from './dto/me-response.dto.js';
-import { PasswordHasher } from './password/password-hasher.js';
+import { PasswordHasher, type VerifyResult } from './password/password-hasher.js';
 import { RateLimiter, perAddress } from './rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from './rate-limit/rate-limits.js';
 import type { SignedInSession } from './session/auth.guard.js';
@@ -17,6 +17,11 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
 import { signInAccountChecks } from './sign-in/sign-in-limits.js';
 
 const invalidCredentials = () => new ApiException(401, ErrorCode.INVALID_CREDENTIALS);
+
+const failureReason = (result: VerifyResult): SignInFailure => {
+  if (result.noPassword === true) return 'no_password';
+  return result.unknownPepper === true ? 'unknown_pepper' : 'wrong_password';
+};
 
 /** Sign-in, sign-out and the current user (ADR 0012). */
 @Injectable()
@@ -31,7 +36,7 @@ export class AuthService {
   ) {}
 
   /**
-   * Checks e-mail and password and completes the sign-in (`SignInCompletionService`). Unknown address, wrong password and a hash of an unknown pepper all
+   * Checks e-mail and password and completes the sign-in (`SignInCompletionService`). Unknown address, wrong password, an account without a password and a hash of an unknown pepper all
    * answer 401 INVALID_CREDENTIALS after the same amount of hashing work. Rate-limited per client
    * address first, then per account; an attempt refused for its address does not count for the
    * account.
@@ -51,18 +56,14 @@ export class AuthService {
       await this.recordFailure('unknown_account', null, ip);
       throw invalidCredentials();
     }
-    const stored = { hash: user.passwordHash, pepperId: user.passwordPepperId };
+    const stored = storedPasswordOf(user);
     const result = await this.hasher.verify(stored, dto.password);
     if (!result.valid) {
-      await this.recordFailure(
-        result.unknownPepper === true ? 'unknown_pepper' : 'wrong_password',
-        user.id,
-        ip,
-      );
+      await this.recordFailure(failureReason(result), user.id, ip);
       throw invalidCredentials();
     }
 
-    if (result.needsRehash) {
+    if (stored !== null && result.needsRehash) {
       const rehashed = await this.hasher.hash(dto.password);
       await this.dataSource.transaction(async (manager) => {
         await manager

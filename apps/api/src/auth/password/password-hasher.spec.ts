@@ -1,5 +1,5 @@
 import { parseOptions } from '@node-rs/argon2';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PepperConfig } from '../../config/app-config.js';
 import { ARGON2_PARAMS, type Argon2Params, PasswordHasher } from './password-hasher.js';
 
@@ -90,6 +90,17 @@ describe('PasswordHasher', () => {
   it('answers a dummy verification with false, at the cost of a real one', async () => {
     const hasher = new PasswordHasher(pepper(1, PEPPER_1), FAST);
     expect(await hasher.verifyDummy(PASSWORD)).toBe(false);
+  });
+
+  it('treats an account without a password like a wrong password, at the cost of a real check', async () => {
+    const hasher = new PasswordHasher(pepper(1, PEPPER_1), FAST);
+    const dummy = vi.spyOn(hasher, 'verifyDummy');
+    expect(await hasher.verify(null, PASSWORD)).toEqual({
+      valid: false,
+      needsRehash: false,
+      noPassword: true,
+    });
+    expect(dummy).toHaveBeenCalledWith(PASSWORD);
   });
 
   it('rejects a malformed stored hash instead of throwing', async () => {

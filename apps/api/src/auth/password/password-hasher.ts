@@ -59,6 +59,8 @@ export interface VerifyResult {
   needsRehash: boolean;
   /** The hash names a pepper id that is neither current nor previous; only a reset helps. */
   unknownPepper?: true;
+  /** The account has no password (ADR 0024). */
+  noPassword?: true;
 }
 
 /**
@@ -81,7 +83,12 @@ export class PasswordHasher {
     };
   }
 
-  async verify(stored: StoredPassword, password: string): Promise<VerifyResult> {
+  /** `stored` null – an account without a password – is as slow as a real check and never valid. */
+  async verify(stored: StoredPassword | null, password: string): Promise<VerifyResult> {
+    if (stored === null) {
+      await this.verifyDummy(password);
+      return { valid: false, needsRehash: false, noPassword: true };
+    }
     const pepper = this.pepperById(stored.pepperId);
     if (pepper === undefined) {
       // Same work as a real check, so the answer takes as long as for any other account.
