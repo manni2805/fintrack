@@ -14,6 +14,7 @@ import { MfaPolicyService } from './mfa/mfa-policy.service.js';
 import { MfaSignInController } from './mfa/mfa-sign-in.controller.js';
 import { MfaSignInService } from './mfa/mfa-sign-in.service.js';
 import { SecondFactorService } from './mfa/second-factor.service.js';
+import { TotpStartupCheck } from './mfa/totp-startup-check.js';
 import { TotpSecretCipher } from './mfa/totp-secret-cipher.js';
 import {
   BUNDLED_COMMON_PASSWORDS_FILE,
@@ -60,6 +61,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
     MfaEnrolmentService,
     MfaManagementService,
     PasswordStartupCheck,
+    TotpStartupCheck,
     PasswordResetLinks,
     PasswordResetService,
     PasswordForgotService,

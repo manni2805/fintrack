@@ -55,6 +55,10 @@ export interface PepperConfig extends Pepper {
   previous: Pepper | null;
 }
 
+/** The ids of the peppers that still work: the current one and, during a rotation, the previous. */
+export const knownPepperIds = ({ id, previous }: PepperConfig): number[] =>
+  previous === null ? [id] : [id, previous.id];
+
 export interface AppConfig {
   /** `NODE_ENV=production` (set in the Docker image). */
   production: boolean;
