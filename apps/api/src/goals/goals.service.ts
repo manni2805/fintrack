@@ -1,7 +1,8 @@
 import { type HouseholdMembership, canPerform } from '@fintrack/shared';
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import type { HouseholdContext } from '../households/access/household-access.js';
+import { type HouseholdContext, householdNotFound } from '../households/access/household-access.js';
+import type { RecordContext } from '../households/access/record-access.js';
 import type { GoalDto } from './dto/goal.dto.js';
 import { Goal } from './goal.entity.js';
 
@@ -37,5 +38,12 @@ export class GoalsService {
       .addOrderBy('goal.id')
       .getMany();
     return goals.map((goal) => goalDto(goal, membership));
+  }
+
+  /** One goal; 404 if it was deleted since the guard found it. */
+  async read({ householdId, recordId, membership }: RecordContext): Promise<GoalDto> {
+    const goal = await this.dataSource.manager.findOneBy(Goal, { householdId, id: recordId });
+    if (goal === null) throw householdNotFound();
+    return goalDto(goal, membership);
   }
 }

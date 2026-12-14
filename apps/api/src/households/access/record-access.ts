@@ -22,9 +22,10 @@ import {
  * The records that have a short path (`/api/accounts/:id`): their table, and the column of the
  * owner for the records that have one (only accounts, ADR 0011). Every table has `household_id`.
  */
-const RECORDS = {
+const RECORDS: Record<'account' | 'goal', { table: string; ownerColumn?: string }> = {
   account: { table: 'account', ownerColumn: 'owner_id' },
-} as const satisfies Record<string, { table: string; ownerColumn?: string }>;
+  goal: { table: 'goal' },
+};
 export type HouseholdRecord = keyof typeof RECORDS;
 
 /** Metadata key of `@RecordAction()`. */
@@ -87,8 +88,9 @@ export class RecordAccess {
   ): Promise<RecordContext> {
     if (!isUuid(recordId)) throw householdNotFound();
     const { table, ownerColumn } = RECORDS[record];
+    const owned = ownerColumn === undefined ? 'false' : `r.${ownerColumn} IS NOT DISTINCT FROM $2`;
     const [row] = (await manager.query(
-      `SELECT r.id, r.household_id, r.${ownerColumn} IS NOT DISTINCT FROM $2 AS owned,
+      `SELECT r.id, r.household_id, ${owned} AS owned,
               ${MEMBERSHIP_COLUMNS}
          FROM ${table} r
          JOIN household h ON h.id = r.household_id
