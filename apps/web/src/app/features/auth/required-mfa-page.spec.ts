@@ -87,7 +87,8 @@ describe('A07 set up the required second factor', () => {
   it('says that this FinTrack requires it and shows QR code and key', async () => {
     const { root } = await openWithKey();
     expect(url()).toBe('/login/two-factor');
-    expect(textOf(root().querySelector(LEVEL_1))).toBe('Set up two-factor sign-in');
+    // Short enough for the bar at 320 px, in German too.
+    expect(textOf(root().querySelector(LEVEL_1))).toBe('Two-factor sign-in');
     expect(textOf(root())).toContain('This FinTrack requires a second factor.');
     expect(textOf(root().querySelector('.ft-mfa-key'))).toContain('JBSW Y3DP');
     expect(textOf(document.activeElement)).toBe('Connect your authenticator app');

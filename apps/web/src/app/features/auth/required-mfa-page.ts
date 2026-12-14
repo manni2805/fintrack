@@ -51,7 +51,7 @@ type State =
     <main class="ft-auth" *transloco="let t">
       @let current = state();
       <ft-page-header
-        [title]="t('mfa.setUp.title')"
+        [title]="t('mfa.manage.title')"
         [back]="current.kind !== 'codes'"
         (navigate)="back()"
       />

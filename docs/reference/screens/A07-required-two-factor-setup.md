@@ -13,7 +13,7 @@ An instance that requires a second factor: an account without one sets it up bef
 
 ## Layout
 
-- Title “Set up two-factor sign-in”, text “This FinTrack requires a second factor. Set it up now to finish signing in.”
+- Title “Two-factor sign-in” (“Zwei-Faktor-Anmeldung”, which fits at 320 px), text “This FinTrack requires a second factor. Set it up now to finish signing in.”
 - The steps of [B29](B29-set-up-two-factor-sign-in.md) without the password, which was entered a moment ago: authenticator app, then recovery codes. The same components (`features/mfa/`).
 
 ## Actions
