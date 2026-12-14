@@ -1,3 +1,4 @@
+import { Account } from '../accounts/account.entity.js';
 import { AuditEvent } from '../audit/audit-event.entity.js';
 import { Household } from '../households/household.entity.js';
 import { HouseholdInvitation } from '../households/household-invitation.entity.js';
@@ -16,6 +17,7 @@ import { AppInvitation } from '../invitations/app-invitation.entity.js';
  * the tests see the same set; the feature slices add their entities here.
  */
 export const entities = [
+  Account,
   AppInvitation,
   AppUser,
   AuditEvent,
