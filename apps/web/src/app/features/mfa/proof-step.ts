@@ -24,7 +24,7 @@ let nextId = 0;
  * Proving who sits here before the second factor changes: the current password with "Show password"
  * (B29) and, with `askCode`, a code of the authenticator app or a recovery code (B30). The parent
  * passes what happens with it; a thrown `ApiError` is shown here. Further buttons go into the
- * content. Password and code live in this step only.
+ * content, above the bottom edge that only the primary action keeps. Password and code live in this step only.
  */
 @Component({
   selector: 'ft-mfa-proof-step',
@@ -63,7 +63,11 @@ let nextId = 0;
           [(recovery)]="recovery"
           [(value)]="code"
         />
+        <button pnButton variant="plain" block type="button" (click)="switchKind()">
+          {{ t(recovery() ? 'mfa.code.useApp' : 'mfa.code.useRecovery') }}
+        </button>
       }
+      <ng-content />
       <div class="pn-sheet-actions">
         @if (!online()) {
           <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
@@ -88,12 +92,6 @@ let nextId = 0;
         >
           {{ submitLabel() }}
         </button>
-        @if (askCode()) {
-          <button pnButton variant="plain" size="lg" block type="button" (click)="switchKind()">
-            {{ t(recovery() ? 'mfa.code.useApp' : 'mfa.code.useRecovery') }}
-          </button>
-        }
-        <ng-content />
       </div>
     </form>
   `,

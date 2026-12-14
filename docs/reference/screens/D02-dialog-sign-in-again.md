@@ -22,6 +22,7 @@ Sign in (`primary`) / Discard (`default`). Discard closes the dialog and the she
 
 ## Rules
 
+- Focus: the dialog opens in the password field, not on “Sign in”; the second step moves it to the code.
 - The input stays in component memory only – never in `localStorage`, IndexedDB or the service-worker cache.
 - After sign-in: fetch a new CSRF token, then send the original request again with the same client id (no duplicate).
 - A different user signs in (other user id): discard the input, clear all caches, open S01.

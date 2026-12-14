@@ -318,6 +318,23 @@ describe('B30 two-factor sign-in', () => {
     await refresh();
   });
 
+  it('keeps only the primary action at the bottom edge, so the fields are not covered', async () => {
+    const { sheet, choose, prove, refresh } = await openSheet();
+    const atTheEdge = () =>
+      [...sheet().querySelectorAll('.pn-sheet-actions button')].map(textOf).filter(Boolean);
+    await choose('Replace authenticator');
+    expect(atTheEdge()).toEqual(['Continue']);
+    // "Use a recovery code" comes right after the field it changes.
+    const field = sheet().querySelector('ft-mfa-code-field')!;
+    expect(textOf(field.nextElementSibling)).toBe('Use a recovery code');
+    await prove('Continue');
+    await answerCsrf('old');
+    http().expectOne(REPLACE).flush(ENROLMENT);
+    await refresh();
+    expect(atTheEdge()).toEqual(['Replace authenticator']);
+    expect(button(sheet(), 'Back')).toBeDefined();
+  });
+
   it('offline: readable, every action is disabled and says why', async () => {
     const { sheet, refresh } = await openSheet();
     app.online.set(false);

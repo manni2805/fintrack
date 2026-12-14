@@ -696,6 +696,26 @@ ft-page-header {
   text-align: start;
 }
 
+/* Pane's sheet keeps its actions at the bottom edge, above the content. The browser takes a field
+   behind them for visible and does not scroll to it (WCAG 2.4.11), so fields and buttons of the
+   content keep the height of one action away from that edge, and fields also that of their label and
+   a two-line error. On a phone the sheet also reaches 48px below the screen. Until pn-sheet sets a
+   scroll-padding itself (Pane candidate, B29). */
+.pn-sheet {
+  --ft-sheet-covered: calc(
+    var(--size-control-lg) + var(--space-3) + var(--space-6) + 48px +
+      env(safe-area-inset-bottom, 0px)
+  );
+}
+
+.pn-sheet .ft-form > button {
+  scroll-margin-block: var(--space-4) calc(var(--ft-sheet-covered) + var(--space-4));
+}
+
+.pn-sheet :is(input, textarea, select) {
+  scroll-margin-block: var(--space-8) calc(var(--ft-sheet-covered) + 4rem);
+}
+
 /* The second factor (features/mfa): the key of the authenticator and the recovery codes. */
 .ft-mfa-key,
 .ft-mfa-codes {

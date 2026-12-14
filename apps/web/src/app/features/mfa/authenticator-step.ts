@@ -25,7 +25,8 @@ let nextId = 0;
  * Connecting an authenticator app (A07, B29, replacing it in B30): the QR code, the key in groups
  * of four with "Copy key", the field for the first code and the primary action. The parent passes
  * what happens with the code; a thrown `ApiError` is shown here. Further buttons go into the
- * content. The key is only an input of this step and gone with it.
+ * content, above the bottom edge that only the primary action keeps. The key is only an input of
+ * this step and gone with it.
  */
 @Component({
   selector: 'ft-mfa-authenticator-step',
@@ -48,6 +49,7 @@ let nextId = 0;
       @if (note(); as text) {
         <p class="t-footnote ft-muted">{{ text }}</p>
       }
+      <ng-content />
       <div class="pn-sheet-actions">
         @if (!online()) {
           <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
@@ -67,7 +69,6 @@ let nextId = 0;
         >
           {{ submitLabel() }}
         </button>
-        <ng-content />
       </div>
     </form>
   `,
