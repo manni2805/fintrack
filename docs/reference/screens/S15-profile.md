@@ -50,7 +50,7 @@ Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-avatar`, `pn-text-field`, `button[pn
 ## Implementation status (first slice, auth UI)
 
 - Built in `features/profile/profile-page.ts` (`/profile`): Name with "Save changes" (enabled once changed), e-mail read-only, "Security" with B25, active sessions (current first as "This device", "Sign out" per other session, "Sign out everywhere else"), "Sign out" → D01.
-- “Two-factor sign-in” (since 2026-12-14): `features/profile/security-section.ts` reads `GET /api/me/mfa` and holds B29 and B30. After a change the state and the sessions are read again. `mayLeaveGuard` asks when the page is left while recovery codes are shown. The state is not kept for offline yet, as nothing else of the API is.
+- “Two-factor sign-in” (since 2026-12-14): `features/profile/security-section.ts` reads `GET /api/me/mfa` and holds B29 and B30. After a change the state and the sessions are read again; the state also when the row is opened. If it was turned on or off in another tab, the sheet closes and a toast gives the reason. `mayLeaveGuard` asks when the page is left while recovery codes are shown. The state is not kept for offline yet, as nothing else of the API is.
 - The device name ("Firefox on Windows") is read from the stored `User-Agent` (`device.ts`).
 - Offline (read-only, ADR 0014) a warning banner says so; "Save changes", the session "Sign out" buttons and "Sign out everywhere else" are disabled. "Sign out" (D01) still ends the session on this device.
 - Deferred: avatar and photo, username, e-mail change, passkeys, "Delete account" (B26).

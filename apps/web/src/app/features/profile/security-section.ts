@@ -6,9 +6,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { MfaStatusResponse } from '@fintrack/shared';
+import { ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnBanner, PnList, PnListRow, PnSheet } from '@manni2805/pane';
+import { PnBanner, PnList, PnListRow, PnSheet, PnToast } from '@manni2805/pane';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { MfaService } from '../../core/auth/mfa.service';
 import { MfaManageSheet } from '../mfa/manage-sheet';
@@ -70,13 +70,15 @@ export class SecuritySection {
 
   private readonly service = inject(MfaService);
   private readonly sheet = inject(PnSheet);
+  private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
   private readonly setUp = viewChild(MfaSetUpSheet);
   private readonly manage = viewChild(MfaManageSheet);
 
   protected readonly mfa = signal<MfaStatusResponse | null>(null);
-  /** Counts the requests for the state: only the answer to the newest one counts. */
+  /** Requests for the state so far, and the newest of them that was answered. */
   private reads = 0;
+  private newestRead = 0;
   protected readonly mfaError = signal<Message | null>(null);
   protected readonly fewCodes = fewRecoveryCodes;
   protected readonly setUpOpen = signal(false);
@@ -96,14 +98,28 @@ export class SecuritySection {
   /** Reads the state; the old one stays until the answer is here, because an open sheet needs it. */
   protected readonly loadMfa = async (): Promise<void> => {
     this.mfaError.set(null);
-    const read = ++this.reads;
+    const known = this.newestRead;
     try {
-      const status = await this.service.status();
-      if (read === this.reads) this.mfa.set(status);
+      await this.readMfa();
     } catch (error) {
-      if (read === this.reads) this.mfaError.set(errorMessage(error));
+      // Not if another request was answered meanwhile.
+      if (known === this.newestRead) this.mfaError.set(errorMessage(error));
     }
   };
+
+  /**
+   * An answer that a newer one has overtaken does not count. `true`: nothing has asked again since,
+   * so the user has not changed anything here meanwhile.
+   */
+  private async readMfa(): Promise<boolean> {
+    const read = ++this.reads;
+    const status = await this.service.status();
+    if (read < this.newestRead) return false;
+    this.newestRead = read;
+    this.mfa.set(status);
+    this.mfaError.set(null);
+    return read === this.reads;
+  }
 
   protected changedMfa(): void {
     void this.loadMfa();
@@ -112,16 +128,20 @@ export class SecuritySection {
 
   /**
    * Opens the sheet with the state that is known and reads it again: signing in with a recovery code
-   * (D02) uses one up. If that fails, e.g. offline, the known state stays. Nothing to open while the
-   * first answer is on its way.
+   * (D02) uses one up. If that fails, e.g. offline, the known state stays. If it was turned on or off
+   * in another tab, the sheet does not fit any more and closes with the reason. Nothing to open while
+   * the first answer is on its way.
    */
   protected async openMfa(): Promise<void> {
     const known = this.mfa();
     if (!known) return;
-    (known.enabled ? this.manageOpen : this.setUpOpen).set(true);
-    const read = ++this.reads;
-    const status = await this.service.status().catch(() => known);
-    if (read === this.reads) this.mfa.set(status);
+    const open = known.enabled ? this.manageOpen : this.setUpOpen;
+    open.set(true);
+    const newest = await this.readMfa().catch(() => false);
+    if (!newest || !open() || this.mfa()?.enabled === known.enabled) return;
+    open.set(false);
+    const reason = known.enabled ? ErrorCode.MFA_NOT_ENABLED : ErrorCode.MFA_ALREADY_ENABLED;
+    this.toast.show(this.transloco.translate(`errors.code.${reason}`), { tone: 'danger' });
   }
 
   protected changePassword(): void {

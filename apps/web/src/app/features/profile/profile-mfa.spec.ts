@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
+import { PnToast } from '@manni2805/pane';
 import { ENROLMENT, RECOVERY_CODES, mfaStatus } from '../../../testing/mfa';
 import {
   answerCsrf,
@@ -99,6 +100,38 @@ describe('S15 two-factor sign-in', () => {
     expect(root.querySelector('.pn-banner-danger')).toBeNull();
   });
 
+  it.each([
+    ['turned off', mfaStatus(), OFF, 'Off', 'No second factor is set up.'],
+    ['turned on', OFF, mfaStatus(), 'On', 'already set up'],
+  ])(
+    '%s in another tab: closes the sheet that does not fit any more and says why',
+    async (_, known, now, state, text) => {
+      const show = vi.spyOn(TestBed.inject(PnToast), 'show');
+      const { row, openRow, sheet, refresh } = await openProfile(known);
+      await openRow(now);
+      await vi.waitFor(async () => {
+        await refresh();
+        expect(sheet()).toBeNull();
+      });
+      expect(textOf(row())).toContain(state);
+      expect(show).toHaveBeenCalledWith(expect.stringContaining(text), { tone: 'danger' });
+    },
+  );
+
+  it('an answer counts although a newer request fails', async () => {
+    const { root, row, refresh } = await openProfile(mfaStatus());
+    const open = () => row().querySelector<HTMLElement>('button')!.click();
+    open();
+    open();
+    await refresh();
+    const [older, newer] = http().match('/api/me/mfa');
+    newer!.error(new ProgressEvent('error'));
+    await refresh();
+    older!.flush(mfaStatus({ recoveryCodesLeft: 2 }));
+    await refresh();
+    expect(textOf(root.querySelector('.pn-banner-warning'))).toContain('2 recovery codes left');
+  });
+
   it('a late answer does not replace a newer state', async () => {
     const { row, sheet, refresh } = await openProfile(OFF);
     row().querySelector<HTMLElement>('button')!.click();
@@ -119,6 +152,8 @@ describe('S15 two-factor sign-in', () => {
     slow.flush(OFF);
     await refresh();
     expect(textOf(row())).toContain('On');
+    // The codes are not saved yet, so nothing may close the sheet.
+    expect(sheet().querySelectorAll('li')).toHaveLength(10);
   });
 
   it('another user took over in another tab while the first code is checked: the start page opens', async () => {
