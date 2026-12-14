@@ -512,7 +512,10 @@
       "required": "This FinTrack requires a second factor. Set it up now to finish signing in.",
       "turnOn": "Turn on",
       "othersSignedOut": "All other devices will be signed out.",
-      "startAgain": "Start again"
+      "startAgain": "Start again",
+      "intro": "From then on you sign in with your password and a code from an authenticator app on your phone. Enter your current password to start.",
+      "continue": "Continue",
+      "done": "Two-factor sign-in is on"
     },
     "code": {
       "app": "6-digit code",

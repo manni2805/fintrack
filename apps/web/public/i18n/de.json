@@ -512,7 +512,10 @@
       "required": "Dieses FinTrack verlangt einen zweiten Faktor. Richte ihn jetzt ein, um die Anmeldung abzuschließen.",
       "turnOn": "Aktivieren",
       "othersSignedOut": "Alle anderen Geräte werden dabei abgemeldet.",
-      "startAgain": "Neu beginnen"
+      "startAgain": "Neu beginnen",
+      "intro": "Danach meldest du dich mit deinem Passwort und einem Code aus einer Authenticator-App auf deinem Handy an. Gib zum Start dein aktuelles Passwort ein.",
+      "continue": "Weiter",
+      "done": "Zwei-Faktor-Anmeldung ist aktiv"
     },
     "code": {
       "app": "6-stelliger Code",
