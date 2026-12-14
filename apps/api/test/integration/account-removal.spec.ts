@@ -153,6 +153,28 @@ describe('removing an account', () => {
     ).toEqual([]);
   });
 
+  // The test above sees only tables it puts a row into; this one sees every table there is.
+  it('finds every column that refers to a user cleared or deleted by its foreign key', async () => {
+    const rules = (await dataSource.query(
+      `SELECT conrelid::regclass || '.' || a.attname AS column, confdeltype AS rule
+         FROM pg_constraint c
+         JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
+        WHERE c.contype = 'f' AND c.confrelid = 'app_user'::regclass`,
+    )) as { column: string; rule: string }[];
+    expect(rules.map(({ column }) => column)).toContain('household_member.user_id');
+    // c = ON DELETE CASCADE, n = ON DELETE SET NULL
+    expect(rules.filter(({ rule }) => rule !== 'c' && rule !== 'n')).toEqual([]);
+
+    // A column that is named like a reference to a user has that foreign key.
+    const named = (await dataSource.query(
+      `SELECT table_name || '.' || column_name AS column FROM information_schema.columns
+        WHERE table_schema = 'public' AND data_type = 'uuid'
+          AND (column_name LIKE '%user_id' OR column_name LIKE '%\\_by' OR column_name = 'owner_id')`,
+    )) as { column: string }[];
+    const referring = new Set(rules.map(({ column }) => column));
+    expect(named.filter(({ column }) => !referring.has(column))).toEqual([]);
+  });
+
   it('records the deletion without name and address', async () => {
     await remove();
     expect(await auditEvents(app, 'auth.account.deleted')).toEqual([

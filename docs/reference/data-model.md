@@ -523,7 +523,7 @@ The only reference across households is `exemption_share.holder_id`; the guard r
 | `audit_event`                                                                                                                                 | stays for 180 days. `actor_user_id` becomes null; `target_id` still holds the id of the deleted user where they were the target, and `meta.ip` the client address. No name and no e-mail address                |
 | `rate_limit_counter`                                                                                                                          | hashes only (of the user id, the normalised e-mail address or the client address), deleted once the longest window has passed                                                                                   |
 
-A test looks for the id, the name and the address of a deleted user in every column of every table, so a new table that keeps one of them fails it. A new table that refers to `app_user` needs `ON DELETE CASCADE` or `SET NULL` and a row here.
+Two tests guard this (`account-removal.spec.ts`): one looks for the id, the name and the address of a deleted user in every column of the tables it has filled, the other checks that every reference to `app_user` in the schema is `ON DELETE CASCADE` or `SET NULL`. A new table that holds something of a user needs a row in the first test and here.
 
 **Order of locks:** `instance_settings`, then `household` (by id), then `app_user`, then rows that belong to the user. Every transaction that takes more than one of them keeps this order, so none waits for another in a circle.
 
