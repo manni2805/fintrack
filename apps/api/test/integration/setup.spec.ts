@@ -187,6 +187,20 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
       const users = await dataSource.query('SELECT count(*)::int AS count FROM app_user');
       expect(users).toEqual([{ count: 1 }]);
     });
+
+    // The last test of this database: it takes the admin, then the users away.
+    it.each([
+      ['no instance admin exists', 'UPDATE app_user SET is_instance_admin = false'],
+      ['no user exists any more', 'DELETE FROM app_user'],
+    ])('stays closed when %s', async (_, change) => {
+      await dataSource.query(change);
+      const config = await request(server).get('/api/config');
+      expect(config.body).toMatchObject({ setupRequired: false });
+      const before = await dataSource.query('SELECT id FROM app_user');
+      const { response } = await setup({ ...ADMIN, email: 'mallory@example.org' });
+      expect(response.status).toBe(409);
+      expect(await dataSource.query('SELECT id FROM app_user')).toEqual(before);
+    });
   });
 });
 
