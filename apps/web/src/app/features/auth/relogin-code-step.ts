@@ -26,7 +26,7 @@ import { StepErrors } from '../mfa/step-errors';
   imports: [MfaCodeField, PnBanner, PnButton, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="ft-form" *transloco="let t">
+    <div class="ft-form ft-relogin-form" *transloco="let t">
       <p class="t-body">{{ t(recovery() ? 'auth.code.recovery' : 'auth.code.app') }}</p>
       <ft-mfa-code-field
         [error]="errors.fields()['code']"

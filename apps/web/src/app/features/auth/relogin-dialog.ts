@@ -1,10 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  Injector,
   ViewContainerRef,
-  afterNextRender,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -48,7 +47,7 @@ import type { ReloginCodeStep } from './relogin-code-step';
       >
         <ng-container #codeHost />
         @if (!relogin.needsCode()) {
-          <div class="ft-form">
+          <div class="ft-form ft-relogin-form">
             <p class="t-body">{{ t('auth.relogin.body') }}</p>
             <pn-text-field
               name="email"
@@ -91,9 +90,16 @@ export class ReloginDialog {
   protected readonly formError = signal<Message | null>(null);
   private readonly codeHost = viewChild('codeHost', { read: ViewContainerRef });
   private readonly passwordField = viewChildren(PnTextField);
-  private readonly injector = inject(Injector);
   private codeStep: ReloginCodeStep | null = null;
   private busy = false;
+
+  constructor() {
+    // The password, whenever its step appears. One task later: the dialog first focuses "Sign in".
+    effect(() => {
+      const password = this.passwordField().at(-1);
+      if (password) setTimeout(() => password.focus());
+    });
+  }
 
   protected readonly title = computed(() => {
     this.language.lang();
@@ -152,7 +158,6 @@ export class ReloginDialog {
     step.instance.expired.subscribe((error) => {
       step.destroy();
       this.formError.set(errorMessage(error));
-      afterNextRender(() => this.passwordField().at(-1)?.focus(), { injector: this.injector });
     });
   }
 
