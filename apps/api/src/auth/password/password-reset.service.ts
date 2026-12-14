@@ -51,11 +51,20 @@ export class PasswordResetService {
 
     await this.dataSource.transaction(async (manager) => {
       if (!(await this.links.use(token.id, manager))) throw resetTokenInvalid();
+      // The other class's unused link (mailed or issued) stops working too.
+      await this.links.deleteUnused(token.userId, manager);
       await manager.query(
         `UPDATE app_user SET password_hash = $2, password_pepper_id = $3, password_changed_at = $4
           WHERE id = $1`,
         [token.userId, stored.hash, stored.pepperId, this.clock.now()],
       );
+      if (token.origin === 'self') {
+        // A requested link was mailed to the stored address: using it proves the address.
+        await manager.query(
+          'UPDATE app_user SET email_verified_at = $2 WHERE id = $1 AND email_verified_at IS NULL',
+          [token.userId, this.clock.now()],
+        );
+      }
       const endedSessions = await this.sessions.endAllOfUser(token.userId, manager);
       // A valid link proves the account's owner (or the admin who made the link): attempts from
       // many addresses that used up the per-account sign-in limit no longer lock them out.

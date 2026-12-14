@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
+import { BackgroundTasks } from '../common/background-tasks.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
+import { MailModule } from '../mail/mail.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { SessionTokenCheck } from './csrf/session-token.check.js';
@@ -10,6 +12,7 @@ import {
   loadCommonPasswords,
 } from './password/common-passwords.js';
 import { PasswordChangeService } from './password/password-change.service.js';
+import { PasswordForgotService } from './password/password-forgot.service.js';
 import { PasswordHasher } from './password/password-hasher.js';
 import { PasswordResetLinks } from './password/password-reset-links.js';
 import { PasswordResetService } from './password/password-reset.service.js';
@@ -20,9 +23,9 @@ import { AuthGuard } from './session/auth.guard.js';
 import { SecurityCleanup } from './session/security-cleanup.js';
 import { SessionService } from './session/session.service.js';
 
-/** Passwords, reset links, sessions, CSRF, sign-in and its rate limits (ADR 0012). */
+/** Passwords, reset links (by mail too), sessions, CSRF, sign-in and its rate limits (ADR 0012). */
 @Module({
-  imports: [AuditModule],
+  imports: [AuditModule, MailModule],
   controllers: [AuthController, PasswordController],
   providers: [
     {
@@ -37,6 +40,8 @@ import { SessionService } from './session/session.service.js';
     PasswordStartupCheck,
     PasswordResetLinks,
     PasswordResetService,
+    PasswordForgotService,
+    BackgroundTasks,
     PasswordChangeService,
     AuthService,
     SessionService,

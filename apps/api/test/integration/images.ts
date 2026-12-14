@@ -18,6 +18,14 @@ export function postgresImage(): string {
   return match[1];
 }
 
+/** The pinned Mailpit image of compose.dev.yaml: the mail tests use the development mail catcher. */
+export function mailpitImage(): string {
+  const compose = readFileSync(new URL('../../../../compose.dev.yaml', import.meta.url), 'utf8');
+  const match = /^\s*image:\s*(axllent\/mailpit:\S+@sha256:[0-9a-f]{64})\s*$/m.exec(compose);
+  if (!match?.[1]) throw new Error('compose.dev.yaml has no pinned mailpit image');
+  return match[1];
+}
+
 /** Makes Testcontainers pull the pinned Ryuk image; it reads the variable when it starts Ryuk. */
 export function pinTestcontainersImages(env: Record<string, string | undefined>): void {
   env['RYUK_CONTAINER_IMAGE'] = RYUK_IMAGE;

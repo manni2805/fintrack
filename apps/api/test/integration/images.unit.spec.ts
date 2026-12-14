@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { RYUK_IMAGE, pinTestcontainersImages, postgresImage } from './images.js';
+import { RYUK_IMAGE, mailpitImage, pinTestcontainersImages, postgresImage } from './images.js';
 
 const PINNED = /^[a-z0-9./-]+:[\w.-]+@sha256:[0-9a-f]{64}$/;
 
@@ -8,6 +8,11 @@ describe('images of the integration tests', () => {
   it('reads the pinned PostgreSQL image of compose.dev.yaml', () => {
     expect(postgresImage()).toMatch(PINNED);
     expect(postgresImage()).toMatch(/^postgres:/);
+  });
+
+  it('reads the pinned Mailpit image of compose.dev.yaml', () => {
+    expect(mailpitImage()).toMatch(PINNED);
+    expect(mailpitImage()).toMatch(/^axllent\/mailpit:/);
   });
 
   it('pins the Ryuk image by digest, in the version the installed Testcontainers expects', () => {

@@ -41,20 +41,20 @@ pnpm install --frozen-lockfile
 
 The commands are **introduced step by step** during the initial setup. Until a command exists, its status is _planned_.
 
-| Command                          | Purpose                                                           | Status    |
-| -------------------------------- | ----------------------------------------------------------------- | --------- |
-| `pnpm install --frozen-lockfile` | install exactly the locked dependencies                           | available |
-| `pnpm lint` / `pnpm format`      | ESLint and Prettier check / Prettier write                        | available |
-| `pnpm test`                      | unit tests of all packages and of `tools/`                        | available |
-| `pnpm test:integration`          | API integration tests against a real PostgreSQL (Testcontainers)  | available |
-| `pnpm test:e2e`                  | Playwright end-to-end tests (one project per language)            | planned   |
-| `pnpm build`                     | build all packages                                                | available |
-| `pnpm check:pinning`             | fail on version ranges or unpinned actions, images and tools      | available |
-| `pnpm docs:diagrams`             | render all `.d2` files to SVG with D2 and TALA                    | available |
-| `pnpm docs:diagrams:check`       | fail if a committed SVG differs from its source                   | available |
-| `pnpm lint:commits`              | commitlint for the commits since `origin/develop`                 | available |
-| `pnpm api:openapi`               | write `docs/reference/api/openapi.json` from the Nest controllers | available |
-| `pnpm api:openapi:check`         | fail if the committed OpenAPI document differs from the code      | available |
+| Command                          | Purpose                                                               | Status    |
+| -------------------------------- | --------------------------------------------------------------------- | --------- |
+| `pnpm install --frozen-lockfile` | install exactly the locked dependencies                               | available |
+| `pnpm lint` / `pnpm format`      | ESLint and Prettier check / Prettier write                            | available |
+| `pnpm test`                      | unit tests of all packages and of `tools/`                            | available |
+| `pnpm test:integration`          | API integration tests against PostgreSQL and Mailpit (Testcontainers) | available |
+| `pnpm test:e2e`                  | Playwright end-to-end tests (one project per language)                | planned   |
+| `pnpm build`                     | build all packages                                                    | available |
+| `pnpm check:pinning`             | fail on version ranges or unpinned actions, images and tools          | available |
+| `pnpm docs:diagrams`             | render all `.d2` files to SVG with D2 and TALA                        | available |
+| `pnpm docs:diagrams:check`       | fail if a committed SVG differs from its source                       | available |
+| `pnpm lint:commits`              | commitlint for the commits since `origin/develop`                     | available |
+| `pnpm api:openapi`               | write `docs/reference/api/openapi.json` from the Nest controllers     | available |
+| `pnpm api:openapi:check`         | fail if the committed OpenAPI document differs from the code          | available |
 
 Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps/web`, `./packages/shared`, `./e2e`). Every package has `build` and `test`; `apps/web` also has `start` (`ng serve`, <http://localhost:4200>) and `apps/api` has `start` (`node dist/main.js` after `build`; port from `PORT`, default 3000; every route below `/api`).
 
@@ -112,7 +112,7 @@ Register every new migration in `apps/api/src/database/migrations/index.ts` and 
 ## Tests
 
 - **Unit tests** (`pnpm test`): Vitest everywhere – through the Angular builder `@angular/build:unit-test` (jsdom) for `apps/web`; with `unplugin-swc` for `apps/api`, because Vite's default esbuild transform cannot emit the decorator metadata that Nest's dependency injection needs; plain Vitest for `packages/shared` and `tools/`.
-- **Integration tests** (`pnpm test:integration`, `apps/api/test/integration/`): the API against a real PostgreSQL started by Testcontainers, with the image digest read from `compose.dev.yaml`; one container per run, one database per test file. Docker must be running. There are no database mocks.
+- **Integration tests** (`pnpm test:integration`, `apps/api/test/integration/`): the API against a real PostgreSQL started by Testcontainers, with the image digest read from `compose.dev.yaml`; one container per run, one database per test file. Docker must be running. There are no database mocks. A Mailpit container (digest from `compose.dev.yaml` too) runs next to it: mail tests point the API at it with `mailpitSmtp()` and read the mails through the Mailpit API (`test/integration/mailpit.ts`); every test uses its own `example.test` addresses.
 - **End-to-end tests** (`pnpm test:e2e`): Playwright against the running stack, in German and English.
 - New behaviour is written test-first; the failing run is shown in the report, not committed.
 
