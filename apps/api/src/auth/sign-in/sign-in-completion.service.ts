@@ -6,6 +6,7 @@ import { AuditService } from '../../audit/audit.service.js';
 import { CLOCK, type Clock } from '../../common/clock.js';
 import { clientAddress } from '../../http/client-address.js';
 import type { AuthMethod, PendingPurpose } from '../../identity/user-session.entity.js';
+import { MfaPolicyService } from '../mfa/mfa-policy.service.js';
 import { SecondFactorService } from '../mfa/second-factor.service.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.js';
 import {
@@ -41,6 +42,7 @@ export class SignInCompletionService {
   constructor(
     private readonly sessions: SessionService,
     private readonly factors: SecondFactorService,
+    private readonly policy: MfaPolicyService,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
@@ -59,7 +61,7 @@ export class SignInCompletionService {
     const previous = await this.sessions.current(request);
     if (previous !== null) await this.sessions.end(previous.id, manager);
 
-    const status = nextSignInStep(method, { hasFactor });
+    const status = nextSignInStep(method, { hasFactor }, this.policy.local);
     if (status === 'signedIn') return this.signIn(signIn, null, manager);
 
     const purpose: PendingPurpose = status === 'mfaRequired' ? 'verify' : 'enrol';

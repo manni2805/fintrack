@@ -62,6 +62,7 @@ export function testConfig(
     pepper: { id: 1, value: 'integration-test-pepper-0123456789abcdef', previous: null },
     registrationMode: 'invite',
     householdInviteSignup: false,
+    localMfa: 'optional',
     smtp: null,
     logLevel: 'info',
     ...overrides,

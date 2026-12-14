@@ -1,6 +1,7 @@
 export {
   ACCENTS,
   LANGUAGES,
+  LOCAL_MFA_POLICIES,
   PALETTES,
   REGISTRATION_MODES,
   SIGN_IN_STATUSES,
@@ -17,6 +18,7 @@ export type {
   InvitationPreviewRequest,
   InvitationPreviewResponse,
   Language,
+  LocalMfaPolicy,
   LoginRequest,
   MeHousehold,
   MeResponse,

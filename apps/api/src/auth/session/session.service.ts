@@ -12,6 +12,8 @@ import {
   type PendingPurpose,
   UserSession,
 } from '../../identity/user-session.entity.js';
+import { MfaPolicyService } from '../mfa/mfa-policy.service.js';
+import { lacksSecondFactor } from '../sign-in/next-sign-in-step.js';
 import { SESSION_COOKIE, readSessionCookie, sessionCookieOptions } from './session-cookie.js';
 import { type SessionTimes, isExpired, newSessionTimes, touchedTimes } from './session-lifetime.js';
 import { deriveCsrfToken, newSessionToken, sha256 } from './tokens.js';
@@ -67,6 +69,7 @@ export class SessionService {
   constructor(
     private readonly dataSource: DataSource,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly policy: MfaPolicyService,
   ) {}
 
   /** The valid session of the request's cookie, or `null`. */
@@ -270,6 +273,8 @@ export class SessionService {
       await sessions.delete({ id: row.id });
       return null;
     }
+    // Checked on every request, so `AUTH_LOCAL_MFA=required` also ends sessions from before it.
+    if (lacksSecondFactor(row, this.policy.local)) return null;
     const touched = touchedTimes(row, now, row.userId !== null);
     if (touched !== null) await sessions.update({ id: row.id }, touched);
     return { id: row.id, userId: row.userId, token, csrfTokenHash: row.csrfTokenHash };

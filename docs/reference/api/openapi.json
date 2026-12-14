@@ -2392,12 +2392,21 @@
           "mailEnabled": {
             "type": "boolean",
             "description": "True when SMTP is configured."
+          },
+          "localMfa": {
+            "type": "string",
+            "enum": [
+              "optional",
+              "required"
+            ],
+            "description": "Whether accounts that sign in with a password need a second factor."
           }
         },
         "required": [
           "setupRequired",
           "registrationMode",
-          "mailEnabled"
+          "mailEnabled",
+          "localMfa"
         ]
       },
       "SetupRequestDto": {

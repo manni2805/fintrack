@@ -58,6 +58,7 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
       expect(response.body).toEqual({
         setupRequired: true,
         registrationMode: 'open',
+        localMfa: 'optional',
         mailEnabled: false,
       });
     });

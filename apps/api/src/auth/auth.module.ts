@@ -6,6 +6,7 @@ import { MailModule } from '../mail/mail.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { SessionTokenCheck } from './csrf/session-token.check.js';
+import { MfaPolicyService } from './mfa/mfa-policy.service.js';
 import { MfaSignInController } from './mfa/mfa-sign-in.controller.js';
 import { MfaSignInService } from './mfa/mfa-sign-in.service.js';
 import { SecondFactorService } from './mfa/second-factor.service.js';
@@ -47,6 +48,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
       inject: [APP_CONFIG],
       useFactory: (config: AppConfig) => new TotpSecretCipher(config.pepper),
     },
+    MfaPolicyService,
     SecondFactorService,
     MfaSignInService,
     PasswordStartupCheck,
@@ -68,6 +70,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
     PasswordHasher,
     COMMON_PASSWORDS,
     PasswordResetLinks,
+    MfaPolicyService,
     SignInCompletionService,
     SessionService,
     SessionTokenCheck,
