@@ -79,7 +79,9 @@ describe('authentication schema', () => {
       'rate_limit_counter',
       'typeorm_migrations',
       'user_preferences',
+      'user_recovery_code',
       'user_session',
+      'user_totp',
     ]);
   });
 

@@ -39,6 +39,7 @@ describe('database migrations', () => {
       'SessionAuthMethod1797200000000',
       'AccountsWithoutPassword1797210000000',
       'PendingSignIn1797220000000',
+      'SecondFactor1797230000000',
     ]);
   });
 
@@ -149,8 +150,9 @@ describe('migration command', () => {
       'Applied migration SessionAuthMethod1797200000000',
       'Applied migration AccountsWithoutPassword1797210000000',
       'Applied migration PendingSignIn1797220000000',
-      'Database schema is up to date (8 migrations applied)',
-      'Reverted migration PendingSignIn1797220000000',
+      'Applied migration SecondFactor1797230000000',
+      'Database schema is up to date (9 migrations applied)',
+      'Reverted migration SecondFactor1797230000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });
