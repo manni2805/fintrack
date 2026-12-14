@@ -507,7 +507,12 @@
       "key": "Or enter this key by hand:",
       "copyKey": "Copy key",
       "keyCopied": "Key copied",
-      "enterCode": "Then enter the code the app shows."
+      "enterCode": "Then enter the code the app shows.",
+      "title": "Set up two-factor sign-in",
+      "required": "This FinTrack requires a second factor. Set it up now to finish signing in.",
+      "turnOn": "Turn on",
+      "othersSignedOut": "All other devices will be signed out.",
+      "startAgain": "Start again"
     },
     "code": {
       "app": "6-digit code",

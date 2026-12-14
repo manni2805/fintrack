@@ -507,7 +507,12 @@
       "key": "Oder gib diesen Schlüssel von Hand ein:",
       "copyKey": "Schlüssel kopieren",
       "keyCopied": "Schlüssel kopiert",
-      "enterCode": "Gib danach den Code ein, den die App anzeigt."
+      "enterCode": "Gib danach den Code ein, den die App anzeigt.",
+      "title": "Zwei-Faktor-Anmeldung einrichten",
+      "required": "Dieses FinTrack verlangt einen zweiten Faktor. Richte ihn jetzt ein, um die Anmeldung abzuschließen.",
+      "turnOn": "Aktivieren",
+      "othersSignedOut": "Alle anderen Geräte werden dabei abgemeldet.",
+      "startAgain": "Neu beginnen"
     },
     "code": {
       "app": "6-stelliger Code",

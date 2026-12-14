@@ -51,17 +51,6 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
       expect(textOf(root.querySelector('pn-banner'))).toContain('Try again in 2 minutes.');
     });
 
-    it('shows the general error while the page for a required set-up is missing', async () => {
-      const { root, refresh } = await openPage('/login');
-      fill(root);
-      click(root, 'Sign in');
-      await respond(refresh, '/api/auth/login', (url) =>
-        http().expectOne(url).flush({ status: 'mfaEnrolmentRequired' }),
-      );
-      expect(textOf(root.querySelector('pn-banner'))).not.toBe('');
-      http().expectNone('/api/auth/me');
-    });
-
     it('signs in and opens the start page', async () => {
       const { root, refresh } = await openPage('/login');
       fill(root);
