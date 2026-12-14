@@ -1,13 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnList, PnListRow } from '@manni2805/pane';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { SessionService } from '../../core/auth/session.service';
+import { HouseholdsService } from '../../core/households/households.service';
 
 /**
- * S14 · More (the start page until S01 exists): the profile row and "Settings". The group
- * "Manage" with the household comes with the households slice, "Instance" with the admin screens.
+ * S14 · More (the start page until S01 exists): the profile row, "Manage" with the active
+ * household (S13) and "Settings". "Instance" comes with the admin screens.
  */
 @Component({
   selector: 'ft-more-page',
@@ -28,6 +29,15 @@ import { SessionService } from '../../core/auth/session.service';
             />
           </pn-list>
         }
+        <pn-list [header]="t('more.manage')">
+          <pn-list-row
+            icon="home"
+            [title]="t('nav.household')"
+            [subtitle]="activeName() ?? t('household.privateName')"
+            chevron
+            (click)="go('/household')"
+          />
+        </pn-list>
         <pn-list [header]="t('more.app')">
           <pn-list-row
             icon="settings"
@@ -42,7 +52,10 @@ import { SessionService } from '../../core/auth/session.service';
 })
 export class MorePage {
   protected readonly session = inject(SessionService);
+  private readonly households = inject(HouseholdsService);
   private readonly router = inject(Router);
+  /** The active household's own name; `null` for the untouched private household. */
+  protected readonly activeName = computed(() => this.households.active()?.name ?? null);
 
   protected go(url: string): void {
     void this.router.navigateByUrl(url);

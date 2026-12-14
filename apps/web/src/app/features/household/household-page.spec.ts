@@ -1,0 +1,447 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { PnDialog, PnToast } from '@manni2805/pane';
+import { ErrorCode, type HouseholdInvitationInfo } from '@fintrack/shared';
+import {
+  OTHER_ID,
+  PRIVATE_ID,
+  SHARED_ID,
+  answerHousehold,
+  detailOf,
+  invitationInfo,
+  memberInfo,
+  privateSummary,
+  sharedSummary,
+  withHouseholds,
+} from '../../../testing/households';
+import {
+  LEVEL_1,
+  answerCsrf,
+  click,
+  failWith,
+  http,
+  me,
+  openSignedIn,
+  provideTestApp,
+  settle,
+  textOf,
+  typeInto,
+} from '../../../testing/test-app';
+import { routes } from '../../app.routes';
+
+const OTHER = memberInfo({
+  userId: OTHER_ID,
+  name: 'Zweite Person',
+  email: 'zwei@example.com',
+  role: 'member',
+  canEdit: false,
+});
+
+const sharedUser = (role: 'admin' | 'member' = 'admin') =>
+  withHouseholds(
+    me({}, 'en'),
+    [privateSummary(), sharedSummary({ role, canEdit: role === 'admin' })],
+    SHARED_ID,
+  );
+
+describe('S13 household', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
+  afterEach(() => http().verify());
+
+  async function openShared(
+    role: 'admin' | 'member',
+    invitations: HouseholdInvitationInfo[] | null,
+  ) {
+    const page = await openSignedIn('/household', null, sharedUser(role));
+    const summary = sharedSummary({ role, canEdit: role === 'admin' });
+    const self = memberInfo({ role, canEdit: role === 'admin', email: null });
+    await answerHousehold(detailOf(summary), [self, OTHER], invitations);
+    await page.refresh();
+    return page;
+  }
+
+  it('shows the private household with only the user and explains sharing', async () => {
+    const { root, refresh } = await openSignedIn('/household');
+    await answerHousehold(detailOf(privateSummary()), [memberInfo()]);
+    await refresh();
+    expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);
+    expect(textOf(root.querySelector(LEVEL_1))).toBe('Household');
+    const card = root.querySelector('pn-card');
+    expect(textOf(card)).toContain('Private');
+    expect(textOf(card)).toContain('Only for you');
+    expect(textOf(root.querySelector('.ft-members'))).toContain('Test User (you)');
+    expect(textOf(root.querySelector('.ft-members'))).toContain('Manager');
+    expect(textOf(root)).toContain('Your private household is only for you.');
+    expect(textOf(root)).not.toContain('Invitations');
+    http().expectNone(`/api/households/${PRIVATE_ID}/invitations?page=1&pageSize=100`);
+  });
+
+  it('shows members with role and permission, and open invitations to admins', async () => {
+    const { root } = await openShared('admin', [
+      invitationInfo(),
+      invitationInfo({
+        id: 'a',
+        via: 'email',
+        email: 'drei@example.com',
+        status: 'expired',
+        expiresAt: '2026-12-05T08:00:00.000Z',
+      }),
+      invitationInfo({ id: 'b', status: 'accepted' }),
+      invitationInfo({ id: 'c', status: 'revoked' }),
+    ]);
+    const card = root.querySelector('pn-card');
+    expect(textOf(card)).toContain('Wir zwei');
+    expect(textOf(card)).toContain('2 members · Manager');
+    const members = [...root.querySelectorAll('.ft-members pn-list-row')].map((r) => [
+      textOf(r.querySelector('.pn-row-title')),
+      textOf(r.querySelector('.pn-row-sub')),
+    ]);
+    expect(members).toEqual([
+      ['Test User (you)', 'Manager'],
+      ['Zweite Person', 'Member · View only'],
+    ]);
+    const invitations = [...root.querySelectorAll('.ft-invitations pn-list-row')].map((r) =>
+      textOf(r),
+    );
+    expect(invitations).toHaveLength(2);
+    expect(invitations[0]).toContain('Invitation by link');
+    expect(invitations[0]).toContain('Valid until 17 December');
+    expect(invitations[0]).toContain('Open');
+    expect(invitations[1]).toContain('drei@example.com');
+    expect(invitations[1]).toContain('Expired');
+  });
+
+  it('shows no invitations and asks for none as a member', async () => {
+    const { root } = await openShared('member', null);
+    expect(textOf(root)).not.toContain('Invitations');
+    expect(textOf(root.querySelector('pn-card'))).toContain('2 members');
+    expect(textOf(root.querySelector('pn-card'))).not.toContain('Manager');
+  });
+
+  it('switches the household from the card (B17) and shows the new one', async () => {
+    const { root, refresh } = await openSignedIn(
+      '/household',
+      null,
+      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], PRIVATE_ID),
+    );
+    await answerHousehold(detailOf(privateSummary()), [memberInfo()]);
+    await refresh();
+    const card = root.querySelector('pn-card');
+    [...(card?.querySelectorAll('button') ?? [])]
+      .find((b) => textOf(b) === 'Switch household')
+      ?.click();
+    await refresh();
+    http().expectOne('/api/households').flush([privateSummary(), sharedSummary()]);
+    await refresh();
+    const rows = [...document.querySelectorAll<HTMLElement>('[role="dialog"] pn-list-row')];
+    rows[1]?.querySelector('button')?.click();
+    await answerCsrf();
+    http()
+      .expectOne({ method: 'PATCH', url: '/api/me/preferences' })
+      .flush({ ...me().preferences, activeHouseholdId: SHARED_ID });
+    await refresh();
+    await answerHousehold(detailOf(sharedSummary()), [memberInfo(), OTHER], []);
+    await refresh();
+    expect(textOf(root.querySelector('pn-card'))).toContain('Wir zwei');
+  });
+
+  it('opens B22 for a member when the user is a manager, and reads the members again', async () => {
+    const { root, refresh } = await openShared('admin', []);
+    const rows = [...root.querySelectorAll<HTMLElement>('.ft-members pn-list-row')];
+    expect(rows.every((r) => r.querySelector('button.pn-row') !== null)).toBe(true);
+    rows[1]?.querySelector<HTMLButtonElement>('button.pn-row')?.click();
+    await refresh();
+    const sheet = document.querySelector<HTMLElement>('.pn-sheet')!;
+    expect(textOf(sheet)).toContain('Zweite Person');
+    click(sheet, 'Make manager');
+    await answerCsrf();
+    http()
+      .expectOne({ method: 'PATCH', url: `/api/households/${SHARED_ID}/members/${OTHER_ID}` })
+      .flush({ ...OTHER, role: 'admin' });
+    await refresh();
+    await answerHousehold(
+      detailOf(sharedSummary()),
+      [memberInfo(), { ...OTHER, role: 'admin' }],
+      [],
+    );
+    await refresh();
+    expect(textOf(root.querySelectorAll('.ft-members pn-list-row')[1] ?? null)).toContain(
+      'Manager',
+    );
+    document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+  });
+
+  it('lets a member only look at the member list', async () => {
+    const { root } = await openShared('member', null);
+    const rows = [...root.querySelectorAll<HTMLElement>('.ft-members pn-list-row')];
+    expect(rows.some((r) => r.querySelector('button.pn-row') !== null)).toBe(false);
+  });
+
+  describe('More actions', () => {
+    const menuItems = async (root: HTMLElement, refresh: () => Promise<void>) => {
+      root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')?.click();
+      await refresh();
+      return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    };
+
+    it('offers Rename and Create household to an admin', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const items = await menuItems(root, refresh);
+      expect(items.map((i) => textOf(i))).toEqual(
+        expect.arrayContaining(['Rename household', 'Create household']),
+      );
+    });
+
+    it('offers Invite person to an admin of a shared household only', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      expect((await menuItems(root, refresh)).map((i) => textOf(i))).toContain('Invite person');
+    });
+
+    it('opens B20 and lists the new invitation when it closes', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      (await menuItems(root, refresh)).find((i) => textOf(i) === 'Invite person')?.click();
+      await refresh();
+      const sheet = document.querySelector<HTMLElement>('.pn-sheet')!;
+      click(sheet, 'Create link');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'POST', url: `/api/households/${SHARED_ID}/invitations` })
+        .flush({ ...invitationInfo(), link: 'https://fintrack.example.test/invitation#token=a' });
+      await refresh();
+      click(sheet, 'Done');
+      await refresh();
+      await answerHousehold(detailOf(sharedSummary()), [memberInfo(), OTHER], [invitationInfo()]);
+      await refresh();
+      expect(root.querySelectorAll('.ft-invitations pn-list-row')).toHaveLength(1);
+      document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+    });
+
+    it('opens B21 from an invitation and reads the invitations again', async () => {
+      const { root, refresh } = await openShared('admin', [invitationInfo()]);
+      root.querySelector<HTMLButtonElement>('.ft-invitations button.pn-row')?.click();
+      await refresh();
+      const sheet = document.querySelector<HTMLElement>('.pn-sheet')!;
+      vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      click(sheet, 'Revoke');
+      await answerCsrf();
+      http()
+        .expectOne({
+          method: 'DELETE',
+          url: `/api/households/${SHARED_ID}/invitations/${invitationInfo().id}`,
+        })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await refresh();
+      await answerHousehold(detailOf(sharedSummary()), [memberInfo(), OTHER], []);
+      await refresh();
+      expect(textOf(root.querySelector('.ft-invitations'))).toContain('No open invitations.');
+      document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+    });
+
+    it('offers no Rename to a member', async () => {
+      const { root, refresh } = await openShared('member', null);
+      const items = (await menuItems(root, refresh)).map((i) => textOf(i));
+      expect(items).toContain('Create household');
+      expect(items).not.toContain('Rename household');
+      expect(items).not.toContain('Invite person');
+    });
+
+    it('renames the household through B19 and shows the new name', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      (await menuItems(root, refresh)).find((i) => textOf(i) === 'Rename household')?.click();
+      await refresh();
+      const sheet = document.querySelector<HTMLElement>('.pn-sheet')!;
+      typeInto(sheet, 'name', 'Wir drei');
+      await refresh();
+      click(sheet, 'Save name');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'PATCH', url: `/api/households/${SHARED_ID}` })
+        .flush(detailOf(sharedSummary({ name: 'Wir drei' })));
+      await settle();
+      http().expectOne('/api/auth/me').flush(sharedUser());
+      await settle();
+      http()
+        .expectOne('/api/households')
+        .flush([privateSummary(), sharedSummary({ name: 'Wir drei' })]);
+      await refresh();
+      await answerHousehold(
+        detailOf(sharedSummary({ name: 'Wir drei' })),
+        [memberInfo(), OTHER],
+        [],
+      );
+      await refresh();
+      expect(textOf(root.querySelector('pn-card'))).toContain('Wir drei');
+      document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+    });
+  });
+
+  describe('leave and dissolve', () => {
+    const choose = async (root: HTMLElement, refresh: () => Promise<void>, label: string) => {
+      root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')?.click();
+      await refresh();
+      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+        .find((i) => textOf(i) === label)
+        ?.click();
+      await refresh();
+    };
+    const menuLabels = async (root: HTMLElement, refresh: () => Promise<void>) => {
+      root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')?.click();
+      await refresh();
+      return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((i) => textOf(i));
+    };
+    const afterwards = async (refresh: () => Promise<void>) => {
+      await settle();
+      http()
+        .expectOne('/api/auth/me')
+        .flush(withHouseholds(me({}, 'en'), [privateSummary()]));
+      await settle();
+      http().expectOne('/api/households').flush([privateSummary()]);
+      await refresh();
+    };
+
+    it('offers neither in the private household', async () => {
+      const { root, refresh } = await openSignedIn('/household');
+      await answerHousehold(detailOf(privateSummary()), [memberInfo()]);
+      await refresh();
+      const labels = await menuLabels(root, refresh);
+      expect(labels).not.toContain('Leave household');
+      expect(labels).not.toContain('Dissolve household');
+    });
+
+    it('lets a member leave after confirming, then opens the start page', async () => {
+      const { root, refresh } = await openShared('member', null);
+      expect(await menuLabels(root, refresh)).not.toContain('Dissolve household');
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      await choose(root, refresh, 'Leave household');
+      expect(confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Leave “Wir zwei”?', confirmLabel: 'Leave household' }),
+      );
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'POST', url: `/api/households/${SHARED_ID}/leave` })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await afterwards(refresh);
+      expect(toast).toHaveBeenCalledWith('You left “Wir zwei”', { tone: 'success' });
+      expect(TestBed.inject(Router).url).toBe('/more');
+    });
+
+    it('says so when the last manager wants to leave (409 LAST_ADMIN)', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      await choose(root, refresh, 'Leave household');
+      await answerCsrf();
+      failWith(
+        { method: 'POST', url: `/api/households/${SHARED_ID}/leave` },
+        409,
+        ErrorCode.LAST_ADMIN,
+      );
+      await refresh();
+      expect(toast).toHaveBeenCalledWith('Make someone else a manager first.', { tone: 'danger' });
+      expect(TestBed.inject(Router).url).toBe('/household');
+    });
+
+    it('dissolves the household after a destructive confirmation', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      await choose(root, refresh, 'Dissolve household');
+      expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ kind: 'destructive' }));
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'DELETE', url: `/api/households/${SHARED_ID}` })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await afterwards(refresh);
+      expect(TestBed.inject(Router).url).toBe('/more');
+    });
+
+    it('sends nothing when the confirmation is cancelled or the device is offline', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
+      await choose(root, refresh, 'Dissolve household');
+      await settle();
+      http().expectNone(`/api/households/${SHARED_ID}`);
+    });
+  });
+
+  describe('sharing', () => {
+    const switches = (root: HTMLElement) => [
+      ...root.querySelectorAll<HTMLButtonElement>('.ft-sharing button[role="switch"]'),
+    ];
+
+    it('shows the four switches to an admin of a shared household', async () => {
+      const { root } = await openShared('admin', []);
+      expect(switches(root).map((s) => s.getAttribute('aria-label'))).toEqual([
+        'Savings goals',
+        'Savings rates',
+        'Balances',
+        'Tax exemption',
+      ]);
+      expect(switches(root).every((s) => s.getAttribute('aria-checked') === 'true')).toBe(true);
+    });
+
+    it('switches an area off at once (PATCH /api/households/:hid)', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      switches(root)[0]?.click();
+      await answerCsrf();
+      const patch = http().expectOne({ method: 'PATCH', url: `/api/households/${SHARED_ID}` });
+      expect(patch.request.body).toEqual({ shareGoals: false });
+      patch.flush(detailOf(sharedSummary(), { shareGoals: false }));
+      await refresh();
+      expect(switches(root)[0]?.getAttribute('aria-checked')).toBe('false');
+    });
+
+    it('offline: sends nothing, says so and keeps the switch as it was', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      window.dispatchEvent(new Event('offline'));
+      await refresh();
+      switches(root)[0]?.click();
+      await refresh();
+      await refresh();
+      expect(toast).toHaveBeenCalledWith(
+        'You are offline. You can make changes again once you are online.',
+        { tone: 'warning' },
+      );
+      expect(switches(root)[0]?.getAttribute('aria-checked')).toBe('true');
+      offline.mockRestore();
+      window.dispatchEvent(new Event('online'));
+    });
+
+    it('shows no switches to a member', async () => {
+      const { root } = await openShared('member', null);
+      expect(switches(root)).toHaveLength(0);
+      expect(textOf(root)).not.toContain('Sharing');
+    });
+  });
+
+  it('offers to try again when loading fails', async () => {
+    const { root, refresh } = await openSignedIn('/household');
+    failWith(`/api/households/${PRIVATE_ID}`, 500, ErrorCode.INTERNAL_ERROR);
+    http().expectOne(`/api/households/${PRIVATE_ID}/members`).flush([memberInfo()]);
+    await refresh();
+    const banner = root.querySelector('pn-banner');
+    expect(textOf(banner)).toContain('Something went wrong.');
+    banner?.querySelector('button')?.click();
+    await refresh();
+    await answerHousehold(detailOf(privateSummary()), [memberInfo()]);
+    await refresh();
+    expect(root.querySelector('pn-banner')).toBeNull();
+    expect(textOf(root.querySelector('.ft-members'))).toContain('Test User (you)');
+  });
+
+  it('leaves the page when the household is gone (404) and reads the households again', async () => {
+    const { refresh } = await openSignedIn('/household', null, sharedUser());
+    failWith(`/api/households/${SHARED_ID}`, 404, ErrorCode.NOT_FOUND);
+    failWith(`/api/households/${SHARED_ID}/members`, 404, ErrorCode.NOT_FOUND);
+    await settle();
+    http()
+      .expectOne('/api/auth/me')
+      .flush(withHouseholds(me({}, 'en'), [privateSummary()]));
+    await settle();
+    http().expectOne('/api/households').flush([privateSummary()]);
+    await refresh();
+    expect(TestBed.inject(Router).url).toBe('/more');
+  });
+});

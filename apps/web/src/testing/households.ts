@@ -1,0 +1,134 @@
+// Household fixtures for specs: the private household of `me()` and a shared one, as the API
+// returns them. Used by specs only.
+import { ApplicationRef, type Type } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import type {
+  HouseholdDetail,
+  HouseholdInvitationInfo,
+  HouseholdMemberInfo,
+  HouseholdSummary,
+  MeResponse,
+} from '@fintrack/shared';
+import { PnSheet, type PnSheetRef } from '@manni2805/pane';
+import { http, settle } from './test-app';
+
+export const PRIVATE_ID = '22222222-2222-4222-8222-222222222222';
+export const SHARED_ID = '33333333-3333-4333-8333-333333333333';
+export const USER_ID = '11111111-1111-4111-8111-111111111111';
+export const OTHER_ID = '44444444-4444-4444-8444-444444444444';
+
+export const privateSummary = (overrides: Partial<HouseholdSummary> = {}): HouseholdSummary => ({
+  id: PRIVATE_ID,
+  name: null,
+  isPrivate: true,
+  role: 'admin',
+  canEdit: true,
+  memberCount: 1,
+  ...overrides,
+});
+
+export const sharedSummary = (overrides: Partial<HouseholdSummary> = {}): HouseholdSummary => ({
+  id: SHARED_ID,
+  name: 'Wir zwei',
+  isPrivate: false,
+  role: 'admin',
+  canEdit: true,
+  memberCount: 2,
+  ...overrides,
+});
+
+export const detailOf = (
+  summary: HouseholdSummary,
+  overrides: Partial<HouseholdDetail> = {},
+): HouseholdDetail => ({
+  ...summary,
+  shareGoals: true,
+  shareRates: true,
+  shareBalances: true,
+  shareExemption: true,
+  createdAt: '2026-12-01T08:00:00.000Z',
+  ...overrides,
+});
+
+export const memberInfo = (overrides: Partial<HouseholdMemberInfo> = {}): HouseholdMemberInfo => ({
+  userId: USER_ID,
+  name: 'Test User',
+  email: 'user@example.com',
+  role: 'admin',
+  canEdit: true,
+  joinedAt: '2026-12-01T08:00:00.000Z',
+  ...overrides,
+});
+
+export const invitationInfo = (
+  overrides: Partial<HouseholdInvitationInfo> = {},
+): HouseholdInvitationInfo => ({
+  id: '55555555-5555-4555-8555-555555555555',
+  via: 'link',
+  email: null,
+  status: 'pending',
+  canEdit: false,
+  createdAt: '2026-12-10T08:00:00.000Z',
+  expiresAt: '2026-12-17T08:00:00.000Z',
+  invitedByName: 'Test User',
+  ...overrides,
+});
+
+/** `me()` as a member of the given households, with `active` as the active one. */
+export function withHouseholds(
+  user: MeResponse,
+  households: HouseholdSummary[],
+  active = households[0]?.id ?? null,
+): MeResponse {
+  return {
+    ...user,
+    households: households.map(({ id, name, isPrivate, role, canEdit }) => ({
+      id,
+      name,
+      isPrivate,
+      role,
+      canEdit,
+    })),
+    activeHouseholdId: active,
+  };
+}
+
+/** Opens a sheet with `PnSheet.open()` as a page would; `refresh` runs change detection. */
+export async function openSheet<R = unknown>(
+  component: Type<unknown>,
+  data: unknown,
+): Promise<{ sheet: HTMLElement; ref: PnSheetRef<R>; refresh: () => Promise<void> }> {
+  const ref = TestBed.inject(PnSheet).open<R>(component, data, { title: 'Sheet' });
+  const refresh = async () => {
+    await settle();
+    TestBed.inject(ApplicationRef).tick();
+    await settle();
+  };
+  await refresh();
+  const sheet = document.body.querySelector<HTMLElement>('.pn-sheet');
+  if (!sheet) throw new Error('no sheet');
+  return { sheet, ref, refresh };
+}
+
+/** Answers what S13 loads for a household: detail, members and (admins) invitations. */
+export async function answerHousehold(
+  detail: HouseholdDetail,
+  members: HouseholdMemberInfo[],
+  invitations: HouseholdInvitationInfo[] | null = null,
+): Promise<void> {
+  http()
+    .expectOne({ method: 'GET', url: `/api/households/${detail.id}` })
+    .flush(detail);
+  http()
+    .expectOne({ method: 'GET', url: `/api/households/${detail.id}/members` })
+    .flush(members);
+  await settle();
+  if (invitations) {
+    http()
+      .expectOne({
+        method: 'GET',
+        url: `/api/households/${detail.id}/invitations?page=1&pageSize=100`,
+      })
+      .flush({ items: invitations, total: invitations.length, page: 1, pageSize: 100 });
+  }
+}

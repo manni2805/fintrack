@@ -1,5 +1,25 @@
 import { TestBed } from '@angular/core/testing';
-import { LEVEL_1, http, openSignedIn, provideTestApp, textOf } from '../../../testing/test-app';
+import { ErrorCode } from '@fintrack/shared';
+import { PnToast } from '@manni2805/pane';
+import {
+  PRIVATE_ID,
+  SHARED_ID,
+  privateSummary,
+  sharedSummary,
+  withHouseholds,
+} from '../../../testing/households';
+import {
+  LEVEL_1,
+  answerCsrf,
+  failWith,
+  http,
+  me,
+  openSignedIn,
+  provideTestApp,
+  settle,
+  textOf,
+} from '../../../testing/test-app';
+import { OfflineCache } from '../../core/offline/offline-cache';
 import { routes } from '../../app.routes';
 
 describe('shell and S14 More', () => {
@@ -13,7 +33,8 @@ describe('shell and S14 More', () => {
     ].map((e) => textOf(e));
     expect(labels.some((l) => l.includes('More'))).toBe(true);
     expect(labels.some((l) => l.includes('Settings'))).toBe(true);
-    for (const later of ['Overview', 'Savings goals', 'Accounts', 'Tax exemption', 'Household']) {
+    expect(labels.some((l) => l.includes('Household'))).toBe(true);
+    for (const later of ['Overview', 'Savings goals', 'Accounts', 'Tax exemption']) {
       expect(labels.some((l) => l.includes(later))).toBe(false);
     }
   });
@@ -42,6 +63,89 @@ describe('shell and S14 More', () => {
     const lists = [...root.querySelectorAll('pn-list')].map((l) => textOf(l));
     expect(lists[0]).toContain('Test User');
     expect(lists[0]).toContain('user@example.com');
-    expect(lists[1]).toContain('Settings');
+    expect(lists[1]).toContain('Household');
+    expect(lists[2]).toContain('Settings');
+  });
+
+  it('shows the active household with its name under Manage in S14 More', async () => {
+    const user = withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], SHARED_ID);
+    const { root } = await openSignedIn('/more', null, user);
+    const row = [...root.querySelectorAll('pn-list-row')].find(
+      (r) => textOf(r.querySelector('.pn-row-title')) === 'Household',
+    );
+    expect(textOf(row?.querySelector('.pn-row-sub'))).toBe('Wir zwei');
+  });
+
+  describe('household switcher in the sidebar (B17)', () => {
+    const user = () =>
+      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], PRIVATE_ID);
+    const sheetRows = () => [
+      ...document.querySelectorAll<HTMLElement>('[role="dialog"] pn-list-row'),
+    ];
+    const trigger = (root: HTMLElement) =>
+      root.querySelector<HTMLButtonElement>('.ft-household-switcher-sidebar > button');
+    /** Opens B17, which reads the list with member counts again. */
+    const openSwitcher = async (root: HTMLElement, refresh: () => Promise<void>) => {
+      trigger(root)?.click();
+      await refresh();
+      http().expectOne('/api/households').flush([privateSummary(), sharedSummary()]);
+      await refresh();
+    };
+
+    it('shows the active household with the member counts of GET /api/households', async () => {
+      const { root, refresh } = await openSignedIn('/more', null, user());
+      expect(textOf(trigger(root))).toBe('Private');
+      await openSwitcher(root, refresh);
+      expect(sheetRows().map((r) => textOf(r.querySelector('.pn-row-sub')))).toEqual([
+        'Only for you',
+        '2 members · Manager',
+      ]);
+    });
+
+    it('switches the active household and clears the offline cache', async () => {
+      const { root, refresh } = await openSignedIn('/more', null, user());
+      const clear = vi.spyOn(TestBed.inject(OfflineCache), 'clear');
+      await openSwitcher(root, refresh);
+      sheetRows()[1]?.querySelector('button')?.click();
+      await answerCsrf();
+      const patch = http().expectOne({ method: 'PATCH', url: '/api/me/preferences' });
+      expect(patch.request.body).toEqual({ activeHouseholdId: SHARED_ID });
+      patch.flush({ ...me().preferences, activeHouseholdId: SHARED_ID });
+      await refresh();
+      expect(clear).toHaveBeenCalled();
+      expect(textOf(trigger(root))).toBe('Wir zwei');
+    });
+
+    it('says so and reads the households again when the household is gone (404)', async () => {
+      const { root, refresh } = await openSignedIn('/more', null, user());
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      await openSwitcher(root, refresh);
+      sheetRows()[1]?.querySelector('button')?.click();
+      await answerCsrf();
+      failWith({ method: 'PATCH', url: '/api/me/preferences' }, 404, ErrorCode.NOT_FOUND);
+      await settle();
+      http()
+        .expectOne('/api/auth/me')
+        .flush(withHouseholds(me({}, 'en'), [privateSummary()]));
+      await settle();
+      http().expectOne('/api/households').flush([privateSummary()]);
+      await refresh();
+      expect(toast).toHaveBeenCalledWith('This household is no longer available to you.', {
+        tone: 'warning',
+      });
+      expect(textOf(trigger(root))).toBe('Private');
+    });
+
+    it('opens B18 from "Create household"', async () => {
+      const { root, refresh } = await openSignedIn('/more', null, user());
+      await openSwitcher(root, refresh);
+      const create = [
+        ...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
+      ].find((b) => textOf(b) === 'Create household');
+      create?.click();
+      await refresh();
+      expect(document.querySelector('.pn-sheet input[name="name"]')).not.toBeNull();
+      document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+    });
   });
 });

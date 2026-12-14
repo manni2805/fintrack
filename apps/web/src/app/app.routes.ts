@@ -68,6 +68,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
       },
       {
+        path: 'household',
+        loadComponent: () =>
+          import('./features/household/household-page').then((m) => m.HouseholdPage),
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./features/settings/settings-page').then((m) => m.SettingsPage),

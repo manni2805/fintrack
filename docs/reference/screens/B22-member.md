@@ -10,7 +10,7 @@ Manage a member (admins only).
 
 ## Content
 
-- Avatar, name, e-mail, permission since …
+- Avatar, name, e-mail, member since …
 - `pn-switch` “Can edit”
 
 ## Action
@@ -24,6 +24,13 @@ No primary action.
 - “Make manager” adds an admin, it does not hand over; “Remove member” with `PnDialog.confirm()`.
 - The last admin cannot be demoted or removed.
 - Offline: “Make manager” / “Make member” and “Remove member” are disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
+
+## Implementation status (households slice)
+
+- Built in `features/household/member-sheet.ts`, opened from a member row on S13 by admins.
+- "Can edit" exists only for members: managers may edit everything anyway. It applies at once and moves back if the change fails.
+- The user's own row offers "Make member" (step down, confirmed with `PnDialog.confirm()`) and no "Remove member" – leaving is on S13. `409 LAST_ADMIN` shows "Make someone else a manager first." above the buttons.
+- A member who is gone (404) closes the sheet with a toast; S13 reads the household again whenever the sheet closes.
 
 ## Data
 

@@ -21,6 +21,10 @@ Primary action: “Save name” (`filled lg block`).
 - Admins only. The private household can be renamed too; until then it shows the translated default name.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status (households slice)
+
+- Built with B18 (`household-name-sheet.ts`), opened from "More actions" on S13 for admins. "Save name" stays disabled until the name changed. A household that is gone (404) closes the sheet with a toast.
+
 ## Data
 
 - `PATCH /api/households/:hid`

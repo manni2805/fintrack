@@ -1,0 +1,444 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import {
+  type HouseholdAction,
+  type HouseholdDetail,
+  type HouseholdInvitationInfo,
+  type HouseholdMemberInfo,
+  canPerform,
+} from '@fintrack/shared';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import {
+  type PnMenuItem,
+  PnBadge,
+  PnBanner,
+  PnButton,
+  PnCard,
+  PnDialog,
+  PnIconButton,
+  PnIconGroup,
+  PnList,
+  PnListRow,
+  PnMenu,
+  PnMenuTrigger,
+  PnSheet,
+  PnSkeleton,
+  PnTooltip,
+} from '@manni2805/pane';
+import { HouseholdSwitchSheet } from '../../building-blocks/household-switcher/household-switch-sheet';
+import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { SectionHeader } from '../../building-blocks/section-header/section-header';
+import { type Message, errorMessage } from '../../core/api/error-message';
+import { HOME_URL, SessionService } from '../../core/auth/session.service';
+import { FormatService } from '../../core/format/format.service';
+import { HouseholdsService } from '../../core/households/households.service';
+import { Connectivity } from '../../core/network/connectivity';
+import { HouseholdActions } from './household-actions';
+import { HouseholdFeedback, isGone } from './household-feedback';
+import { HouseholdNameSheet } from './household-name-sheet';
+import { HouseholdSharingSettings } from './household-sharing';
+import { InvitationSheet, type InvitationSheetData } from './invitation-sheet';
+import { InviteSheet, type InviteSheetData } from './invite-sheet';
+import { MemberSheet, type MemberSheetData } from './member-sheet';
+import { LanguageService } from '../../i18n/language.service';
+
+/** What S13 shows of the active household. */
+export interface HouseholdData {
+  detail: HouseholdDetail;
+  members: HouseholdMemberInfo[];
+  /** Open invitations (pending or expired), newest first; empty for non-admins. */
+  invitations: HouseholdInvitationInfo[];
+}
+
+/** Invitations S13 lists: those that can still be used or renewed. */
+const OPEN_STATUSES = new Set(['pending', 'expired']);
+
+/**
+ * S13 · Household: the active household with its members, (admins of a shared household) its
+ * open invitations and its sharing. What the user may do follows the shared permission policy
+ * (ADR 0011): actions without permission are hidden, the server stays the authority. The page
+ * loads again when the active household changes; a household that is gone (404) leaves the page.
+ */
+@Component({
+  selector: 'ft-household-page',
+  imports: [
+    HouseholdSharingSettings,
+    HouseholdSwitchSheet,
+    PageHeader,
+    PnButton,
+    PnBadge,
+    PnBanner,
+    PnCard,
+    PnIconButton,
+    PnIconGroup,
+    PnList,
+    PnListRow,
+    PnMenu,
+    PnMenuTrigger,
+    PnSkeleton,
+    PnTooltip,
+    SectionHeader,
+    TranslocoDirective,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ng-container *transloco="let t">
+      <ft-page-header [title]="t('nav.household')" (navigate)="go(homeUrl)">
+        <pn-icon-group pnTrailing [label]="t('common.moreActions')">
+          <pn-tooltip [label]="t('common.moreActions')">
+            <button
+              pnIconButton
+              icon="more"
+              [label]="t('common.moreActions')"
+              [pnMenuTrigger]="menu"
+            ></button>
+          </pn-tooltip>
+        </pn-icon-group>
+      </ft-page-header>
+      <pn-menu #menu [label]="t('nav.household')" [items]="menuItems()" />
+      <div class="ft-page">
+        @if (!online()) {
+          <pn-banner tone="warning" [title]="t('offline.title')">
+            {{ t('offline.sheetHint') }}
+          </pn-banner>
+        }
+        @if (loadError(); as error) {
+          <pn-banner tone="danger" [action]="{ label: t('common.retry'), onClick: retry }">
+            {{ t(error.key, error.params) }}
+          </pn-banner>
+        } @else if (data(); as current) {
+          @let detail = current.detail;
+          <pn-card class="ft-household-card">
+            <h2 class="t-title-3">{{ detail.name ?? t('household.privateName') }}</h2>
+            <p class="t-footnote ft-muted">
+              @if (detail.isPrivate) {
+                {{ t('household.onlyForYou') }}
+              } @else if (detail.role === 'admin') {
+                {{
+                  t('household.membersWithRole', {
+                    members: t('household.members', { n: current.members.length }),
+                    role: t('household.role.admin'),
+                  })
+                }}
+              } @else {
+                {{ t('household.members', { n: current.members.length }) }}
+              }
+            </p>
+            <button
+              pnButton
+              variant="tinted"
+              type="button"
+              aria-haspopup="dialog"
+              (click)="openSwitch()"
+            >
+              {{ t('household.switch') }}
+            </button>
+          </pn-card>
+          <ft-household-switch-sheet
+            [households]="households.households()"
+            [activeId]="detail.id"
+            [offline]="!online()"
+            [(open)]="switchOpen"
+            (choose)="actions.switchTo($event)"
+            (create)="actions.create()"
+          />
+
+          <section>
+            <ft-section-header [title]="t('household.membersTitle')" />
+            <pn-list class="ft-members">
+              @for (member of current.members; track member.userId) {
+                @let title =
+                  member.userId === userId()
+                    ? t('household.you', { name: member.name })
+                    : member.name;
+                @if (canManageMembers()) {
+                  <pn-list-row
+                    icon="user"
+                    chevron
+                    [title]="title"
+                    [subtitle]="memberLine(member, t)"
+                    (click)="openMember(member)"
+                  />
+                } @else {
+                  <pn-list-row icon="user" [title]="title" [subtitle]="memberLine(member, t)" />
+                }
+              }
+            </pn-list>
+          </section>
+
+          @if (canInvite()) {
+            <section>
+              <ft-section-header [title]="t('household.invitationsTitle')" />
+              <pn-list
+                class="ft-invitations"
+                [footer]="current.invitations.length ? undefined : t('household.noInvitations')"
+              >
+                @for (invitation of current.invitations; track invitation.id) {
+                  <pn-list-row
+                    chevron
+                    (click)="openInvitation(invitation)"
+                    [icon]="invitation.via === 'email' ? 'mail' : 'share'"
+                    [title]="invitation.email ?? t('household.invitation.byLink')"
+                    [subtitle]="
+                      t(
+                        invitation.status === 'expired'
+                          ? 'household.invitation.expiredOn'
+                          : 'household.invitation.validUntil',
+                        { date: format.date(invitation.expiresAt) }
+                      )
+                    "
+                  >
+                    <pn-badge
+                      pnTrailing
+                      [tone]="invitation.status === 'expired' ? 'warning' : 'accent'"
+                    >
+                      {{ t('household.invitation.status.' + invitation.status) }}
+                    </pn-badge>
+                  </pn-list-row>
+                }
+              </pn-list>
+            </section>
+          }
+
+          @if (detail.isPrivate) {
+            <section>
+              <ft-section-header [title]="t('household.sharingTitle')" />
+              <p class="ft-section-hint t-footnote">{{ t('household.privateSharing') }}</p>
+            </section>
+          } @else if (canChangeSharing()) {
+            <section>
+              <ft-section-header [title]="t('household.sharingTitle')" />
+              <ft-household-sharing [household]="detail" (changed)="updated($event)" />
+            </section>
+          }
+        } @else {
+          <div [attr.aria-busy]="true">
+            @if (skeleton()) {
+              <pn-skeleton variant="block" height="96" />
+            }
+          </div>
+        }
+      </div>
+    </ng-container>
+  `,
+})
+export class HouseholdPage {
+  protected readonly households = inject(HouseholdsService);
+  protected readonly actions = inject(HouseholdActions);
+  private readonly session = inject(SessionService);
+  private readonly feedback = inject(HouseholdFeedback);
+  private readonly router = inject(Router);
+  protected readonly format = inject(FormatService);
+  protected readonly online = inject(Connectivity).online;
+  protected readonly homeUrl = HOME_URL;
+
+  protected readonly data = signal<HouseholdData | null>(null);
+  protected readonly loadError = signal<Message | null>(null);
+  protected readonly switchOpen = signal(false);
+  protected readonly skeleton = delayedLoading(
+    computed(() => this.data() === null && this.loadError() === null),
+  );
+  protected readonly userId = computed(() => this.session.user()?.id ?? null);
+  private readonly sheet = inject(PnSheet);
+  private readonly dialog = inject(PnDialog);
+  private readonly transloco = inject(TranslocoService);
+  private readonly language = inject(LanguageService);
+  /** What the shared policy allows the user in this household (ADR 0011). */
+  private allows(action: HouseholdAction): boolean {
+    const detail = this.data()?.detail;
+    return detail ? canPerform(detail, action) : false;
+  }
+  protected readonly canChangeSharing = computed(() => this.allows('household.changeSharing'));
+  protected readonly canManageMembers = computed(() => this.allows('members.update'));
+  /** "More actions": what the user may do here; actions without permission are missing. */
+  protected readonly menuItems = computed<PnMenuItem[]>(() => {
+    this.language.lang();
+    const t = (key: string) => this.transloco.translate(key);
+    const items: PnMenuItem[] = [];
+    if (this.allows('household.rename')) {
+      items.push({
+        label: t('household.rename'),
+        icon: 'edit',
+        onSelect: () => void this.rename(),
+      });
+    }
+    if (this.allows('invitations.manage')) {
+      items.push({
+        label: t('household.invite.action'),
+        icon: 'send',
+        onSelect: () => void this.invite(),
+      });
+    }
+    items.push({
+      label: t('household.create'),
+      icon: 'plus',
+      onSelect: () => void this.actions.create(),
+    });
+    if (this.allows('household.leave')) {
+      items.push({
+        label: t('household.leave.action'),
+        icon: 'logout',
+        onSelect: () => void this.leave(false),
+      });
+    }
+    if (this.allows('household.dissolve')) {
+      items.push({
+        label: t('household.dissolve.action'),
+        icon: 'trash',
+        destructive: true,
+        onSelect: () => void this.leave(true),
+      });
+    }
+    return items;
+  });
+  protected readonly canInvite = computed(() => this.allows('invitations.manage'));
+  /** Ignores answers for a household that is no longer the one shown. */
+  private loads = 0;
+  /** Set when the household is gone and the page is being left. */
+  private leaving = false;
+
+  constructor() {
+    effect(() => {
+      const id = this.households.activeId();
+      if (id && !this.leaving) untracked(() => void this.load(id));
+    });
+  }
+
+  protected readonly retry = (): void => {
+    const id = this.households.activeId();
+    if (id) void this.load(id);
+  };
+
+  /** B19, then the household again. */
+  protected async rename(): Promise<void> {
+    const detail = this.data()?.detail;
+    if (!detail) return;
+    const ref = this.sheet.open<HouseholdDetail>(
+      HouseholdNameSheet,
+      { household: detail },
+      { title: this.transloco.translate('household.rename') },
+    );
+    if (await ref.closed) this.retry();
+  }
+
+  /** Leave or dissolve after confirming (PnDialog.confirm), then the start page. */
+  protected async leave(dissolve: boolean): Promise<void> {
+    const detail = this.data()?.detail;
+    if (!detail?.name) return;
+    const kind = dissolve ? 'household.dissolve' : 'household.leave';
+    const t = (key: string, params?: Record<string, unknown>) =>
+      this.transloco.translate(key, params);
+    const confirmed = await this.dialog.confirm({
+      title: t(`${kind}.title`, { name: detail.name }),
+      text: t(`${kind}.text`),
+      confirmLabel: t(`${kind}.action`),
+      cancelLabel: t('common.cancel'),
+      kind: 'destructive',
+    });
+    if (!confirmed) return;
+    if (!this.online()) return this.feedback.offline();
+    try {
+      this.leaving = true;
+      await this.households.leave(detail.id, dissolve);
+      this.feedback.done(`${kind}.done`, { name: detail.name });
+      this.go(HOME_URL);
+    } catch (error) {
+      this.leaving = false;
+      await this.feedback.failed(error);
+    }
+  }
+
+  /** B20; S13 reads the invitations again when it closes. */
+  protected async invite(): Promise<void> {
+    const household = this.data()?.detail;
+    if (!household) return;
+    const data: InviteSheetData = { household };
+    await this.sheet.open<boolean>(InviteSheet, data, {
+      title: this.transloco.translate('household.invite.action'),
+    }).closed;
+    this.retry();
+  }
+
+  /** B21; S13 reads the invitations again when it closes. */
+  protected async openInvitation(invitation: HouseholdInvitationInfo): Promise<void> {
+    const household = this.data()?.detail;
+    if (!household) return;
+    const data: InvitationSheetData = { household, invitation };
+    await this.sheet.open<boolean>(InvitationSheet, data, {
+      title: this.transloco.translate('household.invitation.title'),
+    }).closed;
+    this.retry();
+  }
+
+  /** B22; S13 reads the household again when it closes. */
+  protected async openMember(member: HouseholdMemberInfo): Promise<void> {
+    const household = this.data()?.detail;
+    if (!household) return;
+    const data: MemberSheetData = { household, member };
+    await this.sheet.open<boolean>(MemberSheet, data, {
+      title: this.transloco.translate('household.member.title'),
+    }).closed;
+    this.retry();
+  }
+
+  /** A section saved a change: show the household as the server returned it. */
+  protected updated(detail: HouseholdDetail): void {
+    this.data.update((data) => data && { ...data, detail });
+  }
+
+  protected openSwitch(): void {
+    this.switchOpen.set(true);
+    void this.actions.loadList();
+  }
+
+  protected go(url: string): void {
+    void this.router.navigateByUrl(url);
+  }
+
+  /** "Manager", or "Member · Can edit" / "Member · View only". */
+  protected memberLine(
+    member: HouseholdMemberInfo,
+    t: (key: string, params?: Record<string, unknown>) => string,
+  ): string {
+    if (member.role === 'admin') return t('household.role.admin');
+    return t('household.memberLine', {
+      role: t('household.role.member'),
+      permission: t(member.canEdit ? 'household.canEdit' : 'household.viewOnly'),
+    });
+  }
+
+  /** Reads the household again, e.g. after a sheet changed it. */
+  protected async load(id: string): Promise<void> {
+    const load = ++this.loads;
+    this.loadError.set(null);
+    if (this.data()?.detail.id !== id) this.data.set(null);
+    try {
+      const [detail, members] = await Promise.all([
+        this.households.detail(id),
+        this.households.members(id),
+      ]);
+      const invitations = canPerform(detail, 'invitations.manage')
+        ? (await this.households.invitations(id)).items.filter((i) => OPEN_STATUSES.has(i.status))
+        : [];
+      if (load === this.loads) this.data.set({ detail, members, invitations });
+    } catch (error) {
+      if (load !== this.loads) return;
+      if (isGone(error)) {
+        this.leaving = true;
+        await this.feedback.gone();
+        this.go(HOME_URL);
+        return;
+      }
+      this.loadError.set(errorMessage(error));
+    }
+  }
+}
