@@ -1,11 +1,9 @@
 import type { HouseholdMemberInfo, HouseholdRole, MemberUpdateRequest } from '@fintrack/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsIn, IsUUID, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, IsUUID } from 'class-validator';
+import { IfPresent } from '../../http/dto-fields.js';
 
 const ROLES: HouseholdRole[] = ['admin', 'member'];
-
-/** Validate only when the field is present; unlike `@IsOptional()` a `null` is still rejected. */
-const IfPresent = () => ValidateIf((_object: object, value: unknown) => value !== undefined);
 
 export class HouseholdMemberDto implements HouseholdMemberInfo {
   @ApiProperty({ format: 'uuid' })

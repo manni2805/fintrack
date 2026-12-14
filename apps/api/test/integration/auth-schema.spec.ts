@@ -63,11 +63,12 @@ describe('authentication schema', () => {
     return id;
   };
 
-  it('creates the tables of the authentication and household slices and nothing for later slices', async () => {
+  it('creates the tables of the authentication and household slices and of the accounts, and nothing for later slices', async () => {
     const rows: { table_name: string }[] = await dataSource.query(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`,
     );
     expect(rows.map((row) => row.table_name)).toEqual([
+      'account',
       'app_invitation',
       'app_user',
       'audit_event',

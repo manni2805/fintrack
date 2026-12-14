@@ -7,6 +7,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { inject, vi } from 'vitest';
+import { Account } from '../../src/accounts/account.entity.js';
 import { AppModule } from '../../src/app.module.js';
 import {
   COMMON_PASSWORDS,
@@ -17,6 +18,7 @@ import { PasswordHasher } from '../../src/auth/password/password-hasher.js';
 import { SESSION_COOKIE } from '../../src/auth/session/session-cookie.js';
 import { configureApp } from '../../src/app.setup.js';
 import { CLOCK, type Clock } from '../../src/common/clock.js';
+import { uuidv7 } from '../../src/common/uuid.js';
 import type { AppConfig, DatabaseConfig } from '../../src/config/app-config.js';
 import { createDataSourceOptions } from '../../src/database/data-source-options.js';
 import { AppInvitationService } from '../../src/invitations/app-invitation.service.js';
@@ -324,6 +326,35 @@ export async function seedHousehold(
       joined += 60_000;
     }
   });
+  return id;
+}
+
+/** An account, written directly to the database; values not given are those of a new account. */
+export async function seedAccount(
+  app: NestExpressApplication,
+  householdId: string,
+  values: Partial<Account> = {},
+): Promise<string> {
+  const now = app.get<Clock>(CLOCK).now();
+  const id = values.id ?? uuidv7(now);
+  await app
+    .get(DataSource)
+    .getRepository(Account)
+    .insert({
+      id,
+      householdId,
+      ownerId: null,
+      name: `Konto ${id}`,
+      type: 'checking',
+      bankKey: null,
+      bankName: null,
+      balanceCents: 0,
+      balanceUpdatedAt: now,
+      attentionIgnoredAt: null,
+      createdBy: values.ownerId ?? null,
+      createdAt: now,
+      ...values,
+    });
   return id;
 }
 

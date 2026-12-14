@@ -27,7 +27,8 @@ The household’s accounts with their balance; entry point to all bookings.
 
 ## Rules
 
-- “Check balance”: balance not changed for more than 30 days (`balance_updated_at`) and not ignored on S07.
+- “Check balance”: balance not set for more than 30 days (`balance_updated_at`; setting the same amount counts) and not ignored on S07 within the last 30 days. The shared function `needsBalanceCheck()` decides.
+- The accounts are in the order they were created; a household has at most 100 (`409 ACCOUNT_LIMIT_REACHED`).
 - Logo order: the household’s own logo → initials (also when the own logo does not load). Initials: the first characters of the first two words of the bank name, as Pane's `Avatar`. No bank logos are bundled with FinTrack (`CLAUDE.md`: bank logos never go into the repository). Initials use neutral tokens; a brand colour would be allowed only as logo content.
 
 ## Data

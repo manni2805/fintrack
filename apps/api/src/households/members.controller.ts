@@ -73,7 +73,8 @@ export class MembersController {
   @ApiParam({ name: 'userId', format: 'uuid' })
   @ApiOperation({
     summary: 'Remove a member (admins)',
-    description: 'Removing oneself is leaving, with the same rules (409 LAST_ADMIN).',
+    description:
+      'Removing oneself is leaving, with the same rules (409 LAST_ADMIN). Accounts of the member stay without an owner.',
   })
   @ApiNoContentResponse({ description: 'Removed.' })
   @ApiResponse({ status: 400, ...problemResponse('VALIDATION_FAILED: the user id is not a UUID.') })

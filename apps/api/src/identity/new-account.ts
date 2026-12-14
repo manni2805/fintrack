@@ -2,6 +2,7 @@ import type { Language } from '@fintrack/shared';
 import type { EntityManager } from 'typeorm';
 import type { StoredPassword } from '../auth/password/password-hasher.js';
 import { uuidv7 } from '../common/uuid.js';
+import { violatedUniqueConstraint } from '../database/unique-violation.js';
 
 export interface NewAccount {
   name: string;
@@ -66,7 +67,5 @@ export async function insertAccount(
 
 /** True if `error` is the unique violation of `app_user.email` (a concurrent sign-up won). */
 export function isEmailTaken(error: unknown): boolean {
-  const driverError = (error as { driverError?: { code?: unknown; constraint?: unknown } })
-    .driverError;
-  return driverError?.code === '23505' && driverError.constraint === 'uq_app_user_email';
+  return violatedUniqueConstraint(error) === 'uq_app_user_email';
 }

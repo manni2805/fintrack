@@ -6,7 +6,7 @@ Households own accounts, savings goals (with cycles, savings rates and bookings)
 
 ## Money
 
-- Integer cents everywhere: `bigint` in PostgreSQL, `number` in TypeScript (safe up to about €90 trillion; a TypeORM column transformer converts the string TypeORM returns and checks `Number.isSafeInteger`), fields ending in `Cents`.
+- Integer cents everywhere: `bigint` in PostgreSQL, `number` in TypeScript (safe up to about €90 trillion; the TypeORM column transformer `centsTransformer` converts the string TypeORM returns and checks `Number.isSafeInteger`), fields ending in `Cents`.
 - No floating-point arithmetic on money; percentages and shares are computed from cents with explicit rounding.
 - Input accepts `1.234,5`, `1234,50` and `1234.5` in both languages and is parsed to cents in the web app (`parseAmountToCents`, on the digits as text, at most €999,999,999.99); output is formatted only in the UI (`FormatService`, `de-DE` / `en-GB`, EUR) and in exports. Rules: [i18n](../reference/i18n.md#implementation-details).
 
@@ -20,7 +20,7 @@ Target OWASP ASVS 5.0 Level 2.
 
 - Authentication, sessions, CSRF, one-time tokens, rate limits: [ADR 0012](../adr/0012-passwords-and-sessions.md). Every route needs a signed-in session unless it is marked public (health, config, setup, CSRF token, sign-in, second factor of a pending sign-in, sign-up, invitation preview, password reset); the order of the checks is global rate limit, session (`401`), origin and CSRF token (`403`). Per-route and per-account limits count in PostgreSQL; the global limit counts in memory ([ADR 0020](../adr/0020-client-address-and-rate-limits.md)).
 - Second factor ([ADR 0024](../adr/0024-mfa-for-local-sign-in.md)): TOTP and single-use recovery codes for the sign-in with a password, mandatory with `AUTH_LOCAL_MFA=required`. It fails closed: between password and code there is only a pending sign-in, which no other endpoint takes for a user. One service completes every sign-in, so OIDC can join there later. Authenticator secrets are encrypted with a key derived from the pepper.
-- Authorisation and household isolation: [ADR 0011](../adr/0011-household-permissions-and-isolation.md), with one documented exception: tax exemption data shared into another household through `exemption_share`, read-only there.
+- Authorisation and household isolation: [ADR 0011](../adr/0011-household-permissions-and-isolation.md), enforced by two global guards that fail closed – one for paths with `:hid`, one for the short paths of single records – and by a test that walks all routes. One documented exception: tax exemption data shared into another household through `exemption_share`, read-only there.
 - Browser hardening: [ADR 0013](../adr/0013-csp-and-security-headers.md). Styles come only from files (`style-src 'self'`): FinTrack components keep their styles in global stylesheets, because runtime-injected styles would need a nonce that conflicts with the service worker (spike and result: [ADR 0021](../adr/0021-styles-without-nonce.md)).
 - Client IP for rate limits and audit: the API trusts one hop, `web`; `web` derives the address with nginx `real_ip` from `TRUSTED_PROXIES` ([ADR 0012](../adr/0012-passwords-and-sessions.md), [ADR 0020](../adr/0020-client-address-and-rate-limits.md), [§7](07-deployment.md)).
 - Input: DTO whitelist validation ([ADR 0017](../adr/0017-api-conventions.md)); uploads (profile photo, bank logo) limited in size, checked by magic bytes, re-encoded to PNG/WebP, no SVG.

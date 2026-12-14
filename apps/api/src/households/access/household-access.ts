@@ -68,7 +68,14 @@ export function authorize(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-interface MembershipRow {
+/** An id in a path that is no UUID is like one that does not exist (404). */
+export const isUuid = (id: string) => UUID.test(id);
+
+/** The columns of `household h` and `household_member m` that `membershipOf` reads. */
+export const MEMBERSHIP_COLUMNS = `h.is_private, m.role, m.can_edit,
+              h.share_goals, h.share_rates, h.share_balances, h.share_exemption`;
+
+export interface MembershipRow {
   is_private: boolean;
   role: HouseholdMembership['role'];
   can_edit: boolean;
@@ -76,6 +83,26 @@ interface MembershipRow {
   share_rates: boolean;
   share_balances: boolean;
   share_exemption: boolean;
+}
+
+export const membershipOf = (row: MembershipRow): HouseholdMembership => ({
+  isPrivate: row.is_private,
+  role: row.role,
+  canEdit: row.can_edit,
+  shareGoals: row.share_goals,
+  shareRates: row.share_rates,
+  shareBalances: row.share_balances,
+  shareExemption: row.share_exemption,
+});
+
+/**
+ * Locks the household until the transaction of `manager` ends. It is a statement of its own: in READ
+ * COMMITTED a statement that waits for a row lock still reads the other tables as of its start, so a
+ * membership read together with the lock could be stale. Read the membership in the next statement,
+ * which takes a new snapshot after the lock is held.
+ */
+export async function lockHousehold(manager: EntityManager, householdId: string): Promise<void> {
+  await manager.query('SELECT 1 FROM household WHERE id = $1 FOR UPDATE', [householdId]);
 }
 
 /**
@@ -99,31 +126,16 @@ export class HouseholdAccess {
     manager: EntityManager = this.dataSource.manager,
     options: { lock?: boolean } = {},
   ): Promise<HouseholdMembership | null> {
-    if (!UUID.test(householdId)) return null;
-    if (options.lock === true) {
-      // A statement of its own: in READ COMMITTED a statement that waits for a row lock still
-      // reads the other tables as of its start, so a membership read together with the lock could
-      // be stale. The next statement takes a new snapshot after the lock is held.
-      await manager.query('SELECT 1 FROM household WHERE id = $1 FOR UPDATE', [householdId]);
-    }
+    if (!isUuid(householdId)) return null;
+    if (options.lock === true) await lockHousehold(manager, householdId);
     const [row] = (await manager.query(
-      `SELECT h.is_private, m.role, m.can_edit,
-              h.share_goals, h.share_rates, h.share_balances, h.share_exemption
+      `SELECT ${MEMBERSHIP_COLUMNS}
          FROM household h
          JOIN household_member m ON m.household_id = h.id AND m.user_id = $2
         WHERE h.id = $1`,
       [householdId, userId],
     )) as MembershipRow[];
-    if (row === undefined) return null;
-    return {
-      isPrivate: row.is_private,
-      role: row.role,
-      canEdit: row.can_edit,
-      shareGoals: row.share_goals,
-      shareRates: row.share_rates,
-      shareBalances: row.share_balances,
-      shareExemption: row.share_exemption,
-    };
+    return row === undefined ? null : membershipOf(row);
   }
 
   /** The household context for an action: 404 for non-members and hidden areas, 403 if forbidden. */
@@ -137,6 +149,7 @@ export class HouseholdAccess {
     const membership = await this.membership(userId, householdId, manager, options);
     if (membership === null) throw householdNotFound();
     authorize(membership, action);
-    return { householdId, userId, membership };
+    // As stored: a UUID in the path may be in upper case.
+    return { householdId: householdId.toLowerCase(), userId, membership };
   }
 }

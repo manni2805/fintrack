@@ -416,7 +416,9 @@
       "MFA_SIGN_IN_EXPIRED": "The sign-in has expired. Sign in again.",
       "MFA_ALREADY_ENABLED": "The second factor is already set up.",
       "MFA_NOT_ENABLED": "No second factor is set up.",
-      "MFA_ENROLMENT_EXPIRED": "The set-up has expired. Start again."
+      "MFA_ENROLMENT_EXPIRED": "The set-up has expired. Start again.",
+      "ID_CONFLICT": "This may already be saved. Check the list before you enter it again.",
+      "ACCOUNT_LIMIT_REACHED": "A household can have at most {limit} accounts."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",
@@ -430,7 +432,10 @@
       "INVALID": "Check this entry.",
       "HOUSEHOLD_NAME_TAKEN": "You already have a household with this name.",
       "MAIL_DISABLED": "This FinTrack can’t send email. Ask the administrator.",
-      "MFA_CODE_INVALID": "The code is wrong, has expired or was already used."
+      "MFA_CODE_INVALID": "The code is wrong, has expired or was already used.",
+      "CLIENT_ID_OUT_OF_WINDOW": "Check the date and time on your device and try again.",
+      "ACCOUNT_NAME_TAKEN": "This household already has an account with this name.",
+      "BANK_KEY_AND_NAME": "Choose a bank from the list or enter your own, not both."
     }
   },
   "notification": {

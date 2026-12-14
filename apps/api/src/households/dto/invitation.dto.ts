@@ -8,17 +8,8 @@ import {
 } from '@fintrack/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import {
-  IsBoolean,
-  IsEmail,
-  IsInt,
-  IsString,
-  IsUUID,
-  Max,
-  MaxLength,
-  Min,
-  ValidateIf,
-} from 'class-validator';
+import { IsBoolean, IsEmail, IsInt, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { IfPresent } from '../../http/dto-fields.js';
 import { normalizeEmail } from '../../identity/email.js';
 
 export class HouseholdInvitationDto implements HouseholdInvitationInfo {
@@ -95,7 +86,7 @@ export class HouseholdInvitationCreateRequestDto implements HouseholdInvitationC
     description:
       'Invite by e-mail: bound to this address (normalised) and mailed to it. Only with SMTP; otherwise 400 with the field error `email: MAIL_DISABLED`. Omit it for a link invitation.',
   })
-  @ValidateIf((_object: object, value: unknown) => value !== undefined)
+  @IfPresent()
   @Transform(({ value }) => normalizeEmail(value))
   @IsString()
   @IsEmail()
@@ -105,14 +96,14 @@ export class HouseholdInvitationCreateRequestDto implements HouseholdInvitationC
 
 export class InvitationListQueryDto {
   @ApiPropertyOptional({ minimum: 1, default: 1 })
-  @ValidateIf((_object: object, value: unknown) => value !== undefined)
+  @IfPresent()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   page?: number;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 10 })
-  @ValidateIf((_object: object, value: unknown) => value !== undefined)
+  @IfPresent()
   @Type(() => Number)
   @IsInt()
   @Min(1)

@@ -1,5 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { ErrorCode, HOUSEHOLD_NAME_TAKEN, MAIL_DISABLED } from '@fintrack/shared';
+import {
+  ACCOUNT_NAME_TAKEN,
+  BANK_KEY_AND_NAME,
+  CLIENT_ID_OUT_OF_WINDOW,
+  ErrorCode,
+  HOUSEHOLD_NAME_TAKEN,
+  MAIL_DISABLED,
+} from '@fintrack/shared';
 import { TranslocoService } from '@jsverse/transloco';
 import { provideTestApp } from '../../../testing/test-app';
 import { ApiError } from './api-error';
@@ -69,18 +76,21 @@ describe('error messages (ADR 0017)', () => {
     expect(fieldMessages(new Error('x'))).toEqual({});
   });
 
-  it.each([HOUSEHOLD_NAME_TAKEN, MAIL_DISABLED])(
-    'translates the household field error %s in both languages',
-    (code) => {
-      const error = new ApiError(
-        400,
-        ErrorCode.VALIDATION_FAILED,
-        {},
-        { name: { code, params: {} } },
-      );
-      const message = fieldMessages(error)['name']!;
-      expect(message.key).toBe(`errors.field.${code}`);
-      for (const lang of ['de', 'en'] as const) expect(text(message, lang)).not.toBe(message.key);
-    },
-  );
+  it.each([
+    HOUSEHOLD_NAME_TAKEN,
+    MAIL_DISABLED,
+    CLIENT_ID_OUT_OF_WINDOW,
+    ACCOUNT_NAME_TAKEN,
+    BANK_KEY_AND_NAME,
+  ])('translates the field error %s in both languages', (code) => {
+    const error = new ApiError(
+      400,
+      ErrorCode.VALIDATION_FAILED,
+      {},
+      { name: { code, params: {} } },
+    );
+    const message = fieldMessages(error)['name']!;
+    expect(message.key).toBe(`errors.field.${code}`);
+    for (const lang of ['de', 'en'] as const) expect(text(message, lang)).not.toBe(message.key);
+  });
 });

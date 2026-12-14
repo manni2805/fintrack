@@ -416,7 +416,9 @@
       "MFA_SIGN_IN_EXPIRED": "Die Anmeldung ist abgelaufen. Melde dich noch einmal an.",
       "MFA_ALREADY_ENABLED": "Der zweite Faktor ist bereits eingerichtet.",
       "MFA_NOT_ENABLED": "Es ist kein zweiter Faktor eingerichtet.",
-      "MFA_ENROLMENT_EXPIRED": "Die Einrichtung ist abgelaufen. Beginne noch einmal."
+      "MFA_ENROLMENT_EXPIRED": "Die Einrichtung ist abgelaufen. Beginne noch einmal.",
+      "ID_CONFLICT": "Das ist vielleicht schon gespeichert. Sieh in der Liste nach, bevor du es noch einmal eingibst.",
+      "ACCOUNT_LIMIT_REACHED": "Ein Haushalt kann höchstens {limit} Konten haben."
     },
     "field": {
       "IS_NOT_EMPTY": "Fülle dieses Feld aus.",
@@ -430,7 +432,10 @@
       "INVALID": "Prüfe diese Eingabe.",
       "HOUSEHOLD_NAME_TAKEN": "Du hast bereits einen Haushalt mit diesem Namen.",
       "MAIL_DISABLED": "Dieses FinTrack kann keine E-Mails senden. Bitte die Person, die es verwaltet, um Hilfe.",
-      "MFA_CODE_INVALID": "Der Code stimmt nicht, ist abgelaufen oder wurde schon benutzt."
+      "MFA_CODE_INVALID": "Der Code stimmt nicht, ist abgelaufen oder wurde schon benutzt.",
+      "CLIENT_ID_OUT_OF_WINDOW": "Prüfe Datum und Uhrzeit deines Geräts und versuche es noch einmal.",
+      "ACCOUNT_NAME_TAKEN": "In diesem Haushalt gibt es bereits ein Konto mit diesem Namen.",
+      "BANK_KEY_AND_NAME": "Wähle eine Bank aus der Liste oder gib eine eigene ein, nicht beides."
     }
   },
   "notification": {

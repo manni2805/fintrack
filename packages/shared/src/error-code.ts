@@ -74,6 +74,13 @@ export const ErrorCode = Object.freeze({
    * confirmed meanwhile.
    */
   MFA_ENROLMENT_EXPIRED: 'MFA_ENROLMENT_EXPIRED',
+  /**
+   * The id from the device is taken: a `POST` repeated it with other values, by another user or in
+   * another household (ADR 0017). The answer says nothing else.
+   */
+  ID_CONFLICT: 'ID_CONFLICT',
+  /** The household has the largest number of accounts already; `params.limit` says how many. */
+  ACCOUNT_LIMIT_REACHED: 'ACCOUNT_LIMIT_REACHED',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

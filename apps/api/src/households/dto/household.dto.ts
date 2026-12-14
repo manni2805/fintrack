@@ -8,10 +8,7 @@ import {
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
-
-/** Trims a string; anything else is left for the validators to reject. */
-export const trimmed = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ? value.trim() : value;
+import { trimmed } from '../../http/dto-fields.js';
 
 export class HouseholdSummaryDto implements HouseholdSummary {
   @ApiProperty({ format: 'uuid' })

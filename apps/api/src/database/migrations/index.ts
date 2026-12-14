@@ -7,6 +7,7 @@ import { SessionAuthMethod1797200000000 } from './1797200000000-SessionAuthMetho
 import { AccountsWithoutPassword1797210000000 } from './1797210000000-AccountsWithoutPassword.js';
 import { PendingSignIn1797220000000 } from './1797220000000-PendingSignIn.js';
 import { SecondFactor1797230000000 } from './1797230000000-SecondFactor.js';
+import { Accounts1797260000000 } from './1797260000000-Accounts.js';
 
 /**
  * Every migration in the order it runs. Listed explicitly instead of a file glob, so the API, the
@@ -23,4 +24,5 @@ export const migrations = [
   AccountsWithoutPassword1797210000000,
   PendingSignIn1797220000000,
   SecondFactor1797230000000,
+  Accounts1797260000000,
 ];
