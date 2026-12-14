@@ -39,6 +39,7 @@ FinTrack holds financial data and is often reachable from the internet. Until no
 - The current step and one to either side are accepted. `last_step` moves forward in a conditional `UPDATE`, so a code works once, even for simultaneous requests, and an older one never works after a newer one.
 - The secret is encrypted with AES-256-GCM. The key is derived from the pepper with HKDF-SHA256; user id and purpose are authenticated with it, so a value copied to another row does not decrypt. `pepper_id` records the pepper; during a rotation the previous one still decrypts, and the next right code encrypts again with the current one.
 - Secret and recovery codes are shown once (`Cache-Control: no-store`), never again, and are masked in logs.
+- The browser draws the QR code itself, so the secret reaches no other service. The library `qr` only computes the matrix: it has no dependencies, its npm package has a provenance attestation, and it is loaded on demand, outside the initial bundle.
 - A new authenticator counts only after its first code. What nobody confirms within an hour is deleted.
 
 ### Recovery codes
