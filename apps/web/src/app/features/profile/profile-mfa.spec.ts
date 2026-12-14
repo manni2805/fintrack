@@ -12,6 +12,7 @@ import {
   provideTestApp,
   settle,
   textOf,
+  typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
 
@@ -47,6 +48,7 @@ describe('S15 two-factor sign-in', () => {
     await answerCsrf('old');
     http().expectOne('/api/me/mfa/enrolment').flush(ENROLMENT);
     await page.refresh();
+    typeInto(page.sheet(), 'code', '123456');
     click(page.sheet(), 'Turn on');
     await settle();
     http().expectOne('/api/me/mfa/enrolment/confirm').flush({ recoveryCodes: RECOVERY_CODES });
@@ -108,6 +110,33 @@ describe('S15 two-factor sign-in', () => {
     click(dialog(), 'Close anyway');
     await expect(second).resolves.toBe(true);
     expect(router.url).toBe('/more');
+  });
+
+  it('leaving the page while the first code is checked waits for the answer', async () => {
+    const page = await openProfile(OFF);
+    await page.openRow();
+    click(page.sheet(), 'Continue');
+    await answerCsrf('old');
+    http().expectOne('/api/me/mfa/enrolment').flush(ENROLMENT);
+    await page.refresh();
+    typeInto(page.sheet(), 'code', '123456');
+    click(page.sheet(), 'Turn on');
+    await settle();
+    const confirm = http().expectOne('/api/me/mfa/enrolment/confirm');
+    const leaving = TestBed.inject(Router).navigateByUrl('/more');
+    await settle();
+    expect(TestBed.inject(Router).url).toBe('/profile');
+    confirm.flush({ recoveryCodes: RECOVERY_CODES });
+    await settle();
+    http().expectOne('/api/me/mfa').flush(mfaStatus());
+    http().expectOne('/api/me/sessions').flush([]);
+    const dialog = () =>
+      [...document.body.querySelectorAll<HTMLElement>('[role="alertdialog"]')].at(-1)!;
+    await vi.waitFor(() => expect(textOf(dialog())).toContain('Close without saving the codes?'));
+    click(dialog(), 'Back to the codes');
+    await expect(leaving).resolves.toBe(false);
+    await page.refresh();
+    expect(page.sheet().querySelectorAll('li')).toHaveLength(10);
   });
 
   it('a state that cannot be read shows the error with "Try again"', async () => {

@@ -72,7 +72,7 @@ export class MfaSetUpSheet {
 
   /** For the page: leaving it closes the sheet, or asks first while the codes are not saved. */
   mayLeave(): Promise<boolean> {
-    return this.steps.leave();
+    return this.steps.leavePage();
   }
 
   protected readonly start = async ({ currentPassword }: MfaProofRequest): Promise<void> => {
@@ -87,7 +87,7 @@ export class MfaSetUpSheet {
 
   protected readonly confirm = async (code: string): Promise<void> => {
     try {
-      this.steps.showCodes(await this.mfa.confirmEnrolment(code));
+      await this.steps.showCodes(this.mfa.confirmEnrolment(code));
       this.changed.emit();
     } catch (error) {
       if (!hasErrorCode(error, ErrorCode.MFA_ENROLMENT_EXPIRED)) throw error;

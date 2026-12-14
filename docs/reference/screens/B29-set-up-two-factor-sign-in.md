@@ -11,7 +11,7 @@ Turn on two-factor sign-in: connect an authenticator app and keep the recovery c
 ## Content
 
 1. **Password** – one sentence on what happens, field “Current password”, “Show password”.
-2. **Authenticator app** – “Scan the QR code with your authenticator app.”, the QR code, “Or enter this key by hand” with the key in groups of four and “Copy”, then the field “6-digit code”.
+2. **Authenticator app** – “Scan the QR code with your authenticator app.”, the QR code, “Or enter this key by hand” with the key in groups of four and “Copy key”, then the field “6-digit code”.
 3. **Recovery codes** – the ten codes, shown once, with “Copy” and “Download”, and the note “Keep these codes outside your phone, for example on paper or in a password manager. Without them you cannot sign in if you lose the phone. Each code works once, and FinTrack shows them only now.”
 
 ## Action
@@ -48,5 +48,5 @@ FinTrack-own: the QR code (`ft-qr-code`, an SVG of the module matrix) and the st
 ## Implementation status (two-factor sign-in, 2026-12-14)
 
 - Built in `features/mfa/set-up-sheet.ts`; `StepSheet` (`step-sheet.ts`) holds what B29 and B30 share: asking before it closes, forgetting key and codes after the exit motion, closing when the session ends.
-- If the sheet is closed while the first code is being checked, it opens again with the recovery codes: two-factor sign-in is on then, and the codes exist only in this answer.
+- If the sheet is closed while the first code is being checked, it opens again with the recovery codes: two-factor sign-in is on then, and the codes exist only in this answer. Leaving S15 meanwhile waits for the answer and then asks.
 - There is no link that opens the authenticator app on the same phone, because the key would be part of an address; “Copy key” is the way there.

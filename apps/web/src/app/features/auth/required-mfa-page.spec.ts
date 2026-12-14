@@ -149,6 +149,28 @@ describe('A07 set up the required second factor', () => {
     expect(url()).toBe('/more');
   });
 
+  it('leaving while the first code is checked waits for the answer: the codes come only once', async () => {
+    const { root, refresh } = await openWithKey();
+    typeInto(root(), 'code', '123456');
+    click(root(), 'Turn on');
+    await settle();
+    const confirm = http().expectOne(CONFIRM);
+    root().querySelector<HTMLButtonElement>('button[aria-label="Back"]')!.click();
+    await settle();
+    expect(url()).toBe('/login/two-factor');
+    confirm.flush({ status: 'signedIn', recoveryCodes: RECOVERY_CODES });
+    await answerCsrf('signed-in');
+    http().expectOne('/api/auth/me').flush(me());
+    await settle();
+    TestBed.inject(ApplicationRef).tick();
+    const dialog = [...document.body.querySelectorAll<HTMLElement>('[role="alertdialog"]')].at(-1)!;
+    expect(textOf(dialog)).toContain('Close without saving the codes?');
+    click(dialog, 'Back to the codes');
+    await refresh();
+    expect(url()).toBe('/login/two-factor');
+    expect(root().querySelectorAll('li')).toHaveLength(10);
+  });
+
   it('shows a wrong code at the field', async () => {
     const { root, refresh } = await openWithKey();
     typeInto(root(), 'code', '000000');
@@ -168,6 +190,7 @@ describe('A07 set up the required second factor', () => {
 
   it('a key that expired starts again with a new one', async () => {
     const { root, refresh } = await openWithKey();
+    typeInto(root(), 'code', '123456');
     click(root(), 'Turn on');
     await respond(
       refresh,
@@ -188,6 +211,7 @@ describe('A07 set up the required second factor', () => {
 
   it('an expired sign-in leads back to the password and says why', async () => {
     const { root, refresh } = await openWithKey();
+    typeInto(root(), 'code', '123456');
     click(root(), 'Turn on');
     await respond(
       refresh,

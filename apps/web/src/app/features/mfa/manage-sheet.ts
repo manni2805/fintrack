@@ -113,7 +113,7 @@ export class MfaManageSheet {
 
   /** For the page: leaving it closes the sheet, or asks first while the codes are not saved. */
   mayLeave(): Promise<boolean> {
-    return this.steps.leave();
+    return this.steps.leavePage();
   }
 
   protected title(state: ReturnType<typeof this.steps.state>): string {
@@ -135,7 +135,7 @@ export class MfaManageSheet {
   protected readonly prove: Record<MfaAction, (proof: MfaProofRequest) => Promise<void>> = {
     newCodes: (proof) =>
       this.whileEnabled(async () => {
-        this.steps.showCodes(await this.mfa.newRecoveryCodes(proof));
+        await this.steps.showCodes(this.mfa.newRecoveryCodes(proof));
         this.changed.emit();
       }),
     replace: (proof) =>

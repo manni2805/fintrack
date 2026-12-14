@@ -24,7 +24,7 @@ An instance that requires a second factor: an account without one sets it up bef
 
 ## Rules
 
-- The account gets in only after the first right code; the answer carries the recovery codes and completes the sign-in. The page keeps showing the codes until “I have saved the codes”. There is no Back in this step; leaving another way (browser Back, reload, closing the tab) asks first.
+- The account gets in only after the first right code; the answer carries the recovery codes and completes the sign-in. The page keeps showing the codes until “I have saved the codes”. There is no Back in this step; leaving another way (browser Back, reload, closing the tab) asks first. Leaving while the first code is being checked waits for the answer, because the codes exist only there.
 - The sign-in waits for 10 minutes. Afterwards (`401 MFA_SIGN_IN_EXPIRED`) A03 opens and says so. The next sign-in leads here again with a new key.
 - `409 MFA_ALREADY_ENABLED` (set up elsewhere meanwhile): A03 opens with “The second factor is already set up. Sign in again with a code.”
 - A key that was not confirmed in time (`409 MFA_ENROLMENT_EXPIRED`): the text of the error and “Start again”, which asks for a new key.

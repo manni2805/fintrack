@@ -35,6 +35,7 @@ export class StepSheet<S extends { kind: string }> {
 
   /** The codes came while the sheet was closed. */
   private codesArrived = false;
+  private codesOnTheWay: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly open: ModelSignal<boolean>,
@@ -68,16 +69,29 @@ export class StepSheet<S extends { kind: string }> {
     if (this.open()) this.current.set(state);
   }
 
-  /** The recovery codes; they open the sheet again if it was closed while the code was checked. */
-  showCodes(codes: string[]): void {
-    this.current.set({ kind: 'codes', codes });
-    this.codesArrived = !this.open();
-    this.open.set(true);
+  /**
+   * Shows the recovery codes of a request. They exist only in its answer, so they open the sheet
+   * again if it was closed meanwhile, and `leavePage()` waits for them.
+   */
+  showCodes(request: Promise<string[]>): Promise<void> {
+    const shown = request.then((codes) => {
+      this.current.set({ kind: 'codes', codes });
+      this.codesArrived = !this.open();
+      this.open.set(true);
+    });
+    this.codesOnTheWay = shown.catch(() => undefined);
+    return shown;
+  }
+
+  /** The user leaves the page with the sheet: as `leave()`, after codes that are on their way. */
+  async leavePage(): Promise<boolean> {
+    await this.codesOnTheWay;
+    return this.leave();
   }
 
   /**
-   * The user wants to close the sheet or to leave the page with it: closes it, but asks first while
-   * the codes are not saved. `false`: stay.
+   * The user wants to close the sheet: closes it, but asks first while the codes are not saved.
+   * `false`: stay.
    */
   async leave(): Promise<boolean> {
     if (this.open() && this.state().kind === 'codes' && !(await this.leaveCodes.confirm())) {

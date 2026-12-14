@@ -118,6 +118,7 @@ export class RequiredMfaPage implements AsksBeforeLeaving {
   protected readonly error = signal<Message | null>(null);
   /** The codes are saved, or the user chose to leave without them. */
   private released = false;
+  private codesOnTheWay: Promise<void> = Promise.resolve();
 
   constructor() {
     void this.start();
@@ -138,9 +139,12 @@ export class RequiredMfaPage implements AsksBeforeLeaving {
   }
 
   protected readonly confirm = async (code: string): Promise<void> => {
+    const shown = this.mfa
+      .confirmRequiredEnrolment(code)
+      .then((codes) => this.state.set({ kind: 'codes', codes }));
+    this.codesOnTheWay = shown.catch(() => undefined);
     try {
-      const codes = await this.mfa.confirmRequiredEnrolment(code);
-      this.state.set({ kind: 'codes', codes });
+      await shown;
     } catch (error) {
       if (this.ended()) return;
       if (error instanceof ApiError && error.code === ErrorCode.MFA_ENROLMENT_EXPIRED) {
@@ -168,7 +172,9 @@ export class RequiredMfaPage implements AsksBeforeLeaving {
     }
   }
 
+  /** Waits for codes on their way: they exist only in that answer, and the user is signed in then. */
   async mayLeave(): Promise<boolean> {
+    await this.codesOnTheWay;
     if (this.released || this.state().kind !== 'codes') return true;
     // Remembered, because a redirect (A03 leads a signed-in user on) asks the guard once more.
     this.released = await this.leaveCodes.confirm();
