@@ -11,7 +11,8 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
 
 /**
  * A03 · Sign in with e-mail and password. Wrong credentials get one message that does not say
- * which field is wrong; `429` says how long to wait.
+ * which field is wrong; `429` says how long to wait. A note says why a user whose sign-in with a
+ * second factor ended is here again.
  */
 @Component({
   selector: 'ft-sign-in-page',
@@ -22,6 +23,9 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
       <ft-page-header [title]="t('auth.signIn')" (navigate)="go('/welcome')" />
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
+      }
+      @if (note(); as note) {
+        <pn-banner tone="info">{{ t('auth.signInPage.note.' + note) }}</pn-banner>
       }
       <form class="ft-form" novalidate (submit)="send($event)">
         @let emailError = errors()['email'];
@@ -81,6 +85,7 @@ export class SignInPage {
   protected readonly online = inject(Connectivity).online;
   protected readonly open = computed(() => this.session.config()?.registrationMode === 'open');
 
+  protected readonly note = signal(this.session.takeSignInNote());
   protected readonly email = signal('');
   protected readonly password = signal('');
   protected readonly showPassword = signal(false);
@@ -95,6 +100,7 @@ export class SignInPage {
     this.busy.set(true);
     this.errors.set({});
     this.formError.set(null);
+    this.note.set(null);
     try {
       await this.session.signIn(this.email(), this.password());
       await this.flow.next();

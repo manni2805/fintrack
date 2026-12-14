@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { type CanActivateFn, Router, type UrlTree } from '@angular/router';
-import { HOME_URL, SessionService } from './session.service';
+import { HOME_URL, type PendingStep, SessionService } from './session.service';
 
 /**
  * Route guards of the start-up flow (A00–A05, signed-in area). Each waits for
@@ -38,6 +38,15 @@ export const signedOutGuard: CanActivateFn = async () => {
   const { session, redirect } = await ready();
   return startRedirect(session, redirect) ?? (session.user() ? redirect(HOME_URL) : true);
 };
+
+/**
+ * A06 and A07: only while a sign-in waits for this step. That is known in memory only, so a reload
+ * or a bookmark leads to the password.
+ */
+export const pendingStepGuard =
+  (step: PendingStep): CanActivateFn =>
+  () =>
+    inject(SessionService).pendingStep() === step || inject(Router).parseUrl('/login');
 
 /** A02: only in registration mode `open` (ADR 0010); invitations sign up on A05. */
 export const registrationOpenGuard: CanActivateFn = async () => {

@@ -1,0 +1,208 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { ErrorCode } from '@fintrack/shared';
+import { keptByBrowser } from '../../../testing/mfa';
+import {
+  LEVEL_1,
+  MemoryStorage,
+  answerCsrf,
+  button,
+  click,
+  failWith,
+  field,
+  fieldOf,
+  http,
+  me,
+  openPage,
+  provideTestApp,
+  respond,
+  settle,
+  textOf,
+  typeInto,
+} from '../../../testing/test-app';
+import { routes } from '../../app.routes';
+import { SessionService } from '../../core/auth/session.service';
+
+const VERIFY = '/api/auth/mfa/verify';
+
+describe('A06 enter code', () => {
+  let storage: MemoryStorage;
+
+  beforeEach(() => {
+    storage = new MemoryStorage();
+    TestBed.configureTestingModule({
+      providers: provideTestApp({ routes, languageStorage: storage, appearanceStorage: storage }),
+    });
+  });
+  afterEach(() => http().verify());
+
+  const url = () => TestBed.inject(Router).url;
+
+  /** Signs in on A03 with the right password of an account with a second factor. */
+  async function openCodePage() {
+    const { harness, refresh } = await openPage('/login');
+    const login = harness.routeNativeElement as HTMLElement;
+    document.body.append(harness.fixture.nativeElement as HTMLElement);
+    typeInto(login, 'email', 'user@example.com');
+    typeInto(login, 'password', 'my password 123');
+    click(login, 'Sign in');
+    await respond(refresh, '/api/auth/login', (path) =>
+      http().expectOne(path).flush({ status: 'mfaRequired' }),
+    );
+    await refresh();
+    const root = () => harness.routeNativeElement as HTMLElement;
+    const input = () => root().querySelector<HTMLInputElement>('input[name="code"]')!;
+    /** Sends a code; the first request of the pending sign-in fetches a new CSRF token. */
+    const send = async (code: string, answer: (path: string) => void, csrf = true) => {
+      typeInto(root(), 'code', code);
+      click(root(), 'Sign in');
+      await respond(refresh, VERIFY, answer, csrf);
+    };
+    return { harness, refresh, root, input, send };
+  }
+
+  it('opens after the password with one field that has the focus', async () => {
+    const { root, input } = await openCodePage();
+    expect(url()).toBe('/login/code');
+    expect(textOf(root().querySelector(LEVEL_1))).toBe('Enter code');
+    expect(root().querySelectorAll('input')).toHaveLength(1);
+    expect(input().inputMode).toBe('numeric');
+    expect(input().autocomplete).toBe('one-time-code');
+    expect(document.activeElement).toBe(input());
+    expect(button(root(), 'Sign in')?.classList).toContain('pn-btn-filled');
+    expect(button(root(), 'Use a recovery code')?.classList).toContain('pn-btn-plain');
+  });
+
+  it('signs in with the code and opens the start page', async () => {
+    const { send, refresh } = await openCodePage();
+    await send('123456', (path) => {
+      const request = http().expectOne(path);
+      expect(request.request.body).toEqual({ code: '123456' });
+      request.flush({ status: 'signedIn' });
+    });
+    await answerCsrf('signed-in');
+    http().expectOne('/api/auth/me').flush(me());
+    await refresh();
+    expect(url()).toBe('/more');
+  });
+
+  it('never sends by itself, however many digits there are', async () => {
+    const { root, refresh } = await openCodePage();
+    typeInto(root(), 'code', '123456');
+    await refresh();
+    http().expectNone(VERIFY);
+  });
+
+  it('switches the same field to a recovery code and back, emptied and focused', async () => {
+    const { root, input, refresh, send } = await openCodePage();
+    typeInto(root(), 'code', '12');
+    await refresh();
+    click(root(), 'Use a recovery code');
+    await refresh();
+    expect(textOf(fieldOf(root(), 'code'))).toContain('Recovery code');
+    expect(textOf(root())).toContain('Each one works once.');
+    expect([input().inputMode, input().autocomplete, input().value]).toEqual(['text', 'off', '']);
+    expect(document.activeElement).toBe(input());
+    await send('ABCD-EFGH-IJKL-MNOP', (path) => {
+      const request = http().expectOne(path);
+      expect(request.request.body).toEqual({ code: 'ABCD-EFGH-IJKL-MNOP' });
+      failWithInvalid(request);
+    });
+    click(root(), 'Use the authenticator app');
+    await refresh();
+    expect([input().inputMode, input().value]).toEqual(['numeric', '']);
+    expect(fieldOf(root(), 'code').querySelector('[aria-invalid="true"]')).toBeNull();
+  });
+
+  const failWithInvalid = (request: ReturnType<ReturnType<typeof http>['expectOne']>) =>
+    request.flush(
+      {
+        type: 'about:blank',
+        title: 'Error',
+        status: 400,
+        code: ErrorCode.VALIDATION_FAILED,
+        params: {},
+        errors: { code: field('MFA_CODE_INVALID') },
+      },
+      { status: 400, statusText: 'Error' },
+    );
+
+  it('shows a wrong code at the field, which gets the focus back', async () => {
+    const { root, input, send } = await openCodePage();
+    await send('000000', (path) =>
+      failWith(path, 400, ErrorCode.VALIDATION_FAILED, {
+        errors: { code: field('MFA_CODE_INVALID') },
+      }),
+    );
+    expect(textOf(fieldOf(root(), 'code'))).toContain('The code is wrong');
+    expect(textOf(root().querySelector('[role="alert"]'))).toContain('The code is wrong');
+    expect(document.activeElement).toBe(input());
+    expect(url()).toBe('/login/code');
+  });
+
+  it('after a 429 says how long to wait and that a recovery code still works', async () => {
+    const { root, refresh, send } = await openCodePage();
+    const limited = (path: string) =>
+      failWith(path, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '45' } });
+    await send('000000', limited);
+    const banner = () => textOf(root().querySelector('pn-banner'));
+    expect(banner()).toContain('Try again in 45 seconds.');
+    expect(banner()).toContain('A recovery code still works.');
+
+    click(root(), 'Use a recovery code');
+    await refresh();
+    expect(root().querySelector('pn-banner')).toBeNull();
+    await send('ABCD-EFGH-IJKL-MNOP', limited, false);
+    expect(banner()).toContain('Try again in 45 seconds.');
+    expect(banner()).not.toContain('A recovery code still works.');
+  });
+
+  it('an expired sign-in leads back to the password and says why, once', async () => {
+    const { harness, root, refresh, send } = await openCodePage();
+    await send('123456', (path) => failWith(path, 403, ErrorCode.CSRF_INVALID));
+    await answerCsrf('fresh');
+    failWith(VERIFY, 401, ErrorCode.MFA_SIGN_IN_EXPIRED);
+    await refresh();
+    expect(url()).toBe('/login');
+    expect(textOf(root().querySelector('pn-banner'))).toBe(
+      'The sign-in has expired. Sign in again.',
+    );
+    await harness.navigateByUrl('/forgot-password');
+    await harness.navigateByUrl('/login');
+    expect(root().querySelector('pn-banner')).toBeNull();
+  });
+
+  it('stays with the error when the new session cannot be read', async () => {
+    const { root, refresh, send } = await openCodePage();
+    await send('123456', (path) => http().expectOne(path).flush({ status: 'signedIn' }));
+    await answerCsrf('signed-in');
+    http().expectOne('/api/auth/me').error(new ProgressEvent('error'));
+    await refresh();
+    expect(url()).toBe('/login/code');
+    expect(textOf(root().querySelector('pn-banner'))).not.toBe('');
+  });
+
+  it('Back leads to the password and drops the pending sign-in', async () => {
+    const { root, refresh } = await openCodePage();
+    root().querySelector<HTMLButtonElement>('button[aria-label="Back"]')!.click();
+    await refresh();
+    expect(url()).toBe('/login');
+    expect(TestBed.inject(SessionService).pendingStep()).toBeNull();
+    expect(root().querySelector('pn-banner')).toBeNull();
+  });
+
+  it('opened without a pending sign-in (a reload) it leads to A03', async () => {
+    await openPage('/login/code');
+    expect(url()).toBe('/login');
+  });
+
+  it('keeps the code in memory only', async () => {
+    const { root, refresh } = await openCodePage();
+    typeInto(root(), 'code', '987654');
+    await refresh();
+    await settle();
+    expect(await keptByBrowser()).not.toContain('987654');
+    expect(storage.length).toBe(0);
+    expect(url()).toBe('/login/code');
+  });
+});

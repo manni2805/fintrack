@@ -91,7 +91,12 @@
     },
     "signInPage": {
       "forgot": "Passwort vergessen?",
-      "createNew": "Neues Konto erstellen"
+      "createNew": "Neues Konto erstellen",
+      "note": {
+        "expired": "Die Anmeldung ist abgelaufen. Melde dich noch einmal an.",
+        "alreadySetUp": "Der zweite Faktor ist bereits eingerichtet. Melde dich noch einmal mit einem Code an.",
+        "required": "Dieses FinTrack verlangt jetzt die Zwei-Faktor-Anmeldung. Melde dich an, um sie einzurichten."
+      }
     },
     "forgot": {
       "title": "Passwort zurücksetzen",
@@ -148,6 +153,11 @@
       "title": "Abmelden?",
       "body": "Deine Daten bleiben gespeichert. Beim nächsten Mal meldest du dich mit deinem Passwort an.",
       "offline": "Du bist offline. Der gespeicherte Stand wird von diesem Gerät gelöscht, und anmelden kannst du dich erst wieder mit Verbindung."
+    },
+    "code": {
+      "title": "Code eingeben",
+      "app": "Gib den Code ein, den deine Authenticator-App für FinTrack anzeigt.",
+      "recovery": "Gib einen deiner Wiederherstellungscodes ein. Jeder gilt einmal."
     }
   },
   "household": {

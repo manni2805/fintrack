@@ -1,6 +1,7 @@
 import type { Routes } from '@angular/router';
 import {
   instanceReadyGuard,
+  pendingStepGuard,
   registrationOpenGuard,
   setupGuard,
   signedInGuard,
@@ -31,6 +32,11 @@ export const routes: Routes = [
     path: 'login',
     canActivate: [signedOutGuard],
     loadComponent: () => import('./features/auth/sign-in-page').then((m) => m.SignInPage),
+  },
+  {
+    path: 'login/code',
+    canActivate: [pendingStepGuard('mfaRequired')],
+    loadComponent: () => import('./features/auth/enter-code-page').then((m) => m.EnterCodePage),
   },
   {
     path: 'forgot-password',

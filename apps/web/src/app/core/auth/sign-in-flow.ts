@@ -9,10 +9,11 @@ export class SignInFlow {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
 
-  /** Opens the start page. */
+  /** Opens the step that the second factor still needs, otherwise the start page. */
   async next(): Promise<void> {
-    // The pages of the second factor follow; until then the form shows the general error.
-    if (this.session.pendingStep() !== null) throw new ApiError(401, null);
-    await this.router.navigateByUrl(HOME_URL);
+    const step = this.session.pendingStep();
+    // The page that sets up a required factor follows; until then the form shows the general error.
+    if (step === 'mfaEnrolmentRequired') throw new ApiError(401, null);
+    await this.router.navigateByUrl(step === 'mfaRequired' ? '/login/code' : HOME_URL);
   }
 }
