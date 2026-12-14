@@ -134,7 +134,7 @@ describe('B21 invitation', () => {
     );
     click(sheet, 'Send again');
     await answerCsrf();
-    failWith({ method: 'POST', url: `${URL}/renew` }, 503, 'MAIL_DELIVERY_FAILED' as ErrorCode);
+    failWith({ method: 'POST', url: `${URL}/renew` }, 503, ErrorCode.MAIL_DELIVERY_FAILED);
     await refresh();
     expect(textOf(sheet.querySelector('pn-banner'))).toContain('The invitation couldn’t be sent.');
   });

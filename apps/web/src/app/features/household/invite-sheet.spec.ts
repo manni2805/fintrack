@@ -132,7 +132,7 @@ describe('B20 invite person', () => {
     failWith(
       { method: 'POST', url: `/api/households/${SHARED_ID}/invitations` },
       503,
-      'MAIL_DELIVERY_FAILED' as ErrorCode,
+      ErrorCode.MAIL_DELIVERY_FAILED,
     );
     await refresh();
     expect(textOf(sheet.querySelector('pn-banner'))).toContain(
