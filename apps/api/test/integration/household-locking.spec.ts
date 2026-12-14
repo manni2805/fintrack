@@ -16,6 +16,7 @@ import {
   testConfig,
   withSession,
 } from './support.js';
+import { type RowLock, householdLock, whileLocked as whileRowLocked } from './locks.js';
 import { HouseholdInvitationsService } from '../../src/households/household-invitations.service.js';
 
 /**
@@ -59,42 +60,14 @@ describe('household writes under the household lock (ADR 0011)', () => {
 
   const as = (user: SeededUser) => withSession(session[user.id]!);
 
-  /** Waits until a request of the app waits for a row lock. */
-  const lockWaitStarted = async () => {
-    for (let attempt = 0; attempt < 400; attempt++) {
-      const [row] = (await dataSource.query(
-        `SELECT count(*)::int AS waiting FROM pg_stat_activity
-          WHERE wait_event_type = 'Lock' AND datname = current_database()`,
-      )) as { waiting: number }[];
-      if (row!.waiting > 0) return;
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    }
-    throw new Error('the request never waited for the row lock');
-  };
-
-  /**
-   * Locks the household row (or the row `lock` names), starts the request, runs `change` while the request waits and then
-   * commits, releasing the request.
-   */
+  /** One request that waits for the lock of the household, or for `lock`, during `change`. */
   const whileLocked = async (
     send: () => PromiseLike<request.Response>,
     change: (runner: QueryRunner) => Promise<unknown>,
-    lock: [string, unknown[]] = ['SELECT 1 FROM household WHERE id = $1 FOR UPDATE', [shared]],
+    lock: RowLock = householdLock(shared),
   ): Promise<request.Response> => {
-    const runner = dataSource.createQueryRunner();
-    await runner.connect();
-    try {
-      await runner.startTransaction();
-      await runner.query(...lock);
-      const pending = Promise.resolve(send());
-      await lockWaitStarted();
-      await change(runner);
-      await runner.commitTransaction();
-      return await pending;
-    } finally {
-      if (runner.isTransactionActive) await runner.rollbackTransaction();
-      await runner.release();
-    }
+    const [response] = await whileRowLocked(dataSource, lock, [send], change);
+    return response!;
   };
 
   const demote = (runner: QueryRunner, user: SeededUser) =>
