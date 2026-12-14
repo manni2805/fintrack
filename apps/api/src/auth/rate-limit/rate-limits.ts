@@ -46,6 +46,11 @@ export const RATE_LIMITS = {
    * clears it.
    */
   mfaVerifyAccount: { name: 'mfaVerify.account', limit: 5, windowMs: 15 * MINUTE },
+  /**
+   * Starting and confirming the set-up of an authenticator per account: bounds the load. Guessing
+   * gains nothing, because whoever confirms has just been given the secret.
+   */
+  mfaEnrolmentAccount: { name: 'mfaEnrolment.account', limit: 20, windowMs: 15 * MINUTE },
   /** `POST /api/setup` per client address. */
   setupIp: { name: 'setup.ip', limit: 10, windowMs: 15 * MINUTE },
   /**

@@ -6,6 +6,8 @@ import { MailModule } from '../mail/mail.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { SessionTokenCheck } from './csrf/session-token.check.js';
+import { MeMfaController } from './mfa/me-mfa.controller.js';
+import { MfaEnrolmentService } from './mfa/mfa-enrolment.service.js';
 import { MfaPolicyService } from './mfa/mfa-policy.service.js';
 import { MfaSignInController } from './mfa/mfa-sign-in.controller.js';
 import { MfaSignInService } from './mfa/mfa-sign-in.service.js';
@@ -33,7 +35,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
 /** Passwords, reset links (by mail too), sessions, CSRF, sign-in and its rate limits (ADR 0012). */
 @Module({
   imports: [AuditModule, MailModule],
-  controllers: [AuthController, MfaSignInController, PasswordController],
+  controllers: [AuthController, MeMfaController, MfaSignInController, PasswordController],
   providers: [
     {
       provide: PasswordHasher,
@@ -52,6 +54,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
     MfaPolicyService,
     SecondFactorService,
     MfaSignInService,
+    MfaEnrolmentService,
     PasswordStartupCheck,
     PasswordResetLinks,
     PasswordResetService,

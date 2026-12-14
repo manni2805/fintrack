@@ -65,6 +65,13 @@ export const ErrorCode = Object.freeze({
    * none. The user signs in again with the password (ADR 0024).
    */
   MFA_SIGN_IN_EXPIRED: 'MFA_SIGN_IN_EXPIRED',
+  /** Setting up a second factor that exists already; `…/replacement` changes the authenticator. */
+  MFA_ALREADY_ENABLED: 'MFA_ALREADY_ENABLED',
+  /**
+   * There is no new authenticator to confirm: none was started, it is older than one hour, or it was
+   * confirmed meanwhile.
+   */
+  MFA_ENROLMENT_EXPIRED: 'MFA_ENROLMENT_EXPIRED',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

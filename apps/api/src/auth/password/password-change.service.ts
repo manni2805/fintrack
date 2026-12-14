@@ -82,7 +82,7 @@ export class PasswordChangeService {
         },
         manager,
       );
-      return this.sessions.rotate(session, request, manager);
+      return this.sessions.rotate(session, request, manager, { passwordConfirmed: true });
     });
   }
 }

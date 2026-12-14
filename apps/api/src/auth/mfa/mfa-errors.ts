@@ -12,3 +12,9 @@ export const codeInvalid = () =>
 
 /** The request has no pending sign-in (any more): the user signs in again with the password. */
 export const signInExpired = () => new ApiException(401, ErrorCode.MFA_SIGN_IN_EXPIRED);
+
+/** There is a confirmed second factor already. */
+export const alreadyEnabled = () => new ApiException(409, ErrorCode.MFA_ALREADY_ENABLED);
+
+/** No new authenticator waits for its first code (any more). */
+export const enrolmentExpired = () => new ApiException(409, ErrorCode.MFA_ENROLMENT_EXPIRED);

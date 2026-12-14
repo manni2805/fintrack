@@ -10,6 +10,7 @@ export type AuditAction =
   | 'auth.signIn.succeeded'
   | 'auth.signIn.failed'
   | 'auth.signIn.mfaRequired'
+  | 'auth.mfa.enrolled'
   | 'auth.mfa.recoveryCodeUsed'
   | 'auth.mfa.failed'
   | 'auth.signOut'

@@ -163,13 +163,15 @@ export class SessionService {
   }
 
   /**
-   * Replaces a signed-in session with a new one for the same user after they typed their password
-   * (password change): new token and lifetime, the same sign-in method and second factor.
+   * Replaces a signed-in session with a new one for the same user (password change, set-up of the
+   * second factor): new token and lifetime, the same sign-in method. What `changes` does not name
+   * stays as it was.
    */
   async rotate(
     session: { id: string },
     request: Request,
     manager: EntityManager,
+    changes: { passwordConfirmed?: true; mfaVerifiedAt?: Date },
   ): Promise<StartedSession> {
     const row = await manager.findOneBy(UserSession, { id: session.id });
     // Ended by a concurrent request (sign-out elsewhere): there is nothing left to continue.
@@ -182,8 +184,8 @@ export class SessionService {
       {
         userId: row.userId,
         authMethod: row.authMethod,
-        mfaVerifiedAt: row.mfaVerifiedAt,
-        reauthenticatedAt: now,
+        mfaVerifiedAt: changes.mfaVerifiedAt ?? row.mfaVerifiedAt,
+        reauthenticatedAt: changes.passwordConfirmed === true ? now : row.reauthenticatedAt,
         userAgent: shortUserAgent(request.headers['user-agent']),
         ...newSessionTimes(now, 'signedIn'),
       },
