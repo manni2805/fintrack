@@ -37,6 +37,15 @@ export const RATE_LIMITS = {
   ],
   /** `POST /api/auth/login` per account from all addresses together. */
   signInAccount: { name: 'signIn.account.1h', limit: 100, windowMs: 60 * MINUTE },
+  /** `POST /api/auth/mfa/verify` per client address, whatever the account. */
+  mfaVerifyIp: { name: 'mfaVerify.ip', limit: 20, windowMs: 15 * MINUTE },
+  /**
+   * `POST /api/auth/mfa/verify` per account from all addresses together: an attacker who knows the
+   * password could otherwise try codes from many addresses. The price: they can keep the owner
+   * from completing a sign-in until the password is reset (arc42, chapter 11). A right code
+   * clears it.
+   */
+  mfaVerifyAccount: { name: 'mfaVerify.account', limit: 5, windowMs: 15 * MINUTE },
   /** `POST /api/setup` per client address. */
   setupIp: { name: 'setup.ip', limit: 10, windowMs: 15 * MINUTE },
   /**

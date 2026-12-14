@@ -268,6 +268,49 @@ describe('sign-in with a second factor (ADR 0024)', () => {
     expectExpired(await verify(fresh, authenticator.code()));
   });
 
+  it('allows 5 codes per account in 15 minutes, from any address and sign-in', async () => {
+    const { user, authenticator } = await newUser();
+    const other = await newUser();
+    for (const count of [3, 2]) {
+      const pending = await pendingSignIn(user);
+      for (let attempt = 0; attempt < count; attempt += 1) {
+        expectCodeRefused(await verify(pending, authenticator.wrongCode()));
+      }
+    }
+    const limited = await verify(await pendingSignIn(user), authenticator.code());
+    expect(limited.status).toBe(429);
+    expect(limited.body).toMatchObject({ code: ErrorCode.RATE_LIMITED });
+    expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
+    expect((await verify(await pendingSignIn(other.user), other.authenticator.code())).status).toBe(
+      200,
+    );
+
+    clock.advance(15 * MINUTE);
+    expect((await verify(await pendingSignIn(user), authenticator.code())).status).toBe(200);
+  });
+
+  it('starts counting again after a right code', async () => {
+    const { user, authenticator } = await newUser();
+    for (let round = 0; round < 2; round += 1) {
+      const pending = await pendingSignIn(user);
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        expectCodeRefused(await verify(pending, authenticator.wrongCode()));
+      }
+      expect((await verify(pending, authenticator.recoveryCodes[round])).status).toBe(200);
+    }
+  });
+
+  it('allows 20 codes per address in 15 minutes, whatever the account', async () => {
+    const ip = clientIp();
+    const { user, authenticator } = await newUser();
+    const anonymous = await fetchCsrf(server, { ip: clientIp() });
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      expectExpired(await verify(anonymous, '000000', ip));
+    }
+    expect((await verify(await pendingSignIn(user), authenticator.code(), ip)).status).toBe(429);
+    expect((await verify(await pendingSignIn(user), authenticator.code())).status).toBe(200);
+  });
+
   it('clears the sign-in counters only when the sign-in is complete', async () => {
     const { user, authenticator } = await newUser();
     const ip = clientIp();

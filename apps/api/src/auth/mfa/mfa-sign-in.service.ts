@@ -3,6 +3,8 @@ import type { Request } from 'express';
 import { DataSource, type EntityManager } from 'typeorm';
 import { AuditService } from '../../audit/audit.service.js';
 import { clientAddress } from '../../http/client-address.js';
+import { RateLimiter, perAddress } from '../rate-limit/rate-limiter.js';
+import { RATE_LIMITS } from '../rate-limit/rate-limits.js';
 import { type PendingSignIn, SessionService } from '../session/session.service.js';
 import { lockUser } from '../sign-in/lock-user.js';
 import {
@@ -10,6 +12,7 @@ import {
   type SignInResult,
 } from '../sign-in/sign-in-completion.service.js';
 import { codeInvalid, signInExpired } from './mfa-errors.js';
+import { mfaAccountCheck } from './mfa-limits.js';
 import { type CodeFailure, SecondFactorService } from './second-factor.service.js';
 
 /** The second step of a sign-in: the code of a user whose password was right (ADR 0024). */
@@ -20,17 +23,22 @@ export class MfaSignInService {
     private readonly sessions: SessionService,
     private readonly factors: SecondFactorService,
     private readonly completion: SignInCompletionService,
+    private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
   ) {}
 
   /**
-   * At most five codes per pending sign-in, counted before the check, after which it ends. A right
-   * code ends the pending sign-in and starts the signed-in session, all in one transaction.
+   * Limits per address, then per account, then per pending sign-in: at most five codes, counted
+   * before the check, after which it ends. A right code ends the pending sign-in, clears the
+   * account counter and starts the signed-in session, all in one transaction.
    */
   async verify(code: string, request: Request): Promise<SignInResult> {
     const ip = clientAddress(request);
+    await this.limiter.consume([perAddress(RATE_LIMITS.mfaVerifyIp, ip)], ip);
     const pending = await this.sessions.pendingSignIn(request, 'verify');
     if (pending === null) throw signInExpired();
+    const account = [mfaAccountCheck(pending.userId)];
+    await this.limiter.consume(account, ip);
     const attemptsLeft = await this.sessions.claimPendingAttempt(pending.sessionId);
     if (attemptsLeft === null) throw signInExpired();
 
@@ -58,6 +66,7 @@ export class MfaSignInService {
     if (user === null) throw signInExpired();
     const checked = await this.factors.verify(user.id, code, manager);
     if (!checked.ok) return checked.reason;
+    await this.limiter.reset([mfaAccountCheck(user.id)], manager);
     if (checked.method === 'recoveryCode') {
       const status = await this.factors.status(user.id, manager);
       await this.audit.record(
