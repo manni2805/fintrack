@@ -65,8 +65,12 @@ export class ReloginCodeStep {
 
   async submit(): Promise<void> {
     if (this.busy) return;
-    this.busy = true;
     this.errors.clear();
+    if (this.errors.codeMissing(this.code())) {
+      this.field()?.focus();
+      return;
+    }
+    this.busy = true;
     try {
       await this.relogin.verifyCode(this.code());
     } catch (error) {

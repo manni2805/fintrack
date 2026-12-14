@@ -161,6 +161,7 @@ describe('B30 two-factor sign-in', () => {
     await answerCsrf('old');
     http().expectOne(REPLACE).flush(ENROLMENT);
     await refresh();
+    typeInto(sheet(), 'code', '123456');
     click(sheet(), 'Replace authenticator');
     await settle();
     failWith(REPLACE_CONFIRM, 409, ErrorCode.MFA_ENROLMENT_EXPIRED);
@@ -243,7 +244,7 @@ describe('B30 two-factor sign-in', () => {
     await refresh();
     const banner = () => textOf(sheet().querySelector('.pn-banner-danger'));
     expect(banner()).toContain('Try again in about 5 hours.');
-    expect(banner()).toContain('You can use a recovery code instead.');
+    expect(banner()).toContain('A recovery code may still work.');
     expect(button(sheet(), 'Create new codes')?.disabled).toBe(false);
 
     click(sheet(), 'Use a recovery code');
@@ -287,6 +288,34 @@ describe('B30 two-factor sign-in', () => {
     expect(sheet().querySelector<HTMLInputElement>('input[name="currentPassword"]')?.value).toBe(
       '',
     );
+  });
+
+  it('does not send an empty code', async () => {
+    const { sheet, choose, refresh } = await openSheet();
+    await choose('Turn off');
+    typeInto(sheet(), 'currentPassword', PROOF.currentPassword);
+    click(sheet(), 'Turn off');
+    await refresh();
+    expect(textOf(fieldOf(sheet(), 'code'))).toContain('Enter the code.');
+    expect(document.activeElement).toBe(sheet().querySelector('input[name="code"]'));
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
+  });
+
+  it('"Back" is disabled while a request runs, so a late answer cannot jump ahead', async () => {
+    const { sheet, choose, prove, refresh } = await openSheet();
+    await choose('Replace authenticator');
+    await prove('Continue');
+    expect(button(sheet(), 'Back')?.disabled).toBe(true);
+    await answerCsrf('old');
+    http().expectOne(REPLACE).flush(ENROLMENT);
+    await refresh();
+    expect(button(sheet(), 'Back')?.disabled).toBe(false);
+    typeInto(sheet(), 'code', '654321');
+    click(sheet(), 'Replace authenticator');
+    await refresh();
+    expect(button(sheet(), 'Back')?.disabled).toBe(true);
+    http().expectOne(REPLACE_CONFIRM).flush(null, NO_CONTENT);
+    await refresh();
   });
 
   it('offline: readable, every action is disabled and says why', async () => {

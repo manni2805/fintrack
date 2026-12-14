@@ -72,6 +72,7 @@ describe('connecting the authenticator app', () => {
     typeInto(root, 'code', '123456');
     await refresh();
     expect(host.sent).toEqual([]);
+    typeInto(root, 'code', '123456');
     click(root, 'Turn on');
     await refresh();
     expect(host.sent).toEqual(['123456']);
@@ -99,6 +100,7 @@ describe('connecting the authenticator app', () => {
   it('shows the waiting time of a 429 above the button', async () => {
     const { root, refresh, host } = await renderStep(AuthenticatorHost);
     host.error = new ApiError(429, ErrorCode.RATE_LIMITED, {}, {}, 120);
+    typeInto(root, 'code', '123456');
     click(root, 'Turn on');
     await refresh();
     expect(textOf(root.querySelector('pn-banner'))).toContain('Try again in 2 minutes.');

@@ -147,14 +147,14 @@ describe('A06 enter code', () => {
     await send('000000', limited);
     const banner = () => textOf(root().querySelector('pn-banner'));
     expect(banner()).toContain('Try again in 45 seconds.');
-    expect(banner()).toContain('You can use a recovery code instead.');
+    expect(banner()).toContain('A recovery code may still work.');
 
     click(root(), 'Use a recovery code');
     await refresh();
     expect(root().querySelector('pn-banner')).toBeNull();
     await send('ABCD-EFGH-IJKL-MNOP', limited, false);
     expect(banner()).toContain('Try again in 45 seconds.');
-    expect(banner()).not.toContain('You can use a recovery code instead.');
+    expect(banner()).not.toContain('A recovery code may still work.');
   });
 
   it('stays usable when the limit of the day is reached: hours, and the recovery code works', async () => {
@@ -201,6 +201,41 @@ describe('A06 enter code', () => {
     await refresh();
     expect(url()).toBe('/login/code');
     expect(textOf(root().querySelector('pn-banner'))).not.toBe('');
+
+    // The code was right and is used up: only the session is read again.
+    click(root(), 'Sign in');
+    await answerCsrf('signed-in');
+    http().expectNone(VERIFY);
+    http().expectOne('/api/auth/me').flush(me());
+    await refresh();
+    expect(url()).toBe('/more');
+  });
+
+  it('does not send an empty code, which would count as a wrong one', async () => {
+    const { root, input, refresh } = await openCodePage();
+    click(root(), 'Sign in');
+    await refresh();
+    http().expectNone('/api/auth/csrf');
+    expect(textOf(fieldOf(root(), 'code'))).toContain('Enter the code.');
+    expect(document.activeElement).toBe(input());
+  });
+
+  it('an answer after Back changes nothing: no note for a later sign-in', async () => {
+    const { harness, root, refresh } = await openCodePage();
+    typeInto(root(), 'code', '123456');
+    click(root(), 'Sign in');
+    await answerCsrf('pending');
+    const verify = http().expectOne(VERIFY);
+    root().querySelector<HTMLButtonElement>('button[aria-label="Back"]')!.click();
+    await refresh();
+    await harness.navigateByUrl('/forgot-password');
+    verify.flush(
+      { type: 'about:blank', title: 'x', status: 401, code: 'MFA_SIGN_IN_EXPIRED', params: {} },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+    await refresh();
+    expect(url()).toBe('/forgot-password');
+    expect(TestBed.inject(SessionService).takeSignInNote()).toBeNull();
   });
 
   it('Back leads to the password and drops the pending sign-in', async () => {

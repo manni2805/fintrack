@@ -325,6 +325,7 @@ describe('A05 accept an invitation', () => {
         await answerCsrf('pending');
         http().expectOne('/api/auth/mfa/enrolment').flush(ENROLMENT);
         await page.refresh();
+        typeInto(page.root(), 'code', '123456');
         click(page.root(), 'Turn on');
         await settle();
         http()
@@ -339,6 +340,7 @@ describe('A05 accept an invitation', () => {
       it('continues when the sign-in expired and starts again', async () => {
         const page = await signInFromInvitation('mfaRequired');
         await page.refresh();
+        typeInto(page.root(), 'code', '123456');
         click(page.root(), 'Sign in');
         await answerCsrf('pending');
         failWith('/api/auth/mfa/verify', 401, ErrorCode.MFA_SIGN_IN_EXPIRED);
@@ -400,6 +402,7 @@ describe('A05 accept an invitation', () => {
         await refresh();
         const page = harness.routeNativeElement as HTMLElement;
         expect(url()).toBe('/login/two-factor');
+        typeInto(page, 'code', '123456');
         click(page, 'Turn on');
         await settle();
         http()

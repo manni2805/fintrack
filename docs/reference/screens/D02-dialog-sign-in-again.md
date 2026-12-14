@@ -14,7 +14,7 @@ The session expired (API answered 401). Sign in again without losing the input o
 
 Title “Please sign in again”, text “Your session has expired. Your entries are kept until you sign in.” Fields: E-mail (pre-filled, read-only), Password, “Show password”.
 
-Second step, for an account with two-factor sign-in (answer `mfaRequired`): the same dialog, text “Enter the code your authenticator app shows for FinTrack.”, field “Code”, and “Use a recovery code” (`plain`) below it, which switches the field as on [A06](A06-enter-code.md).
+Second step, for an account with two-factor sign-in (answer `mfaRequired`): the same dialog, text “Enter the code your authenticator app shows for FinTrack.”, field “6-digit code”, and “Use a recovery code” (`plain`) below it, which switches the field as on [A06](A06-enter-code.md).
 
 ## Actions
 

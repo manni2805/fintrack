@@ -128,6 +128,9 @@ describe('B29 set up two-factor sign-in', () => {
     const input = sheet().querySelector('input[name="currentPassword"]');
     expect(input?.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(input);
+    // The focus did not move, so the error has to be announced.
+    const alerts = [...sheet().querySelectorAll('ft-mfa-proof-step [role="alert"]')].map(textOf);
+    expect(alerts.join()).not.toBe('');
   });
 
   it('shows the waiting time of a 429', async () => {
@@ -151,6 +154,7 @@ describe('B29 set up two-factor sign-in', () => {
 
   it('a key that expired leads back to the password with the reason', async () => {
     const { sheet, refresh } = await openWithKey();
+    typeInto(sheet(), 'code', '123456');
     click(sheet(), 'Turn on');
     await settle();
     failWith(CONFIRM, 409, ErrorCode.MFA_ENROLMENT_EXPIRED);
@@ -162,6 +166,7 @@ describe('B29 set up two-factor sign-in', () => {
 
   it('shows a wrong code at its field', async () => {
     const { sheet, refresh } = await openWithKey();
+    typeInto(sheet(), 'code', '123456');
     click(sheet(), 'Turn on');
     await settle();
     failWith(CONFIRM, 400, ErrorCode.VALIDATION_FAILED, {
@@ -244,6 +249,23 @@ describe('B29 set up two-factor sign-in', () => {
     await refresh();
     expect(host.open()).toBe(true);
     expect(sheet().querySelectorAll('li')).toHaveLength(10);
+  });
+
+  it('forgets the codes once the sheet has closed', async () => {
+    const { sheet, refresh } = await openWithCodes();
+    /** The step with the codes keeps the browser from closing the tab as long as it lives. */
+    const codesLive = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(codesLive()).toBe(true);
+    click(sheet(), 'I have saved the codes');
+    await refresh();
+    await vi.waitFor(async () => {
+      await refresh();
+      expect(codesLive()).toBe(false);
+    });
   });
 
   it('closes when the session ends here', async () => {

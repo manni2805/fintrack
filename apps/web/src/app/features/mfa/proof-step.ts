@@ -51,6 +51,9 @@ let nextId = 0;
         [error]="passwordError ? t(passwordError.key, passwordError.params) : undefined"
         [(value)]="password"
       />
+      <p class="ft-visually-hidden" role="alert">
+        {{ passwordError ? t(passwordError.key, passwordError.params) : '' }}
+      </p>
       <pn-checkbox name="showPassword" [(checked)]="showPassword">{{
         t('auth.field.showPassword')
       }}</pn-checkbox>
@@ -122,7 +125,7 @@ export class MfaProofStep {
   protected readonly banner = computed(
     () => this.errors.form() ?? (this.tried() ? undefined : this.reason()),
   );
-  protected readonly busy = signal(false);
+  readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
 
   constructor() {
@@ -132,11 +135,15 @@ export class MfaProofStep {
   protected async send(event: Event): Promise<void> {
     event.preventDefault();
     if (this.busy() || !this.online()) return;
+    this.errors.clear();
+    this.tried.set(true);
+    if (this.askCode() && this.errors.codeMissing(this.code())) {
+      this.codeField()?.focus();
+      return;
+    }
     const ask = this.ask();
     if (ask && !(await ask())) return;
     this.busy.set(true);
-    this.tried.set(true);
-    this.errors.clear();
     try {
       await this.prove()({ currentPassword: this.password(), code: this.code() });
     } catch (error) {

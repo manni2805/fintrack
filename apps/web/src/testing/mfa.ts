@@ -26,7 +26,10 @@ export const mfaStatus = (overrides: Partial<MfaStatusResponse> = {}): MfaStatus
   ...overrides,
 });
 
-/** Everything the browser keeps beyond this page's memory, to look for secrets in it. */
+/**
+ * What the browser keeps beyond this page's memory, to look for secrets in it. Of databases and
+ * caches only the names: the app has none, so a new one would show up here.
+ */
 export async function keptByBrowser(): Promise<string> {
   const databases = 'indexedDB' in globalThis ? await indexedDB.databases() : [];
   const caches = 'caches' in globalThis ? await globalThis.caches.keys() : [];

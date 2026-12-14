@@ -93,7 +93,7 @@ export class MfaAuthenticatorStep {
   );
   protected readonly code = signal('');
   protected readonly errors = new StepErrors();
-  protected readonly busy = signal(false);
+  readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
 
   constructor() {
@@ -108,8 +108,12 @@ export class MfaAuthenticatorStep {
   protected async send(event: Event): Promise<void> {
     event.preventDefault();
     if (this.busy() || !this.online()) return;
-    this.busy.set(true);
     this.errors.clear();
+    if (this.errors.codeMissing(this.code())) {
+      this.field()?.focus();
+      return;
+    }
+    this.busy.set(true);
     try {
       await this.confirm()(this.code());
     } catch (error) {

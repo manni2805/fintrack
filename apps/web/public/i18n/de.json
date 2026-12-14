@@ -526,7 +526,8 @@
       "recoveryHint": "Groß- und Kleinschreibung und Striche spielen keine Rolle.",
       "useRecovery": "Wiederherstellungscode verwenden",
       "useApp": "Authenticator-App verwenden",
-      "recoveryStillWorks": "Du kannst stattdessen einen Wiederherstellungscode verwenden."
+      "recoveryStillWorks": "Ein Wiederherstellungscode funktioniert vielleicht trotzdem.",
+      "missing": "Gib den Code ein."
     },
     "copyFailed": "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn selbst.",
     "recovery": {

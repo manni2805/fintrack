@@ -86,6 +86,9 @@ describe('D02 with a second factor', () => {
     expect(verify.request.body).toEqual({ code: '123456' });
     verify.flush({ status: 'signedIn' });
     await answerCsrf('new');
+    await refresh();
+    // Still the code step until the session is read.
+    expect(dialog().querySelector('input[name="password"]')).toBeNull();
     http().expectOne('/api/auth/me').flush(me({}, 'en'));
     await settle();
     const replay = http().expectOne({ method: 'PATCH', url: '/api/me' });
@@ -129,7 +132,7 @@ describe('D02 with a second factor', () => {
     await refresh();
     expect(textOf(dialog().querySelector('pn-banner'))).toContain('Try again in 45 seconds.');
     expect(textOf(dialog().querySelector('pn-banner'))).toContain(
-      'You can use a recovery code instead.',
+      'A recovery code may still work.',
     );
   });
 

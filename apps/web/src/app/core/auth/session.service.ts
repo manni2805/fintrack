@@ -72,6 +72,8 @@ export class SessionService {
   private readonly meState = signal<MeResponse | null>(null);
   private readonly unavailableState = signal(false);
   private readonly pendingState = signal<PendingStep | null>(null);
+  /** The code was right and is used up, but the new session could not be read yet. */
+  private codeAccepted = false;
   private note: SignInNote | null = null;
 
   /** `GET /api/config`; `null` until loaded. */
@@ -133,29 +135,38 @@ export class SessionService {
 
   /**
    * A06 and the second step of D02: a code of the authenticator app or a recovery code finishes the
-   * pending sign-in. An expired one (`401 MFA_SIGN_IN_EXPIRED`) is dropped with a note for A03.
+   * pending sign-in. An expired one (`401 MFA_SIGN_IN_EXPIRED`) is dropped with a note for A03. If
+   * only reading the new session failed, calling it again does just that: the code is used up.
    */
   async verifyCode(code: string): Promise<void> {
-    const body: MfaCodeRequest = { code };
-    const answer = this.http.post<SignInResponse>('/api/auth/mfa/verify', body, noRelogin());
-    try {
-      await firstValueFrom(answer);
-    } catch (error) {
-      throw this.pendingFailed(error);
+    if (!this.codeAccepted) {
+      const body: MfaCodeRequest = { code };
+      const answer = this.http.post<SignInResponse>('/api/auth/mfa/verify', body, noRelogin());
+      try {
+        await firstValueFrom(answer);
+      } catch (error) {
+        throw this.pendingFailed(error);
+      }
+      this.codeAccepted = true;
     }
     await this.completeSignIn();
   }
 
-  /** The token and the user of a new session; throws when they cannot be loaded. */
+  /**
+   * The token and the user of a new session; throws when they cannot be loaded. The step stays until
+   * then, so its page or dialog can try again.
+   */
   async completeSignIn(): Promise<void> {
-    this.pendingState.set(null);
     await this.csrf.refresh();
-    if (!(await this.loadUser())) throw new ApiError(401, null);
+    const me = await this.loadUser();
+    this.codeAccepted = this.codeAccepted && me !== null;
+    if (me === null) throw new ApiError(401, null);
+    this.setPending(null);
   }
 
   /** Forgets a pending sign-in here (the user left, or it ended), with a note for A03. */
   dropPendingSignIn(note: SignInNote | null = null): void {
-    this.pendingState.set(null);
+    this.setPending(null);
     this.note = note;
     this.csrf.invalidate();
   }
@@ -167,9 +178,12 @@ export class SessionService {
     return note;
   }
 
-  /** Drops the pending sign-in if `error` says that it has ended; returns the error. */
+  /**
+   * Drops the pending sign-in if `error` says that it has ended; returns the error. An answer that
+   * comes after the user left the step leaves no note for a later sign-in.
+   */
   pendingFailed(error: unknown): unknown {
-    if (error instanceof ApiError) {
+    if (error instanceof ApiError && this.pendingState() !== null) {
       if (error.code === ErrorCode.MFA_SIGN_IN_EXPIRED) this.dropPendingSignIn('expired');
       if (error.code === ErrorCode.MFA_ALREADY_ENABLED) this.dropPendingSignIn('alreadySetUp');
     }
@@ -222,7 +236,7 @@ export class SessionService {
    */
   endLocally(): void {
     this.meState.set(null);
-    this.pendingState.set(null);
+    this.setPending(null);
     this.csrf.invalidate();
     this.offlineCache.clear();
     this.language.useDeviceLanguage();
@@ -314,9 +328,14 @@ export class SessionService {
       await this.completeSignIn();
     } else {
       this.csrf.invalidate();
-      this.pendingState.set(status);
+      this.setPending(status);
     }
     return status;
+  }
+
+  private setPending(step: PendingStep | null): void {
+    this.pendingState.set(step);
+    this.codeAccepted = false;
   }
 
   private signedIn(me: MeResponse): void {

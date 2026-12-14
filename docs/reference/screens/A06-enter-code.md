@@ -25,10 +25,10 @@ Finish the sign-in of an account with two-factor sign-in: a code of the authenti
 
 ## Rules
 
-- The field has `autocomplete="one-time-code"` and a numeric keyboard for the app's code, a text keyboard and `autocomplete="off"` for a recovery code. It has the focus when the page opens. There is **no automatic submit**: the user presses “Sign in” or Enter.
+- The field has `autocomplete="one-time-code"` and a numeric keyboard for the app's code, a text keyboard and `autocomplete="off"` for a recovery code. It has the focus when the page opens. There is **no automatic submit**: the user presses “Sign in” or Enter. An empty field is not sent (“Enter the code.”), because the API would count it as a wrong code.
 - The code goes into one field, not six boxes: pasting, password managers and screen readers work.
 - A wrong, used or expired code looks the same: field error “The code is wrong, has expired or was already used.”; the field keeps the focus and its text.
-- `429`: the waiting time in a banner, in hours when it is long (the codes of the app have a daily limit). For a code of the app it adds “You can use a recovery code instead.”, because recovery codes are counted separately. Field and actions stay usable.
+- `429`: the waiting time in a banner, in hours when it is long (the codes of the app have a daily limit). For a code of the app it adds “A recovery code may still work.”: recovery codes do not count for the limit of the account, only for the one of the address. Field and actions stay usable.
 - The sign-in waits for 10 minutes and 5 codes. Afterwards (`401 MFA_SIGN_IN_EXPIRED`) A03 opens and says “The sign-in has expired. Sign in again.”
 - That a code is needed is known in memory only, the code itself in this page only: nothing in storage, the address or the history. A reload leads to A03.
 - Offline: “You are offline. You need an internet connection to sign in.”, the primary action is disabled.

@@ -526,7 +526,8 @@
       "recoveryHint": "Upper or lower case and dashes don’t matter.",
       "useRecovery": "Use a recovery code",
       "useApp": "Use the authenticator app",
-      "recoveryStillWorks": "You can use a recovery code instead."
+      "recoveryStillWorks": "A recovery code may still work.",
+      "missing": "Enter the code."
     },
     "copyFailed": "Copying didn’t work. Select the text and copy it yourself.",
     "recovery": {

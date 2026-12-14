@@ -81,10 +81,13 @@ export class EnterCodePage {
   protected readonly errors = new StepErrors();
   protected readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
+  /** An answer that comes after the user left must not move them again. */
+  private left = false;
 
   constructor() {
     focusStep(() => this.field());
     inject(DestroyRef).onDestroy(() => {
+      this.left = true;
       if (this.session.pendingStep() !== null) this.session.dropPendingSignIn();
     });
   }
@@ -92,12 +95,17 @@ export class EnterCodePage {
   protected async send(event: Event): Promise<void> {
     event.preventDefault();
     if (this.busy() || !this.online()) return;
-    this.busy.set(true);
     this.errors.clear();
+    if (this.errors.codeMissing(this.code())) {
+      this.field()?.focus();
+      return;
+    }
+    this.busy.set(true);
     try {
       await this.session.verifyCode(this.code());
       await this.flow.next();
     } catch (error) {
+      if (this.left) return;
       if (error instanceof ApiError && error.code === ErrorCode.MFA_SIGN_IN_EXPIRED) {
         // A03 says why.
         this.back();

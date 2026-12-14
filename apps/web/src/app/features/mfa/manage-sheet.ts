@@ -68,6 +68,7 @@ const PROOF_TEXTS: Record<MfaAction, { title: string; text: string; submit: stri
           } @else if (current.kind === 'proof') {
             @let texts = proofTexts[current.action];
             <ft-mfa-proof-step
+              #proof
               askCode
               [text]="t(texts.text)"
               [submitLabel]="t(texts.submit)"
@@ -75,18 +76,35 @@ const PROOF_TEXTS: Record<MfaAction, { title: string; text: string; submit: stri
               [ask]="current.action === 'turnOff' ? askToTurnOff : undefined"
               [prove]="prove[current.action]"
             >
-              <button pnButton variant="plain" size="lg" block type="button" (click)="back()">
+              <button
+                pnButton
+                variant="plain"
+                size="lg"
+                block
+                type="button"
+                [disabled]="proof.busy()"
+                (click)="back()"
+              >
                 {{ t('common.back') }}
               </button>
             </ft-mfa-proof-step>
           } @else if (current.kind === 'authenticator') {
             <ft-mfa-authenticator-step
+              #authenticator
               [enrolment]="current.enrolment"
               [submitLabel]="t('mfa.manage.replace')"
               [note]="t('mfa.setUp.othersSignedOut')"
               [confirm]="confirmReplacement"
             >
-              <button pnButton variant="plain" size="lg" block type="button" (click)="back()">
+              <button
+                pnButton
+                variant="plain"
+                size="lg"
+                block
+                type="button"
+                [disabled]="authenticator.busy()"
+                (click)="back()"
+              >
                 {{ t('common.back') }}
               </button>
             </ft-mfa-authenticator-step>
