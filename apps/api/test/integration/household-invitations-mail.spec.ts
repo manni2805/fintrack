@@ -391,6 +391,42 @@ describe('household invitations by e-mail when delivery fails', () => {
       expect.objectContaining({ target_id: id, meta: { renewal: true, reverted: true } }),
     );
   });
+
+  it.each([
+    ['is still an admin: theirs again', 'admin', true],
+    ['is an admin no longer: stays with the one who renewed it', 'member', false],
+  ])('gives the old link back when the first sender %s', async (_, role, returned) => {
+    const sender = await seedUser(app, { email: `hh-first-${role}@example.test` });
+    const hid = await seedHousehold(app, {
+      members: [
+        { userId: admin.id, role: 'admin' },
+        { userId: sender.id, role: 'admin' },
+      ],
+    });
+    const id = randomUUID();
+    await dataSource.query(
+      `INSERT INTO household_invitation
+         (id, household_id, email, via, token_hash, can_edit, created_by, created_at, expires_at)
+       VALUES ($1, $2, 'hh-first@example.test', 'email', sha256($3), false, $4, now(),
+               now() + interval '2 days')`,
+      [id, hid, Buffer.from(id), sender.id],
+    );
+    await dataSource.query(
+      'UPDATE household_member SET role = $3 WHERE household_id = $1 AND user_id = $2',
+      [hid, sender.id, role],
+    );
+    const response = await request(server)
+      .post(`/api/households/${hid}/invitations/${id}/renew`)
+      .set(withSession(token))
+      .send();
+    expect(response.status).toBe(503);
+    expect(
+      await dataSource.query(
+        'SELECT created_by, token_hash = sha256($2) AS old_link FROM household_invitation WHERE id = $1',
+        [id, Buffer.from(id)],
+      ),
+    ).toEqual([{ created_by: returned ? sender.id : admin.id, old_link: true }]);
+  });
 });
 
 describe('household invitations by e-mail without SMTP', () => {
