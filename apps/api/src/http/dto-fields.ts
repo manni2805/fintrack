@@ -1,4 +1,4 @@
-import { ValidateBy, ValidateIf } from 'class-validator';
+import { Matches, ValidateBy, ValidateIf } from 'class-validator';
 
 /** Validate only when the field is present; unlike `@IsOptional()` a `null` is still rejected. */
 export const IfPresent = () => ValidateIf((_object: object, value: unknown) => value !== undefined);
@@ -17,6 +17,12 @@ export const MaxCodePoints = (max: number) =>
       defaultMessage: () => `$property must have at most ${max} characters`,
     },
   });
+
+/**
+ * A text of one line without control characters, for names. PostgreSQL refuses NUL in a text, so it
+ * must not get past the DTO. The field error is `MATCHES`.
+ */
+export const OneLine = () => Matches(/^\P{Cc}*$/u);
 
 /** For `@Transform()`: trims a string; anything else is left for the validators to reject. */
 export const trimmed = ({ value }: { value: unknown }) =>

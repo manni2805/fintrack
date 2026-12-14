@@ -14,23 +14,10 @@ import {
 } from '@fintrack/shared';
 import { ApiProperty, ApiPropertyOptional, PartialType, PickType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import {
-  IsIn,
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Matches,
-  Max,
-  Min,
-} from 'class-validator';
-import { IfPresent, MaxCodePoints, trimmed } from '../../http/dto-fields.js';
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import { IfPresent, MaxCodePoints, OneLine, trimmed } from '../../http/dto-fields.js';
 
 const BANK_KEYS = BANKS.map((bank) => bank.key);
-
-/** No control characters: PostgreSQL refuses NUL in a text, and a name is one line. */
-const ONE_LINE = /^\P{Cc}*$/u;
 
 export class AccountDto implements AccountInfo {
   @ApiProperty({ format: 'uuid' })
@@ -98,7 +85,7 @@ export class AccountCreateRequestDto implements AccountCreateRequest {
   @IsString()
   @IsNotEmpty()
   @MaxCodePoints(ACCOUNT_NAME_MAX_LENGTH)
-  @Matches(ONE_LINE)
+  @OneLine()
   name!: string;
 
   @ApiProperty({ enum: ACCOUNT_TYPES })
@@ -127,7 +114,7 @@ export class AccountCreateRequestDto implements AccountCreateRequest {
   @IsString()
   @IsNotEmpty()
   @MaxCodePoints(BANK_NAME_MAX_LENGTH)
-  @Matches(ONE_LINE)
+  @OneLine()
   bankName?: string | null;
 
   @ApiPropertyOptional({
