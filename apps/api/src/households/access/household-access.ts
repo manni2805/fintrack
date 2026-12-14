@@ -149,6 +149,7 @@ export class HouseholdAccess {
     const membership = await this.membership(userId, householdId, manager, options);
     if (membership === null) throw householdNotFound();
     authorize(membership, action);
-    return { householdId, userId, membership };
+    // As stored: a UUID in the path may be in upper case.
+    return { householdId: householdId.toLowerCase(), userId, membership };
   }
 }

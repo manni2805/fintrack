@@ -36,6 +36,15 @@ describe('accounts of a household (S06, B09)', () => {
     t.send(person, 'get', `/households/${householdId}/accounts`);
 
   describe('POST /api/households/:hid/accounts', () => {
+    it('answers with the stored household id, however the path spells it', async () => {
+      const sent = body();
+      for (const status of [201, 200]) {
+        const response = await create('editor', sent, hid.toUpperCase());
+        expect(response.status).toBe(status);
+        expect(response.body).toMatchObject({ householdId: hid });
+      }
+    });
+
     it('creates an account that belongs to its creator', async () => {
       const sent = body({
         name: '  Tagesgeld ',
