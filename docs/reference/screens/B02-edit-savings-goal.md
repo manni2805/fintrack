@@ -20,6 +20,7 @@ Primary action: “Save changes” (`filled lg block`).
 
 ## Rules
 
+- Only changed fields are sent. A member who cannot see the accounts (`accountId` is `null`) gets no account field and can edit the rest.
 - Target below the saved amount → the goal counts as reached immediately.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 

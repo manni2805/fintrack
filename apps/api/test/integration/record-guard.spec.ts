@@ -60,6 +60,13 @@ class RecordGuardTestController {
     return { recordId: record.recordId };
   }
 
+  /** A route about two areas of the household. */
+  @Get(':id/both')
+  @RecordAction('account', 'accounts.update', 'goals.read')
+  both(): { reached: boolean } {
+    return { reached: true };
+  }
+
   /** Someone takes the record on a route that checked nothing. */
   @Get()
   unchecked(@CurrentRecord() record: RecordContext): RecordContext {
@@ -155,6 +162,20 @@ describe('central guard of short paths (ADR 0011)', () => {
     const id = await seedAccount(app, hidden, { ownerId: viewer.id });
     expect((await get(`/${id}`, viewer)).status).toBe(404);
     expect((await get(`/${id}`, admin)).status).toBe(200);
+  });
+
+  it('needs every action of a route, and hides the record if one of them is hidden', async () => {
+    expect((await get(`/${ofViewer}/both`, viewer)).status).toBe(200);
+    expect((await get(`/${ofAdmin}/both`, viewer)).status).toBe(403);
+    const withoutGoals = await seedHousehold(app, {
+      members: [{ userId: admin.id, role: 'admin' }, { userId: viewer.id }],
+      sharing: { goals: false },
+    });
+    for (const ownerId of [viewer.id, admin.id]) {
+      const id = await seedAccount(app, withoutGoals, { ownerId });
+      expect((await get(`/${id}/both`, viewer)).status).toBe(404);
+      expect((await get(`/${id}/both`, admin)).status).toBe(200);
+    }
   });
 
   it('checks the session and the CSRF token before it looks at the record', async () => {

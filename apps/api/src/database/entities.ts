@@ -1,5 +1,6 @@
 import { Account } from '../accounts/account.entity.js';
 import { AuditEvent } from '../audit/audit-event.entity.js';
+import { Goal } from '../goals/goal.entity.js';
 import { Household } from '../households/household.entity.js';
 import { HouseholdInvitation } from '../households/household-invitation.entity.js';
 import { HouseholdMember } from '../households/household-member.entity.js';
@@ -21,6 +22,7 @@ export const entities = [
   AppInvitation,
   AppUser,
   AuditEvent,
+  Goal,
   Household,
   HouseholdInvitation,
   HouseholdMember,

@@ -53,7 +53,7 @@ Test first. Unit tests for domain logic; API tests for every endpoint including 
 
 Pane components first; FinTrack-own building blocks only for app-specific composition; anything generic that Pane lacks is reported as a Pane candidate, never rebuilt silently. Every UI change gets a conformance check (`pane-conformance` skill). The screen descriptions mark FinTrack-own parts and Pane candidates.
 
-FinTrack's own icons (savings goals and a few UI icons, derived from Lucide) are registered with Pane through `PN_ICONS` (`provideFinTrackIcons()`) and drawn by `pn-icon` like Pane's own; their names never collide with Pane's. `GOAL_ICONS` lists the icons a savings goal can have.
+FinTrack's own icons (savings goals and a few UI icons, derived from Lucide) are registered with Pane through `PN_ICONS` (`provideFinTrackIcons()`) and drawn by `pn-icon` like Pane's own; their names never collide with Pane's. `GOAL_ICONS` in `packages/shared` lists the icons a savings goal can have: the API checks the name, the web app has the drawing.
 
 ## Appearance
 

@@ -33,7 +33,7 @@ The API is used by FinTrack's own web app (an Angular client generated from the 
 **Validation**
 
 - Every body, query and path parameter goes through a DTO with a whitelist: unknown properties are rejected (`forbidNonWhitelisted`), types are transformed explicitly, server-owned fields (`householdId`, `createdBy`, `cycleNo`, `source`, `executedCount`, `deletedAt`) are never accepted.
-- Names (of people, households, accounts and banks) are trimmed, one line without control characters (field error `MATCHES`) and limited in Unicode code points (`MAX_LENGTH`), like `char_length` of PostgreSQL. A text that reaches the database must not contain NUL, which PostgreSQL refuses; the input check stops it, not a filter for database errors.
+- Names (of people, households, accounts, banks and savings goals) are trimmed, one line without control characters (field error `MATCHES`) and limited in Unicode code points (`MAX_LENGTH`), like `char_length` of PostgreSQL. A text that reaches the database must not contain NUL, which PostgreSQL refuses; the input check stops it, not a filter for database errors.
 - E-mail addresses that are stored or get mail contain no control characters (field error `IS_EMAIL`): the mail library replaces them with a space, so the mail would go to another address than the stored one.
 - The OpenAPI document is generated from the DTOs; the Angular client is generated from it.
 - Open: the validation library – `class-validator` with Nest's `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`) or Zod schemas in `packages/shared` with a Nest adapter. It is decided with the first endpoint that has a body; either way the whitelist rule above holds.
@@ -44,6 +44,14 @@ The API is used by FinTrack's own web app (an Angular client generated from the 
 - “An identical body” means: the values of the request equal the **stored** ones. No copy or hash of the first request is kept. If the record was edited before the request is repeated, the answer is `409`, which is safe: nothing is created or overwritten.
 - Every other reuse of an id answers `409 ID_CONFLICT`, the same for an id in the same household, in another one or of another user. That an id exists somewhere is no secret worth hiding: ids are random and not secret, and the answer says nothing about the record.
 - **Exception to the rule for lists:** `GET /api/households/:hid/accounts` answers a plain array. The page always shows every account with the total, and a household has at most 100 accounts (`409 ACCOUNT_LIMIT_REACHED`). Lists that grow with use, such as bookings, stay paged.
+
+### Implementation (savings goals API, 2026-12-14)
+
+- The list of goals is the second plain array, for the same reason as the accounts: S02 shows all of them, and a household has at most 100 (`409 GOAL_LIMIT_REACHED`).
+- **A repeated create** compares the values with the stored goal as for accounts; a missing `dueDate` or `repeatRule` counts as its default. Exception: if the user can no longer see the accounts, `accountId` is not compared. The goal is theirs and the request was already done, so they get `200` with `accountId: null`; a `409` for another account would tell where the money is kept now.
+- **Dates** stay strings from the request to the column and back. `isCalendarDate()` in `packages/shared` accepts real days from 2000-01-01 to 2199-12-31 (field error `IS_DATE_STRING`), and the database connection reads `date` columns as text. The default of the driver is midnight in the time zone of the process, which can be another day.
+- **A body with variants**, such as `repeatRule`, refuses a field that the chosen variant does not have with `UNKNOWN_FIELD`, like a field that no variant has.
+- An id of another record in the body that the user cannot use is a field error (`accountId: ACCOUNT_UNKNOWN`), not 404 ([ADR 0011](0011-household-permissions-and-isolation.md#implementation-savings-goals-api-2026-12-14)).
 
 ### Consequences
 

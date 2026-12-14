@@ -29,6 +29,8 @@ describe('ErrorCode', () => {
       'MFA_ENROLMENT_EXPIRED',
       'ID_CONFLICT',
       'ACCOUNT_LIMIT_REACHED',
+      'ACCOUNT_HAS_GOALS',
+      'GOAL_LIMIT_REACHED',
     ]);
   });
 

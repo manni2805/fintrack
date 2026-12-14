@@ -21,6 +21,7 @@ import { CLOCK, type Clock } from '../../src/common/clock.js';
 import { uuidv7 } from '../../src/common/uuid.js';
 import type { AppConfig, DatabaseConfig } from '../../src/config/app-config.js';
 import { createDataSourceOptions } from '../../src/database/data-source-options.js';
+import { Goal } from '../../src/goals/goal.entity.js';
 import { AppInvitationService } from '../../src/invitations/app-invitation.service.js';
 import { createLogger } from '../../src/logging/logger.js';
 
@@ -363,6 +364,34 @@ export async function seedAccount(
       balanceUpdatedAt: now,
       attentionIgnoredAt: null,
       createdBy: values.ownerId ?? null,
+      createdAt: now,
+      ...values,
+    });
+  return id;
+}
+
+/** A savings goal, written directly to the database. */
+export async function seedGoal(
+  app: NestExpressApplication,
+  householdId: string,
+  accountId: string,
+  values: Partial<Goal> = {},
+): Promise<string> {
+  const now = app.get<Clock>(CLOCK).now();
+  const id = values.id ?? uuidv7(now);
+  await app
+    .get(DataSource)
+    .getRepository(Goal)
+    .insert({
+      id,
+      householdId,
+      accountId,
+      name: `Ziel ${id}`,
+      icon: 'target',
+      targetCents: 100_000,
+      dueDate: null,
+      repeatRule: { type: 'none' },
+      createdBy: null,
       createdAt: now,
       ...values,
     });

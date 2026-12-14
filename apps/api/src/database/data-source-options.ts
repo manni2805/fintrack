@@ -1,5 +1,6 @@
 import type { DataSourceOptions } from 'typeorm';
 import type { DatabaseConfig } from '../config/app-config.js';
+import { columnTypes } from './column-types.js';
 import { entities } from './entities.js';
 import { migrations } from './migrations/index.js';
 import { SnakeNamingStrategy } from './snake-naming.strategy.js';
@@ -24,6 +25,7 @@ export function createDataSourceOptions(database: DatabaseConfig): DataSourceOpt
     // instead of hanging forever when the pool is exhausted. Also the timeout for connecting.
     poolSize: 10,
     connectTimeoutMS: 10_000,
+    extra: { types: columnTypes() },
     entities,
     migrations,
     migrationsTableName: MIGRATIONS_TABLE,

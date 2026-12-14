@@ -46,7 +46,7 @@ export class AccountsTestApp {
   }
 
   /** A shared household with an admin (without `can_edit`), an editor and a viewer. */
-  household(sharing: { balances?: boolean } = {}): Promise<string> {
+  household(sharing: { balances?: boolean; goals?: boolean } = {}): Promise<string> {
     return seedHousehold(this.app, {
       members: [
         { userId: this.users.admin.id, role: 'admin' },

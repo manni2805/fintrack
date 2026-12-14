@@ -1,3 +1,4 @@
+import { MAX_CALENDAR_DATE, MIN_CALENDAR_DATE, isCalendarDate } from '@fintrack/shared';
 import { applyDecorators } from '@nestjs/common';
 import { IsString, Matches, MaxLength, ValidateBy, ValidateIf, isEmail } from 'class-validator';
 
@@ -43,6 +44,20 @@ export const NewEmail = () =>
     }),
     MaxLength(254),
   );
+
+/**
+ * A day of the calendar, `YYYY-MM-DD`, within the limits of `isCalendarDate()`. It stays a string on
+ * its way to the database and back. The field error is `IS_DATE_STRING`.
+ */
+export const CalendarDate = () =>
+  ValidateBy({
+    name: 'isDateString',
+    validator: {
+      validate: isCalendarDate,
+      defaultMessage: () =>
+        `$property must be a date from ${MIN_CALENDAR_DATE} to ${MAX_CALENDAR_DATE}`,
+    },
+  });
 
 /**
  * The last page a list can be asked for. With it the offset of every list, at most 100 records a

@@ -25,7 +25,8 @@ import { PN_ICONS } from '@manni2805/pane';
 
 /**
  * Icon name → SVG path data. Names must not collide with Pane's icons (`PN_ICON_PATHS`): an app
- * icon would replace Pane's icon of the same name everywhere.
+ * icon would replace Pane's icon of the same name everywhere. The names a savings goal can have are
+ * `GOAL_ICONS` in `@fintrack/shared`; each of them needs a drawing here or in Pane.
  */
 export const FINTRACK_ICONS: Readonly<Record<string, string>> = {
   // Savings goals
@@ -89,35 +90,6 @@ export const FINTRACK_ICONS: Readonly<Record<string, string>> = {
   palette:
     'M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8zM13 6.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0M17 10.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0M6 12.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0M8 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0',
 };
-
-/**
- * The icons a savings goal can have, in the order of the icon picker (B01). `goal.icon` stores one
- * of these names (data model). `heart`, `star`, `camera` and `globe` are Pane's own icons.
- */
-export const GOAL_ICONS = [
-  'target',
-  'plane',
-  'car',
-  'bike',
-  'house',
-  'gift',
-  'shield',
-  'umbrella',
-  'graduation-cap',
-  'laptop',
-  'heart',
-  'star',
-  'piggy-bank',
-  'music',
-  'paw',
-  'sofa',
-  'shopping-bag',
-  'heart-pulse',
-  'camera',
-  'globe',
-] as const;
-
-export type GoalIcon = (typeof GOAL_ICONS)[number];
 
 /** Registers {@link FINTRACK_ICONS} with Pane, so `<pn-icon name="piggy-bank" />` works. */
 export function provideFinTrackIcons(): EnvironmentProviders {

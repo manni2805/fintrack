@@ -1,6 +1,6 @@
-import { CLIENT_ID_OUT_OF_WINDOW, ErrorCode } from '@fintrack/shared';
+import { CLIENT_ID_OUT_OF_WINDOW } from '@fintrack/shared';
 import { isUUID } from 'class-validator';
-import { ApiException } from '../http/api-exception.js';
+import { fieldError } from '../http/api-exception.js';
 
 /** How far the time of an id from a device may be from the time of the server (ADR 0017). */
 const WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -14,9 +14,8 @@ const timeOf = (id: string) => Number.parseInt(id.replaceAll('-', '').slice(0, 1
  * `id` otherwise. Services call it before they write; whether the id is new is their question.
  */
 export function assertClientId(id: string, now: Date): void {
-  if (!isUUID(id, '7')) throw invalidId('IS_UUID');
-  if (Math.abs(timeOf(id) - now.getTime()) > WINDOW_MS) throw invalidId(CLIENT_ID_OUT_OF_WINDOW);
+  if (!isUUID(id, '7')) throw fieldError('id', 'IS_UUID');
+  if (Math.abs(timeOf(id) - now.getTime()) > WINDOW_MS) {
+    throw fieldError('id', CLIENT_ID_OUT_OF_WINDOW);
+  }
 }
-
-const invalidId = (code: string) =>
-  new ApiException(400, ErrorCode.VALIDATION_FAILED, {}, { id: { code, params: {} } });

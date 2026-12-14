@@ -3185,6 +3185,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "ACCOUNT_HAS_GOALS: savings goals use the account; the answer does not say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "summary": "Delete the account for good (its owner or an admin)",
@@ -3334,6 +3344,398 @@
         "summary": "“Ignore” on “Check balance”: no reminder for 30 days",
         "tags": [
           "accounts"
+        ]
+      }
+    },
+    "/api/households/{hid}/goals": {
+      "get": {
+        "description": "Not paged: a household has at most 100 savings goals.",
+        "operationId": "listGoals",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GoalDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or goals are not shared with them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "All savings goals by due date, those without a date last, then by name",
+        "tags": [
+          "goals"
+        ]
+      },
+      "post": {
+        "description": "The device creates the id, so the same request can be sent again: it answers 200 with the stored goal as long as no value has changed. A member who cannot see the accounts cannot choose one and so adds no goal.",
+        "operationId": "createGoal",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalCreateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same request was received before.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `id: CLIENT_ID_OUT_OF_WINDOW`, `name: GOAL_NAME_TAKEN`, `accountId: ACCOUNT_UNKNOWN`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or goals are not shared with them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT: the id is taken by another goal; GOAL_LIMIT_REACHED with `limit`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a savings goal",
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/goals/{id}": {
+      "get": {
+        "operationId": "readGoal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such goal, or it is in a household whose goals the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One savings goal",
+        "tags": [
+          "goals"
+        ]
+      },
+      "patch": {
+        "description": "Only the fields sent change. A member who cannot see the accounts leaves `accountId` out.",
+        "operationId": "updateGoal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalUpdateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `name: GOAL_NAME_TAKEN`, `accountId: ACCOUNT_UNKNOWN`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such goal, or it is in a household whose goals the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Edit a savings goal (admins and members who can edit)",
+        "tags": [
+          "goals"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteGoal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such goal, or it is in a household whose goals the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete a savings goal for good (admins and members who can edit)",
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/accounts/{id}/goals": {
+      "get": {
+        "operationId": "listAccountGoals",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GoalDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such account, or the user cannot see the accounts or the goals of its household.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The savings goals that use the account, in the order of the list of all goals",
+        "tags": [
+          "goals"
         ]
       }
     }
@@ -4666,6 +5068,251 @@
           "balanceCents"
         ]
       },
+      "RepeatRuleDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "weekly",
+              "monthly",
+              "quarterly",
+              "halfyearly",
+              "yearly",
+              "custom"
+            ]
+          },
+          "every": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "Only with the type `custom`, and required there."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "description": "Only with the type `custom`, and required there."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "GoalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "householdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The account that holds the money; `null` for a member who can see the goals but not the accounts."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "target",
+              "plane",
+              "car",
+              "bike",
+              "house",
+              "gift",
+              "shield",
+              "umbrella",
+              "graduation-cap",
+              "laptop",
+              "heart",
+              "star",
+              "piggy-bank",
+              "music",
+              "paw",
+              "sofa",
+              "shopping-bag",
+              "heart-pulse",
+              "camera",
+              "globe"
+            ]
+          },
+          "targetCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "`null` for a goal without a target date; it can be in the past."
+          },
+          "repeatRule": {
+            "$ref": "#/components/schemas/RepeatRuleDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "householdId",
+          "accountId",
+          "name",
+          "icon",
+          "targetCents",
+          "dueDate",
+          "repeatRule",
+          "createdAt"
+        ]
+      },
+      "GoalCreateRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A UUID v7 created on the device, its time at most 24 hours away from the time of the server (field error CLIENT_ID_OUT_OF_WINDOW)."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Stored trimmed; unique in the household without regard to case (field error GOAL_NAME_TAKEN)."
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "target",
+              "plane",
+              "car",
+              "bike",
+              "house",
+              "gift",
+              "shield",
+              "umbrella",
+              "graduation-cap",
+              "laptop",
+              "heart",
+              "star",
+              "piggy-bank",
+              "music",
+              "paw",
+              "sofa",
+              "shopping-bag",
+              "heart-pulse",
+              "camera",
+              "globe"
+            ]
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An account of the household that the user can see; any other one is the field error ACCOUNT_UNKNOWN."
+          },
+          "targetCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "From 2000-01-01 to 2199-12-31, also in the past; `null` for no target date."
+          },
+          "repeatRule": {
+            "description": "Default `{ \"type\": \"none\" }`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RepeatRuleDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "accountId",
+          "targetCents"
+        ]
+      },
+      "GoalUpdateRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Stored trimmed; unique in the household without regard to case (field error GOAL_NAME_TAKEN)."
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "target",
+              "plane",
+              "car",
+              "bike",
+              "house",
+              "gift",
+              "shield",
+              "umbrella",
+              "graduation-cap",
+              "laptop",
+              "heart",
+              "star",
+              "piggy-bank",
+              "music",
+              "paw",
+              "sofa",
+              "shopping-bag",
+              "heart-pulse",
+              "camera",
+              "globe"
+            ]
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An account of the household that the user can see; any other one is the field error ACCOUNT_UNKNOWN."
+          },
+          "targetCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "From 2000-01-01 to 2199-12-31, also in the past; `null` for no target date."
+          },
+          "repeatRule": {
+            "description": "Default `{ \"type\": \"none\" }`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RepeatRuleDto"
+              }
+            ]
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "required": [
@@ -4716,7 +5363,9 @@
               "MFA_NOT_ENABLED",
               "MFA_ENROLMENT_EXPIRED",
               "ID_CONFLICT",
-              "ACCOUNT_LIMIT_REACHED"
+              "ACCOUNT_LIMIT_REACHED",
+              "ACCOUNT_HAS_GOALS",
+              "GOAL_LIMIT_REACHED"
             ]
           },
           "params": {
