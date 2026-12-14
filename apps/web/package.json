@@ -22,6 +22,7 @@
     "@jsverse/transloco": "8.4.0",
     "@manni2805/pane": "0.2.1",
     "intl-messageformat": "12.2.1",
+    "qr": "0.7.2",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
   },

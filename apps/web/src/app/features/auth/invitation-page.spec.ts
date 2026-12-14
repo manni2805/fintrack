@@ -9,6 +9,7 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
+import { ENROLMENT, RECOVERY_CODES, keptByBrowser } from '../../../testing/mfa';
 import {
   LEVEL_1,
   answerCsrf,
@@ -231,14 +232,14 @@ describe('A05 accept an invitation', () => {
       );
     });
 
-    it('signed out without sign-up: only "Sign in", and says to open the link again', async () => {
+    it('signed out without sign-up: only "Sign in", and says that the invitation waits', async () => {
       const { root, refresh } = await openPage(`/invitation#token=${TOKEN}`);
       await answerCsrf();
       preview(false, null);
       await refresh();
       expect(textOf(root)).toContain('You are invited to the household “Wir zwei”.');
       expect(textOf(root)).toContain('Sign in to accept this invitation.');
-      expect(textOf(root)).toContain('open the invitation link again');
+      expect(textOf(root)).toContain('After signing in you come back to this invitation.');
       expect(button(root, 'Sign in')).toBeDefined();
       expect(root.querySelector('input')).toBeNull();
     });
@@ -252,6 +253,167 @@ describe('A05 accept an invitation', () => {
       click(root, 'I already have an account');
       await refresh();
       expect(TestBed.inject(Router).url).toBe('/login');
+    });
+
+    describe('while signing in', () => {
+      const url = () => TestBed.inject(Router).url;
+
+      /** Opens the link signed out, chooses "Sign in" and sends the password. */
+      async function signInFromInvitation(status: string) {
+        const { harness, root: page, refresh } = await openPage(`/invitation#token=${TOKEN}`);
+        await answerCsrf();
+        preview(false);
+        await refresh();
+        click(page, 'Sign in');
+        await refresh();
+        const root = () => harness.routeNativeElement as HTMLElement;
+        typeInto(root(), 'email', 'user@example.com');
+        typeInto(root(), 'password', 'my password 123');
+        click(root(), 'Sign in');
+        await settle();
+        http().expectOne('/api/auth/login').flush({ status });
+        await settle();
+        return { harness, refresh, root };
+      }
+
+      const signedInAs = async () => {
+        await answerCsrf('signed-in');
+        http()
+          .expectOne('/api/auth/me')
+          .flush(withHouseholds(me({}, 'en'), [privateSummary()]));
+        await settle();
+      };
+
+      /** The invitation is shown again, now to join; its token went from page to page in memory. */
+      async function expectToContinue(page: Awaited<ReturnType<typeof signInFromInvitation>>) {
+        await page.refresh();
+        expect(url()).toBe('/invitation');
+        const request = http().expectOne('/api/invitations/preview');
+        expect(request.request.body).toEqual({ token: TOKEN });
+        request.flush({
+          kind: 'household',
+          expiresAt: '2026-12-17T10:00:00.000Z',
+          boundToEmail: false,
+          signupAllowed: false,
+          household: { name: 'Wir zwei', inviterName: 'Erste Person', canEdit: true },
+        });
+        await page.refresh();
+        expect(button(page.root(), 'Join household')).toBeDefined();
+        expect(await keptByBrowser()).not.toContain(TOKEN);
+      }
+
+      it('continues after the password', async () => {
+        const page = await signInFromInvitation('signedIn');
+        await signedInAs();
+        await expectToContinue(page);
+      });
+
+      it('continues after the code of the second factor', async () => {
+        const page = await signInFromInvitation('mfaRequired');
+        await page.refresh();
+        expect(url()).toBe('/login/code');
+        typeInto(page.root(), 'code', '123456');
+        click(page.root(), 'Sign in');
+        await answerCsrf('pending');
+        http().expectOne('/api/auth/mfa/verify').flush({ status: 'signedIn' });
+        await signedInAs();
+        await expectToContinue(page);
+      });
+
+      it('continues after a required second factor was set up', async () => {
+        const page = await signInFromInvitation('mfaEnrolmentRequired');
+        await answerCsrf('pending');
+        http().expectOne('/api/auth/mfa/enrolment').flush(ENROLMENT);
+        await page.refresh();
+        typeInto(page.root(), 'code', '123456');
+        click(page.root(), 'Turn on');
+        await settle();
+        http()
+          .expectOne('/api/auth/mfa/enrolment/confirm')
+          .flush({ status: 'signedIn', recoveryCodes: RECOVERY_CODES });
+        await signedInAs();
+        await page.refresh();
+        click(page.root(), 'I have saved the codes');
+        await expectToContinue(page);
+      });
+
+      it('continues when the sign-in expired and starts again', async () => {
+        const page = await signInFromInvitation('mfaRequired');
+        await page.refresh();
+        typeInto(page.root(), 'code', '123456');
+        click(page.root(), 'Sign in');
+        await answerCsrf('pending');
+        failWith('/api/auth/mfa/verify', 401, ErrorCode.MFA_SIGN_IN_EXPIRED);
+        await page.refresh();
+        expect(url()).toBe('/login');
+        click(page.root(), 'Sign in');
+        await answerCsrf('pre-session');
+        http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
+        await signedInAs();
+        await expectToContinue(page);
+      });
+
+      it('Back on the sign-in page returns to the invitation', async () => {
+        const { harness, root, refresh } = await openPage(`/invitation#token=${TOKEN}`);
+        await answerCsrf();
+        preview(false);
+        await refresh();
+        click(root, 'Sign in');
+        await refresh();
+        (harness.routeNativeElement as HTMLElement)
+          .querySelector<HTMLButtonElement>('button[aria-label="Back"]')!
+          .click();
+        await refresh();
+        expect(url()).toBe('/invitation');
+        preview(false);
+        await refresh();
+        expect(textOf(harness.routeNativeElement)).toContain('Wir zwei');
+      });
+
+      it('is forgotten when the user leaves the sign-in pages', async () => {
+        const { harness, root, refresh } = await openPage(`/invitation#token=${TOKEN}`);
+        await answerCsrf();
+        preview(false);
+        await refresh();
+        click(root, 'Sign in');
+        await refresh();
+        await harness.navigateByUrl('/welcome');
+        await harness.navigateByUrl('/invitation');
+        await refresh();
+        http().expectNone('/api/invitations/preview');
+        expect(textOf(harness.routeNativeElement)).toContain('This invitation is no longer valid');
+      });
+
+      it('signing up accepts the invitation itself; the set-up then leads to the start page', async () => {
+        const { harness, root, refresh } = await openPage(`/invitation#token=${TOKEN}`);
+        await answerCsrf();
+        preview(true);
+        await refresh();
+        typeInto(root, 'name', 'Invited Person');
+        typeInto(root, 'email', 'invited@example.com');
+        typeInto(root, 'password', 'a long enough password');
+        click(root, 'Create account');
+        await settle();
+        const register = http().expectOne('/api/auth/register');
+        expect(register.request.body).toMatchObject({ invitationToken: TOKEN });
+        register.flush({ status: 'mfaEnrolmentRequired' });
+        await answerCsrf('pending');
+        http().expectOne('/api/auth/mfa/enrolment').flush(ENROLMENT);
+        await refresh();
+        const page = harness.routeNativeElement as HTMLElement;
+        expect(url()).toBe('/login/two-factor');
+        typeInto(page, 'code', '123456');
+        click(page, 'Turn on');
+        await settle();
+        http()
+          .expectOne('/api/auth/mfa/enrolment/confirm')
+          .flush({ status: 'signedIn', recoveryCodes: RECOVERY_CODES });
+        await signedInAs();
+        await refresh();
+        click(page, 'I have saved the codes');
+        await refresh();
+        expect(url()).toBe('/more');
+      });
     });
   });
 });

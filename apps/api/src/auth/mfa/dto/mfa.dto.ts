@@ -18,7 +18,7 @@ export class MfaCodeRequestDto implements MfaCodeRequest {
   @ApiProperty({
     maxLength: 64,
     description:
-      'Six digits of the authenticator app or, except when confirming a new authenticator, a recovery code; case, spaces and dashes do not matter.',
+      'Six digits of the authenticator app or, except when confirming a new authenticator, a recovery code; case, spaces and dashes do not matter, and in a recovery code O counts as 0, I and L as 1.',
   })
   @IsString()
   @MaxLength(64)

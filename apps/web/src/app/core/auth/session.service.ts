@@ -1,18 +1,20 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type {
-  ConfigResponse,
-  LoginRequest,
-  MeResponse,
-  MeUser,
-  PasswordChangeRequest,
-  PasswordForgotRequest,
-  PasswordResetRequest,
-  PreferencesResponse,
-  RegisterRequest,
-  SetupRequest,
-  SignInResponse,
-  SignInStatus,
+import {
+  type ConfigResponse,
+  ErrorCode,
+  type LoginRequest,
+  type MeResponse,
+  type MeUser,
+  type MfaCodeRequest,
+  type PasswordChangeRequest,
+  type PasswordForgotRequest,
+  type PasswordResetRequest,
+  type PreferencesResponse,
+  type RegisterRequest,
+  type SetupRequest,
+  type SignInResponse,
+  type SignInStatus,
 } from '@fintrack/shared';
 import { type Observable, Subject, firstValueFrom } from 'rxjs';
 import { LanguageService } from '../../i18n/language.service';
@@ -28,6 +30,15 @@ import { ThemeService } from '../theme/theme.service';
  */
 export const HOME_URL = '/more';
 
+/** What a sign-in still needs after the right password (ADR 0024). */
+export type PendingStep = Exclude<SignInStatus, 'signedIn'>;
+
+/**
+ * Why A03 asks for the password again: the pending sign-in expired, the second factor was set up
+ * elsewhere meanwhile, or this FinTrack requires one since the last sign-in (D02).
+ */
+export type SignInNote = 'expired' | 'alreadySetUp' | 'required';
+
 /** What sign-up and setup send besides the language, which the service adds. */
 export type AccountInput = Omit<SetupRequest, 'language'>;
 
@@ -42,6 +53,10 @@ const noRelogin = () => ({ context: new HttpContext().set(SKIP_RELOGIN, true) })
  * Every step that replaces the session (setup, sign-up, sign-in, password change) fetches the new
  * CSRF token before it resolves. A signed-in user's language and appearance come from the account:
  * the language for this session only, the appearance also into the device cache (ADR 0003).
+ *
+ * With a second factor (ADR 0024) the right password is not a session yet: `pendingStep` says what
+ * is missing (A06 a code, A07 the set-up). It is kept in memory only, so a reload leads to A03; the
+ * server ends the pending sign-in by itself after 10 minutes.
  */
 @Injectable({ providedIn: 'root' })
 export class SessionService {
@@ -56,6 +71,10 @@ export class SessionService {
   private readonly configState = signal<ConfigResponse | null>(null);
   private readonly meState = signal<MeResponse | null>(null);
   private readonly unavailableState = signal(false);
+  private readonly pendingState = signal<PendingStep | null>(null);
+  /** The code was right and is used up, but the new session could not be read yet. */
+  private codeAccepted = false;
+  private note: SignInNote | null = null;
 
   /** `GET /api/config`; `null` until loaded. */
   readonly config = this.configState.asReadonly();
@@ -64,6 +83,8 @@ export class SessionService {
   readonly user = computed(() => this.meState()?.user ?? null);
   /** The API could not be reached at start. */
   readonly unavailable = this.unavailableState.asReadonly();
+  /** The step that is missing to finish the sign-in; `null` when none is waiting. */
+  readonly pendingStep = this.pendingState.asReadonly();
   /**
    * Emits when the signed-in user's session ends here or another user takes over (sign-out, the
    * re-login dialog discarded or a different user signed in): open sheets close and drop their
@@ -85,12 +106,12 @@ export class SessionService {
   }
 
   /** A00: creates the instance admin and signs it in; the active language goes to the account. */
-  async setUp(input: AccountInput): Promise<void> {
+  async setUp(input: AccountInput): Promise<SignInStatus> {
     const body: SetupRequest = { ...input, language: this.language.lang() };
     const answer = this.http.post<SignInResponse>('/api/setup', body, noRelogin());
     const { status } = await firstValueFrom(answer);
     this.markSetUp();
-    await this.startedNewSession(status);
+    return this.startedNewSession(status);
   }
 
   /** The instance has its admin (after A00, or `409 SETUP_ALREADY_COMPLETED` from someone else). */
@@ -99,17 +120,74 @@ export class SessionService {
   }
 
   /** A02 / A05: creates an account (with the token of an invitation link) and signs it in. */
-  async register(input: AccountInput & { invitationToken?: string }): Promise<void> {
+  async register(input: AccountInput & { invitationToken?: string }): Promise<SignInStatus> {
     const body: RegisterRequest = { ...input, language: this.language.lang() };
     const answer = this.http.post<SignInResponse>('/api/auth/register', body, noRelogin());
-    await this.startedNewSession((await firstValueFrom(answer)).status);
+    return this.startedNewSession((await firstValueFrom(answer)).status);
   }
 
   /** A03 and the re-login dialog D02. */
-  async signIn(email: string, password: string): Promise<MeResponse> {
+  async signIn(email: string, password: string): Promise<SignInStatus> {
     const body: LoginRequest = { email, password };
     const answer = this.http.post<SignInResponse>('/api/auth/login', body, noRelogin());
     return this.startedNewSession((await firstValueFrom(answer)).status);
+  }
+
+  /**
+   * A06 and the second step of D02: a code of the authenticator app or a recovery code finishes the
+   * pending sign-in. An expired one (`401 MFA_SIGN_IN_EXPIRED`) is dropped with a note for A03. If
+   * only reading the new session failed, calling it again does just that: the code is used up.
+   */
+  async verifyCode(code: string): Promise<void> {
+    if (!this.codeAccepted) {
+      const body: MfaCodeRequest = { code };
+      const answer = this.http.post<SignInResponse>('/api/auth/mfa/verify', body, noRelogin());
+      try {
+        await firstValueFrom(answer);
+      } catch (error) {
+        throw this.pendingFailed(error);
+      }
+      this.codeAccepted = true;
+    }
+    await this.completeSignIn();
+  }
+
+  /**
+   * The token and the user of a new session; throws when they cannot be loaded. The step stays until
+   * then, so its page or dialog can try again.
+   */
+  async completeSignIn(): Promise<void> {
+    await this.csrf.refresh();
+    const me = await this.loadUser();
+    this.codeAccepted = this.codeAccepted && me !== null;
+    if (me === null) throw new ApiError(401, null);
+    this.setPending(null);
+  }
+
+  /** Forgets a pending sign-in here (the user left, or it ended), with a note for A03. */
+  dropPendingSignIn(note: SignInNote | null = null): void {
+    this.setPending(null);
+    this.note = note;
+    this.csrf.invalidate();
+  }
+
+  /** Why the password is asked again; handed over once. */
+  takeSignInNote(): SignInNote | null {
+    const note = this.note;
+    this.note = null;
+    return note;
+  }
+
+  /**
+   * Drops the pending sign-in if `error` says that it has ended; returns the error. An answer that
+   * comes after the user left the step leaves no note for a later sign-in.
+   */
+  pendingFailed(error: unknown): unknown {
+    if (error instanceof ApiError && this.pendingState() !== null) {
+      if (error.code === ErrorCode.MFA_SIGN_IN_EXPIRED) this.dropPendingSignIn('expired');
+      if (error.code === ErrorCode.MFA_ALREADY_ENABLED) this.dropPendingSignIn('alreadySetUp');
+    }
+    return error;
   }
 
   /** B25: the password changes and this session is replaced by a new one. */
@@ -158,6 +236,7 @@ export class SessionService {
    */
   endLocally(): void {
     this.meState.set(null);
+    this.setPending(null);
     this.csrf.invalidate();
     this.offlineCache.clear();
     this.language.useDeviceLanguage();
@@ -241,19 +320,22 @@ export class SessionService {
   }
 
   /**
-   * After setup, sign-up and sign-in: the token and the user of the new session. While a second
-   * factor is missing nobody is signed in; its screens come with the web slice of ADR 0024, until
-   * then the page shows the general error.
+   * After setup, sign-up and sign-in the cookie is a new one in any case. While a second factor is
+   * missing nobody is signed in: the page goes to the step that `pendingStep` names.
    */
-  private async startedNewSession(status: SignInStatus): Promise<MeResponse> {
-    if (status !== 'signedIn') {
+  private async startedNewSession(status: SignInStatus): Promise<SignInStatus> {
+    if (status === 'signedIn') {
+      await this.completeSignIn();
+    } else {
       this.csrf.invalidate();
-      throw new ApiError(401, null);
+      this.setPending(status);
     }
-    await this.csrf.refresh();
-    const me = await this.loadUser();
-    if (!me) throw new ApiError(401, null);
-    return me;
+    return status;
+  }
+
+  private setPending(step: PendingStep | null): void {
+    this.pendingState.set(step);
+    this.codeAccepted = false;
   }
 
   private signedIn(me: MeResponse): void {

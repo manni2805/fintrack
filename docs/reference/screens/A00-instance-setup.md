@@ -22,7 +22,7 @@ Create the instance admin of a fresh FinTrack: the first account, with its priva
 
 ## Actions
 
-- Create administrator account → signed in, home S01 (empty state), afterwards the one-time install offer (B28).
+- Create administrator account → signed in, home S01 (empty state), afterwards the one-time install offer (B28). With `AUTH_LOCAL_MFA=required` (answer `mfaEnrolmentRequired`) → [A07](A07-required-two-factor-setup.md) first.
 
 ## Rules
 
@@ -55,4 +55,5 @@ FinTrack-own: password rules checklist (`ft-password-rules`, see [A02](A02-sign-
 
 - Built in `features/auth/setup-page.ts` with the shared account form `ft-account-form`. Route `/setup`, reachable only while `setupRequired`; every other route leads here until then.
 - The active language (the device language, or the one switched on this page) is sent as the admin's account language. `409 SETUP_ALREADY_COMPLETED` shows a note with "Sign in" → A03. Offline the primary action is disabled and a warning banner explains why.
+- The answer can be `mfaEnrolmentRequired` (`AUTH_LOCAL_MFA=required`): A07 opens instead of the start page.
 - Deferred: the common-password rule cannot be checked while typing (the list lives in the API; open question). The large-to-compact nav bar on scroll is not built.

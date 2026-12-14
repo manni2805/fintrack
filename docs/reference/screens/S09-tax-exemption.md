@@ -18,7 +18,7 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 - Holder picker (proposal): in the private household the user’s own holders; in a shared household the holders members shared into it (only while its exemption switch is on) (`pn-select`; hidden when there is only one), next to the year picker (up to three years `pn-segmented`, from four years `pn-select`, no picker for a single year). Both in a `pn-field-group`.
 - “Persons” (proposal, private household only): the managing user adds a person without an account (a child, a partner who does not use the app).
 - “Shared with” (proposal, private household only): per holder the shared households it is shared into, with `pn-switch` per household the user is a member of (creates or removes the share).
-- From autumn a hint card “Prepare year change 2027” with a button (opens the carry-over sheet, proposed as B29: per order the bank and the amount for the next year, prefilled from the S11 recommendation).
+- From autumn a hint card “Prepare year change 2027” with a button (opens the carry-over sheet, proposed as B31: per order the bank and the amount for the next year, prefilled from the S11 recommendation).
 - Section “Distribution”: amount distributed of the holder’s allowance (from `exemption_allowance` of the year: €1,000 single / €2,000 joint from 2023), `pn-share-bar` per bank with a legend, a EUR `format` from `FormatService` and “Still free” as a `muted` part.
 - Section “Usage” with “Show all”: used, remaining, share.
 - Section “Orders” with “Add order” (`tinted sm`): per bank the logo, used of order, badge “Almost used up” (`pn-badge tone="warning"`) from 80 %.
@@ -27,7 +27,7 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 ## Actions
 
 - … → Add order (B12), Add usage (B13), Assessment (B15), View (B23), Layout (B24)
-- Prepare for the new year → carry-over sheet (B29, proposal)
+- Prepare for the new year → carry-over sheet (B31, proposal)
 - Add order → B12
 - Order → S10
 - Show all → S12

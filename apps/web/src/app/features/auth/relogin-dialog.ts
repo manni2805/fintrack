@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ViewContainerRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 import { ErrorCode } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
@@ -12,12 +22,15 @@ import { ApiError } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { ReloginService } from '../../core/auth/relogin.service';
 import { LanguageService } from '../../i18n/language.service';
+import type { ReloginCodeStep } from './relogin-code-step';
 
 /**
  * D02 · Sign in again (E5, ADR 0005): a `pn-dialog` over the page or sheet whose request answered
  * `401`. E-mail pre-filled and read-only, password, "Show password"; "Sign in" and "Discard".
- * Escape does not close it: closing would lose the input, so only "Discard" does that. The
- * password lives in this component only and is cleared when the dialog closes.
+ * For an account with a second factor the dialog then shows `ReloginCodeStep` (ADR 0024). Escape
+ * does not close it: closing would lose the input, so only "Discard" does that. The
+ * password lives in this component only and is cleared once it was right and when the
+ * dialog closes.
  */
 @Component({
   selector: 'ft-relogin-dialog',
@@ -32,33 +45,36 @@ import { LanguageService } from '../../i18n/language.service';
         [actions]="actions()"
         *transloco="let t"
       >
-        <div class="ft-form">
-          <p class="t-body">{{ t('auth.relogin.body') }}</p>
-          <pn-text-field
-            name="email"
-            type="email"
-            autocomplete="username"
-            readonly
-            [label]="t('auth.field.email')"
-            [value]="email"
-          />
-          <pn-text-field
-            name="password"
-            autocomplete="current-password"
-            enterkeyhint="go"
-            [type]="showPassword() ? 'text' : 'password'"
-            [label]="t('auth.field.password')"
-            [error]="passwordError() ? t('errors.code.INVALID_CREDENTIALS') : undefined"
-            [(value)]="password"
-            (keydown.enter)="signIn()"
-          />
-          <pn-checkbox name="showPassword" [(checked)]="showPassword">{{
-            t('auth.field.showPassword')
-          }}</pn-checkbox>
-          @if (formError(); as error) {
-            <pn-banner tone="danger">{{ t(error.key, error.params) }}</pn-banner>
-          }
-        </div>
+        <ng-container #codeHost />
+        @if (!relogin.needsCode()) {
+          <div class="ft-form ft-relogin-form">
+            <p class="t-body">{{ t('auth.relogin.body') }}</p>
+            <pn-text-field
+              name="email"
+              type="email"
+              autocomplete="username"
+              readonly
+              [label]="t('auth.field.email')"
+              [value]="email"
+            />
+            <pn-text-field
+              name="password"
+              autocomplete="current-password"
+              enterkeyhint="go"
+              [type]="showPassword() ? 'text' : 'password'"
+              [label]="t('auth.field.password')"
+              [error]="passwordError() ? t('errors.code.INVALID_CREDENTIALS') : undefined"
+              [(value)]="password"
+              (keydown.enter)="signIn()"
+            />
+            <pn-checkbox name="showPassword" [(checked)]="showPassword">{{
+              t('auth.field.showPassword')
+            }}</pn-checkbox>
+          </div>
+        }
+        @if (formError(); as error) {
+          <pn-banner tone="danger">{{ t(error.key, error.params) }}</pn-banner>
+        }
       </pn-dialog>
     }
   `,
@@ -72,7 +88,18 @@ export class ReloginDialog {
   protected readonly showPassword = signal(false);
   protected readonly passwordError = signal(false);
   protected readonly formError = signal<Message | null>(null);
+  private readonly codeHost = viewChild('codeHost', { read: ViewContainerRef });
+  private readonly passwordField = viewChildren(PnTextField);
+  private codeStep: ReloginCodeStep | null = null;
   private busy = false;
+
+  constructor() {
+    // The password, whenever its step appears. One task later: the dialog first focuses "Sign in".
+    effect(() => {
+      const password = this.passwordField().at(-1);
+      if (password) setTimeout(() => password.focus());
+    });
+  }
 
   protected readonly title = computed(() => {
     this.language.lang();
@@ -85,7 +112,7 @@ export class ReloginDialog {
       {
         label: this.transloco.translate('auth.signIn'),
         kind: 'primary',
-        onClick: () => void this.signIn(),
+        onClick: () => void this.submit(),
       },
       {
         label: this.transloco.translate('auth.relogin.discard'),
@@ -95,14 +122,21 @@ export class ReloginDialog {
     ];
   });
 
+  /** "Sign in" of the step that is shown. */
+  protected submit(): Promise<void> {
+    return this.codeStep ? this.codeStep.submit() : this.signIn();
+  }
+
   protected async signIn(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     this.passwordError.set(false);
     this.formError.set(null);
     try {
-      await this.relogin.signIn(this.password());
+      // Already past the password when the code step could not be loaded: try only that again.
+      if (!this.relogin.needsCode()) await this.relogin.signIn(this.password());
       this.reset();
+      if (this.relogin.needsCode()) await this.showCodeStep();
     } catch (error) {
       if (error instanceof ApiError && error.code === ErrorCode.INVALID_CREDENTIALS) {
         this.passwordError.set(true);
@@ -112,6 +146,19 @@ export class ReloginDialog {
     } finally {
       this.busy = false;
     }
+  }
+
+  /** Loaded on demand: this dialog belongs to the initial bundle. */
+  private async showCodeStep(): Promise<void> {
+    const { ReloginCodeStep } = await import('./relogin-code-step');
+    const step = this.codeHost()?.createComponent(ReloginCodeStep);
+    if (!step) return;
+    this.codeStep = step.instance;
+    step.onDestroy(() => (this.codeStep = null));
+    step.instance.expired.subscribe((error) => {
+      step.destroy();
+      this.formError.set(errorMessage(error));
+    });
   }
 
   private discard(): void {

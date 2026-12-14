@@ -4,13 +4,15 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { PnBanner, PnButton, PnCheckbox, PnTextField } from '@manni2805/pane';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
-import { HOME_URL, SessionService } from '../../core/auth/session.service';
+import { SessionService } from '../../core/auth/session.service';
+import { SignInFlow } from '../../core/auth/sign-in-flow';
 import { Connectivity } from '../../core/network/connectivity';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 
 /**
  * A03 · Sign in with e-mail and password. Wrong credentials get one message that does not say
- * which field is wrong; `429` says how long to wait.
+ * which field is wrong; `429` says how long to wait. A note says why a user whose sign-in with a
+ * second factor ended is here again.
  */
 @Component({
   selector: 'ft-sign-in-page',
@@ -18,9 +20,12 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <ft-page-header [title]="t('auth.signIn')" (navigate)="go('/welcome')" />
+      <ft-page-header [title]="t('auth.signIn')" (navigate)="flow.back()" />
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
+      }
+      @if (note(); as note) {
+        <pn-banner tone="info">{{ t('auth.signInPage.note.' + note) }}</pn-banner>
       }
       <form class="ft-form" novalidate (submit)="send($event)">
         @let emailError = errors()['email'];
@@ -76,9 +81,11 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
 export class SignInPage {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  protected readonly flow = inject(SignInFlow);
   protected readonly online = inject(Connectivity).online;
   protected readonly open = computed(() => this.session.config()?.registrationMode === 'open');
 
+  protected readonly note = signal(this.session.takeSignInNote());
   protected readonly email = signal('');
   protected readonly password = signal('');
   protected readonly showPassword = signal(false);
@@ -93,9 +100,10 @@ export class SignInPage {
     this.busy.set(true);
     this.errors.set({});
     this.formError.set(null);
+    this.note.set(null);
     try {
       await this.session.signIn(this.email(), this.password());
-      await this.router.navigateByUrl(HOME_URL);
+      await this.flow.next();
     } catch (error) {
       const fields = fieldMessages(error);
       if (Object.keys(fields).length > 0) this.errors.set(fields);

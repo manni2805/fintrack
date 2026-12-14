@@ -28,10 +28,21 @@ const FIELD_CODES = new Set([
   MFA_CODE_INVALID,
 ]);
 
+/** Above this many minutes the waiting time is given in hours (a daily limit of codes, ADR 0024). */
+const MAX_MINUTES = 90;
+
+/** Rounded up, so nobody is told to try again too early. */
+function waitingTime(seconds: number): { unit: 'seconds' | 'minutes' | 'hours'; n: number } {
+  if (seconds < 60) return { unit: 'seconds', n: Math.max(1, seconds) };
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes <= MAX_MINUTES) return { unit: 'minutes', n: minutes };
+  return { unit: 'hours', n: Math.ceil(seconds / 3600) };
+}
+
 /**
  * The text for a failed request as a whole (a banner or the error of a form, ADR 0017):
- * `errors.code.<CODE>` with the problem's parameters; `429` with its waiting time in seconds or
- * whole minutes; no connection; anything else the generic text.
+ * `errors.code.<CODE>` with the problem's parameters; `429` with its waiting time in seconds,
+ * minutes or hours; no connection; anything else the generic text.
  */
 export function errorMessage(error: unknown): Message {
   if (!(error instanceof ApiError)) return { key: 'errors.code.INTERNAL_ERROR', params: {} };
@@ -39,12 +50,7 @@ export function errorMessage(error: unknown): Message {
   if (error.code === ErrorCode.RATE_LIMITED) {
     const seconds = error.retryAfterSeconds;
     if (seconds === null) return { key: 'errors.rateLimitedLater', params: {} };
-    return seconds < 60
-      ? { key: 'errors.code.RATE_LIMITED', params: { unit: 'seconds', n: Math.max(1, seconds) } }
-      : {
-          key: 'errors.code.RATE_LIMITED',
-          params: { unit: 'minutes', n: Math.ceil(seconds / 60) },
-        };
+    return { key: 'errors.code.RATE_LIMITED', params: waitingTime(seconds) };
   }
   if (error.code !== null && isErrorCode(error.code)) {
     return { key: `errors.code.${error.code}`, params: error.params };

@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { HOME_URL, SessionService } from './session.service';
+import { HOME_URL, SessionService, type SignInNote } from './session.service';
 
 /**
  * E5 (ADR 0005): when a request of a signed-in user answers `401`, the session expired. The API
@@ -13,6 +13,9 @@ import { HOME_URL, SessionService } from './session.service';
  * - A different user signs in: the waiting requests fail, the input is dropped (open sheets close
  *   on `SessionService.ended`), the offline cache is cleared and the start page opens.
  * - Discard: the waiting requests fail, the session ends here and A03 opens.
+ * - With a second factor (ADR 0024) the dialog asks for the code before any of this happens. If the
+ *   instance requires a factor that this account does not have yet, setting it up does not fit into
+ *   a dialog: the session ends here as with Discard, and A03 says why.
  *
  * The read-only e-mail of D02 makes a different user rare here; the same path also handles a user
  * change in another tab, found after `403 CSRF_INVALID` (`mayRetryAfterCsrfFailure()`).
@@ -29,6 +32,8 @@ export class ReloginService {
   /** The e-mail of the expired session while the dialog is open, otherwise `null`. */
   readonly email = this.emailState.asReadonly();
   readonly open = computed(() => this.emailState() !== null);
+  /** The password was right and a code is missing. */
+  readonly needsCode = computed(() => this.session.pendingStep() === 'mfaRequired');
 
   /**
    * Called by the interceptor for a `401`: resolves `true` when the request may be sent again.
@@ -51,11 +56,24 @@ export class ReloginService {
   async signIn(password: string): Promise<void> {
     const email = this.emailState();
     if (email === null) return;
-    const me = await this.session.signIn(email, password);
-    const same = me.user.id === this.userId;
-    this.close(same);
-    // A different user: the session service already cleared the caches and ended the old session.
-    if (!same) await this.router.navigateByUrl(HOME_URL);
+    const status = await this.session.signIn(email, password);
+    if (status === 'signedIn') await this.finishSignIn();
+    if (status === 'mfaEnrolmentRequired') this.endSession('required');
+  }
+
+  /**
+   * The second step. Throws the `ApiError` of a refused code; after `MFA_SIGN_IN_EXPIRED` the dialog
+   * asks for the password again.
+   */
+  async verifyCode(code: string): Promise<void> {
+    try {
+      await this.session.verifyCode(code);
+    } catch (error) {
+      // The dialog says itself that the sign-in expired; the note is for A03.
+      this.session.takeSignInNote();
+      throw error;
+    }
+    await this.finishSignIn();
   }
 
   /**
@@ -71,9 +89,21 @@ export class ReloginService {
 
   /** Drops the waiting requests and their input, ends the session here and opens A03. */
   discard(): void {
-    if (!this.open()) return;
+    if (this.open()) this.endSession(null);
+  }
+
+  /** Signed in again: the same user carries on, a different one starts at the start page. */
+  private async finishSignIn(): Promise<void> {
+    const same = this.session.user()?.id === this.userId;
+    this.close(same);
+    // A different user: the session service already cleared the caches and ended the old session.
+    if (!same) await this.router.navigateByUrl(HOME_URL);
+  }
+
+  private endSession(note: SignInNote | null): void {
     this.close(false);
     this.session.endLocally();
+    this.session.dropPendingSignIn(note);
     void this.router.navigateByUrl('/login');
   }
 

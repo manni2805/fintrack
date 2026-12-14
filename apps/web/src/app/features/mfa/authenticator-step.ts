@@ -1,0 +1,140 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import type { MfaEnrolmentResponse } from '@fintrack/shared';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { PnBanner, PnButton, PnSheetOffline } from '@manni2805/pane';
+import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { QrCode } from '../../building-blocks/qr-code/qr-code';
+import { Connectivity } from '../../core/network/connectivity';
+import { MfaCodeField } from './code-field';
+import { CopyText } from './copy-text';
+import { focusStep } from './focus-step';
+import { StepErrors } from './step-errors';
+
+let nextId = 0;
+
+/**
+ * Connecting an authenticator app (A07, B29, replacing it in B30): the QR code, the key in groups
+ * of four with "Copy key", the field for the first code and the primary action. The parent passes
+ * what happens with the code; a thrown `ApiError` is shown here. Further buttons go into the
+ * content, above the bottom edge that only the primary action keeps. The key is only an input of
+ * this step and gone with it.
+ */
+@Component({
+  selector: 'ft-mfa-authenticator-step',
+  imports: [MfaCodeField, PnBanner, PnButton, PnSheetOffline, QrCode, TranslocoDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <form class="ft-form" novalidate (submit)="send($event)" *transloco="let t">
+      <p
+        #heading
+        class="t-headline ft-focus-target"
+        role="heading"
+        tabindex="-1"
+        [attr.aria-level]="level()"
+      >
+        {{ t('mfa.setUp.scanTitle') }}
+      </p>
+      <p class="t-body">{{ t('mfa.setUp.scan') }}</p>
+      <ft-qr-code [text]="enrolment().otpauthUri" [label]="t('mfa.setUp.qrLabel')" />
+      <p class="t-body">{{ t('mfa.setUp.key') }}</p>
+      <p class="ft-mfa-key">
+        @for (line of key(); track $index) {
+          <span>{{ line }}</span>&ngsp;
+        }
+      </p>
+      <button pnButton variant="tinted" icon="copy" type="button" (click)="copyKey()">
+        {{ t('mfa.setUp.copyKey') }}
+      </button>
+      <p class="t-body">{{ t('mfa.setUp.enterCode') }}</p>
+      <ft-mfa-code-field [error]="errors.fields()['code']" [(value)]="code" />
+      @if (note(); as text) {
+        <p class="t-footnote ft-muted">{{ text }}</p>
+      }
+      <ng-content />
+      <div class="pn-sheet-actions">
+        @if (!online()) {
+          <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
+        }
+        @if (errors.form(); as error) {
+          <pn-banner tone="danger">{{ t(error.key, error.params) }}</pn-banner>
+        }
+        <button
+          pnButton
+          type="submit"
+          variant="filled"
+          size="lg"
+          block
+          [loading]="showBusy()"
+          [disabled]="busy() || !online()"
+          [attr.aria-describedby]="online() ? null : offlineId"
+        >
+          {{ submitLabel() }}
+        </button>
+      </div>
+    </form>
+  `,
+})
+export class MfaAuthenticatorStep {
+  readonly enrolment = input.required<MfaEnrolmentResponse>();
+  readonly submitLabel = input.required<string>();
+  /** What happens with the first code; a thrown `ApiError` is shown by this step. */
+  readonly confirm = input.required<(code: string) => Promise<void>>();
+  /** What else the code does, e.g. signing out other devices. */
+  readonly note = input<string>();
+  /** Heading level: 3 below the title of a sheet, 2 on a page. */
+  readonly level = input(3);
+
+  private readonly copyText = inject(CopyText);
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+  private readonly field = viewChild(MfaCodeField);
+  protected readonly online = inject(Connectivity).online;
+  protected readonly offlineId = `ft-mfa-authenticator-offline-${++nextId}`;
+
+  /** Groups of four characters, four of them to a line. */
+  protected readonly key = computed(() =>
+    (this.enrolment().secret.match(/.{1,16}/g) ?? []).map((line) =>
+      (line.match(/.{1,4}/g) ?? []).join(' '),
+    ),
+  );
+  protected readonly code = signal('');
+  protected readonly errors = new StepErrors();
+  readonly busy = signal(false);
+  protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
+
+  constructor() {
+    // The heading, not the field: on a phone the keyboard would cover the QR code and the key.
+    focusStep(() => this.heading()?.nativeElement);
+  }
+
+  protected copyKey(): Promise<void> {
+    return this.copyText.copy(this.enrolment().secret, 'mfa.setUp.keyCopied');
+  }
+
+  protected async send(event: Event): Promise<void> {
+    event.preventDefault();
+    if (this.busy() || !this.online()) return;
+    this.errors.clear();
+    if (this.errors.codeMissing(this.code())) {
+      this.field()?.focus();
+      return;
+    }
+    this.busy.set(true);
+    try {
+      await this.confirm()(this.code());
+    } catch (error) {
+      this.errors.show(error);
+      this.field()?.focus();
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

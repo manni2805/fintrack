@@ -669,3 +669,83 @@ ft-page-header {
   margin: var(--space-2) 0 0;
   color: var(--ink-muted);
 }
+
+/* The QR code of the authenticator set-up (A07, B29, B30). The white ground is part of the code, so
+   only size and corners are set here; the space keeps its height while the library loads. */
+.ft-qr-code {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 208px;
+}
+
+.ft-qr-code svg {
+  width: 208px;
+  max-width: 100%;
+  border-radius: var(--radius-md);
+}
+
+.ft-qr-code p {
+  margin: 0;
+}
+
+/* D02: the dialog centres its text; labels, hints and errors belong to their fields. The dialog is
+   moved to the end of the page, so the class is on the form and not only on the dialog. */
+.ft-relogin-form pn-text-field {
+  text-align: start;
+}
+
+/* Pane's sheet keeps its actions at the bottom edge, above the content. The browser takes a field
+   behind them for visible and does not scroll to it (WCAG 2.4.11), so fields and buttons of the
+   content keep the height of one action away from that edge, and fields also that of their label and
+   a two-line error. On a phone the sheet also reaches 48px below the screen. Until pn-sheet sets a
+   scroll-padding itself (Pane candidate, B29). */
+.pn-sheet {
+  --ft-sheet-covered: calc(
+    var(--size-control-lg) + var(--space-3) + var(--space-6) + 48px +
+      env(safe-area-inset-bottom, 0px)
+  );
+}
+
+.pn-sheet .ft-form > button,
+.pn-sheet .ft-mfa-codes-actions > button {
+  scroll-margin-block: var(--space-4) calc(var(--ft-sheet-covered) + var(--space-4));
+}
+
+.pn-sheet :is(input, textarea, select) {
+  scroll-margin-block: var(--space-8) calc(var(--ft-sheet-covered) + 4rem);
+}
+
+/* Headings and summaries that get the focus by script when a step opens (focusStep): nobody can
+   operate them or reach them with the keyboard, so they need no visible focus. */
+.ft-focus-target {
+  outline: none;
+}
+
+/* The second factor (features/mfa): the key of the authenticator and the recovery codes. */
+.ft-mfa-key,
+.ft-mfa-codes {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* Four groups that stay together: one line on a phone, never a single group on the last one. */
+.ft-mfa-key > span {
+  display: inline-block;
+}
+
+.ft-form > .ft-mfa-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ft-mfa-codes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

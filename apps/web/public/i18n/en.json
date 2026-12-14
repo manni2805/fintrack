@@ -91,7 +91,12 @@
     },
     "signInPage": {
       "forgot": "Forgot password?",
-      "createNew": "Create new account"
+      "createNew": "Create new account",
+      "note": {
+        "expired": "The sign-in has expired. Sign in again.",
+        "alreadySetUp": "The second factor is already set up. Sign in again with a code.",
+        "required": "This FinTrack now requires two-factor sign-in. Sign in to set it up."
+      }
     },
     "forgot": {
       "title": "Reset password",
@@ -132,7 +137,7 @@
       "openHousehold": "Open household",
       "haveAccount": "I already have an account",
       "signInToAccept": "Sign in to accept this invitation. You need an existing account.",
-      "comeBack": "After signing in, open the invitation link again."
+      "comeBack": "After signing in you come back to this invitation."
     },
     "unavailable": {
       "title": "FinTrack can’t be reached",
@@ -146,8 +151,13 @@
     },
     "signOutDialog": {
       "title": "Sign out?",
-      "body": "Your data stays saved. Next time you sign in with your password.",
+      "body": "Your data stays saved. You can sign in again at any time.",
       "offline": "You are offline. The saved state will be deleted from this device, and you can only sign in again with a connection."
+    },
+    "code": {
+      "title": "Enter code",
+      "app": "Enter the code your authenticator app shows for FinTrack.",
+      "recovery": "Enter one of your recovery codes. Each one works once."
     }
   },
   "household": {
@@ -389,7 +399,7 @@
       "NOT_FOUND": "Not found.",
       "UNAUTHENTICATED": "Please sign in again.",
       "CSRF_INVALID": "Your request couldn’t be confirmed. Reload the page and try again.",
-      "RATE_LIMITED": "Too many attempts. Try again in {unit, select, seconds {{n, plural, one {# second} other {# seconds}}} other {{n, plural, one {# minute} other {# minutes}}}}.",
+      "RATE_LIMITED": "Too many attempts. Try again in {unit, select, seconds {{n, plural, one {# second} other {# seconds}}} hours {about {n, plural, one {# hour} other {# hours}}} other {{n, plural, one {# minute} other {# minutes}}}}.",
       "FORBIDDEN": "You don’t have permission to do that.",
       "BAD_REQUEST": "The request couldn’t be processed.",
       "INTERNAL_ERROR": "Something went wrong. Try again.",
@@ -482,10 +492,76 @@
     "endSessionLabel": "Sign out: {device}, last used {when}",
     "endOthers": "Sign out everywhere else",
     "endedOne": "Session ended",
-    "endedOthers": "Signed out everywhere else"
+    "endedOthers": "Signed out everywhere else",
+    "mfa": "Two-factor sign-in",
+    "mfaOn": "On",
+    "mfaOff": "Off"
   },
   "more": {
     "app": "App",
     "manage": "Manage"
+  },
+  "mfa": {
+    "setUp": {
+      "qrFailed": "The QR code can’t be shown. Enter the key by hand instead.",
+      "scanTitle": "Connect your authenticator app",
+      "scan": "Scan the QR code with your authenticator app.",
+      "qrLabel": "QR code for your authenticator app",
+      "key": "Or enter this key by hand:",
+      "copyKey": "Copy key",
+      "keyCopied": "Key copied",
+      "enterCode": "Then enter the code the app shows.",
+      "title": "Set up two-factor sign-in",
+      "required": "This FinTrack requires a second factor. Set it up now to finish signing in.",
+      "turnOn": "Turn on",
+      "othersSignedOut": "All other devices will be signed out.",
+      "startAgain": "Start again",
+      "intro": "From then on you sign in with your password and a code from an authenticator app on your phone. Enter your current password to start.",
+      "continue": "Continue",
+      "done": "Two-factor sign-in is on"
+    },
+    "code": {
+      "app": "6-digit code",
+      "recovery": "Recovery code",
+      "recoveryHint": "Upper or lower case and dashes don’t matter.",
+      "useRecovery": "Use a recovery code",
+      "useApp": "Use the authenticator app",
+      "recoveryStillWorks": "A recovery code may still work.",
+      "missing": "Enter the code."
+    },
+    "copyFailed": "Copying didn’t work. Select the text and copy it yourself.",
+    "recovery": {
+      "title": "Save your recovery codes",
+      "keep": "Keep these codes outside your phone, for example on paper or in a password manager. Without them you can’t sign in if you lose the phone.",
+      "once": "Each code works once. FinTrack shows them only now.",
+      "copy": "Copy",
+      "download": "Download",
+      "copied": "Codes copied",
+      "saved": "I have saved the codes",
+      "fileTitle": "FinTrack recovery codes",
+      "leaveTitle": "Close without saving the codes?",
+      "leaveText": "FinTrack can’t show them again. You can create new ones in your profile.",
+      "stay": "Back to the codes",
+      "leave": "Close anyway"
+    },
+    "manage": {
+      "title": "Two-factor sign-in",
+      "since": "On since {date}",
+      "codesLeft": "{n, plural, one {# recovery code left} other {# recovery codes left}}",
+      "fewCodes": "{n, plural, =0 {No recovery codes left.} one {Only # recovery code left.} other {Only # recovery codes left.}} Create new ones before you need them.",
+      "required": "This FinTrack requires two-factor sign-in, so you cannot turn it off.",
+      "newCodes": "New recovery codes",
+      "newCodesText": "The old recovery codes stop working. Enter your current password and a code to continue.",
+      "newCodesSubmit": "Create new codes",
+      "replace": "Replace authenticator",
+      "replaceText": "The old authenticator works until you have connected the new one. Enter your current password and a code to continue.",
+      "replaceDone": "Authenticator app replaced",
+      "turnOff": "Turn off",
+      "turnOffTitle": "Turn off two-factor sign-in",
+      "turnOffText": "After that your password alone is enough to sign in. Enter your current password and a code to continue.",
+      "turnOffAsk": "Turn off two-factor sign-in?",
+      "turnOffAskText": "Your authenticator app and the recovery codes stop working for FinTrack.",
+      "turnOffDone": "Two-factor sign-in is off"
+    }
   }
 }

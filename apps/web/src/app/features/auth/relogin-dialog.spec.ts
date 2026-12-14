@@ -25,6 +25,7 @@ describe('D02 re-login dialog', () => {
     it('opens on a 401, shows the e-mail read-only and signs in with the password', async () => {
       await startSession({}, me());
       const fixture = TestBed.createComponent(ReloginDialog);
+      document.body.append(fixture.nativeElement as HTMLElement);
       await fixture.whenStable();
       expect(document.body.querySelector('.ft-relogin')).toBeNull();
 
@@ -37,6 +38,10 @@ describe('D02 re-login dialog', () => {
       const email = dialog.querySelector<HTMLInputElement>('input[name="email"]');
       expect(email?.value).toBe('user@example.com');
       expect(email?.readOnly).toBe(true);
+      const password = dialog.querySelector<HTMLInputElement>('input[name="password"]')!;
+      await vi.waitFor(() => expect(document.activeElement).toBe(password));
+      // The dialog centres its text; a label belongs to its field.
+      expect(getComputedStyle(dialog.querySelector('.pn-field-label')!).textAlign).toBe('start');
 
       typeInto(dialog, 'password', 'wrong one 12345');
       click(dialog, 'Sign in');

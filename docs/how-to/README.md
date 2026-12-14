@@ -4,10 +4,11 @@ Step-by-step answers to one task each. Pages are added in the pull request that 
 
 ## For users
 
-| Page                                                                         | Status  |
-| ---------------------------------------------------------------------------- | ------- |
-| Share a household: create it, invite people, set permissions and sharing     | planned |
-| Manage tax exemption orders: persons, assessment, orders, usage, year change | planned |
+| Page                                                                                                           | Status    |
+| -------------------------------------------------------------------------------------------------------------- | --------- |
+| [Protect your account with two-factor sign-in](two-factor-sign-in.md): set it up, recovery codes, a lost phone | available |
+| Share a household: create it, invite people, set permissions and sharing                                       | planned   |
+| Manage tax exemption orders: persons, assessment, orders, usage, year change                                   | planned   |
 
 ## For self-hosters
 

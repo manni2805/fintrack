@@ -19,7 +19,7 @@ Create an account; the private household is created automatically.
 
 ## Actions
 
-- Create account → home S01; afterwards a one-time install offer (B28). Biometric sign-in is not part of v1.
+- Create account → home S01; afterwards a one-time install offer (B28). Biometric sign-in is not part of v1. On an instance that requires a second factor (answer `mfaEnrolmentRequired`) → [A07](A07-required-two-factor-setup.md) first.
 - I already have an account → A03
 
 ## Rules
@@ -52,6 +52,7 @@ FinTrack-own: password rules checklist `ft-password-rules` (a list; a met rule s
 
 - Built in `features/auth/sign-up-page.ts` with `ft-account-form`; route `/register`, only in registration mode `open` (otherwise → A01).
 - `EMAIL_TAKEN` is shown at the e-mail field, field errors at their fields, everything else (e.g. `REGISTRATION_CLOSED`, `429` with the waiting time) in a `pn-banner` above the button.
+- The answer can be `mfaEnrolmentRequired` (`AUTH_LOCAL_MFA=required`): A07 opens instead of the start page.
 - Deferred: username (open in v1), the common-password rule while typing.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)

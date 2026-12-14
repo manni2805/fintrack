@@ -91,7 +91,12 @@
     },
     "signInPage": {
       "forgot": "Passwort vergessen?",
-      "createNew": "Neues Konto erstellen"
+      "createNew": "Neues Konto erstellen",
+      "note": {
+        "expired": "Die Anmeldung ist abgelaufen. Melde dich noch einmal an.",
+        "alreadySetUp": "Der zweite Faktor ist bereits eingerichtet. Melde dich noch einmal mit einem Code an.",
+        "required": "Dieses FinTrack verlangt jetzt die Zwei-Faktor-Anmeldung. Melde dich an, um sie einzurichten."
+      }
     },
     "forgot": {
       "title": "Passwort zurücksetzen",
@@ -132,7 +137,7 @@
       "openHousehold": "Haushalt öffnen",
       "haveAccount": "Ich habe schon ein Konto",
       "signInToAccept": "Melde dich an, um diese Einladung anzunehmen. Du brauchst ein bestehendes Konto.",
-      "comeBack": "Öffne den Einladungslink nach der Anmeldung noch einmal."
+      "comeBack": "Nach der Anmeldung geht es hier mit der Einladung weiter."
     },
     "unavailable": {
       "title": "FinTrack ist nicht erreichbar",
@@ -146,8 +151,13 @@
     },
     "signOutDialog": {
       "title": "Abmelden?",
-      "body": "Deine Daten bleiben gespeichert. Beim nächsten Mal meldest du dich mit deinem Passwort an.",
+      "body": "Deine Daten bleiben gespeichert. Du kannst dich jederzeit wieder anmelden.",
       "offline": "Du bist offline. Der gespeicherte Stand wird von diesem Gerät gelöscht, und anmelden kannst du dich erst wieder mit Verbindung."
+    },
+    "code": {
+      "title": "Code eingeben",
+      "app": "Gib den Code ein, den deine Authenticator-App für FinTrack anzeigt.",
+      "recovery": "Gib einen deiner Wiederherstellungscodes ein. Jeder gilt einmal."
     }
   },
   "household": {
@@ -389,7 +399,7 @@
       "NOT_FOUND": "Nicht gefunden.",
       "UNAUTHENTICATED": "Bitte melde dich erneut an.",
       "CSRF_INVALID": "Deine Anfrage konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.",
-      "RATE_LIMITED": "Zu viele Versuche. Versuche es in {unit, select, seconds {{n, plural, one {# Sekunde} other {# Sekunden}}} other {{n, plural, one {# Minute} other {# Minuten}}}} erneut.",
+      "RATE_LIMITED": "Zu viele Versuche. Versuche es in {unit, select, seconds {{n, plural, one {# Sekunde} other {# Sekunden}}} hours {etwa {n, plural, one {# Stunde} other {# Stunden}}} other {{n, plural, one {# Minute} other {# Minuten}}}} erneut.",
       "FORBIDDEN": "Dafür fehlt dir die Berechtigung.",
       "BAD_REQUEST": "Die Anfrage konnte nicht verarbeitet werden.",
       "INTERNAL_ERROR": "Etwas ist schiefgelaufen. Versuche es erneut.",
@@ -482,10 +492,76 @@
     "endSessionLabel": "Abmelden: {device}, zuletzt genutzt {when}",
     "endOthers": "Überall sonst abmelden",
     "endedOne": "Sitzung beendet",
-    "endedOthers": "Überall sonst abgemeldet"
+    "endedOthers": "Überall sonst abgemeldet",
+    "mfa": "Zwei-Faktor-Anmeldung",
+    "mfaOn": "An",
+    "mfaOff": "Aus"
   },
   "more": {
     "app": "App",
     "manage": "Verwalten"
+  },
+  "mfa": {
+    "setUp": {
+      "qrFailed": "Der QR-Code lässt sich nicht anzeigen. Gib den Schlüssel stattdessen von Hand ein.",
+      "scanTitle": "Authenticator-App verbinden",
+      "scan": "Scanne den QR-Code mit deiner Authenticator-App.",
+      "qrLabel": "QR-Code für deine Authenticator-App",
+      "key": "Oder gib diesen Schlüssel von Hand ein:",
+      "copyKey": "Schlüssel kopieren",
+      "keyCopied": "Schlüssel kopiert",
+      "enterCode": "Gib danach den Code ein, den die App anzeigt.",
+      "title": "Zwei-Faktor-Anmeldung einrichten",
+      "required": "Dieses FinTrack verlangt einen zweiten Faktor. Richte ihn jetzt ein, um die Anmeldung abzuschließen.",
+      "turnOn": "Aktivieren",
+      "othersSignedOut": "Alle anderen Geräte werden dabei abgemeldet.",
+      "startAgain": "Neu beginnen",
+      "intro": "Danach meldest du dich mit deinem Passwort und einem Code aus einer Authenticator-App auf deinem Handy an. Gib zum Start dein aktuelles Passwort ein.",
+      "continue": "Weiter",
+      "done": "Zwei-Faktor-Anmeldung ist aktiv"
+    },
+    "code": {
+      "app": "6-stelliger Code",
+      "recovery": "Wiederherstellungscode",
+      "recoveryHint": "Groß- und Kleinschreibung und Striche spielen keine Rolle.",
+      "useRecovery": "Wiederherstellungscode verwenden",
+      "useApp": "Authenticator-App verwenden",
+      "recoveryStillWorks": "Ein Wiederherstellungscode funktioniert vielleicht trotzdem.",
+      "missing": "Gib den Code ein."
+    },
+    "copyFailed": "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn selbst.",
+    "recovery": {
+      "title": "Wiederherstellungscodes sichern",
+      "keep": "Bewahre diese Codes außerhalb deines Handys auf, zum Beispiel auf Papier oder in einem Passwortmanager. Ohne sie kannst du dich nicht anmelden, wenn du das Handy verlierst.",
+      "once": "Jeder Code gilt einmal. FinTrack zeigt sie nur jetzt.",
+      "copy": "Kopieren",
+      "download": "Herunterladen",
+      "copied": "Codes kopiert",
+      "saved": "Ich habe die Codes gesichert",
+      "fileTitle": "FinTrack-Wiederherstellungscodes",
+      "leaveTitle": "Ohne gesicherte Codes schließen?",
+      "leaveText": "FinTrack kann sie nicht noch einmal zeigen. In deinem Profil kannst du neue erstellen.",
+      "stay": "Zurück zu den Codes",
+      "leave": "Trotzdem schließen"
+    },
+    "manage": {
+      "title": "Zwei-Faktor-Anmeldung",
+      "since": "Aktiv seit {date}",
+      "codesLeft": "{n, plural, one {Noch # Wiederherstellungscode} other {Noch # Wiederherstellungscodes}}",
+      "fewCodes": "{n, plural, =0 {Keine Wiederherstellungscodes mehr übrig.} one {Nur noch # Wiederherstellungscode übrig.} other {Nur noch # Wiederherstellungscodes übrig.}} Erstelle neue, bevor du sie brauchst.",
+      "required": "Dieses FinTrack verlangt die Zwei-Faktor-Anmeldung, deshalb kannst du sie nicht ausschalten.",
+      "newCodes": "Neue Wiederherstellungscodes",
+      "newCodesText": "Die alten Wiederherstellungscodes gelten dann nicht mehr. Gib zum Fortfahren dein aktuelles Passwort und einen Code ein.",
+      "newCodesSubmit": "Neue Codes erstellen",
+      "replace": "Authenticator ersetzen",
+      "replaceText": "Der alte Authenticator funktioniert, bis du den neuen verbunden hast. Gib zum Fortfahren dein aktuelles Passwort und einen Code ein.",
+      "replaceDone": "Authenticator-App ersetzt",
+      "turnOff": "Ausschalten",
+      "turnOffTitle": "Zwei-Faktor-Anmeldung ausschalten",
+      "turnOffText": "Danach reicht dein Passwort allein zum Anmelden. Gib zum Fortfahren dein aktuelles Passwort und einen Code ein.",
+      "turnOffAsk": "Zwei-Faktor-Anmeldung ausschalten?",
+      "turnOffAskText": "Deine Authenticator-App und die Wiederherstellungscodes gelten dann nicht mehr für FinTrack.",
+      "turnOffDone": "Zwei-Faktor-Anmeldung ist aus"
+    }
   }
 }

@@ -20,6 +20,10 @@ export class ApiError extends Error {
   }
 }
 
+/** Whether a caught error is the API's problem with this code. */
+export const hasErrorCode = (error: unknown, code: ErrorCode): boolean =>
+  error instanceof ApiError && error.code === code;
+
 /** Turns what an HTTP call threw into an `ApiError`; an `ApiError` passes through unchanged. */
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;

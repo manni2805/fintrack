@@ -1,11 +1,13 @@
 import type { Routes } from '@angular/router';
 import {
   instanceReadyGuard,
+  pendingStepGuard,
   registrationOpenGuard,
   setupGuard,
   signedInGuard,
   signedOutGuard,
 } from './core/auth/guards';
+import { mayLeaveGuard } from './core/routing/may-leave.guard';
 
 /**
  * Routes of the web app. Each page brings its route; the guards of `core/auth/guards.ts` decide
@@ -31,6 +33,17 @@ export const routes: Routes = [
     path: 'login',
     canActivate: [signedOutGuard],
     loadComponent: () => import('./features/auth/sign-in-page').then((m) => m.SignInPage),
+  },
+  {
+    path: 'login/code',
+    canActivate: [pendingStepGuard('mfaRequired')],
+    loadComponent: () => import('./features/auth/enter-code-page').then((m) => m.EnterCodePage),
+  },
+  {
+    path: 'login/two-factor',
+    canActivate: [pendingStepGuard('mfaEnrolmentRequired')],
+    canDeactivate: [mayLeaveGuard],
+    loadComponent: () => import('./features/auth/required-mfa-page').then((m) => m.RequiredMfaPage),
   },
   {
     path: 'forgot-password',
@@ -65,6 +78,7 @@ export const routes: Routes = [
       },
       {
         path: 'profile',
+        canDeactivate: [mayLeaveGuard],
         loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
       },
       {

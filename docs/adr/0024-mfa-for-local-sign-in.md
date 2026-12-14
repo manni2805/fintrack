@@ -39,11 +39,13 @@ FinTrack holds financial data and is often reachable from the internet. Until no
 - The current step and one to either side are accepted. `last_step` moves forward in a conditional `UPDATE`, so a code works once, even for simultaneous requests, and an older one never works after a newer one.
 - The secret is encrypted with AES-256-GCM. The key is derived from the pepper with HKDF-SHA256; user id and purpose are authenticated with it, so a value copied to another row does not decrypt. `pepper_id` records the pepper; during a rotation the previous one still decrypts, and the next right code encrypts again with the current one.
 - Secret and recovery codes are shown once (`Cache-Control: no-store`), never again, and are masked in logs.
+- The browser draws the QR code itself, so the secret reaches no other service. The library `qr` only computes the matrix: it has no dependencies, its npm package has a provenance attestation, and it is loaded on demand, outside the initial bundle.
 - A new authenticator counts only after its first code. What nobody confirms within an hour is deleted.
 
 ### Recovery codes
 
-- 10 codes of 80 random bits, in base32 groups; case, spaces and dashes do not matter. Only their SHA-256 is stored: they are random, so a slow hash adds nothing. Each works once. New ones replace all old ones.
+- 10 codes of 80 random bits: 16 characters in groups of four, in Crockford's Base32 alphabet (digits and capital letters without I, L, O and U). People copy these codes from paper, so characters that are easily confused are left out. Case, spaces and dashes do not matter, and a typed O counts as 0, I and L as 1. The secret of the authenticator stays in the Base32 of RFC 4648, which the apps require.
+- Only the SHA-256 of this canonical form (capital letters, no dashes) is stored: the codes are random, so a slow hash adds nothing. Each works once. New ones replace all old ones.
 - A recovery code is accepted wherever a code proves the second factor, so someone without the phone can also replace the authenticator. It is not accepted as the first code of a new authenticator.
 
 ### Policy
@@ -98,5 +100,6 @@ None of these exists yet.
 ## More information
 
 - Runtime: [sign-in with a second factor](../architecture/06-runtime.md#sign-in-with-a-second-factor), API: [second factor](../reference/api.md#second-factor), data model: [user_totp](../reference/data-model.md#user_totp)
-- Follow-ups: the web screens, a mail when the second factor changes, a stored policy with an admin page, OIDC
+- Web screens: [A06](../reference/screens/A06-enter-code.md), [A07](../reference/screens/A07-required-two-factor-setup.md), [B29](../reference/screens/B29-set-up-two-factor-sign-in.md), [B30](../reference/screens/B30-two-factor-sign-in.md), [D02](../reference/screens/D02-dialog-sign-in-again.md)
+- Follow-ups: a mail when the second factor changes, a stored policy with an admin page, OIDC
 - RFC 6238 (TOTP), RFC 4226 (HOTP), RFC 5869 (HKDF), OWASP ASVS 5.0 chapter on authentication
