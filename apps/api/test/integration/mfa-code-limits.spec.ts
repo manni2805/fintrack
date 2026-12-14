@@ -3,6 +3,7 @@ import { ErrorCode } from '@fintrack/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { MfaCodeLimiter } from '../../src/auth/mfa/mfa-code-limiter.js';
 import { PasswordResetLinks } from '../../src/auth/password/password-reset-links.js';
@@ -92,6 +93,14 @@ describe('limits of the codes of an account (ADR 0024)', () => {
         expect((await verify(pending, authenticator.wrongCode())).status).toBe(400);
       }
       clock.advance(15 * MINUTE);
+    }
+  };
+
+  /** Five wrong codes now; the 15 minutes are not over. */
+  const fiveWrongCodes = async ({ user, authenticator }: Person) => {
+    const pending = await pendingSignIn(user);
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect((await verify(pending, authenticator.wrongCode())).status).toBe(400);
     }
   };
 
@@ -188,13 +197,16 @@ describe('limits of the codes of an account (ADR 0024)', () => {
     });
   });
 
-  describe('a new password', () => {
+  describe.each([
+    { limit: '15 minutes', useUp: (person: Person) => fiveWrongCodes(person) },
+    { limit: 'the day', useUp: (person: Person) => wrongCodes(person, 30) },
+  ])('a new password does not renew the codes of $limit', ({ useUp }) => {
     const NEW_PASSWORD = 'a brand new and long passphrase';
 
-    it('does not renew the codes when it comes from a reset link', async () => {
+    it('when it comes from a reset link', async () => {
       const person = await newUser();
       const { user, authenticator } = person;
-      await wrongCodes(person, 30);
+      await useUp(person);
       const { link } = await app
         .get(PasswordResetLinks)
         .create({ userId: user.id, origin: 'self' });
@@ -210,11 +222,11 @@ describe('limits of the codes of an account (ADR 0024)', () => {
       expect((await signInWith(withNew, authenticator.recoveryCodes[0]!)).status).toBe(200);
     });
 
-    it('does not renew the codes when it is changed in the profile', async () => {
+    it('when it is changed in the profile', async () => {
       const person = await newUser();
       const { user, authenticator } = person;
       const session = await signedIn(person, authenticator.recoveryCodes[0]!);
-      await wrongCodes(person, 30);
+      await useUp(person);
       const changed = await request(server)
         .put('/api/auth/password')
         .set(withSession(session))
@@ -223,6 +235,21 @@ describe('limits of the codes of an account (ADR 0024)', () => {
       const withNew = { user: { ...user, password: NEW_PASSWORD }, authenticator };
       expectLimited(await signInWith(withNew, authenticator.code()));
     });
+  });
+
+  it('keeps a code counted when the transaction that uses it fails', async () => {
+    const codes = app.get(MfaCodeLimiter);
+    const userId = randomUUID();
+    const count = () => codes.count(userId, '123456', clientIp(), 'signIn');
+    for (let attempt = 0; attempt < 4; attempt += 1) await count();
+    const last = await count();
+    await expect(
+      app.get(DataSource).transaction(async (manager) => {
+        await codes.accept(last, manager);
+        throw new Error('rolled back');
+      }),
+    ).rejects.toThrow('rolled back');
+    await expect(count()).rejects.toMatchObject({ status: 429 });
   });
 
   describe('recovery codes', () => {
