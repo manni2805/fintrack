@@ -417,7 +417,7 @@
       "MFA_ALREADY_ENABLED": "Der zweite Faktor ist bereits eingerichtet.",
       "MFA_NOT_ENABLED": "Es ist kein zweiter Faktor eingerichtet.",
       "MFA_ENROLMENT_EXPIRED": "Die Einrichtung ist abgelaufen. Beginne noch einmal.",
-      "ID_CONFLICT": "Das wurde nicht gespeichert. Schließe das Formular und gib es noch einmal ein.",
+      "ID_CONFLICT": "Das ist vielleicht schon gespeichert. Sieh in der Liste nach, bevor du es noch einmal eingibst.",
       "ACCOUNT_LIMIT_REACHED": "Ein Haushalt kann höchstens {limit} Konten haben."
     },
     "field": {
