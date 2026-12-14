@@ -11,10 +11,11 @@ import {
   SignInCompletionService,
   type SignInResult,
 } from '../sign-in/sign-in-completion.service.js';
-import { mfaChanged, mfaFailed } from './mfa-audit.js';
+import { mfaFailed } from './mfa-audit.js';
+import { MfaCodeCheck } from './mfa-code-check.service.js';
 import { codeInvalid, signInExpired } from './mfa-errors.js';
 import { type CountedCode, MfaCodeLimiter } from './mfa-code-limiter.js';
-import { type CodeFailure, SecondFactorService } from './second-factor.service.js';
+import type { CodeFailure } from './second-factor.service.js';
 
 /** The second step of a sign-in: the code of a user whose password was right (ADR 0024). */
 @Injectable()
@@ -22,10 +23,10 @@ export class MfaSignInService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly sessions: SessionService,
-    private readonly factors: SecondFactorService,
     private readonly completion: SignInCompletionService,
     private readonly limiter: RateLimiter,
     private readonly codes: MfaCodeLimiter,
+    private readonly codeCheck: MfaCodeCheck,
     private readonly audit: AuditService,
   ) {}
 
@@ -63,13 +64,8 @@ export class MfaSignInService {
   ): Promise<SignInResult | CodeFailure> {
     const user = await lockUser(pending.userId, manager);
     if (user === null) throw signInExpired();
-    const checked = await this.factors.verify(user.id, code, manager);
-    if (!checked.ok) return checked.reason;
-    await this.codes.accept(counted, manager);
-    if (checked.method === 'recoveryCode') {
-      const meta = { ip: clientAddress(request), recoveryCodesLeft: checked.recoveryCodesLeft };
-      await this.audit.record(mfaChanged('auth.mfa.recoveryCodeUsed', user.id, meta), manager);
-    }
+    const refused = await this.codeCheck.use(code, counted, clientAddress(request), manager);
+    if (refused !== null) return refused;
     const pendingUser = { sessionId: pending.sessionId, user };
     const signedIn = await this.completion.completePending(pendingUser, request, manager);
     // Ended by a concurrent request; the thrown error gives the code back.
