@@ -104,7 +104,7 @@ export class HouseholdsController {
   @ApiOperation({
     summary: 'Dissolve a shared household (admins)',
     description:
-      'Deletes the household with its memberships and invitations. Never the private household (403 FORBIDDEN).',
+      'Deletes the household with its memberships, invitations and accounts. Never the private household (403 FORBIDDEN).',
   })
   @ApiNoContentResponse({ description: 'Dissolved.' })
   @ApiResponse({ status: 401, ...unauthenticated })
@@ -120,7 +120,7 @@ export class HouseholdsController {
   @ApiOperation({
     summary: 'Leave a shared household',
     description:
-      'Never the private household (403 FORBIDDEN). The last admin must make someone else an admin first (409 LAST_ADMIN); the last member leaving deletes the household.',
+      'Never the private household (403 FORBIDDEN). The last admin must make someone else an admin first (409 LAST_ADMIN); the last member leaving deletes the household. Accounts of the user stay in it without an owner.',
   })
   @ApiNoContentResponse({ description: 'Left.' })
   @ApiResponse({ status: 401, ...unauthenticated })

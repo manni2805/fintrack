@@ -121,7 +121,8 @@ export class MembersService {
   /**
    * Ends a membership. The last member's departure deletes the household (data model:
    * household_member); the last admin cannot go while others remain. The member's active household
-   * falls back to their private one. (Their exemption shares into the household are deleted by the
+   * falls back to their private one, and their accounts stay in the household without an owner
+   * (ADR 0011). (Their exemption shares into the household are deleted by the
    * exemption slice once `exemption_share` exists.)
    */
   private async depart(
@@ -141,6 +142,10 @@ export class MembersService {
         householdId,
         memberId,
       ]);
+      await manager.query(
+        'UPDATE account SET owner_id = NULL WHERE household_id = $1 AND owner_id = $2',
+        [householdId, memberId],
+      );
       await manager.query(
         `UPDATE user_preferences SET active_household_id = NULL
           WHERE user_id = $1 AND active_household_id = $2`,

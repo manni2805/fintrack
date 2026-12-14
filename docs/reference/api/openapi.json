@@ -1465,7 +1465,7 @@
         ]
       },
       "delete": {
-        "description": "Deletes the household with its memberships and invitations. Never the private household (403 FORBIDDEN).",
+        "description": "Deletes the household with its memberships, invitations and accounts. Never the private household (403 FORBIDDEN).",
         "operationId": "dissolve",
         "parameters": [
           {
@@ -1520,7 +1520,7 @@
     },
     "/api/households/{hid}/leave": {
       "post": {
-        "description": "Never the private household (403 FORBIDDEN). The last admin must make someone else an admin first (409 LAST_ADMIN); the last member leaving deletes the household.",
+        "description": "Never the private household (403 FORBIDDEN). The last admin must make someone else an admin first (409 LAST_ADMIN); the last member leaving deletes the household. Accounts of the user stay in it without an owner.",
         "operationId": "leave",
         "parameters": [
           {
@@ -1738,7 +1738,7 @@
         ]
       },
       "delete": {
-        "description": "Removing oneself is leaving, with the same rules (409 LAST_ADMIN).",
+        "description": "Removing oneself is leaving, with the same rules (409 LAST_ADMIN). Accounts of the member stay without an owner.",
         "operationId": "remove",
         "parameters": [
           {
