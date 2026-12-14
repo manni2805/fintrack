@@ -16,6 +16,7 @@ import { FormatService } from '../../core/format/format.service';
 import { ApiError } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { type AccountInput, HOME_URL, SessionService } from '../../core/auth/session.service';
+import { PendingInvitation } from '../../core/auth/pending-invitation';
 import { SignInFlow } from '../../core/auth/sign-in-flow';
 import { Connectivity } from '../../core/network/connectivity';
 import { AccountForm } from './account-form';
@@ -32,8 +33,9 @@ type State =
  * A05 · Accept an invitation from `/invitation#token=…`. The token is taken from the fragment
  * (removed from the address at once) and sent to the API in request bodies only. The preview card
  * names an app invitation or who invites into which household with which permission. Signed out,
- * the sign-up form of A02 with the token (if sign-up is allowed) or "Sign in"; the link has to be
- * opened again after signing in, because the token is kept in memory only. Signed in, a household
+ * the sign-up form of A02 with the token (if sign-up is allowed) or "Sign in". The token of a
+ * household invitation then waits in memory (`PendingInvitation`), and the sign-in, with a second
+ * factor too, leads back here; after a reload the link has to be opened again. Signed in, a household
  * invitation offers "Join household" and "Not now"; `409 ALREADY_MEMBER` offers "Open household",
  * `403 INVITATION_EMAIL_MISMATCH` "Sign out", and a used or revoked invitation is shown as invalid.
  */
@@ -189,7 +191,9 @@ export class InvitationPage {
   private readonly transloco = inject(TranslocoService);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
-  private readonly token = takeFragmentToken();
+  private readonly pending = inject(PendingInvitation);
+  /** From the link, or after signing in from `PendingInvitation`. */
+  private readonly token = this.takeToken();
 
   protected readonly state = signal<State>(this.token ? { kind: 'loading' } : { kind: 'invalid' });
   protected readonly skeleton = delayedLoading(computed(() => this.state().kind === 'loading'));
@@ -273,7 +277,15 @@ export class InvitationPage {
   }
 
   protected signIn(): void {
+    const state = this.state();
+    const forHousehold = state.kind === 'preview' && state.preview.kind === 'household';
+    if (this.token && forHousehold) this.pending.hold(this.token);
     void this.router.navigateByUrl('/login');
+  }
+
+  private takeToken(): string | null {
+    const waiting = this.pending.take();
+    return takeFragmentToken() ?? waiting;
   }
 
   private async load(): Promise<void> {

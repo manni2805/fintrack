@@ -137,7 +137,7 @@
       "openHousehold": "Open household",
       "haveAccount": "I already have an account",
       "signInToAccept": "Sign in to accept this invitation. You need an existing account.",
-      "comeBack": "After signing in, open the invitation link again."
+      "comeBack": "After signing in you come back to this invitation."
     },
     "unavailable": {
       "title": "FinTrack can’t be reached",

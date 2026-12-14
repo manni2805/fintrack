@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode } from '@fintrack/shared';
+import { ENROLMENT } from '../../../testing/mfa';
 import {
   LEVEL_1,
   answerCsrf,
@@ -61,6 +62,18 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
       expect(TestBed.inject(Router).url).toBe('/more');
     });
 
+    it('leads to the set-up of a required second factor (A07)', async () => {
+      const { root, refresh } = await openPage('/setup', { setupRequired: true });
+      fill(root);
+      click(root, 'Create administrator account');
+      await respond(refresh, '/api/setup', (url) =>
+        http().expectOne(url).flush({ status: 'mfaEnrolmentRequired' }),
+      );
+      expect(TestBed.inject(Router).url).toBe('/login/two-factor');
+      await answerCsrf('pending');
+      http().expectOne('/api/auth/mfa/enrolment').flush(ENROLMENT);
+    });
+
     it('shows field errors of the API at the fields', async () => {
       const { root, refresh } = await openPage('/setup', { setupRequired: true });
       fill(root);
@@ -110,6 +123,18 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
       expect(textOf(fieldOf(root, 'email'))).toContain(
         'There is already an account for this email.',
       );
+    });
+
+    it('leads to the set-up of a required second factor (A07)', async () => {
+      const { root, refresh } = await openPage('/register', { registrationMode: 'open' });
+      fill(root);
+      click(root, 'Create account');
+      await respond(refresh, '/api/auth/register', (url) =>
+        http().expectOne(url).flush({ status: 'mfaEnrolmentRequired' }),
+      );
+      expect(TestBed.inject(Router).url).toBe('/login/two-factor');
+      await answerCsrf('pending');
+      http().expectOne('/api/auth/mfa/enrolment').flush(ENROLMENT);
     });
 
     it('shows REGISTRATION_CLOSED as a message of the form', async () => {

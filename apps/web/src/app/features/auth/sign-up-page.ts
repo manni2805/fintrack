@@ -15,7 +15,7 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <ft-page-header [title]="t('auth.createAccount')" (navigate)="go('/welcome')" />
+      <ft-page-header [title]="t('auth.createAccount')" (navigate)="flow.back()" />
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
       }
@@ -30,7 +30,7 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
 export class SignUpPage {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
-  private readonly flow = inject(SignInFlow);
+  protected readonly flow = inject(SignInFlow);
   protected readonly online = inject(Connectivity).online;
 
   protected readonly signUp = async (input: AccountInput): Promise<void> => {
