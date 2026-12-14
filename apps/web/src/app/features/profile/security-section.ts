@@ -109,7 +109,7 @@ export class SecuritySection {
 
   /**
    * An answer that a newer one has overtaken does not count. `true`: nothing has asked again since,
-   * so the user has not changed anything here meanwhile.
+   * so no change made here was answered meanwhile.
    */
   private async readMfa(): Promise<boolean> {
     const read = ++this.reads;
@@ -122,6 +122,8 @@ export class SecuritySection {
   }
 
   protected changedMfa(): void {
+    // What was asked before the change does not count any more, even if reading it again fails.
+    this.newestRead = ++this.reads;
     void this.loadMfa();
     this.changed.emit();
   }

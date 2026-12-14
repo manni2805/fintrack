@@ -156,6 +156,28 @@ describe('S15 two-factor sign-in', () => {
     expect(sheet().querySelectorAll('li')).toHaveLength(10);
   });
 
+  it('an answer from before a change does not hide that reading the state failed', async () => {
+    const { root, row, sheet, refresh } = await openProfile(OFF);
+    row().querySelector<HTMLElement>('button')!.click();
+    await refresh();
+    const slow = http().expectOne('/api/me/mfa');
+    typeInto(sheet(), 'currentPassword', 'my password 123');
+    click(sheet(), 'Continue');
+    await answerCsrf('old');
+    http().expectOne('/api/me/mfa/enrolment').flush(ENROLMENT);
+    await refresh();
+    typeInto(sheet(), 'code', '123456');
+    click(sheet(), 'Turn on');
+    await settle();
+    http().expectOne('/api/me/mfa/enrolment/confirm').flush({ recoveryCodes: RECOVERY_CODES });
+    await refresh();
+    http().expectOne('/api/me/mfa').error(new ProgressEvent('error'));
+    http().expectOne('/api/me/sessions').flush([]);
+    slow.flush(OFF);
+    await refresh();
+    expect(root.querySelector('.pn-banner-danger')).not.toBeNull();
+  });
+
   it('another user took over in another tab while the first code is checked: the start page opens', async () => {
     const page = await openProfile(OFF);
     await page.openRow();
