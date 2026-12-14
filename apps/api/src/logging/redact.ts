@@ -5,11 +5,12 @@ export const REDACTED = '[REDACTED]';
  * Property names whose values never reach the log (ADR 0019), matched anywhere in the name and in
  * any case: credentials and session data (`newPassword`, `passwordHash`, `resetToken`, `set-cookie`,
  * `sessionId`, `credentials`), everything about the second factor (`recoveryCodes`, `totpSecret`,
- * `otpauthUri`), personal and financial data (`newEmail`, `iban`, `amountCents`),
+ * `otpauthUri`), personal and financial data (`newEmail`, `iban`, `amountCents`,
+ * `balanceUpdatedAt`),
  * forwarding headers and request bodies, which may hold any of them.
  */
 const SENSITIVE_SUBSTRING =
-  /password|passwd|secret|token|pepper|cookie|authorization|session|credential|hash|recovery|totp|otpauth|e-?mail|iban|amount|forwarded|body/i;
+  /password|passwd|secret|token|pepper|cookie|authorization|session|credential|hash|recovery|totp|otpauth|e-?mail|iban|amount|balance|cents|forwarded|body/i;
 
 /**
  * Short names matched only as a whole word of the property name (`clientIp`, `x-real-ip`,
