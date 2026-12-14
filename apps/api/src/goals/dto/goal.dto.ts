@@ -4,11 +4,12 @@ import {
   type GoalCreateRequest,
   type GoalIcon,
   type GoalInfo,
+  type GoalUpdateRequest,
   MAX_GOAL_TARGET_CENTS,
   MIN_GOAL_TARGET_CENTS,
   type RepeatRule,
 } from '@fintrack/shared';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsIn,
@@ -130,3 +131,13 @@ export class GoalCreateRequestDto implements GoalCreateRequest {
   @Type(() => RepeatRuleDto)
   repeatRule?: RepeatRule;
 }
+
+/**
+ * `PATCH /api/goals/:id`: only the fields to change, with the same rules as for a new goal. `null` is
+ * refused except for the due date, where it removes the date.
+ */
+export class GoalUpdateRequestDto
+  extends PartialType(OmitType(GoalCreateRequestDto, ['id'] as const), {
+    skipNullProperties: false,
+  })
+  implements GoalUpdateRequest {}

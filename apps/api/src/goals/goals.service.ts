@@ -5,6 +5,7 @@ import {
   GOALS_PER_HOUSEHOLD,
   GOAL_NAME_TAKEN,
   type GoalCreateRequest,
+  type GoalUpdateRequest,
   type HouseholdMembership,
   canPerform,
 } from '@fintrack/shared';
@@ -19,7 +20,7 @@ import {
   type HouseholdContext,
   householdNotFound,
 } from '../households/access/household-access.js';
-import type { RecordContext } from '../households/access/record-access.js';
+import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
 import type { GoalDto } from './dto/goal.dto.js';
 import { plainRepeatRule } from './dto/repeat-rule.dto.js';
@@ -102,6 +103,7 @@ export class GoalsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly access: HouseholdAccess,
+    private readonly records: RecordAccess,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -169,5 +171,42 @@ export class GoalsService {
     const goal = await this.dataSource.manager.findOneBy(Goal, { householdId, id: recordId });
     if (goal === null) throw householdNotFound();
     return goalDto(goal, membership);
+  }
+
+  /**
+   * Edits a goal (B02). Somebody who may not read the accounts can change everything but the account,
+   * and is told nothing about it, also not whether the one they sent is right.
+   */
+  async update(record: RecordContext, request: GoalUpdateRequest): Promise<GoalDto> {
+    const key = { householdId: record.householdId, id: record.recordId };
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const household = await this.records.requireLocked(record, 'goals.write', manager);
+        const goal = await manager.findOneByOrFail(Goal, key);
+        const accountId = request.accountId?.toLowerCase();
+        if (accountId !== undefined) await assertAccount(household, accountId, manager);
+        const values: GoalValues = {
+          accountId: accountId ?? goal.accountId,
+          name: request.name ?? goal.name,
+          icon: request.icon ?? goal.icon,
+          targetCents: request.targetCents ?? goal.targetCents,
+          // Null removes the date.
+          dueDate: request.dueDate === undefined ? goal.dueDate : request.dueDate,
+          repeatRule: plainRepeatRule(request.repeatRule ?? goal.repeatRule),
+        };
+        await manager.update(Goal, key, values);
+        return goalDto({ ...goal, ...values }, household.membership);
+      });
+    } catch (error) {
+      throw goalWriteError(error);
+    }
+  }
+
+  /** Deletes the goal for good (S03); it has no trash. */
+  async delete(record: RecordContext): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await this.records.requireLocked(record, 'goals.write', manager);
+      await manager.delete(Goal, { householdId: record.householdId, id: record.recordId });
+    });
   }
 }

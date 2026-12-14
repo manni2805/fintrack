@@ -144,4 +144,56 @@ describe('savings goals under the household lock', () => {
       expect(await t.storedGoals(hid)).toEqual([]);
     });
   });
+
+  describe.each<['patch' | 'delete', object | undefined]>([
+    ['patch', { name: 'Neu' }],
+    ['delete', undefined],
+  ])('%s /api/goals/:id', (method, values) => {
+    let id: string;
+    beforeEach(async () => {
+      id = await seedGoal(t.app, hid, account, { name: 'Urlaub' });
+    });
+    const change = () => t.send('editor', method, `/goals/${id}`).send(values);
+
+    it.each(CHANGES)(
+      'changes nothing if the member %s while the request waited',
+      async (_, during, status) => {
+        const before = await t.storedGoals(hid);
+        const [response] = await whileLocked(t.dataSource, householdLock(hid), [change], during);
+        expect(response!.status).toBe(status);
+        expect(await t.storedGoals(hid)).toEqual(before);
+      },
+    );
+
+    it('answers 404 if the goal was deleted while the request waited', async () => {
+      const [response] = await whileLocked(t.dataSource, householdLock(hid), [change], (runner) =>
+        runner.query('DELETE FROM goal WHERE household_id = $1 AND id = $2', [hid, id]),
+      );
+      expect(response!.status).toBe(404);
+      expect(response!.body).toMatchObject({ code: ErrorCode.NOT_FOUND });
+    });
+  });
+
+  it('does not move a goal if the accounts were hidden while the edit waited', async () => {
+    const id = await seedGoal(t.app, hid, account);
+    const other = await seedAccount(t.app, hid);
+    const [response] = await whileLocked(
+      t.dataSource,
+      householdLock(hid),
+      [() => t.send('editor', 'patch', `/goals/${id}`).send({ accountId: other })],
+      (runner) => runner.query('UPDATE household SET share_balances = false WHERE id = $1', [hid]),
+    );
+    expect(response!.status).toBe(400);
+    expect((await t.storedGoals(hid))[0]!.accountId).toBe(account);
+  });
+
+  it('gives a name to one of two edits', async () => {
+    const ids = [await seedGoal(t.app, hid, account), await seedGoal(t.app, hid, account)];
+    const responses = await whileLocked(
+      t.dataSource,
+      householdLock(hid),
+      ids.map((id) => () => t.send('admin', 'patch', `/goals/${id}`).send({ name: 'Eins' })),
+    );
+    expect(statuses(responses)).toEqual([200, 400]);
+  });
 });
