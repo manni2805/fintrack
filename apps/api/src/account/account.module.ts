@@ -3,6 +3,7 @@ import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { HouseholdsModule } from '../households/households.module.js';
 import { InstanceModule } from '../instance/instance.module.js';
+import { InvitationRetentionModule } from '../invitations/invitation-retention.module.js';
 import { InvitationsModule } from '../invitations/invitations.module.js';
 import { AccountDeletionController } from './account-deletion.controller.js';
 import { AccountDeletionService } from './account-deletion.service.js';
@@ -15,7 +16,14 @@ import { SessionsService } from './sessions.service.js';
 
 /** The user's own account: sign-up (ADR 0010), deletion, profile, preferences and sessions. */
 @Module({
-  imports: [AuditModule, AuthModule, HouseholdsModule, InstanceModule, InvitationsModule],
+  imports: [
+    AuditModule,
+    AuthModule,
+    HouseholdsModule,
+    InstanceModule,
+    InvitationsModule,
+    InvitationRetentionModule,
+  ],
   controllers: [RegistrationController, AccountDeletionController, MeController],
   providers: [
     AccountDeletionService,

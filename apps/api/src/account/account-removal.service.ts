@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { SessionService } from '../auth/session/session.service.js';
 import { MembershipEnding } from '../households/membership-ending.service.js';
 import { ApiException } from '../http/api-exception.js';
+import { InvitationRetention } from '../invitations/invitation-retention.service.js';
 
 /** 409: nobody could look after the instance any more (B26, ADR 0010). */
 export const lastInstanceAdmin = () => new ApiException(409, ErrorCode.LAST_INSTANCE_ADMIN);
@@ -33,6 +34,7 @@ export class AccountRemoval {
     private readonly dataSource: DataSource,
     private readonly ending: MembershipEnding,
     private readonly sessions: SessionService,
+    private readonly invitations: InvitationRetention,
     private readonly audit: AuditService,
   ) {}
 
@@ -111,6 +113,8 @@ export class AccountRemoval {
       if (is_private) await manager.query('DELETE FROM household WHERE id = $1', [id]);
       else await this.ending.endForDeletedAccount(manager, id, userId);
     }
+    // After the memberships: the user's own open invitations are finished now as well.
+    await this.invitations.deleteFinishedOf(userId, manager);
     const endedSessions = await this.sessions.endAllOfUser(userId, manager);
     await manager.query('DELETE FROM app_user WHERE id = $1', [userId]);
     // No actor: the foreign key would clear it anyway. The id alone names nobody any more, but it

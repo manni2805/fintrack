@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
+import { InvitationRetentionModule } from '../invitations/invitation-retention.module.js';
 import { BackgroundTasks } from '../common/background-tasks.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { MailModule } from '../mail/mail.module.js';
@@ -38,7 +39,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
 
 /** Passwords, reset links (by mail too), sessions, CSRF, sign-in and its rate limits (ADR 0012). */
 @Module({
-  imports: [AuditModule, MailModule],
+  imports: [AuditModule, InvitationRetentionModule, MailModule],
   controllers: [AuthController, MeMfaController, MfaSignInController, PasswordController],
   providers: [
     {

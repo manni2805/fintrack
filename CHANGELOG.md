@@ -94,6 +94,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- Accepted, revoked and expired invitations are deleted 30 days after they ended, by the hourly clean-up, and those of a deleted account at once; they held the invited address without a limit. An invitation that expired more than 30 days ago can no longer be renewed: invite again.
 - Household invitations end when the admin who sent them leaves, is removed, becomes a member or deletes the account (ADR 0011); before, a removed admin could come back in with a link they still had. An invitation belongs to the admin who renewed it last.
 - The API waits at most 10 seconds for a database connection from its pool of 10 (before: forever); a request that cannot get one answers `500` instead of hanging, and connecting to PostgreSQL gives up after 10 seconds too.
 - The web app's password rules use the limits and the character count (NFC code points) of `packages/shared`, as the API does.
