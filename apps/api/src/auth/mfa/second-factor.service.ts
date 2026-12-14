@@ -97,7 +97,7 @@ export class SecondFactorService {
     const stored = { ciphertext: row.secret, pepperId: row.secretPepperId };
     const decrypted = this.decrypt(stored, row.userId, 'factor');
     if (decrypted === null) return { ok: false, reason: 'unreadable_secret' };
-    const step = acceptedStep(decrypted.secret, withoutSpaces(code), now, null);
+    const step = acceptedStep(decrypted.secret, withoutSeparators(code), now, null);
     if (step === null) return { ok: false, reason: 'wrong_code' };
     await manager.query(
       `UPDATE user_totp SET confirmed_at = $2, last_step = $3
@@ -111,7 +111,7 @@ export class SecondFactorService {
   async verify(userId: string, code: string, manager: EntityManager): Promise<VerifyCodeResult> {
     const row = await this.lockRow(userId, manager);
     if (row === null || row.confirmedAt === null) return { ok: false, reason: 'wrong_code' };
-    const digits = withoutSpaces(code);
+    const digits = withoutSeparators(code);
     return looksLikeTotp(digits)
       ? this.useTotp(row, digits, manager)
       : this.useRecoveryCode(userId, code, manager);
@@ -219,7 +219,7 @@ export class SecondFactorService {
     const stored = { ciphertext: row.replacementSecret, pepperId: row.replacementPepperId };
     const decrypted = this.decrypt(stored, userId, 'replacement');
     if (decrypted === null) return 'unreadable_secret';
-    const step = acceptedStep(decrypted.secret, withoutSpaces(code), now, null);
+    const step = acceptedStep(decrypted.secret, withoutSeparators(code), now, null);
     if (step === null) return 'wrong_code';
     // Encrypted again: the stored value is bound to its purpose.
     const factor = this.cipher.encrypt(decrypted.secret, userId, 'factor');
@@ -275,8 +275,8 @@ export class SecondFactorService {
   }
 }
 
-/** Apps show a code as two groups of three digits. */
-const withoutSpaces = (code: string): string => code.replace(/\s/g, '');
+/** Apps show a code as two groups of three digits; people type a space or any dash between them. */
+const withoutSeparators = (code: string): string => code.replace(/[\s\p{Pd}]/gu, '');
 
 const isStale = (createdAt: Date, now: Date): boolean =>
   now.getTime() - createdAt.getTime() >= UNCONFIRMED_LIFETIME_MS;

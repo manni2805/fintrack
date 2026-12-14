@@ -123,6 +123,15 @@ describe('stored second factor (ADR 0024)', () => {
     expect(await verify(user, code)).toEqual(WRONG);
   });
 
+  it.each(['-', '\u2013'])('accepts a code typed with the dash "%s"', async (dash) => {
+    const user = await newUser();
+    const { secret } = await enrol(user);
+    clock.advance(30 * SECOND);
+    const code = totp(secret, clock.now());
+    const typed = `${code.slice(0, 3)}${dash}${code.slice(3)}`;
+    expect(await verify(user, typed)).toEqual({ ok: true, method: 'totp' });
+  });
+
   it('lets exactly one of several simultaneous requests use a code', async () => {
     const user = await newUser();
     const { secret, recoveryCodes } = await enrol(user);
