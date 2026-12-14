@@ -220,6 +220,22 @@ describe('A06 enter code', () => {
     expect(document.activeElement).toBe(input());
   });
 
+  it('a right code that is answered after Back still signs in and opens the start page', async () => {
+    const { root, refresh } = await openCodePage();
+    typeInto(root(), 'code', '123456');
+    click(root(), 'Sign in');
+    await answerCsrf('pending');
+    const verify = http().expectOne(VERIFY);
+    root().querySelector<HTMLButtonElement>('button[aria-label="Back"]')!.click();
+    await refresh();
+    expect(url()).toBe('/login');
+    verify.flush({ status: 'signedIn' });
+    await answerCsrf('signed-in');
+    http().expectOne('/api/auth/me').flush(me());
+    await refresh();
+    expect(url()).toBe('/more');
+  });
+
   it('an answer after Back changes nothing: no note for a later sign-in', async () => {
     const { harness, root, refresh } = await openCodePage();
     typeInto(root(), 'code', '123456');

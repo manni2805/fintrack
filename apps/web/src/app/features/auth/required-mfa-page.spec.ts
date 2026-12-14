@@ -255,6 +255,18 @@ describe('A07 set up the required second factor', () => {
     expect(TestBed.inject(SessionService).pendingStep()).toBeNull();
   });
 
+  it('a key that cannot be fetched any more moves nobody who has left', async () => {
+    const { harness, refresh } = await signIn();
+    const enrol = http().expectOne(ENROL);
+    await harness.navigateByUrl('/forgot-password');
+    enrol.flush(
+      { type: 'about:blank', title: 'x', status: 401, code: 'MFA_SIGN_IN_EXPIRED', params: {} },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+    await refresh();
+    expect(url()).toBe('/forgot-password');
+  });
+
   it('opened without a pending sign-in (a reload) it leads to A03', async () => {
     await openPage('/login/two-factor');
     expect(url()).toBe('/login');

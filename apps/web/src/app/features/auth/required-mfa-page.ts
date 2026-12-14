@@ -118,11 +118,13 @@ export class RequiredMfaPage implements AsksBeforeLeaving {
   protected readonly error = signal<Message | null>(null);
   /** The codes are saved, or the user chose to leave without them. */
   private released = false;
+  private left = false;
   private codesOnTheWay: Promise<void> = Promise.resolve();
 
   constructor() {
     void this.start();
     inject(DestroyRef).onDestroy(() => {
+      this.left = true;
       if (this.session.pendingStep() !== null) this.session.dropPendingSignIn();
     });
   }
@@ -185,8 +187,12 @@ export class RequiredMfaPage implements AsksBeforeLeaving {
     void this.router.navigateByUrl('/login');
   }
 
-  /** The pending sign-in ended (expired, or set up elsewhere): A03 says why. */
+  /**
+   * The pending sign-in ended (expired, or set up elsewhere): A03 says why. Somebody who has left the
+   * page meanwhile stays where they are.
+   */
   private ended(): boolean {
+    if (this.left) return true;
     if (this.session.pendingStep() !== null) return false;
     this.back();
     return true;

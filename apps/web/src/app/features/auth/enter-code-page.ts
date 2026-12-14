@@ -81,7 +81,10 @@ export class EnterCodePage {
   protected readonly errors = new StepErrors();
   protected readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
-  /** An answer that comes after the user left must not move them again. */
+  /**
+   * The user left the page. An error that comes later moves nobody. A right code still opens the
+   * start page: the user is signed in then, and the sign-in pages are not for them any more.
+   */
   private left = false;
 
   constructor() {
