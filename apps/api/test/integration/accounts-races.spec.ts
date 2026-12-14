@@ -60,19 +60,24 @@ describe('accounts under the household lock', () => {
     expect(await t.stored(hid)).toHaveLength(1);
   });
 
-  it('gives an id to one of two households', async () => {
+  it('gives an id to the household that stored it first', async () => {
     const other = await t.household();
     const { id } = body('');
-    // Both hold their own household lock, so the primary key decides.
-    const responses = await Promise.all([
-      create('editor', { ...body('Girokonto'), id })(),
-      create('editor', { ...body('Girokonto'), id }, other)(),
-    ]);
-    expect(statuses(responses)).toEqual([201, 409]);
-    expect(responses.find(({ status }) => status === 409)!.body).toMatchObject({
-      code: ErrorCode.ID_CONFLICT,
-    });
-    expect([...(await t.stored(hid)), ...(await t.stored(other))]).toHaveLength(1);
+    // The other household has written the id and not committed yet. No household lock is in the way,
+    // so the request waits for the primary key.
+    const [response] = await whileLocked(
+      t.dataSource,
+      [
+        `INSERT INTO account (id, household_id, name, type, balance_cents, balance_updated_at, created_at)
+         VALUES ($1, $2, 'Girokonto', 'checking', 0, now(), now())`,
+        [id, other],
+      ],
+      [create('editor', { ...body('Girokonto'), id })],
+    );
+    expect(response!.status).toBe(409);
+    expect(response!.body).toMatchObject({ code: ErrorCode.ID_CONFLICT });
+    expect(await t.stored(hid)).toEqual([]);
+    expect(await t.stored(other)).toHaveLength(1);
   });
 
   it('gives the 100th place to one of two requests', async () => {
