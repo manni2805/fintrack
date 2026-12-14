@@ -166,6 +166,7 @@ describe('sign-up and app invitations (ADR 0010)', () => {
       [{ password: 'x'.repeat(129) }, 'password', 'PASSWORD_TOO_LONG', { max: 128 }],
       [{ password: 'PasswordPassword' }, 'password', 'PASSWORD_TOO_COMMON', {}],
       [{ email: 'not-an-address' }, 'email', 'IS_EMAIL', {}],
+      [{ email: 'er\u0000ika@example.org' }, 'email', 'IS_EMAIL', {}],
       [{ name: '   ' }, 'name', 'IS_NOT_EMPTY', {}],
       [{ name: 'n'.repeat(101) }, 'name', 'MAX_LENGTH', {}],
       [{ name: `${'n'.repeat(99)}\u2764\uFE0F` }, 'name', 'MAX_LENGTH', {}],

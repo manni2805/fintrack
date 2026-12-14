@@ -87,6 +87,7 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
       [{ ...ADMIN, password: 'x'.repeat(129) }, 'password', 'PASSWORD_TOO_LONG', { max: 128 }],
       [{ ...ADMIN, password: 'PasswordPassword' }, 'password', 'PASSWORD_TOO_COMMON', {}],
       [{ ...ADMIN, email: 'not-an-address' }, 'email', 'IS_EMAIL', {}],
+      [{ ...ADMIN, email: 'er\u0000ika@example.org' }, 'email', 'IS_EMAIL', {}],
       [{ ...ADMIN, name: '   ' }, 'name', 'IS_NOT_EMPTY', {}],
       [{ ...ADMIN, name: 'n'.repeat(101) }, 'name', 'MAX_LENGTH', {}],
       [{ ...ADMIN, name: `${'n'.repeat(99)}\u2764\uFE0F` }, 'name', 'MAX_LENGTH', {}],

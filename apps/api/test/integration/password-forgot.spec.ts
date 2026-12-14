@@ -267,8 +267,8 @@ describe('password reset by mail (A04, ADR 0001, ADR 0012)', () => {
     expect(await mailsTo('forgot.csrf@example.test')).toHaveLength(0);
   });
 
-  it('refuses a value that is not an e-mail address', async () => {
-    const response = await forgot(server, 'not-an-address');
+  it.each(['not-an-address', 'erika\u0000@example.org'])('refuses %j', async (email) => {
+    const response = await forgot(server, email);
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({
       code: ErrorCode.VALIDATION_FAILED,
