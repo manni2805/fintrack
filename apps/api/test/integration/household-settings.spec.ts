@@ -163,6 +163,12 @@ describe('rename, sharing switches and dissolve (B19, S13)', () => {
     it.each([
       ['an empty name', { name: '  ' }, 'name'],
       ['a name over 30 characters', { name: 'x'.repeat(31) }, 'name'],
+      [
+        'a name of 31 code points that validator.js counts as 30',
+        { name: `${'x'.repeat(29)}\u2764\uFE0F` },
+        'name',
+      ],
+      ['a name with a NUL', { name: 'Wir\u0000drei' }, 'name'],
       ['a null name', { name: null }, 'name'],
       ['a switch that is not a boolean', { shareGoals: 'yes' }, 'shareGoals'],
       ['a null switch', { shareRates: null }, 'shareRates'],

@@ -14,8 +14,8 @@ import {
 } from '@fintrack/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsNotEmpty, IsString, IsUUID, MaxLength } from 'class-validator';
-import { IfPresent } from '../../http/dto-fields.js';
+import { IsIn, IsNotEmpty, IsString, IsUUID } from 'class-validator';
+import { IfPresent, MaxCodePoints, OneLine } from '../../http/dto-fields.js';
 import { NAME_MAX_LENGTH } from '../../instance/dto/setup-request.dto.js';
 
 export class SessionInfoDto implements SessionInfo {
@@ -109,6 +109,7 @@ export class ProfileUpdateRequestDto implements ProfileUpdateRequest {
   @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty()
-  @MaxLength(NAME_MAX_LENGTH)
+  @MaxCodePoints(NAME_MAX_LENGTH)
+  @OneLine()
   name!: string;
 }

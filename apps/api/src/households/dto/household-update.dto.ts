@@ -1,8 +1,8 @@
 import { HOUSEHOLD_NAME_MAX_LENGTH, type HouseholdUpdateRequest } from '@fintrack/shared';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import { IfPresent, trimmed } from '../../http/dto-fields.js';
+import { IsBoolean, IsNotEmpty, IsString } from 'class-validator';
+import { IfPresent, MaxCodePoints, OneLine, trimmed } from '../../http/dto-fields.js';
 
 /** `PATCH /api/households/:hid` (B19, S13): only the fields to change. */
 export class HouseholdUpdateRequestDto implements HouseholdUpdateRequest {
@@ -15,7 +15,8 @@ export class HouseholdUpdateRequestDto implements HouseholdUpdateRequest {
   @Transform(trimmed)
   @IsString()
   @IsNotEmpty()
-  @MaxLength(HOUSEHOLD_NAME_MAX_LENGTH)
+  @MaxCodePoints(HOUSEHOLD_NAME_MAX_LENGTH)
+  @OneLine()
   name?: string;
 
   @ApiPropertyOptional({ description: 'Not in the private household (403 FORBIDDEN).' })

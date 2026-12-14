@@ -89,6 +89,8 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
       [{ ...ADMIN, email: 'not-an-address' }, 'email', 'IS_EMAIL', {}],
       [{ ...ADMIN, name: '   ' }, 'name', 'IS_NOT_EMPTY', {}],
       [{ ...ADMIN, name: 'n'.repeat(101) }, 'name', 'MAX_LENGTH', {}],
+      [{ ...ADMIN, name: `${'n'.repeat(99)}\u2764\uFE0F` }, 'name', 'MAX_LENGTH', {}],
+      [{ ...ADMIN, name: 'Erika\u0000Muster' }, 'name', 'MATCHES', {}],
       [{ ...ADMIN, language: 'fr' }, 'language', 'IS_IN', {}],
       [{ ...ADMIN, isInstanceAdmin: false }, 'isInstanceAdmin', 'UNKNOWN_FIELD', {}],
     ])('rejects %j with a field error', async (body, field, code, params) => {

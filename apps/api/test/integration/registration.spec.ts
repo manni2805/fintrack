@@ -168,6 +168,8 @@ describe('sign-up and app invitations (ADR 0010)', () => {
       [{ email: 'not-an-address' }, 'email', 'IS_EMAIL', {}],
       [{ name: '   ' }, 'name', 'IS_NOT_EMPTY', {}],
       [{ name: 'n'.repeat(101) }, 'name', 'MAX_LENGTH', {}],
+      [{ name: `${'n'.repeat(99)}\u2764\uFE0F` }, 'name', 'MAX_LENGTH', {}],
+      [{ name: 'Erika\u0000Muster' }, 'name', 'MATCHES', {}],
       [{ language: 'fr' }, 'language', 'IS_IN', {}],
       [{ invitationToken: 'too-short' }, 'invitationToken', 'MATCHES', {}],
       [{ isInstanceAdmin: true }, 'isInstanceAdmin', 'UNKNOWN_FIELD', {}],
