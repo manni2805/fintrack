@@ -16,6 +16,7 @@ import {
   COMMON_PASSWORDS,
   loadCommonPasswords,
 } from './password/common-passwords.js';
+import { CurrentPasswordService } from './password/current-password.service.js';
 import { PasswordChangeService } from './password/password-change.service.js';
 import { PasswordForgotService } from './password/password-forgot.service.js';
 import { PasswordHasher } from './password/password-hasher.js';
@@ -56,6 +57,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
     PasswordResetService,
     PasswordForgotService,
     BackgroundTasks,
+    CurrentPasswordService,
     PasswordChangeService,
     AuthService,
     SignInCompletionService,

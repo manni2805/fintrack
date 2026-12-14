@@ -71,11 +71,14 @@ export const RATE_LIMITS = {
    * often its newest link can be replaced.
    */
   passwordForgotAccount: { name: 'passwordForgot.account', limit: 3, windowMs: 60 * MINUTE },
-  /** `PUT /api/auth/password` per client address, counted before the account. */
+  /**
+   * Giving the current password again (`PUT /api/auth/password` and the changes of the second factor)
+   * per client address, counted before the account.
+   */
   passwordChangeIp: { name: 'passwordChange.ip', limit: 20, windowMs: 15 * MINUTE },
   /**
-   * `PUT /api/auth/password` per account: bounds guessing the current password with a stolen
-   * session. Every attempt counts; a successful change clears it.
+   * The same per account, for all of these endpoints together: bounds guessing the current password
+   * with a stolen session. Every attempt counts; a right password clears it.
    */
   passwordChangeAccount: { name: 'passwordChange.account', limit: 5, windowMs: 15 * MINUTE },
   /** `DELETE /api/me/sessions[/:publicId]` per account. */
