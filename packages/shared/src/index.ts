@@ -55,6 +55,7 @@ export type {
   SignInStatus,
   Theme,
 } from './auth.js';
+export { BALANCE_CHECK_DAYS, isBalanceCheckIgnored, needsBalanceCheck } from './balance-check.js';
 export { BANKS, bankByKey, isBankKey } from './banks.js';
 export type { Bank, BankKey } from './banks.js';
 export { CLIENT_ID_OUT_OF_WINDOW } from './client-id.js';
