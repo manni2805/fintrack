@@ -14,11 +14,9 @@ import {
 } from '@fintrack/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsNotEmpty, IsString, IsUUID, MaxLength, ValidateIf } from 'class-validator';
+import { IsIn, IsNotEmpty, IsString, IsUUID, MaxLength } from 'class-validator';
+import { IfPresent } from '../../http/dto-fields.js';
 import { NAME_MAX_LENGTH } from '../../instance/dto/setup-request.dto.js';
-
-/** Validate only when the field is present; unlike `@IsOptional()` a `null` is still rejected. */
-const IfPresent = () => ValidateIf((_object: object, value: unknown) => value !== undefined);
 
 export class SessionInfoDto implements SessionInfo {
   @ApiProperty({ format: 'uuid', description: 'Random id; never the internal session id.' })
