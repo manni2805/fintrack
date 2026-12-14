@@ -78,6 +78,7 @@ export const routes: Routes = [
       },
       {
         path: 'profile',
+        canDeactivate: [mayLeaveGuard],
         loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
       },
       {

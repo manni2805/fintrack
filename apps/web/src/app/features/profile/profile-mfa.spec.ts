@@ -1,0 +1,126 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
+import { ENROLMENT, RECOVERY_CODES, mfaStatus } from '../../../testing/mfa';
+import {
+  answerCsrf,
+  click,
+  failWith,
+  http,
+  me,
+  openSignedIn,
+  provideTestApp,
+  settle,
+  textOf,
+} from '../../../testing/test-app';
+import { routes } from '../../app.routes';
+
+const OFF = mfaStatus({ enabled: false, enabledAt: null, recoveryCodesLeft: 0 });
+
+describe('S15 two-factor sign-in', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
+  afterEach(() => {
+    http().verify();
+    vi.restoreAllMocks();
+    document.body
+      .querySelectorAll('pn-dialog-host, .pn-sheet')
+      .forEach((element) => element.remove());
+  });
+
+  async function openProfile(status: MfaStatusResponse) {
+    const page = await openSignedIn('/profile', [], me({}, 'en'), status);
+    const row = () => page.root.querySelector<HTMLElement>('.ft-mfa-row')!;
+    const openRow = async () => {
+      row().querySelector<HTMLElement>('button')!.click();
+      await page.refresh();
+    };
+    const sheet = () => document.body.querySelector<HTMLElement>('.pn-sheet')!;
+    const title = () => textOf(sheet()?.querySelector('.pn-sheet-title'));
+    return { ...page, row, openRow, sheet, title };
+  }
+
+  /** Turns it on in B29 up to the recovery codes. */
+  async function openWithCodes() {
+    const page = await openProfile(OFF);
+    await page.openRow();
+    click(page.sheet(), 'Continue');
+    await answerCsrf('old');
+    http().expectOne('/api/me/mfa/enrolment').flush(ENROLMENT);
+    await page.refresh();
+    click(page.sheet(), 'Turn on');
+    await settle();
+    http().expectOne('/api/me/mfa/enrolment/confirm').flush({ recoveryCodes: RECOVERY_CODES });
+    await page.refresh();
+    return page;
+  }
+
+  it('off: the row says so and opens B29', async () => {
+    const { root, row, openRow, title } = await openProfile(OFF);
+    expect(textOf(row())).toContain('Two-factor sign-in');
+    expect(textOf(row())).toContain('Off');
+    expect(root.querySelector('.pn-banner-warning')).toBeNull();
+    await openRow();
+    expect(title()).toBe('Set up two-factor sign-in');
+  });
+
+  it('on: the row says so and opens B30', async () => {
+    const { row, openRow, title } = await openProfile(mfaStatus());
+    expect(textOf(row())).toContain('On');
+    await openRow();
+    expect(title()).toBe('Two-factor sign-in');
+  });
+
+  it('warns when two or fewer recovery codes are left', async () => {
+    const { root } = await openProfile(mfaStatus({ recoveryCodesLeft: 2 }));
+    expect(textOf(root.querySelector('.pn-banner-warning'))).toContain(
+      'Only 2 recovery codes left.',
+    );
+  });
+
+  it('reads state and sessions again once it is on: the other devices are signed out', async () => {
+    const { row, refresh, sheet } = await openWithCodes();
+    http().expectOne('/api/me/mfa').flush(mfaStatus());
+    http().expectOne('/api/me/sessions').flush([]);
+    await refresh();
+    expect(textOf(row())).toContain('On');
+    expect(sheet().querySelectorAll('li')).toHaveLength(10);
+  });
+
+  it('leaving the page asks while the recovery codes are not saved', async () => {
+    const { refresh, sheet } = await openWithCodes();
+    http().expectOne('/api/me/mfa').flush(mfaStatus());
+    http().expectOne('/api/me/sessions').flush([]);
+    await refresh();
+    const router = TestBed.inject(Router);
+    const dialog = () =>
+      [...document.body.querySelectorAll<HTMLElement>('[role="alertdialog"]')].at(-1)!;
+
+    const first = router.navigateByUrl('/more');
+    await settle();
+    await vi.waitFor(() => expect(textOf(dialog())).toContain('Close without saving the codes?'));
+    click(dialog(), 'Back to the codes');
+    await expect(first).resolves.toBe(false);
+    expect(sheet().querySelectorAll('li')).toHaveLength(10);
+
+    const second = router.navigateByUrl('/more');
+    await settle();
+    await vi.waitFor(() => expect(textOf(dialog())).toContain('Close without saving the codes?'));
+    click(dialog(), 'Close anyway');
+    await expect(second).resolves.toBe(true);
+    expect(router.url).toBe('/more');
+  });
+
+  it('a state that cannot be read shows the error with "Try again"', async () => {
+    const harness = await openSignedIn('/profile');
+    http().expectOne('/api/me/sessions').flush([]);
+    failWith('/api/me/mfa', 500, ErrorCode.INTERNAL_ERROR);
+    await harness.refresh();
+    const banner = harness.root.querySelector<HTMLElement>('.pn-banner-danger')!;
+    expect(banner).not.toBeNull();
+    banner.querySelector<HTMLButtonElement>('button')!.click();
+    await settle();
+    http().expectOne('/api/me/mfa').flush(mfaStatus());
+    await harness.refresh();
+    expect(textOf(harness.root.querySelector('.ft-mfa-row'))).toContain('On');
+  });
+});

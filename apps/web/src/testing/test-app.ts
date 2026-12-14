@@ -12,6 +12,7 @@ import type {
   ErrorCode,
   FieldError,
   MeResponse,
+  MfaStatusResponse,
   SessionInfo,
 } from '@fintrack/shared';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -177,21 +178,32 @@ export async function startSession(
   await started;
 }
 
+const MFA_OFF: MfaStatusResponse = {
+  enabled: false,
+  enabledAt: null,
+  recoveryCodesLeft: 0,
+  policy: 'optional',
+};
+
 /**
- * Opens a signed-in page as "Test User" (English, or the given user); answers
- * `GET /api/me/sessions` if given.
+ * Opens a signed-in page as "Test User" (English, or the given user). With `sessions` it answers
+ * what the profile asks for: `GET /api/me/sessions` and `GET /api/me/mfa` (off, unless given).
  */
 export async function openSignedIn(
   url: string,
   sessions: SessionInfo[] | null = null,
   user: MeResponse = me({}, 'en'),
+  mfa: MfaStatusResponse = MFA_OFF,
 ) {
   const harness = await RouterTestingHarness.create();
   const navigation = harness.navigateByUrl(url);
   await startSession({}, user);
   await navigation;
   await settle();
-  if (sessions) http().expectOne('/api/me/sessions').flush(sessions);
+  if (sessions) {
+    http().expectOne('/api/me/sessions').flush(sessions);
+    http().expectOne('/api/me/mfa').flush(mfa);
+  }
   const refresh = async () => {
     await settle();
     harness.detectChanges();

@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ErrorCode } from '@fintrack/shared';
 import { firstValueFrom } from 'rxjs';
+import { mfaStatus } from '../../../testing/mfa';
 import {
   answerCsrf,
   failWith,
@@ -101,6 +102,9 @@ describe('ReloginService (E5)', () => {
     http()
       .match('/api/me/sessions')
       .forEach((r) => r.flush([]));
+    http()
+      .match('/api/me/mfa')
+      .forEach((r) => r.flush(mfaStatus()));
 
     await expect(save).rejects.toBeInstanceOf(ApiError);
     http().expectNone('/api/me');

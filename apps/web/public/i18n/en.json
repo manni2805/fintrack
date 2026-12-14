@@ -492,7 +492,10 @@
     "endSessionLabel": "Sign out: {device}, last used {when}",
     "endOthers": "Sign out everywhere else",
     "endedOne": "Session ended",
-    "endedOthers": "Signed out everywhere else"
+    "endedOthers": "Signed out everywhere else",
+    "mfa": "Two-factor sign-in",
+    "mfaOn": "On",
+    "mfaOff": "Off"
   },
   "more": {
     "app": "App",

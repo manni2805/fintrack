@@ -492,7 +492,10 @@
     "endSessionLabel": "Abmelden: {device}, zuletzt genutzt {when}",
     "endOthers": "Überall sonst abmelden",
     "endedOne": "Sitzung beendet",
-    "endedOthers": "Überall sonst abgemeldet"
+    "endedOthers": "Überall sonst abgemeldet",
+    "mfa": "Zwei-Faktor-Anmeldung",
+    "mfaOn": "An",
+    "mfaOff": "Aus"
   },
   "more": {
     "app": "App",

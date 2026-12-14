@@ -1,5 +1,12 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import type { MeUser, ProfileUpdateRequest, SessionInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -9,7 +16,6 @@ import {
   PnDialog,
   PnList,
   PnListRow,
-  PnSheet,
   PnSkeleton,
   PnTextField,
   PnToast,
@@ -20,9 +26,10 @@ import { type Message, errorMessage, fieldMessages } from '../../core/api/error-
 import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
+import type { AsksBeforeLeaving } from '../../core/routing/may-leave.guard';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
-import { ChangePasswordSheet } from './change-password-sheet';
 import { describeDevice } from './device';
+import { SecuritySection } from './security-section';
 
 interface SessionRow {
   id: string;
@@ -33,7 +40,7 @@ interface SessionRow {
 
 /**
  * S15 · Profile: the display name (`PATCH /api/me`; the e-mail is shown read-only until e-mail
- * change exists), "Security" with B25 and the active sessions (the current one first, "Sign out"
+ * change exists), "Security" (password and second factor) and the active sessions (the current one first, "Sign out"
  * for each other one and "Sign out everywhere else"), and "Sign out" (D01). Username, photo,
  * passkeys and "Delete account" (B26) come with later slices. Offline (read-only, ADR 0014) the
  * changes are disabled with the offline note; "Sign out" still ends the session on this device.
@@ -48,6 +55,7 @@ interface SessionRow {
     PnListRow,
     PnSkeleton,
     PnTextField,
+    SecuritySection,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,14 +99,7 @@ interface SessionRow {
           </button>
         </form>
 
-        <pn-list [header]="t('profile.security')">
-          <pn-list-row
-            icon="lock"
-            [title]="t('profile.changePassword')"
-            chevron
-            (click)="changePassword()"
-          />
-        </pn-list>
+        <ft-security-section (changed)="refreshSessions()" />
 
         <pn-list
           class="ft-sessions"
@@ -159,16 +160,17 @@ interface SessionRow {
     </ng-container>
   `,
 })
-export class ProfilePage {
+export class ProfilePage implements AsksBeforeLeaving {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
-  private readonly sheet = inject(PnSheet);
   private readonly dialog = inject(PnDialog);
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
   private readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
+
+  private readonly security = viewChild(SecuritySection);
 
   protected readonly email = computed(() => this.session.user()?.email ?? '');
   protected readonly name = signal(this.session.user()?.name ?? '');
@@ -199,6 +201,16 @@ export class ProfilePage {
     void this.load();
   }
 
+  mayLeave(): Promise<boolean> {
+    return this.security()?.mayLeave() ?? Promise.resolve(true);
+  }
+
+  /** The other devices may be signed out now; the list stays until the answer is here. */
+  protected refreshSessions(): void {
+    this.sessionsError.set(null);
+    void this.load();
+  }
+
   protected readonly reload = (): void => {
     this.sessionsError.set(null);
     this.sessions.set(null);
@@ -224,12 +236,6 @@ export class ProfilePage {
     } finally {
       this.saving.set(false);
     }
-  }
-
-  protected changePassword(): void {
-    this.sheet.open(ChangePasswordSheet, undefined, {
-      title: this.transloco.translate('profile.changePassword'),
-    });
   }
 
   protected async end(publicId: string): Promise<void> {
