@@ -539,6 +539,25 @@
       "leaveText": "FinTrack can’t show them again. You can create new ones in your profile.",
       "stay": "Back to the codes",
       "leave": "Close anyway"
+    },
+    "manage": {
+      "title": "Two-factor sign-in",
+      "since": "On since {date}",
+      "codesLeft": "{n, plural, one {# recovery code left} other {# recovery codes left}}",
+      "fewCodes": "{n, plural, =0 {No recovery codes left.} one {Only # recovery code left.} other {Only # recovery codes left.}} Create new ones before you need them.",
+      "required": "This FinTrack requires two-factor sign-in, so you cannot turn it off.",
+      "newCodes": "New recovery codes",
+      "newCodesText": "The old recovery codes stop working. Enter your current password and a code to continue.",
+      "newCodesSubmit": "Create new codes",
+      "replace": "Replace authenticator",
+      "replaceText": "The old authenticator works until you have connected the new one. Enter your current password and a code to continue.",
+      "replaceDone": "Authenticator app replaced",
+      "turnOff": "Turn off",
+      "turnOffTitle": "Turn off two-factor sign-in",
+      "turnOffText": "After that your password alone is enough to sign in. Enter your current password and a code to continue.",
+      "turnOffAsk": "Turn off two-factor sign-in?",
+      "turnOffAskText": "Your authenticator app and the recovery codes stop working for FinTrack.",
+      "turnOffDone": "Two-factor sign-in is off"
     }
   }
 }

@@ -539,6 +539,25 @@
       "leaveText": "FinTrack kann sie nicht noch einmal zeigen. In deinem Profil kannst du neue erstellen.",
       "stay": "Zurück zu den Codes",
       "leave": "Trotzdem schließen"
+    },
+    "manage": {
+      "title": "Zwei-Faktor-Anmeldung",
+      "since": "Aktiv seit {date}",
+      "codesLeft": "{n, plural, one {Noch # Wiederherstellungscode} other {Noch # Wiederherstellungscodes}}",
+      "fewCodes": "{n, plural, =0 {Keine Wiederherstellungscodes mehr übrig.} one {Nur noch # Wiederherstellungscode übrig.} other {Nur noch # Wiederherstellungscodes übrig.}} Erstelle neue, bevor du sie brauchst.",
+      "required": "Dieses FinTrack verlangt die Zwei-Faktor-Anmeldung, deshalb kannst du sie nicht ausschalten.",
+      "newCodes": "Neue Wiederherstellungscodes",
+      "newCodesText": "Die alten Wiederherstellungscodes gelten dann nicht mehr. Gib zum Fortfahren dein aktuelles Passwort und einen Code ein.",
+      "newCodesSubmit": "Neue Codes erstellen",
+      "replace": "Authenticator ersetzen",
+      "replaceText": "Der alte Authenticator funktioniert, bis du den neuen verbunden hast. Gib zum Fortfahren dein aktuelles Passwort und einen Code ein.",
+      "replaceDone": "Authenticator-App ersetzt",
+      "turnOff": "Ausschalten",
+      "turnOffTitle": "Zwei-Faktor-Anmeldung ausschalten",
+      "turnOffText": "Danach reicht dein Passwort allein zum Anmelden. Gib zum Fortfahren dein aktuelles Passwort und einen Code ein.",
+      "turnOffAsk": "Zwei-Faktor-Anmeldung ausschalten?",
+      "turnOffAskText": "Deine Authenticator-App und die Wiederherstellungscodes gelten dann nicht mehr für FinTrack.",
+      "turnOffDone": "Zwei-Faktor-Anmeldung ist aus"
     }
   }
 }
