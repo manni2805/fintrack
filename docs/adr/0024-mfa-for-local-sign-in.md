@@ -99,5 +99,6 @@ None of these exists yet.
 ## More information
 
 - Runtime: [sign-in with a second factor](../architecture/06-runtime.md#sign-in-with-a-second-factor), API: [second factor](../reference/api.md#second-factor), data model: [user_totp](../reference/data-model.md#user_totp)
-- Follow-ups: the web screens, a mail when the second factor changes, a stored policy with an admin page, OIDC
+- Web screens: [A06](../reference/screens/A06-enter-code.md), [A07](../reference/screens/A07-required-two-factor-setup.md), [B29](../reference/screens/B29-set-up-two-factor-sign-in.md), [B30](../reference/screens/B30-two-factor-sign-in.md), [D02](../reference/screens/D02-dialog-sign-in-again.md)
+- Follow-ups: a mail when the second factor changes, a stored policy with an admin page, OIDC
 - RFC 6238 (TOTP), RFC 4226 (HOTP), RFC 5869 (HKDF), OWASP ASVS 5.0 chapter on authentication
