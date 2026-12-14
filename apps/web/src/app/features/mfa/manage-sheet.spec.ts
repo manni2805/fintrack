@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
 import {
@@ -41,6 +41,7 @@ const NO_CONTENT = { status: 204, statusText: 'No Content' };
 class Host {
   readonly open = signal(false);
   readonly status = signal(mfaStatus());
+  readonly sheet = viewChild.required(MfaManageSheet);
   changes = 0;
 }
 
@@ -334,6 +335,31 @@ describe('B30 two-factor sign-in', () => {
       expect(shown()).toEqual(NEWER);
     });
 
+    it('leaving does not wait for the first answer, which would not be shown any more', async () => {
+      const { second, host, refresh, sheet } = await askTwice();
+      second.flush({ recoveryCodes: NEWER });
+      await refresh();
+      click(sheet(), 'I have saved the codes');
+      await refresh();
+      const left = vi.fn();
+      void host.sheet().mayLeave().then(left);
+      await settle();
+      expect(left).toHaveBeenCalledWith(true);
+    });
+
+    it('after a failed second request the first codes still count, so leaving waits for them', async () => {
+      const { first, second, host, shown, refresh } = await askTwice();
+      second.error(new ProgressEvent('error'));
+      await refresh();
+      const left = vi.fn();
+      void host.sheet().mayLeave().then(left);
+      await settle();
+      expect(left).not.toHaveBeenCalled();
+      first.flush({ recoveryCodes: RECOVERY_CODES });
+      await refresh();
+      expect(shown()).toEqual(RECOVERY_CODES);
+    });
+
     it('neither answer shows codes after the session ended', async () => {
       const { first, second, host, refresh } = await askTwice();
       TestBed.inject(SessionService).endLocally();
@@ -342,6 +368,20 @@ describe('B30 two-factor sign-in', () => {
       await refresh();
       expect(host.open()).toBe(false);
     });
+  });
+
+  it('shows the codes of the next user when the page stays open after a session ended', async () => {
+    const { row, sheet, choose, prove, refresh } = await openSheet();
+    TestBed.inject(SessionService).endLocally();
+    await refresh();
+    row.click();
+    await refresh();
+    await choose('New recovery codes');
+    await prove('Create new codes');
+    await answerCsrf('old');
+    http().expectOne(CODES).flush({ recoveryCodes: RECOVERY_CODES });
+    await refresh();
+    expect([...sheet().querySelectorAll('li')].map(textOf)).toEqual(RECOVERY_CODES);
   });
 
   it('"Back" is disabled while a request runs, so a late answer cannot jump ahead', async () => {

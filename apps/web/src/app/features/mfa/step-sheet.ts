@@ -8,6 +8,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom } from 'rxjs';
 import { SessionService } from '../../core/auth/session.service';
 import { LeaveCodes } from './leave-codes';
 
@@ -35,13 +37,15 @@ export class StepSheet<S extends { kind: string }> {
 
   /** The codes came while the sheet was closed. */
   private codesArrived = false;
-  /** Settled once every request for codes was answered or the session ended. */
+  /** Settled once no request can bring codes any more that have to be shown. */
   private codesOnTheWay: Promise<unknown> = Promise.resolve();
   /** Requests for codes so far, and the newest of them whose codes were shown. */
   private codeRequests = 0;
   private newestShown = 0;
-  private sessionOver = false;
-  private readonly sessionEnds: Promise<void>;
+  /** How often a session ended here: an answer from before does not count. */
+  private endings = 0;
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly sessionEnded = inject(SessionService).ended;
 
   constructor(
     private readonly open: ModelSignal<boolean>,
@@ -66,15 +70,9 @@ export class StepSheet<S extends { kind: string }> {
         else this.current.set(this.first);
       });
     });
-    const session = inject(SessionService);
-    const destroyRef = inject(DestroyRef);
-    this.sessionEnds = new Promise((resolve) => {
-      const ended = session.ended.subscribe(() => {
-        this.sessionOver = true;
-        this.open.set(false);
-        resolve();
-      });
-      destroyRef.onDestroy(() => ended.unsubscribe());
+    this.sessionEnded.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.endings++;
+      this.open.set(false);
     });
   }
 
@@ -92,15 +90,20 @@ export class StepSheet<S extends { kind: string }> {
    */
   showCodes(request: Promise<string[]>): Promise<void> {
     const number = ++this.codeRequests;
+    const endings = this.endings;
     const shown = request.then((codes) => {
-      if (this.sessionOver || number < this.newestShown) return;
+      if (endings !== this.endings || number < this.newestShown) return;
       this.newestShown = number;
       this.current.set({ kind: 'codes', codes });
       this.codesArrived = !this.open();
       this.open.set(true);
     });
-    const answered = Promise.allSettled([this.codesOnTheWay, shown]);
-    this.codesOnTheWay = Promise.race([this.sessionEnds, answered]);
+    const ended = firstValueFrom(this.sessionEnded.pipe(takeUntilDestroyed(this.destroyRef)), {
+      defaultValue: undefined,
+    });
+    // The codes of an older request count only if this one fails.
+    const older = this.codesOnTheWay;
+    this.codesOnTheWay = Promise.race([ended, shown.catch(() => older)]);
     return shown;
   }
 
