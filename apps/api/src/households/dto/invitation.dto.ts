@@ -8,8 +8,8 @@ import {
 } from '@fintrack/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsEmail, IsInt, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
-import { IfPresent, MAX_PAGE } from '../../http/dto-fields.js';
+import { IsBoolean, IsInt, IsUUID, Max, Min } from 'class-validator';
+import { IfPresent, MAX_PAGE, NewEmail } from '../../http/dto-fields.js';
 import { normalizeEmail } from '../../identity/email.js';
 
 export class HouseholdInvitationDto implements HouseholdInvitationInfo {
@@ -88,9 +88,7 @@ export class HouseholdInvitationCreateRequestDto implements HouseholdInvitationC
   })
   @IfPresent()
   @Transform(({ value }) => normalizeEmail(value))
-  @IsString()
-  @IsEmail()
-  @MaxLength(254)
+  @NewEmail()
   email?: string;
 }
 

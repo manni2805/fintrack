@@ -164,7 +164,6 @@ describe('household link invitations (B20, B21)', () => {
       ['no permission', {}, 'canEdit'],
       ['a permission that is not a boolean', { canEdit: 'yes' }, 'canEdit'],
       ['an e-mail that is not an address', { canEdit: true, email: 'lena' }, 'email'],
-      ['an e-mail with a NUL', { canEdit: true, email: 'lena\u0000@example.org' }, 'email'],
       ['a server-owned field', { canEdit: true, householdId: randomUUID() }, 'householdId'],
     ])('answers 400 VALIDATION_FAILED for %s', async (_case, body, field) => {
       const response = await create(shared, admin, body);

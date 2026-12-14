@@ -34,6 +34,7 @@ The API is used by FinTrack's own web app (an Angular client generated from the 
 
 - Every body, query and path parameter goes through a DTO with a whitelist: unknown properties are rejected (`forbidNonWhitelisted`), types are transformed explicitly, server-owned fields (`householdId`, `createdBy`, `cycleNo`, `source`, `executedCount`, `deletedAt`) are never accepted.
 - Names (of people, households, accounts and banks) are trimmed, one line without control characters (field error `MATCHES`) and limited in Unicode code points (`MAX_LENGTH`), like `char_length` of PostgreSQL. A text that reaches the database must not contain NUL, which PostgreSQL refuses; the input check stops it, not a filter for database errors.
+- E-mail addresses that are stored or get mail contain no control characters (field error `IS_EMAIL`): the mail library replaces them with a space, so the mail would go to another address than the stored one.
 - The OpenAPI document is generated from the DTOs; the Angular client is generated from it.
 - Open: the validation library – `class-validator` with Nest's `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`) or Zod schemas in `packages/shared` with a Nest adapter. It is decided with the first endpoint that has a body; either way the whitelist rule above holds.
 

@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseConfig } from '../../src/config/app-config.js';
 import {
   cookieHeader,
+  CONTROL_CHARACTER_EMAILS,
   createTestApp,
   createTestDatabase,
   fetchCsrf,
@@ -82,12 +83,18 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
       expect(response.body).toMatchObject({ code: ErrorCode.CSRF_INVALID });
     });
 
-    it.each([
+    it.each<[typeof ADMIN & Record<string, unknown>, string, string, object]>([
       [{ ...ADMIN, password: 'zu kurz' }, 'password', 'PASSWORD_TOO_SHORT', { min: 12 }],
       [{ ...ADMIN, password: 'x'.repeat(129) }, 'password', 'PASSWORD_TOO_LONG', { max: 128 }],
       [{ ...ADMIN, password: 'PasswordPassword' }, 'password', 'PASSWORD_TOO_COMMON', {}],
       [{ ...ADMIN, email: 'not-an-address' }, 'email', 'IS_EMAIL', {}],
       [{ ...ADMIN, email: 'er\u0000ika@example.org' }, 'email', 'IS_EMAIL', {}],
+      ...CONTROL_CHARACTER_EMAILS.map((email): [typeof ADMIN, string, string, object] => [
+        { ...ADMIN, email },
+        'email',
+        'IS_EMAIL',
+        {},
+      ]),
       [{ ...ADMIN, name: '   ' }, 'name', 'IS_NOT_EMPTY', {}],
       [{ ...ADMIN, name: 'n'.repeat(101) }, 'name', 'MAX_LENGTH', {}],
       [{ ...ADMIN, name: `${'n'.repeat(99)}\u2764\uFE0F` }, 'name', 'MAX_LENGTH', {}],

@@ -12,6 +12,7 @@ import {
   type SeededUser,
   auditEvents,
   captureLogs,
+  CONTROL_CHARACTER_EMAILS,
   createTestApp,
   createTestDatabase,
   fetchCsrf,
@@ -234,6 +235,23 @@ describe('household invitations by e-mail (B20, B21, ADR 0001, ADR 0010)', () =>
     expect(response.status).toBe(403);
     expect(await mailsTo(address)).toHaveLength(0);
   });
+
+  it.each(['lena', 'lena\u0000@example.org', ...CONTROL_CHARACTER_EMAILS])(
+    'refuses the address %j and creates no invitation',
+    async (email) => {
+      const response = await create(shared, admin, { canEdit: false, email });
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        code: ErrorCode.VALIDATION_FAILED,
+        errors: { email: { code: 'IS_EMAIL' } },
+      });
+      const rows = await dataSource.query(
+        'SELECT 1 FROM household_invitation WHERE household_id = $1',
+        [shared],
+      );
+      expect(rows).toEqual([]);
+    },
+  );
 
   it('answers many parallel e-mail invitations to one household (no pool starvation)', async () => {
     const addresses = Array.from({ length: 15 }, () => invitee('parallel'));

@@ -106,6 +106,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Names of people and households with a NUL character, and household names of more than 30 characters with emojis, answer `400 VALIDATION_FAILED` at the field instead of `500`. These names are one line without control characters, like account names.
 - Signing in with a NUL character in the e-mail address answers `401 INVALID_CREDENTIALS`, like any unknown address, instead of `500`.
 - A page number above 1,000,000 in the list of invitations answers `400 VALIDATION_FAILED` at `page`; a huge one ended in a `500`.
+- E-mail addresses with control characters in a quoted part (`"a<TAB>b"@example.org`) are refused with `IS_EMAIL` in the setup, the sign-up, household invitations and “Forgot password”; a mail could have gone to another address than the stored one.
 - commitlint skips Dependabot commits whose header says "Bump" with a capital B (grouped updates across directories), as it already did for "bump".
 - The amount field shows its amount in the new language after a language switch instead of keeping the old format.
 - Settings (S16): all four sections – Appearance, Colours, Language, About – are headed by the same section header (`ft-section-header`, a level-2 heading) instead of two bold field group labels and two grey list headers.

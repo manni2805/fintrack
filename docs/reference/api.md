@@ -15,6 +15,7 @@ The conventions of [ADR 0017](../adr/0017-api-conventions.md) apply to every end
 - Lists: `?page=1&pageSize=10` (`page` at most 1,000,000, `pageSize` at most 100) → `{ items, total, page, pageSize }`; sorted by data, never by translated labels. Exception: a list with a small fixed limit that a page always shows as a whole is a plain array ([accounts](#accounts), at most 100).
 - Errors as `application/problem+json` with `code` (from `ErrorCode` in `@fintrack/shared`) and `params`; field errors in `errors: { <field>: { code, params } }`.
 - Names of people, households, accounts and banks are one line without control characters (field error `MATCHES`); their length counts Unicode code points (`MAX_LENGTH`), so an emoji with a variation selector counts as two.
+- E-mail addresses in the setup, the sign-up, a household invitation and “Forgot password” contain no control characters, not even in a quoted local part (field error `IS_EMAIL`). The sign-in treats a malformed address like an unknown one.
 - Another household's data answers **404**; a visible action without permission answers **403** ([ADR 0011](../adr/0011-household-permissions-and-isolation.md)).
 - DTO whitelist validation; unknown fields are rejected; server-owned fields are never accepted.
 - Responses carry `Cache-Control: private, no-cache` (exports and tokens: `no-store`) and an `ETag` on reads. The service worker caches only successful `GET /api/**` responses of the signed-in user; it never caches exports ([ADR 0014](../adr/0014-offline-read-only.md)).
