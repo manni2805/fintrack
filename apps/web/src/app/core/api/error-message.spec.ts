@@ -4,10 +4,14 @@ import {
   ACCOUNT_UNKNOWN,
   BANK_KEY_AND_NAME,
   CLIENT_ID_OUT_OF_WINDOW,
+  CYCLE_NEEDS_GOAL,
+  DATE_IN_FUTURE,
   ErrorCode,
   GOAL_NAME_TAKEN,
+  GOAL_UNKNOWN,
   HOUSEHOLD_NAME_TAKEN,
   MAIL_DISABLED,
+  WITHDRAWAL_EXCEEDS_SAVED,
 } from '@fintrack/shared';
 import { TranslocoService } from '@jsverse/transloco';
 import { provideTestApp } from '../../../testing/test-app';
@@ -86,12 +90,18 @@ describe('error messages (ADR 0017)', () => {
     BANK_KEY_AND_NAME,
     ACCOUNT_UNKNOWN,
     GOAL_NAME_TAKEN,
+    GOAL_UNKNOWN,
+    WITHDRAWAL_EXCEEDS_SAVED,
+    ErrorCode.DEPOSIT_ALREADY_WITHDRAWN,
+    ErrorCode.SAVED_TOO_HIGH,
+    DATE_IN_FUTURE,
+    CYCLE_NEEDS_GOAL,
   ])('translates the field error %s in both languages', (code) => {
     const error = new ApiError(
       400,
       ErrorCode.VALIDATION_FAILED,
       {},
-      { name: { code, params: {} } },
+      { name: { code, params: { minCents: 1, maxCents: 1 } } },
     );
     const message = fieldMessages(error)['name']!;
     expect(message.key).toBe(`errors.field.${code}`);

@@ -3,11 +3,15 @@ import {
   ACCOUNT_UNKNOWN,
   BANK_KEY_AND_NAME,
   CLIENT_ID_OUT_OF_WINDOW,
+  CYCLE_NEEDS_GOAL,
+  DATE_IN_FUTURE,
   ErrorCode,
   GOAL_NAME_TAKEN,
+  GOAL_UNKNOWN,
   HOUSEHOLD_NAME_TAKEN,
   MAIL_DISABLED,
   MFA_CODE_INVALID,
+  WITHDRAWAL_EXCEEDS_SAVED,
   isErrorCode,
 } from '@fintrack/shared';
 import { ApiError } from './api-error';
@@ -36,6 +40,12 @@ const FIELD_CODES = new Set([
   BANK_KEY_AND_NAME,
   ACCOUNT_UNKNOWN,
   GOAL_NAME_TAKEN,
+  GOAL_UNKNOWN,
+  WITHDRAWAL_EXCEEDS_SAVED,
+  ErrorCode.DEPOSIT_ALREADY_WITHDRAWN,
+  ErrorCode.SAVED_TOO_HIGH,
+  DATE_IN_FUTURE,
+  CYCLE_NEEDS_GOAL,
 ]);
 
 /** Above this many minutes the waiting time is given in hours (a daily limit of codes, ADR 0024). */

@@ -420,7 +420,12 @@
       "ID_CONFLICT": "This may already be saved. Check the list before you enter it again.",
       "ACCOUNT_LIMIT_REACHED": "A household can have at most {limit} accounts.",
       "ACCOUNT_HAS_GOALS": "Savings goals still use this account. Move them to another account first.",
-      "GOAL_LIMIT_REACHED": "A household can have at most {limit} savings goals."
+      "GOAL_LIMIT_REACHED": "A household can have at most {limit} savings goals.",
+      "CYCLE_COMPLETED": "This cycle is completed. You can only change the date and the note.",
+      "DEPOSIT_ALREADY_WITHDRAWN": "Some of this deposit has already been withdrawn. Delete or lower the withdrawal first.",
+      "SAVED_TOO_HIGH": "That would be more than a savings goal can hold.",
+      "RESTORE_NOT_POSSIBLE": "This can’t be undone anymore because the savings goal has changed.",
+      "RESTORE_WINDOW_ENDED": "You can only undo deleting for {minutes} minutes."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",
@@ -439,7 +444,13 @@
       "ACCOUNT_NAME_TAKEN": "This household already has an account with this name.",
       "BANK_KEY_AND_NAME": "Choose a bank from the list or enter your own, not both.",
       "ACCOUNT_UNKNOWN": "Choose another account. This one doesn’t exist, or you can’t see it.",
-      "GOAL_NAME_TAKEN": "This household already has a savings goal with this name."
+      "GOAL_NAME_TAKEN": "This household already has a savings goal with this name.",
+      "GOAL_UNKNOWN": "Choose another savings goal. This one doesn’t exist.",
+      "WITHDRAWAL_EXCEEDS_SAVED": "At most {maxCents} – that’s how much is saved.",
+      "DEPOSIT_ALREADY_WITHDRAWN": "At least {minCents} of this deposit must stay. That money has already been withdrawn.",
+      "SAVED_TOO_HIGH": "That would be more than a savings goal can hold.",
+      "DATE_IN_FUTURE": "Choose a date that isn’t in the future.",
+      "CYCLE_NEEDS_GOAL": "Choose exactly one savings goal to see a cycle."
     }
   },
   "notification": {

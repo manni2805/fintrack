@@ -88,6 +88,25 @@ export const ErrorCode = Object.freeze({
   ACCOUNT_HAS_GOALS: 'ACCOUNT_HAS_GOALS',
   /** The household has the largest number of savings goals already; `params.limit` says how many. */
   GOAL_LIMIT_REACHED: 'GOAL_LIMIT_REACHED',
+  /**
+   * The booking belongs to a completed cycle of its savings goal: the amount, the type and the goal
+   * stay, and it cannot be deleted (S04, S05).
+   */
+  CYCLE_COMPLETED: 'CYCLE_COMPLETED',
+  /**
+   * The deposit cannot be deleted, because some of it was withdrawn again. Also a field error
+   * (`params.minCents`: what has to stay of it) when a deposit is lowered or moved.
+   */
+  DEPOSIT_ALREADY_WITHDRAWN: 'DEPOSIT_ALREADY_WITHDRAWN',
+  /**
+   * More than `MAX_SAVED_CENTS` would be saved, here after deleting a withdrawal. Also a field error
+   * when a booking is created or edited.
+   */
+  SAVED_TOO_HIGH: 'SAVED_TOO_HIGH',
+  /** “Undo” came too late for the goal: its cycle or its saved amount has changed since. */
+  RESTORE_NOT_POSSIBLE: 'RESTORE_NOT_POSSIBLE',
+  /** “Undo” came more than `params.minutes` (`BOOKING_RESTORE_MINUTES`) after the delete. */
+  RESTORE_WINDOW_ENDED: 'RESTORE_WINDOW_ENDED',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

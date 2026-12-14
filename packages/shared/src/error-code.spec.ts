@@ -30,6 +30,11 @@ describe('ErrorCode', () => {
       'ACCOUNT_LIMIT_REACHED',
       'ACCOUNT_HAS_GOALS',
       'GOAL_LIMIT_REACHED',
+      'CYCLE_COMPLETED',
+      'DEPOSIT_ALREADY_WITHDRAWN',
+      'SAVED_TOO_HIGH',
+      'RESTORE_NOT_POSSIBLE',
+      'RESTORE_WINDOW_ENDED',
     ]);
   });
 

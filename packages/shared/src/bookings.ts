@@ -20,6 +20,24 @@ export const BOOKING_RESTORE_MINUTES = 10;
 /** A filter of the list of bookings takes at most this many values. */
 export const BOOKING_FILTER_MAX_VALUES = 100;
 
+/**
+ * Field error code on `goalId`: there is no such savings goal in the household. It does not exist or
+ * is in another household; the answer does not say which.
+ */
+export const GOAL_UNKNOWN = 'GOAL_UNKNOWN';
+
+/** Field error code on `amountCents`: a withdrawal is at most what is saved, `params.maxCents`. */
+export const WITHDRAWAL_EXCEEDS_SAVED = 'WITHDRAWAL_EXCEEDS_SAVED';
+
+/**
+ * Field error code on `bookingDate`: later than tomorrow in UTC. The server does not know the day of
+ * the user; by tomorrow it has begun in every time zone.
+ */
+export const DATE_IN_FUTURE = 'DATE_IN_FUTURE';
+
+/** Field error code on the filter `cycleNo`: cycles belong to a goal, so it needs exactly one. */
+export const CYCLE_NEEDS_GOAL = 'CYCLE_NEEDS_GOAL';
+
 /** A deposit or withdrawal of a savings goal as every endpoint answers it (S04, S05, S08). */
 export interface BookingInfo {
   id: string;
