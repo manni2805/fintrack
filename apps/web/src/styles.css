@@ -708,7 +708,8 @@ ft-page-header {
   );
 }
 
-.pn-sheet .ft-form > button {
+.pn-sheet .ft-form > button,
+.pn-sheet .ft-mfa-codes-actions > button {
   scroll-margin-block: var(--space-4) calc(var(--ft-sheet-covered) + var(--space-4));
 }
 

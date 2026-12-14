@@ -24,7 +24,8 @@ let nextId = 0;
  * Proving who sits here before the second factor changes: the current password with "Show password"
  * (B29) and, with `askCode`, a code of the authenticator app or a recovery code (B30). The parent
  * passes what happens with it; a thrown `ApiError` is shown here. Further buttons go into the
- * content, above the bottom edge that only the primary action keeps. Password and code live in this step only.
+ * content, above the bottom edge that only the primary action keeps. Password and code live in
+ * this step only.
  */
 @Component({
   selector: 'ft-mfa-proof-step',
