@@ -25,6 +25,7 @@ export type AuditAction =
   | 'auth.password.changed'
   | 'auth.password.changeFailed'
   | 'auth.account.deleted'
+  | 'auth.account.deletionFailed'
   | 'auth.session.ended'
   | 'auth.session.endedOthers'
   | 'invitation.app.created'

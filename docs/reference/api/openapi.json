@@ -2459,6 +2459,82 @@
         ]
       }
     },
+    "/api/auth/account/deletion": {
+      "post": {
+        "description": "Cannot be undone. Needs the current password and, with a second factor, a valid code. Deletes the private household with everything in it and ends the memberships in shared households: their records stay without a name, the longest-standing member becomes admin if the only one goes, and the household goes with its last member. Clears the cookie, `Clear-Site-Data: \"cache\"`.",
+        "operationId": "delete",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeletionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Account deleted, signed out."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field error currentPassword CURRENT_PASSWORD_INCORRECT, or code MFA_CODE_INVALID once the password is right; code IS_STRING if it is missing but needed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LAST_INSTANCE_ADMIN: the only instance admin cannot delete the account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete the own account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/me": {
       "patch": {
         "description": "Username, photo and e-mail address come later.",
@@ -4206,6 +4282,23 @@
           "email",
           "password",
           "language"
+        ]
+      },
+      "AccountDeletionRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Needed with a second factor (field error `IS_STRING` if it is missing), ignored without: six digits of the authenticator app or a recovery code."
+          }
+        },
+        "required": [
+          "currentPassword"
         ]
       },
       "ProfileUpdateRequestDto": {
