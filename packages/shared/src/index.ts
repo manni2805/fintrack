@@ -58,11 +58,34 @@ export type {
 export { BALANCE_CHECK_DAYS, isBalanceCheckIgnored, needsBalanceCheck } from './balance-check.js';
 export { BANKS, bankByKey, isBankKey } from './banks.js';
 export type { Bank, BankKey } from './banks.js';
+export {
+  BOOKING_FILTER_MAX_VALUES,
+  BOOKING_NOTE_MAX_LENGTH,
+  BOOKING_RESTORE_MINUTES,
+  BOOKING_TYPES,
+  MAX_BOOKING_CENTS,
+  MAX_SAVED_CENTS,
+  MIN_BOOKING_CENTS,
+} from './bookings.js';
+export type {
+  BookingCreateRequest,
+  BookingDeleteResponse,
+  BookingInfo,
+  BookingPage,
+  BookingType,
+  BookingUpdateRequest,
+  BookingWriteResponse,
+  GoalCycleInfo,
+  GoalEvent,
+  GoalEventType,
+} from './bookings.js';
 export { MAX_CALENDAR_DATE, MIN_CALENDAR_DATE, isCalendarDate } from './calendar-date.js';
 export { CLIENT_ID_OUT_OF_WINDOW } from './client-id.js';
 export { ErrorCode, isErrorCode } from './error-code.js';
 export { GOAL_ICONS } from './goal-icons.js';
 export type { GoalIcon } from './goal-icons.js';
+export { goalProgress } from './goal-progress.js';
+export type { GoalProgress } from './goal-progress.js';
 export {
   ACCOUNT_UNKNOWN,
   GOALS_PER_HOUSEHOLD,
