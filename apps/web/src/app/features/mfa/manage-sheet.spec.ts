@@ -1,0 +1,317 @@
+import { Component, signal } from '@angular/core';
+import { ErrorCode } from '@fintrack/shared';
+import {
+  ENROLMENT,
+  RECOVERY_CODES,
+  keptByBrowser,
+  mfaStatus,
+  renderStep,
+  setUpStepTest,
+} from '../../../testing/mfa';
+import {
+  answerCsrf,
+  button,
+  click,
+  failWith,
+  field,
+  fieldOf,
+  http,
+  me,
+  settle,
+  startSession,
+  textOf,
+  typeInto,
+} from '../../../testing/test-app';
+import { MfaManageSheet } from './manage-sheet';
+
+const CODES = '/api/me/mfa/recovery-codes';
+const REPLACE = '/api/me/mfa/replacement';
+const REPLACE_CONFIRM = '/api/me/mfa/replacement/confirm';
+const TURN_OFF = '/api/me/mfa/turn-off';
+const PROOF = { currentPassword: 'my password 123', code: '123456' };
+const NO_CONTENT = { status: 204, statusText: 'No Content' };
+
+@Component({
+  imports: [MfaManageSheet],
+  template: `<button id="row" (click)="open.set(true)">Row</button>
+    <ft-mfa-manage-sheet [(open)]="open" [status]="status()" (changed)="changes = changes + 1" />`,
+})
+class Host {
+  readonly open = signal(false);
+  readonly status = signal(mfaStatus());
+  changes = 0;
+}
+
+describe('B30 two-factor sign-in', () => {
+  let app: ReturnType<typeof setUpStepTest>;
+  beforeEach(() => (app = setUpStepTest()));
+  afterEach(() => {
+    http().verify();
+    vi.unstubAllGlobals();
+    document.body.querySelectorAll('pn-dialog-host').forEach((dialog) => dialog.remove());
+  });
+
+  async function openSheet(status = mfaStatus()) {
+    await startSession({}, me({}, 'en'));
+    const page = await renderStep(Host);
+    page.host.status.set(status);
+    const row = page.root.querySelector<HTMLButtonElement>('#row')!;
+    row.focus();
+    row.click();
+    await page.refresh();
+    const sheet = () => document.body.querySelector<HTMLElement>('.pn-sheet')!;
+    const dialog = () =>
+      [...document.body.querySelectorAll<HTMLElement>('[role="alertdialog"]')].at(-1)!;
+    const title = () => textOf(sheet().querySelector('.pn-sheet-title'));
+    /** Opens one of the three actions. */
+    const choose = async (action: string) => {
+      click(sheet(), action);
+      await page.refresh();
+    };
+    /** Fills in password and code and sends them. */
+    const prove = async (submit: string) => {
+      typeInto(sheet(), 'currentPassword', PROOF.currentPassword);
+      typeInto(sheet(), 'code', PROOF.code);
+      click(sheet(), submit);
+      await page.refresh();
+    };
+    return { ...page, row, sheet, dialog, title, choose, prove };
+  }
+
+  it('shows since when it is on and how many codes are left', async () => {
+    const { sheet, title } = await openSheet();
+    expect(title()).toBe('Two-factor sign-in');
+    expect(textOf(sheet())).toContain('On since 1 December');
+    expect(textOf(sheet())).toContain('10 recovery codes left');
+    expect(sheet().querySelector('.pn-banner-warning')).toBeNull();
+    expect(button(sheet(), 'Turn off')).toBeDefined();
+    expect(sheet().contains(document.activeElement)).toBe(true);
+  });
+
+  it.each([
+    [2, 'Only 2 recovery codes left.'],
+    [1, 'Only 1 recovery code left.'],
+    [0, 'No recovery codes left.'],
+  ])('warns at %i codes', async (recoveryCodesLeft, text) => {
+    const { sheet } = await openSheet(mfaStatus({ recoveryCodesLeft }));
+    expect(textOf(sheet().querySelector('.pn-banner-warning'))).toContain(text);
+  });
+
+  it('cannot be turned off where the instance requires it, and says why', async () => {
+    const { sheet } = await openSheet(mfaStatus({ policy: 'required' }));
+    expect(button(sheet(), 'Turn off')).toBeUndefined();
+    expect(textOf(sheet())).toContain('requires two-factor sign-in, so you cannot turn it off.');
+    expect(button(sheet(), 'New recovery codes')).toBeDefined();
+  });
+
+  it('creates new recovery codes after password and code', async () => {
+    const { sheet, title, choose, prove, refresh, host, dialog } = await openSheet();
+    await choose('New recovery codes');
+    expect(title()).toBe('New recovery codes');
+    expect(document.activeElement).toBe(sheet().querySelector('input[name="currentPassword"]'));
+    await prove('Create new codes');
+    await answerCsrf('old');
+    const request = http().expectOne({ method: 'POST', url: CODES });
+    expect(request.request.body).toEqual(PROOF);
+    request.flush({ recoveryCodes: RECOVERY_CODES });
+    await refresh();
+    expect([...sheet().querySelectorAll('li')].map(textOf)).toEqual(RECOVERY_CODES);
+    expect(host.changes).toBe(1);
+
+    sheet().querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+    await refresh();
+    expect(textOf(dialog())).toContain('Close without saving the codes?');
+    click(dialog(), 'Back to the codes');
+    await refresh();
+    click(sheet(), 'I have saved the codes');
+    await refresh();
+    expect(host.open()).toBe(false);
+  });
+
+  it('replaces the authenticator: the first code of the new one counts', async () => {
+    const { sheet, choose, prove, refresh, host } = await openSheet();
+    await choose('Replace authenticator');
+    await prove('Continue');
+    await answerCsrf('old');
+    const request = http().expectOne({ method: 'POST', url: REPLACE });
+    expect(request.request.body).toEqual(PROOF);
+    request.flush(ENROLMENT);
+    await refresh();
+    expect(textOf(sheet().querySelector('.ft-mfa-key'))).toContain('JBSW Y3DP');
+    expect(textOf(sheet())).toContain('All other devices will be signed out.');
+    expect(button(sheet(), 'Use a recovery code')).toBeUndefined();
+    expect(host.changes).toBe(1);
+
+    typeInto(sheet(), 'code', '654321');
+    click(sheet(), 'Replace authenticator');
+    await settle();
+    const confirm = http().expectOne(REPLACE_CONFIRM);
+    expect(confirm.request.body).toEqual({ code: '654321' });
+    confirm.flush(null, NO_CONTENT);
+    await refresh();
+    expect(host.open()).toBe(false);
+    expect(host.changes).toBe(2);
+    expect(app.toast).toHaveBeenCalledWith('Authenticator app replaced', { tone: 'success' });
+  });
+
+  it('a new key that expired leads back to password and code', async () => {
+    const { sheet, choose, prove, refresh } = await openSheet();
+    await choose('Replace authenticator');
+    await prove('Continue');
+    await answerCsrf('old');
+    http().expectOne(REPLACE).flush(ENROLMENT);
+    await refresh();
+    click(sheet(), 'Replace authenticator');
+    await settle();
+    failWith(REPLACE_CONFIRM, 409, ErrorCode.MFA_ENROLMENT_EXPIRED);
+    await refresh();
+    expect(textOf(sheet().querySelector('pn-banner'))).toContain('The set-up has expired.');
+    expect(sheet().querySelector('input[name="currentPassword"]')).not.toBeNull();
+  });
+
+  it('turns off only after a confirmation', async () => {
+    const { sheet, choose, prove, refresh, host, dialog } = await openSheet();
+    await choose('Turn off');
+    await prove('Turn off');
+    expect(textOf(dialog())).toContain('Turn off two-factor sign-in?');
+    click(dialog(), 'Cancel');
+    await refresh();
+    http().expectNone(TURN_OFF);
+    expect(host.open()).toBe(true);
+
+    click(sheet(), 'Turn off');
+    await refresh();
+    click(dialog(), 'Turn off');
+    await refresh();
+    await answerCsrf('old');
+    const request = http().expectOne({ method: 'POST', url: TURN_OFF });
+    expect(request.request.body).toEqual(PROOF);
+    request.flush(null, NO_CONTENT);
+    await refresh();
+    expect(host.open()).toBe(false);
+    expect(host.changes).toBe(1);
+    expect(app.toast).toHaveBeenCalledWith('Two-factor sign-in is off', { tone: 'success' });
+  });
+
+  it('403 on turning off: the state is read again and the overview explains it', async () => {
+    const { sheet, choose, prove, refresh, host, dialog, title } = await openSheet();
+    await choose('Turn off');
+    await prove('Turn off');
+    click(dialog(), 'Turn off');
+    await refresh();
+    await answerCsrf('old');
+    failWith(TURN_OFF, 403, ErrorCode.FORBIDDEN);
+    host.status.set(mfaStatus({ policy: 'required' }));
+    await refresh();
+    expect(host.changes).toBe(1);
+    expect(title()).toBe('Two-factor sign-in');
+    expect(textOf(sheet())).toContain('so you cannot turn it off.');
+  });
+
+  it('shows a wrong password and a wrong code at their fields', async () => {
+    const { sheet, choose, prove, refresh } = await openSheet();
+    await choose('New recovery codes');
+    await prove('Create new codes');
+    await answerCsrf('old');
+    failWith(CODES, 400, ErrorCode.VALIDATION_FAILED, {
+      errors: {
+        currentPassword: field('CURRENT_PASSWORD_INCORRECT'),
+        code: field('MFA_CODE_INVALID'),
+      },
+    });
+    await refresh();
+    const password = sheet().querySelector('input[name="currentPassword"]');
+    expect(password?.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(password);
+    expect(textOf(fieldOf(sheet(), 'code'))).toContain('The code is wrong');
+
+    click(sheet(), 'Create new codes');
+    await settle();
+    failWith(CODES, 400, ErrorCode.VALIDATION_FAILED, {
+      errors: { code: field('MFA_CODE_INVALID') },
+    });
+    await refresh();
+    expect(document.activeElement).toBe(sheet().querySelector('input[name="code"]'));
+  });
+
+  it('a 429 offers the recovery code and keeps the form usable', async () => {
+    const { sheet, choose, prove, refresh } = await openSheet();
+    await choose('New recovery codes');
+    await prove('Create new codes');
+    await answerCsrf('old');
+    failWith(CODES, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '17940' } });
+    await refresh();
+    const banner = () => textOf(sheet().querySelector('.pn-banner-danger'));
+    expect(banner()).toContain('Try again in about 5 hours.');
+    expect(banner()).toContain('You can use a recovery code instead.');
+    expect(button(sheet(), 'Create new codes')?.disabled).toBe(false);
+
+    click(sheet(), 'Use a recovery code');
+    await refresh();
+    expect(sheet().querySelector('.pn-banner-danger')).toBeNull();
+    expect(sheet().querySelector<HTMLInputElement>('input[name="currentPassword"]')?.value).toBe(
+      PROOF.currentPassword,
+    );
+    typeInto(sheet(), 'code', RECOVERY_CODES[0]!);
+    click(sheet(), 'Create new codes');
+    await settle();
+    const request = http().expectOne(CODES);
+    expect(request.request.body).toEqual({ ...PROOF, code: RECOVERY_CODES[0] });
+    request.flush({ recoveryCodes: RECOVERY_CODES });
+    await refresh();
+    expect(sheet().querySelectorAll('li')).toHaveLength(10);
+  });
+
+  it('turned off in another tab: closes with the reason, and the page reads the state', async () => {
+    const { choose, prove, refresh, host } = await openSheet();
+    await choose('New recovery codes');
+    await prove('Create new codes');
+    await answerCsrf('old');
+    failWith(CODES, 409, ErrorCode.MFA_NOT_ENABLED);
+    await refresh();
+    expect(host.open()).toBe(false);
+    expect(host.changes).toBe(1);
+    expect(app.toast).toHaveBeenCalledWith('No second factor is set up.', { tone: 'danger' });
+  });
+
+  it('"Back" returns to the overview, keeps the focus in the sheet and drops the input', async () => {
+    const { sheet, choose, refresh, title } = await openSheet();
+    await choose('Turn off');
+    typeInto(sheet(), 'currentPassword', PROOF.currentPassword);
+    click(sheet(), 'Back');
+    await refresh();
+    expect(title()).toBe('Two-factor sign-in');
+    expect(document.activeElement).not.toBe(document.body);
+    expect(sheet().contains(document.activeElement)).toBe(true);
+    await choose('Turn off');
+    expect(sheet().querySelector<HTMLInputElement>('input[name="currentPassword"]')?.value).toBe(
+      '',
+    );
+  });
+
+  it('offline: readable, every action is disabled and says why', async () => {
+    const { sheet, refresh } = await openSheet();
+    app.online.set(false);
+    await refresh();
+    expect(textOf(sheet())).toContain('10 recovery codes left');
+    for (const label of ['New recovery codes', 'Replace authenticator', 'Turn off']) {
+      const action = button(sheet(), label)!;
+      expect(action.disabled).toBe(true);
+      const reason = document.getElementById(action.getAttribute('aria-describedby')!);
+      expect(textOf(reason)).toContain('You are offline.');
+    }
+  });
+
+  it('keeps password, key and codes in memory only', async () => {
+    const { sheet, choose, prove, refresh } = await openSheet();
+    await choose('Replace authenticator');
+    await prove('Continue');
+    await answerCsrf('old');
+    http().expectOne(REPLACE).flush(ENROLMENT);
+    await refresh();
+    expect(sheet().querySelector('.ft-mfa-key')).not.toBeNull();
+    const kept = await keptByBrowser();
+    expect(kept).not.toContain(PROOF.currentPassword);
+    expect(kept).not.toContain(ENROLMENT.secret);
+  });
+});
