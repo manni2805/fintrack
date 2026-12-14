@@ -10,6 +10,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Open household invitations of people who were no longer admin before this update** stay valid until they expire, at most 7 days. If somebody was removed shortly before, look through the open invitations of the household and revoke what you do not know.
 - **Users can delete their own account** (API; the page follows). It cannot be undone, and only a backup brings the data back; backups made before still contain the deleted account. The only instance admin cannot delete the account. No migration, no new environment variables.
 - **Savings goals API, database migration `Goals1797270000000`:** the table `goal`. Fast on any instance: the table is new and empty. Reverting it deletes all savings goals. No new environment variables.
 - **Accounts API, database migration `Accounts1797260000000`:** the table `account`. Fast on any instance: the table is new and empty. Reverting it deletes all accounts. No new environment variables.
@@ -93,6 +94,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- Household invitations end when the admin who sent them leaves, is removed, becomes a member or deletes the account (ADR 0011); before, a removed admin could come back in with a link they still had. An invitation belongs to the admin who renewed it last.
 - The API waits at most 10 seconds for a database connection from its pool of 10 (before: forever); a request that cannot get one answers `500` instead of hanging, and connecting to PostgreSQL gives up after 10 seconds too.
 - The web app's password rules use the limits and the character count (NFC code points) of `packages/shared`, as the API does.
 - Commits are small and focused: one concern each, about 400 changed lines at most without translation files, the lockfile and generated files (`CLAUDE.md` rule 2, `CONTRIBUTING.md`); the `prepare-commit` and `delegate-task` skills and the PR reviewer check it.
