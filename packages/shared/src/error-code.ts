@@ -53,6 +53,11 @@ export const ErrorCode = Object.freeze({
    * demoted, leave or be removed while others remain (S13, B22).
    */
   LAST_ADMIN: 'LAST_ADMIN',
+  /**
+   * The only instance admin cannot delete the account: nobody could look after the instance any more
+   * (B26). There is no way yet to pass the role on.
+   */
+  LAST_INSTANCE_ADMIN: 'LAST_INSTANCE_ADMIN',
   /** Accepting a household invitation as someone who is already a member; the invitation stays usable. */
   ALREADY_MEMBER: 'ALREADY_MEMBER',
   /**
