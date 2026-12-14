@@ -275,21 +275,28 @@ Own logos of a household: PK (`household_id`, `bank_key`), `image` (bytea, PNG 1
 
 ### account
 
-| Column               | Type                 | Note                                                                                                                  |
-| -------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| id                   | uuid PK              | unique (`household_id`, `id`)                                                                                         |
-| household_id         | uuid → household     |                                                                                                                       |
-| owner_id             | uuid null → app_user | the user who maintains it; informational, no tax meaning; `ON DELETE SET NULL`                                        |
-| name                 | text                 | unique within the household (case-insensitive)                                                                        |
-| type                 | text                 | `checking` / `savings` / `depot` / `cash` (+ more); prototype `giro` / `tagesgeld` / `depot` / `bargeld` map to these |
-| kind                 | text                 | `manual` (the only kind; no online banking)                                                                           |
-| bank_key             | text null            | key from the bank catalogue (`sparkasse`, `ing`)                                                                      |
-| bank_name            | text null            | own bank                                                                                                              |
-| balance_cents        | bigint               |                                                                                                                       |
-| balance_updated_at   | timestamptz          | basis for “Check balance” (older than 30 days)                                                                        |
-| attention_ignored_at | timestamptz null     | “Ignore” on the S07 banner: no “Check balance” for another 30 days (proposal)                                         |
-| created_by           | uuid null → app_user | `ON DELETE SET NULL`                                                                                                  |
-| created_at           | timestamptz          |                                                                                                                       |
+| Column               | Type                 | Note                                                                                                                              |
+| -------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| id                   | uuid PK              | from the device (UUID v7); unique (`household_id`, `id`)                                                                          |
+| household_id         | uuid → household     |                                                                                                                                   |
+| owner_id             | uuid null → app_user | the member who maintains it; informational, no tax meaning; `ON DELETE SET NULL`; null as soon as the membership ends (see below) |
+| name                 | text                 | 1–60 characters, trimmed; unique within the household (case-insensitive)                                                          |
+| type                 | text                 | `checking` / `savings` / `depot` / `cash` / `other`; prototype `giro` / `tagesgeld` / `depot` / `bargeld` map to the first four   |
+| bank_key             | text null            | key from the bank catalogue (`sparkasse`, `ing`)                                                                                  |
+| bank_name            | text null            | own bank, 1–60 characters; never together with `bank_key`                                                                         |
+| balance_cents        | bigint               | −99,999,999,999 to 99,999,999,999 (just under €1 billion), negative for an overdrawn account                                      |
+| balance_updated_at   | timestamptz          | when a user last set the balance, also to the same amount; basis for “Check balance” (older than 30 days)                         |
+| attention_ignored_at | timestamptz null     | “Ignore” on the S07 banner: no “Check balance” for 30 days; null again when the balance is set                                    |
+| created_by           | uuid null → app_user | `ON DELETE SET NULL`                                                                                                              |
+| created_at           | timestamptz          | order of the lists, then `id`                                                                                                     |
+
+Constraints (migration `Accounts1797260000000`): check constraints for the type, the lengths, the range of the balance and “one bank at most”; a unique index on (`household_id`, `lower(name)`); indexes on `owner_id` and `created_by`. There is no column for how an account is kept: every account is kept by hand, and online banking would need more than a flag.
+
+- The bank catalogue is the constant `BANKS` in `packages/shared/src/banks.ts`, not a table. The API checks `bank_key` against it, so a new bank needs no migration. **A key is stored in the database and is never renamed or removed.**
+- A household has at most 100 accounts (`ACCOUNTS_PER_HOUSEHOLD`), counted under the lock of the household row.
+- “Check balance” is calculated, not stored: `needsBalanceCheck()` in `packages/shared` is true if both `balance_updated_at` and `attention_ignored_at` (if set) are more than 30 days ago.
+- A member who leaves or is removed no longer owns accounts in the household: `owner_id` becomes null in the transaction that ends the membership. The accounts stay, and returning does not bring the ownership back ([ADR 0011](../adr/0011-household-permissions-and-isolation.md)).
+- Deleting is final, without undo. An account with savings goals cannot be deleted (`goal` references it with `no action`); this rule comes with the savings goals.
 
 ### goal (savings goal)
 

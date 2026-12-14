@@ -221,8 +221,7 @@ saving: Saving {
     household_id: uuid {constraint: foreign_key}
     owner_id: uuid null {constraint: foreign_key}
     name: text
-    type: "text (checking | savings | depot | cash)"
-    kind: "text (manual)"
+    type: "text (checking | savings | depot | cash | other)"
     bank_key: text null
     bank_name: text null
     balance_cents: bigint
