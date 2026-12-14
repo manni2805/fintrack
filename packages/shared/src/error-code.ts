@@ -81,6 +81,13 @@ export const ErrorCode = Object.freeze({
   ID_CONFLICT: 'ID_CONFLICT',
   /** The household has the largest number of accounts already; `params.limit` says how many. */
   ACCOUNT_LIMIT_REACHED: 'ACCOUNT_LIMIT_REACHED',
+  /**
+   * The account cannot be deleted while savings goals use it. The answer names and counts none: the
+   * user may not be allowed to see the goals.
+   */
+  ACCOUNT_HAS_GOALS: 'ACCOUNT_HAS_GOALS',
+  /** The household has the largest number of savings goals already; `params.limit` says how many. */
+  GOAL_LIMIT_REACHED: 'GOAL_LIMIT_REACHED',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

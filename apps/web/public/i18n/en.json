@@ -418,7 +418,9 @@
       "MFA_NOT_ENABLED": "No second factor is set up.",
       "MFA_ENROLMENT_EXPIRED": "The set-up has expired. Start again.",
       "ID_CONFLICT": "This may already be saved. Check the list before you enter it again.",
-      "ACCOUNT_LIMIT_REACHED": "A household can have at most {limit} accounts."
+      "ACCOUNT_LIMIT_REACHED": "A household can have at most {limit} accounts.",
+      "ACCOUNT_HAS_GOALS": "Savings goals still use this account. Move them to another account first.",
+      "GOAL_LIMIT_REACHED": "A household can have at most {limit} savings goals."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",
@@ -435,7 +437,9 @@
       "MFA_CODE_INVALID": "The code is wrong, has expired or was already used.",
       "CLIENT_ID_OUT_OF_WINDOW": "Check the date and time on your device and try again.",
       "ACCOUNT_NAME_TAKEN": "This household already has an account with this name.",
-      "BANK_KEY_AND_NAME": "Choose a bank from the list or enter your own, not both."
+      "BANK_KEY_AND_NAME": "Choose a bank from the list or enter your own, not both.",
+      "ACCOUNT_UNKNOWN": "Choose another account. This one doesn’t exist, or you can’t see it.",
+      "GOAL_NAME_TAKEN": "This household already has a savings goal with this name."
     }
   },
   "notification": {
