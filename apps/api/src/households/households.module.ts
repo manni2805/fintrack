@@ -16,6 +16,6 @@ import { MembershipEnding } from './membership-ending.service.js';
   imports: [AuditModule, AuthModule, HouseholdAccessModule, MailModule],
   controllers: [HouseholdsController, MembersController, HouseholdInvitationsController],
   providers: [HouseholdsService, MembersService, MembershipEnding, HouseholdInvitationsService],
-  exports: [HouseholdsService, HouseholdInvitationsService],
+  exports: [HouseholdsService, MembershipEnding, HouseholdInvitationsService],
 })
 export class HouseholdsModule {}
