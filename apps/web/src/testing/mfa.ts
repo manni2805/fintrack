@@ -1,0 +1,68 @@
+// Fixtures and helpers for the second factor (ADR 0024). Used by specs only.
+import { type Type, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import type { MfaEnrolmentResponse, MfaStatusResponse } from '@fintrack/shared';
+import { PnToast } from '@manni2805/pane';
+import { Connectivity } from '../app/core/network/connectivity';
+import { LanguageService } from '../app/i18n/language.service';
+import { provideTestApp, settle } from './test-app';
+
+export const ENROLMENT: MfaEnrolmentResponse = {
+  secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+  otpauthUri:
+    'otpauth://totp/FinTrack:user%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=FinTrack&algorithm=SHA1&digits=6&period=30',
+};
+
+export const RECOVERY_CODES = Array.from(
+  { length: 10 },
+  (_, i) => `${'ABCDEFGHIJ'.charAt(i).repeat(4)}-EFGH-IJKL-MNOP`,
+);
+
+export const mfaStatus = (overrides: Partial<MfaStatusResponse> = {}): MfaStatusResponse => ({
+  enabled: true,
+  enabledAt: '2026-12-01T08:00:00.000Z',
+  recoveryCodesLeft: 10,
+  policy: 'optional',
+  ...overrides,
+});
+
+/** Everything the browser keeps beyond this page's memory, to look for secrets in it. */
+export async function keptByBrowser(): Promise<string> {
+  const databases = 'indexedDB' in globalThis ? await indexedDB.databases() : [];
+  const caches = 'caches' in globalThis ? await globalThis.caches.keys() : [];
+  return JSON.stringify([
+    { ...localStorage },
+    { ...sessionStorage },
+    document.cookie,
+    location.href,
+    history.state,
+    databases,
+    caches,
+  ]);
+}
+
+/** For the specs of the steps: English texts, a switchable connection, clipboard and toasts. */
+export function setUpStepTest() {
+  const online = signal(true);
+  const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  TestBed.configureTestingModule({
+    providers: [provideTestApp(), { provide: Connectivity, useValue: { online } }],
+  });
+  TestBed.inject(LanguageService).use('en');
+  return { online, writeText, toast: vi.spyOn(TestBed.inject(PnToast), 'show') };
+}
+
+/** Renders a host component into the document, so focus works. */
+export async function renderStep<T>(component: Type<T>) {
+  const fixture = TestBed.createComponent(component);
+  const root = fixture.nativeElement as HTMLElement;
+  document.body.append(root);
+  const refresh = async () => {
+    await settle();
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  await refresh();
+  return { root, refresh, host: fixture.componentInstance };
+}

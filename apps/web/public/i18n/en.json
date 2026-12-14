@@ -490,7 +490,37 @@
   },
   "mfa": {
     "setUp": {
-      "qrFailed": "The QR code can’t be shown. Enter the key by hand instead."
+      "qrFailed": "The QR code can’t be shown. Enter the key by hand instead.",
+      "scanTitle": "Connect your authenticator app",
+      "scan": "Scan the QR code with your authenticator app.",
+      "qrLabel": "QR code for your authenticator app",
+      "key": "Or enter this key by hand:",
+      "copyKey": "Copy key",
+      "keyCopied": "Key copied",
+      "enterCode": "Then enter the code the app shows."
+    },
+    "code": {
+      "app": "6-digit code",
+      "recovery": "Recovery code",
+      "recoveryHint": "Upper or lower case and dashes don’t matter.",
+      "useRecovery": "Use a recovery code",
+      "useApp": "Use the authenticator app",
+      "recoveryStillWorks": "A recovery code still works."
+    },
+    "copyFailed": "Copying didn’t work. Select the text and copy it yourself.",
+    "recovery": {
+      "title": "Save your recovery codes",
+      "keep": "Keep these codes outside your phone, for example on paper or in a password manager. Without them you can’t sign in if you lose the phone.",
+      "once": "Each code works once. FinTrack shows them only now.",
+      "copy": "Copy",
+      "download": "Download",
+      "copied": "Codes copied",
+      "saved": "I have saved the codes",
+      "fileTitle": "FinTrack recovery codes",
+      "leaveTitle": "Close without saving the codes?",
+      "leaveText": "FinTrack can’t show them again. You can create new ones in your profile.",
+      "stay": "Back to the codes",
+      "leave": "Close anyway"
     }
   }
 }
