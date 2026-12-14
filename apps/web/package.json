@@ -11,13 +11,13 @@
     "test": "ng test --watch=false"
   },
   "dependencies": {
-    "@angular/common": "22.3.0",
-    "@angular/compiler": "22.3.0",
-    "@angular/core": "22.3.0",
-    "@angular/forms": "22.3.0",
-    "@angular/platform-browser": "22.3.0",
-    "@angular/router": "22.3.0",
-    "@angular/service-worker": "22.3.0",
+    "@angular/common": "22.3.2",
+    "@angular/compiler": "22.3.2",
+    "@angular/core": "22.3.2",
+    "@angular/forms": "22.3.2",
+    "@angular/platform-browser": "22.3.2",
+    "@angular/router": "22.3.2",
+    "@angular/service-worker": "22.3.2",
     "@fintrack/shared": "workspace:*",
     "@jsverse/transloco": "8.4.0",
     "@manni2805/pane": "0.2.1",
@@ -28,7 +28,7 @@
   "devDependencies": {
     "@angular/build": "22.3.0",
     "@angular/cli": "22.3.0",
-    "@angular/compiler-cli": "22.3.0",
+    "@angular/compiler-cli": "22.3.2",
     "jsdom": "31.0.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
