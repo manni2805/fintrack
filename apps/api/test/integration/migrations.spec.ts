@@ -38,6 +38,7 @@ describe('database migrations', () => {
       'ResetTokenPerOriginClass1797100000000',
       'SessionAuthMethod1797200000000',
       'AccountsWithoutPassword1797210000000',
+      'PendingSignIn1797220000000',
     ]);
   });
 
@@ -147,8 +148,9 @@ describe('migration command', () => {
       'Applied migration ResetTokenPerOriginClass1797100000000',
       'Applied migration SessionAuthMethod1797200000000',
       'Applied migration AccountsWithoutPassword1797210000000',
-      'Database schema is up to date (7 migrations applied)',
-      'Reverted migration AccountsWithoutPassword1797210000000',
+      'Applied migration PendingSignIn1797220000000',
+      'Database schema is up to date (8 migrations applied)',
+      'Reverted migration PendingSignIn1797220000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

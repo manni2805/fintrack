@@ -3,9 +3,12 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 /** How the user of a session signed in; the OpenID Connect slice adds `oidc` (ADR 0024). */
 export type AuthMethod = 'password';
 
+/** What a pending sign-in still needs: a code, or setting up an authenticator first (ADR 0024). */
+export type PendingPurpose = 'verify' | 'enrol';
+
 /**
  * A server-side session (ADR 0012). `userId` null is an anonymous pre-session that only carries
- * the CSRF token for the sign-in and setup forms. Only hashes of the tokens are stored.
+ * the CSRF token for the sign-in and setup forms, or a pending sign-in (ADR 0024). Only hashes of the tokens are stored.
  */
 @Entity({ name: 'user_session' })
 export class UserSession {
@@ -55,4 +58,18 @@ export class UserSession {
   /** When the second factor was checked for this sign-in; null without one. */
   @Column('timestamptz', { nullable: true })
   mfaVerifiedAt!: Date | null;
+
+  /**
+   * The user whose password was right but whose second factor is missing. Only the MFA endpoints
+   * read it; `userId` is null then, so the browser is signed out everywhere else.
+   */
+  @Column('uuid', { nullable: true })
+  pendingUserId!: string | null;
+
+  @Column('text', { nullable: true })
+  pendingPurpose!: PendingPurpose | null;
+
+  /** Codes tried with this pending sign-in. */
+  @Column('smallint', { default: 0 })
+  pendingAttempts!: number;
 }

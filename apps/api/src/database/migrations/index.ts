@@ -5,6 +5,7 @@ import { HouseholdInvitations1797000000000 } from './1797000000000-HouseholdInvi
 import { ResetTokenPerOriginClass1797100000000 } from './1797100000000-ResetTokenPerOriginClass.js';
 import { SessionAuthMethod1797200000000 } from './1797200000000-SessionAuthMethod.js';
 import { AccountsWithoutPassword1797210000000 } from './1797210000000-AccountsWithoutPassword.js';
+import { PendingSignIn1797220000000 } from './1797220000000-PendingSignIn.js';
 
 /**
  * Every migration in the order it runs. Listed explicitly instead of a file glob, so the API, the
@@ -19,4 +20,5 @@ export const migrations = [
   ResetTokenPerOriginClass1797100000000,
   SessionAuthMethod1797200000000,
   AccountsWithoutPassword1797210000000,
+  PendingSignIn1797220000000,
 ];
