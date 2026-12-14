@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Res } from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiOkResponse,
@@ -7,6 +7,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import {
   CurrentHousehold,
   HouseholdAction,
@@ -45,9 +46,11 @@ export class HouseholdGoalsController {
   @HouseholdAction('goals.write')
   @ApiOperation({
     summary: 'Add a savings goal',
-    description: 'A member who cannot see the accounts cannot choose one and so adds no goal.',
+    description:
+      'The device creates the id, so the same request can be sent again: it answers 200 with the stored goal as long as no value has changed. A member who cannot see the accounts cannot choose one and so adds no goal.',
   })
   @ApiCreatedResponse({ type: GoalDto })
+  @ApiOkResponse({ type: GoalDto, description: 'The same request was received before.' })
   @ApiResponse({
     status: 400,
     ...problemResponse(
@@ -57,10 +60,19 @@ export class HouseholdGoalsController {
   @ApiResponse({ status: 401, ...unauthenticated })
   @ApiResponse({ status: 403, ...forbiddenResponse })
   @ApiResponse({ status: 404, ...notVisible })
-  createGoal(
+  @ApiResponse({
+    status: 409,
+    ...problemResponse(
+      'ID_CONFLICT: the id is taken by another goal; GOAL_LIMIT_REACHED with `limit`.',
+    ),
+  })
+  async createGoal(
     @CurrentHousehold() household: HouseholdContext,
     @Body() dto: GoalCreateRequestDto,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<GoalDto> {
-    return this.goals.create(household, dto);
+    const { goal, created } = await this.goals.create(household, dto);
+    response.status(created ? 201 : 200);
+    return goal;
   }
 }

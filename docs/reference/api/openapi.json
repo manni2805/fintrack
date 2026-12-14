@@ -3316,7 +3316,7 @@
         ]
       },
       "post": {
-        "description": "A member who cannot see the accounts cannot choose one and so adds no goal.",
+        "description": "The device creates the id, so the same request can be sent again: it answers 200 with the stored goal as long as no value has changed. A member who cannot see the accounts cannot choose one and so adds no goal.",
         "operationId": "createGoal",
         "parameters": [
           {
@@ -3339,6 +3339,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "The same request was received before.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDto"
+                }
+              }
+            }
+          },
           "201": {
             "description": "",
             "content": {
@@ -3381,6 +3391,16 @@
           },
           "404": {
             "description": "NOT_FOUND: no such household, the user is not a member, or goals are not shared with them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT: the id is taken by another goal; GOAL_LIMIT_REACHED with `limit`.",
             "content": {
               "application/problem+json": {
                 "schema": {

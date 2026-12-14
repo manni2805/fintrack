@@ -1,5 +1,8 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
   ACCOUNT_UNKNOWN,
+  ErrorCode,
+  GOALS_PER_HOUSEHOLD,
   GOAL_NAME_TAKEN,
   type GoalCreateRequest,
   type HouseholdMembership,
@@ -17,7 +20,7 @@ import {
   householdNotFound,
 } from '../households/access/household-access.js';
 import type { RecordContext } from '../households/access/record-access.js';
-import { fieldError } from '../http/api-exception.js';
+import { ApiException, fieldError } from '../http/api-exception.js';
 import type { GoalDto } from './dto/goal.dto.js';
 import { plainRepeatRule } from './dto/repeat-rule.dto.js';
 import { Goal } from './goal.entity.js';
@@ -38,14 +41,40 @@ const goalDto = (goal: Goal, membership: HouseholdMembership): GoalDto => ({
   createdAt: goal.createdAt.toISOString(),
 });
 
+const idConflict = () => new ApiException(409, ErrorCode.ID_CONFLICT);
+
 /** What a write that broke a unique rule means; the index decides about names. */
 function goalWriteError(error: unknown): unknown {
   switch (violatedUniqueConstraint(error)) {
     case 'uq_goal_household_id_lower_name':
       return fieldError('name', GOAL_NAME_TAKEN);
+    // The id exists in another household; inside this one the service has looked already.
+    case 'pk_goal':
+      return idConflict();
     default:
       return error;
   }
+}
+
+/** The values of a goal that the user chooses. */
+type GoalValues = Pick<
+  Goal,
+  'accountId' | 'name' | 'icon' | 'targetCents' | 'dueDate' | 'repeatRule'
+>;
+
+/**
+ * Whether a request repeats the one that created the goal: the same user sends the values that are
+ * stored (ADR 0017). Somebody who can no longer read the accounts still gets their goal, but the
+ * account they sent is not compared: the answer would tell which account holds the money now.
+ */
+function isRepeated(
+  { accountId, name, icon, targetCents, dueDate, repeatRule, createdBy }: Goal,
+  values: GoalValues,
+  { userId, membership }: HouseholdContext,
+): boolean {
+  const stored = { accountId, name, icon, targetCents, dueDate, repeatRule };
+  const sent = seesAccounts(membership) ? values : { ...values, accountId };
+  return createdBy === userId && isDeepStrictEqual(stored, sent);
 }
 
 /**
@@ -89,13 +118,16 @@ export class GoalsService {
     return goals.map((goal) => goalDto(goal, membership));
   }
 
-  /** Creates a goal (B01). */
+  /**
+   * Creates a goal (B01). A repeated request finds its goal and creates nothing (`created: false`);
+   * any other use of a known id is refused (ADR 0017).
+   */
   async create(
     { householdId, userId }: HouseholdContext,
     request: GoalCreateRequest,
-  ): Promise<GoalDto> {
+  ): Promise<{ goal: GoalDto; created: boolean }> {
     assertClientId(request.id, this.clock.now());
-    const values = {
+    const values: GoalValues = {
       accountId: request.accountId.toLowerCase(),
       name: request.name,
       icon: request.icon,
@@ -108,7 +140,15 @@ export class GoalsService {
         const household = await this.access.require(userId, householdId, 'goals.write', manager, {
           lock: true,
         });
+        const stored = await manager.findOneBy(Goal, { householdId, id: request.id });
+        if (stored !== null) {
+          if (!isRepeated(stored, values, household)) throw idConflict();
+          return { goal: goalDto(stored, household.membership), created: false };
+        }
         await assertAccount(household, values.accountId, manager);
+        if ((await manager.countBy(Goal, { householdId })) >= GOALS_PER_HOUSEHOLD) {
+          throw new ApiException(409, ErrorCode.GOAL_LIMIT_REACHED, { limit: GOALS_PER_HOUSEHOLD });
+        }
         const goal: Goal = {
           ...values,
           id: request.id.toLowerCase(),
@@ -117,7 +157,7 @@ export class GoalsService {
           createdAt: this.clock.now(),
         };
         await manager.insert(Goal, goal);
-        return goalDto(goal, household.membership);
+        return { goal: goalDto(goal, household.membership), created: true };
       });
     } catch (error) {
       throw goalWriteError(error);
