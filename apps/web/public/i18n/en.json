@@ -487,5 +487,10 @@
   "more": {
     "app": "App",
     "manage": "Manage"
+  },
+  "mfa": {
+    "setUp": {
+      "qrFailed": "The QR code can’t be shown. Enter the key by hand instead."
+    }
   }
 }

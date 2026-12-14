@@ -669,3 +669,23 @@ ft-page-header {
   margin: var(--space-2) 0 0;
   color: var(--ink-muted);
 }
+
+/* The QR code of the authenticator set-up (A07, B29, B30). The white ground is part of the code, so
+   only size and corners are set here; the space keeps its height while the library loads. */
+.ft-qr-code {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 208px;
+}
+
+.ft-qr-code svg {
+  width: 208px;
+  max-width: 100%;
+  border-radius: var(--radius-md);
+}
+
+.ft-qr-code p {
+  margin: 0;
+}

@@ -487,5 +487,10 @@
   "more": {
     "app": "App",
     "manage": "Verwalten"
+  },
+  "mfa": {
+    "setUp": {
+      "qrFailed": "Der QR-Code lässt sich nicht anzeigen. Gib den Schlüssel stattdessen von Hand ein."
+    }
   }
 }
