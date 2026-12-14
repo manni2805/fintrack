@@ -34,7 +34,13 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="ft-form" novalidate (submit)="send($event)" *transloco="let t">
-      <p #heading class="t-headline" role="heading" tabindex="-1" [attr.aria-level]="level()">
+      <p
+        #heading
+        class="t-headline ft-focus-target"
+        role="heading"
+        tabindex="-1"
+        [attr.aria-level]="level()"
+      >
         {{ t('mfa.setUp.scanTitle') }}
       </p>
       <p class="t-body">{{ t('mfa.setUp.scan') }}</p>

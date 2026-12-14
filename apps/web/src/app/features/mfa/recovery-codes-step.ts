@@ -29,7 +29,13 @@ const REVOKE_AFTER_MS = 10_000;
   host: { '(window:beforeunload)': '$event.preventDefault()' },
   template: `
     <div class="ft-form" *transloco="let t">
-      <p #heading class="t-headline" role="heading" tabindex="-1" [attr.aria-level]="level()">
+      <p
+        #heading
+        class="t-headline ft-focus-target"
+        role="heading"
+        tabindex="-1"
+        [attr.aria-level]="level()"
+      >
         {{ t('mfa.recovery.title') }}
       </p>
       <pn-banner tone="warning">{{ t('mfa.recovery.keep') }}</pn-banner>

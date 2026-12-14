@@ -31,7 +31,7 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ft-form" *transloco="let t">
-      <div #summary tabindex="-1">
+      <div #summary class="ft-focus-target" tabindex="-1">
         <pn-list>
           @if (status().enabledAt; as enabledAt) {
             <pn-list-row

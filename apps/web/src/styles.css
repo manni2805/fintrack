@@ -716,6 +716,12 @@ ft-page-header {
   scroll-margin-block: var(--space-8) calc(var(--ft-sheet-covered) + 4rem);
 }
 
+/* Headings and summaries that get the focus by script when a step opens (focusStep): nobody can
+   operate them or reach them with the keyboard, so they need no visible focus. */
+.ft-focus-target {
+  outline: none;
+}
+
 /* The second factor (features/mfa): the key of the authenticator and the recovery codes. */
 .ft-mfa-key,
 .ft-mfa-codes {
