@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { DataSource, type EntityManager, IsNull } from 'typeorm';
+import { DataSource, type EntityManager, IsNull, Not } from 'typeorm';
 import { CLOCK, type Clock } from '../../common/clock.js';
 import { uuidv7 } from '../../common/uuid.js';
 import { UserRecoveryCode } from '../../identity/user-recovery-code.entity.js';
@@ -8,7 +8,7 @@ import { base32 } from './base32.js';
 import { newRecoveryCodes, recoveryCodeHash } from './recovery-codes.js';
 import { removeSecondFactor } from './remove-second-factor.js';
 import { acceptedStep, looksLikeTotp, newTotpSecret, otpauthUri } from './totp.js';
-import { TotpSecretCipher } from './totp-secret-cipher.js';
+import { type SecretPurpose, type StoredSecret, TotpSecretCipher } from './totp-secret-cipher.js';
 
 /** An enrolment must be confirmed within one hour; the clean-up deletes it afterwards. */
 export const UNCONFIRMED_LIFETIME_MS = 60 * 60 * 1000;
@@ -94,7 +94,8 @@ export class SecondFactorService {
     if (row === null || row.confirmedAt !== null || isStale(row.createdAt, now)) {
       return { ok: false, reason: 'expired' };
     }
-    const decrypted = this.decryptFactor(row);
+    const stored = { ciphertext: row.secret, pepperId: row.secretPepperId };
+    const decrypted = this.decrypt(stored, row.userId, 'factor');
     if (decrypted === null) return { ok: false, reason: 'unreadable_secret' };
     const step = acceptedStep(decrypted.secret, withoutSpaces(code), now, null);
     if (step === null) return { ok: false, reason: 'wrong_code' };
@@ -121,14 +122,20 @@ export class SecondFactorService {
     return removeSecondFactor(userId, manager);
   }
 
-  /** Deletes enrolments nobody confirmed within an hour; returns how many went. */
+  /** Deletes enrolments and replacements nobody confirmed within an hour; returns how many went. */
   async deleteUnconfirmed(): Promise<number> {
     const before = new Date(this.clock.now().getTime() - UNCONFIRMED_LIFETIME_MS);
-    const [, count] = (await this.dataSource.query(
+    const [, enrolments] = (await this.dataSource.query(
       'DELETE FROM user_totp WHERE confirmed_at IS NULL AND created_at <= $1',
       [before],
     )) as [unknown, number];
-    return count;
+    const [, replacements] = (await this.dataSource.query(
+      `UPDATE user_totp SET replacement_secret = NULL, replacement_pepper_id = NULL,
+                            replacement_created_at = NULL
+        WHERE replacement_created_at <= $1`,
+      [before],
+    )) as [unknown, number];
+    return enrolments + replacements;
   }
 
   private async useTotp(
@@ -136,18 +143,19 @@ export class SecondFactorService {
     code: string,
     manager: EntityManager,
   ): Promise<VerifyCodeResult> {
-    const decrypted = this.decryptFactor(row);
+    const stored = { ciphertext: row.secret, pepperId: row.secretPepperId };
+    const decrypted = this.decrypt(stored, row.userId, 'factor');
     if (decrypted === null) return { ok: false, reason: 'unreadable_secret' };
     const step = acceptedStep(decrypted.secret, code, this.clock.now(), row.lastStep);
     if (step === null) return { ok: false, reason: 'wrong_code' };
-    const stored = decrypted.needsReencryption
+    const current = decrypted.needsReencryption
       ? this.cipher.encrypt(decrypted.secret, row.userId, 'factor')
-      : { ciphertext: row.secret, pepperId: row.secretPepperId };
+      : stored;
     // Of two requests with the same code exactly one changes the row.
     const [, updated] = (await manager.query(
       `UPDATE user_totp SET last_step = $2, secret = $3, secret_pepper_id = $4
         WHERE user_id = $1 AND confirmed_at IS NOT NULL AND last_step < $2`,
-      [row.userId, step, stored.ciphertext, stored.pepperId],
+      [row.userId, step, current.ciphertext, current.pepperId],
     )) as [unknown, number];
     return updated === 1 ? { ok: true, method: 'totp' } : { ok: false, reason: 'wrong_code' };
   }
@@ -167,6 +175,67 @@ export class SecondFactorService {
     if (used !== 1) return { ok: false, reason: 'wrong_code' };
     const recoveryCodesLeft = await manager.countBy(UserRecoveryCode, { userId, usedAt: IsNull() });
     return { ok: true, method: 'recoveryCode', recoveryCodesLeft };
+  }
+
+  /** Starts or restarts a replacement; the confirmed authenticator stays valid meanwhile. */
+  async beginReplacement(
+    user: { id: string; email: string },
+    manager: EntityManager,
+  ): Promise<TotpEnrolment> {
+    const secret = newTotpSecret();
+    const stored = this.cipher.encrypt(secret, user.id, 'replacement');
+    await manager.update(
+      UserTotp,
+      { userId: user.id, confirmedAt: Not(IsNull()) },
+      {
+        replacementSecret: stored.ciphertext,
+        replacementPepperId: stored.pepperId,
+        replacementCreatedAt: this.clock.now(),
+      },
+    );
+    return { secret: base32(secret), otpauthUri: otpauthUri(secret, user.email) };
+  }
+
+  /**
+   * The first right code of the new authenticator puts it in place of the old one. Returns `null`,
+   * or why not. The user keeps the recovery codes and the date since when the factor exists.
+   */
+  async confirmReplacement(
+    userId: string,
+    code: string,
+    manager: EntityManager,
+  ): Promise<CodeFailure | 'expired' | null> {
+    const now = this.clock.now();
+    const row = await this.lockRow(userId, manager);
+    if (
+      row === null ||
+      row.replacementSecret === null ||
+      row.replacementPepperId === null ||
+      row.replacementCreatedAt === null ||
+      isStale(row.replacementCreatedAt, now)
+    ) {
+      return 'expired';
+    }
+    const stored = { ciphertext: row.replacementSecret, pepperId: row.replacementPepperId };
+    const decrypted = this.decrypt(stored, userId, 'replacement');
+    if (decrypted === null) return 'unreadable_secret';
+    const step = acceptedStep(decrypted.secret, withoutSpaces(code), now, null);
+    if (step === null) return 'wrong_code';
+    // Encrypted again: the stored value is bound to its purpose.
+    const factor = this.cipher.encrypt(decrypted.secret, userId, 'factor');
+    await manager.update(
+      UserTotp,
+      { userId },
+      {
+        secret: factor.ciphertext,
+        secretPepperId: factor.pepperId,
+        lastStep: step,
+        replacementSecret: null,
+        replacementPepperId: null,
+        replacementCreatedAt: null,
+      },
+    );
+    return null;
   }
 
   /** Ten new recovery codes; the old ones, used or not, are gone. */
@@ -195,9 +264,8 @@ export class SecondFactorService {
     });
   }
 
-  private decryptFactor(row: UserTotp) {
-    const stored = { ciphertext: row.secret, pepperId: row.secretPepperId };
-    const decrypted = this.cipher.decrypt(stored, row.userId, 'factor');
+  private decrypt(stored: StoredSecret, userId: string, purpose: SecretPurpose) {
+    const decrypted = this.cipher.decrypt(stored, userId, purpose);
     if (decrypted === null) {
       this.logger.warn(
         'The authenticator secret of a user cannot be decrypted: a recovery code or the command mfa-reset helps',

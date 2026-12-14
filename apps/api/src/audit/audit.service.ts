@@ -13,6 +13,7 @@ export type AuditAction =
   | 'auth.mfa.enrolled'
   | 'auth.mfa.recoveryCodeUsed'
   | 'auth.mfa.recoveryCodesRegenerated'
+  | 'auth.mfa.authenticatorReplaced'
   | 'auth.mfa.turnedOff'
   | 'auth.mfa.failed'
   | 'auth.signOut'

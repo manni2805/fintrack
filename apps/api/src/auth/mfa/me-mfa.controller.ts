@@ -164,4 +164,56 @@ export class MeMfaController {
   ): Promise<void> {
     await this.management.turnOff(dto, session, request);
   }
+
+  @Post('replacement')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Start replacing the authenticator',
+    description:
+      'Needs the current password and a valid code. Returns the new secret once; the old authenticator works until the first code of the new one (`…/confirm`, within one hour).',
+  })
+  @ApiOkResponse({ type: MfaEnrolmentResponseDto })
+  @ApiResponse({ status: 400, ...proofInvalid })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...csrfInvalid })
+  @ApiResponse({ status: 409, ...notEnabled })
+  @ApiResponse({ status: 429, ...rateLimited })
+  startReplacement(
+    @Body() dto: MfaProofRequestDto,
+    @SignedIn() session: SignedInSession,
+    @Req() request: Request,
+  ): Promise<MfaEnrolmentResponseDto> {
+    return this.management.startReplacement(dto, session, request);
+  }
+
+  @Post('replacement/confirm')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Finish replacing the authenticator with the first code of the new one',
+    description:
+      'The old authenticator stops working, the recovery codes stay. Ends every other session and replaces this one: fetch the new CSRF token afterwards.',
+  })
+  @ApiNoContentResponse({ description: 'Replaced; new session cookie set.' })
+  @ApiResponse({
+    status: 400,
+    ...problemResponse('VALIDATION_FAILED; field error code MFA_CODE_INVALID.'),
+  })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...csrfInvalid })
+  @ApiResponse({
+    status: 409,
+    ...problemResponse('MFA_ENROLMENT_EXPIRED: nothing to confirm; start again.'),
+  })
+  @ApiResponse({ status: 429, ...rateLimited })
+  async confirmReplacement(
+    @Body() dto: MfaCodeRequestDto,
+    @SignedIn() session: SignedInSession,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const next = await this.management.confirmReplacement(dto.code, session, request);
+    setSessionCookie(response, next);
+    this.sessions.replaceCurrent(request, next);
+  }
 }

@@ -1,20 +1,26 @@
 import { ErrorCode } from '@fintrack/shared';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { DataSource, type EntityManager } from 'typeorm';
 import { AuditService } from '../../audit/audit.service.js';
+import { CLOCK, type Clock } from '../../common/clock.js';
 import { ApiException } from '../../http/api-exception.js';
 import { clientAddress } from '../../http/client-address.js';
 import { CurrentPasswordService } from '../password/current-password.service.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.js';
+import { RATE_LIMITS } from '../rate-limit/rate-limits.js';
 import type { SignedInSession } from '../session/auth.guard.js';
-import { SessionService } from '../session/session.service.js';
+import { SessionService, type StartedSession } from '../session/session.service.js';
 import { lockUser } from '../sign-in/lock-user.js';
 import { type MfaStep, mfaChanged, mfaFailed } from './mfa-audit.js';
-import { codeInvalid, notEnabled, passwordIncorrect } from './mfa-errors.js';
+import { codeInvalid, enrolmentExpired, notEnabled, passwordIncorrect } from './mfa-errors.js';
 import { mfaAccountCheck } from './mfa-limits.js';
 import { MfaPolicyService } from './mfa-policy.service.js';
-import { type CodeFailure, SecondFactorService } from './second-factor.service.js';
+import {
+  type CodeFailure,
+  SecondFactorService,
+  type TotpEnrolment,
+} from './second-factor.service.js';
 
 /** What every change of an existing second factor asks for. */
 export interface MfaProof {
@@ -37,6 +43,7 @@ export class MfaManagementService {
     private readonly currentPassword: CurrentPasswordService,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   /** Ten new recovery codes; the old ones stop working. */
@@ -66,6 +73,47 @@ export class MfaManagementService {
       await this.sessions.forgetSecondFactor(user.id, manager);
       await this.audit.record(mfaChanged('auth.mfa.turnedOff', user.id, { ip }), manager);
     });
+  }
+
+  /** A new authenticator, valid only after its first code; the old one works until then. */
+  startReplacement(
+    proof: MfaProof,
+    session: SignedInSession,
+    request: Request,
+  ): Promise<TotpEnrolment> {
+    const ip = clientAddress(request);
+    return this.proven(proof, session, ip, 'replacement', (user, manager) =>
+      this.factors.beginReplacement(user, manager),
+    );
+  }
+
+  /**
+   * The first code of the new authenticator: it takes over, this session is replaced and every other
+   * one ends, because the old authenticator may be in other hands. The recovery codes stay.
+   */
+  async confirmReplacement(
+    code: string,
+    session: SignedInSession,
+    request: Request,
+  ): Promise<StartedSession> {
+    const ip = clientAddress(request);
+    const { userId } = session;
+    await this.limiter.consume([{ limit: RATE_LIMITS.mfaEnrolmentAccount, subject: userId }], ip);
+    const outcome = await this.dataSource.transaction(async (manager) => {
+      await lockUser(userId, manager);
+      const refused = await this.factors.confirmReplacement(userId, code, manager);
+      if (refused !== null) return refused;
+      const changes = { mfaVerifiedAt: this.clock.now() };
+      const next = await this.sessions.rotate(session, request, manager, changes);
+      const endedSessions = await this.sessions.endAllOfUser(userId, manager, next.id);
+      const meta = { ip, endedSessions };
+      await this.audit.record(mfaChanged('auth.mfa.authenticatorReplaced', userId, meta), manager);
+      return next;
+    });
+    if (outcome === 'expired') throw enrolmentExpired();
+    if (typeof outcome !== 'string') return outcome;
+    await this.audit.record(mfaFailed(userId, ip, outcome, 'replacement'));
+    throw codeInvalid();
   }
 
   /**
