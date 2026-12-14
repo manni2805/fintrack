@@ -25,7 +25,8 @@ Accept an invitation: a **household invitation** (join a shared household) or an
 ## Actions
 
 - Join household → the household becomes active, S01, toast “You joined {household}”.
-- Create account → account (and, for a household invitation, the membership) → S01.
+- Create account → account (and, for a household invitation, the membership) → S01, on an instance that requires a second factor through [A07](A07-required-two-factor-setup.md).
+- Sign in / I already have an account → A03, then [A06](A06-enter-code.md) or A07 if needed, then back to this page, now signed in.
 - Not now → S01 (the invitation stays valid until it expires).
 
 ## Rules
@@ -34,6 +35,7 @@ Accept an invitation: a **household invitation** (join a shared household) or an
 - Household invitations allow creating an account in `open` mode, and in `invite` or `closed` mode only while the instance setting `household_invite_signup` is on (default off). Otherwise only an existing account can accept, and the page offers only “Sign in” ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)).
 - An e-mail invitation is bound to the invited address: only the account with exactly this e-mail can accept it (compared case-insensitively after normalisation). A signed-in user with another e-mail sees “This invitation is for a different e-mail address.” and “Sign out” (`plain lg block`). A link invitation is not bound.
 - Tokens are single use, valid for 7 days, stored only as a hash; the page sets `Referrer-Policy: no-referrer` and removes the fragment from the address bar after reading it.
+- The token survives the sign-in **in memory only**, never in storage or the address. It is dropped when the invitation was used or declined, when the user leaves the sign-in pages, and by a reload; then the link has to be opened again.
 - Already a member: “You are already a member of {household}.” with “Open household”.
 - Accepting is rate-limited and written to the audit log.
 - Offline: banner “You are offline. You need an internet connection to accept the invitation.”

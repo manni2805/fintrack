@@ -15,22 +15,25 @@ Change your own details, security, sign out.
 
 - Avatar with “Choose photo”.
 - Fields Name, Username (3–20 characters, a–z, 0–9, dot, underscore; whether to keep it in v1 is open), E-mail; “Save changes” is enabled only once something has changed. Changing the e-mail asks for the current password.
-- Section “Security”: Change password; “Active sessions” (device, last used, “Sign out” per session and “Sign out everywhere else”). Biometric sign-in is not part of v1.
+- Section “Security”: Change password; “Two-factor sign-in” with “On” or “Off” (2 or fewer recovery codes left: a warning banner below the row); “Active sessions” (device, last used, “Sign out” per session and “Sign out everywhere else”). Biometric sign-in is not part of v1.
 - “Sign out” as `button[pnButton] variant="destructive"` (Pane has no red list row), “Delete account” with an explanation.
 
 ## Actions
 
 - Change password → B25
+- Two-factor sign-in → [B29](B29-set-up-two-factor-sign-in.md) while off, [B30](B30-two-factor-sign-in.md) while on
 - Sign out → D01
 - Delete account → B26
 
 ## Rules
 
 - Signing out clears this user’s offline cache ([ADR 0014](../../adr/0014-offline-read-only.md)).
+- Two-factor sign-in offline: the row stays readable and both sheets open, changes are disabled there.
 
 ## Data
 
 - `PATCH /api/me`
+- `GET /api/me/mfa` ([ADR 0024](../../adr/0024-mfa-for-local-sign-in.md))
 - `GET /api/me/sessions`, `DELETE /api/me/sessions/:publicId` (sessions are identified by a random public id, never the internal one), `DELETE /api/me/sessions`
 - `POST /api/auth/logout`
 

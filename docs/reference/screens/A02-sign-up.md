@@ -19,7 +19,7 @@ Create an account; the private household is created automatically.
 
 ## Actions
 
-- Create account → home S01; afterwards a one-time install offer (B28). Biometric sign-in is not part of v1.
+- Create account → home S01; afterwards a one-time install offer (B28). Biometric sign-in is not part of v1. On an instance that requires a second factor (answer `mfaEnrolmentRequired`) → [A07](A07-required-two-factor-setup.md) first.
 - I already have an account → A03
 
 ## Rules

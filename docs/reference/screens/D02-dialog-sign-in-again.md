@@ -2,6 +2,8 @@
 
 New dialog (2026-12-08) for decision E5, not in the prototype. Decision: [ADR 0005](../../adr/0005-re-login-during-input.md).
 
+The second step (2026-12-14) comes from [ADR 0024](../../adr/0024-mfa-for-local-sign-in.md).
+
 `pn-dialog` (alertdialog) over the current page or sheet; the sheet underneath stays open.
 
 ## Purpose
@@ -11,6 +13,8 @@ The session expired (API answered 401). Sign in again without losing the input o
 ## Text
 
 Title “Please sign in again”, text “Your session has expired. Your entries are kept until you sign in.” Fields: E-mail (pre-filled, read-only), Password, “Show password”.
+
+Second step, for an account with two-factor sign-in (answer `mfaRequired`): the same dialog, text “Enter the code your authenticator app shows for FinTrack.”, field “Code”, and “Use a recovery code” (`plain`) below it, which switches the field as on [A06](A06-enter-code.md).
 
 ## Actions
 
@@ -22,12 +26,14 @@ Sign in (`primary`) / Discard (`default`). Discard closes the dialog and the she
 - After sign-in: fetch a new CSRF token, then send the original request again with the same client id (no duplicate).
 - A different user signs in (other user id): discard the input, clear all caches, open S01.
 - A 401 on a read (navigation) shows the same dialog without a replay.
+- Second step: the waiting requests are sent again only after the right code. Field, errors and `429` as on A06. If the sign-in expired (`401 MFA_SIGN_IN_EXPIRED`), the dialog returns to the password and says so.
+- `mfaEnrolmentRequired` (the instance requires a second factor since then): setting it up does not fit into a dialog. The session ends here, the input is dropped, and A03 explains it; signing in there leads to [A07](A07-required-two-factor-setup.md).
 - Wrong password: field error “Email or password is incorrect.”; `429`: message with the waiting time.
 - Offline a 401 cannot occur (no request reaches the server).
 
 ## Data
 
-- `GET /api/auth/csrf`, `POST /api/auth/login`
+- `GET /api/auth/csrf`, `POST /api/auth/login`, `POST /api/auth/mfa/verify`
 
 ## Pane components
 

@@ -9,7 +9,7 @@ Source: screen catalogue → A03 and prototype “FinTrack – Referenz v1” (b
 
 ## Purpose
 
-Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)); the name from sign-up is a display name, not a login.
+Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)), and the first step for accounts with two-factor sign-in ([ADR 0024](../../adr/0024-mfa-for-local-sign-in.md)); the name from sign-up is a display name, not a login.
 
 ## Layout
 
@@ -18,7 +18,7 @@ Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../a
 
 ## Actions
 
-- Sign in → last active household, home S01
+- Sign in → last active household, home S01; `mfaRequired` → [A06](A06-enter-code.md); `mfaEnrolmentRequired` → [A07](A07-required-two-factor-setup.md); with an invitation that waits back to [A05](A05-accept-invitation.md)
 - Forgot password? → A04
 - Create new account → A02
 
@@ -29,6 +29,7 @@ Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../a
 - OIDC and passkeys are not part of v1.
 - Too many attempts: field-independent message with the waiting time (`429`, progressive delay, no hard lock).
 - Sign-in creates a new session (rotation) and clears the offline cache if a different user was signed in before.
+- A note above the fields says why the user is here again: the sign-in with a code expired, the second factor was set up elsewhere, or this FinTrack now requires one (from [D02](D02-dialog-sign-in-again.md)). It is shown once and kept in memory only.
 - After sign-in the stored `user_preferences.language_code` wins over the device setting.
 
 ## Data

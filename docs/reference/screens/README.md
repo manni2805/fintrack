@@ -17,6 +17,8 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | A03     | Sign in                   | [A03-sign-in.md](A03-sign-in.md)                                     |
 | A04     | Forgot password           | [A04-forgot-password.md](A04-forgot-password.md)                     |
 | A05     | Accept invitation         | [A05-accept-invitation.md](A05-accept-invitation.md)                 |
+| A06     | Enter code                | [A06-enter-code.md](A06-enter-code.md)                               |
+| A07     | Required two-factor setup | [A07-required-two-factor-setup.md](A07-required-two-factor-setup.md) |
 | S01     | Overview                  | [S01-overview.md](S01-overview.md)                                   |
 | S02     | Savings goals             | [S02-savings-goals.md](S02-savings-goals.md)                         |
 | S03     | Savings goal detail       | [S03-savings-goal-detail.md](S03-savings-goal-detail.md)             |
@@ -64,8 +66,10 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | B26     | Delete account            | [B26-delete-account.md](B26-delete-account.md)                       |
 | B27     | Bank logo                 | [B27-bank-logo.md](B27-bank-logo.md)                                 |
 | B28     | Install app               | [B28-install-app.md](B28-install-app.md)                             |
+| B29     | Set up two-factor sign-in | [B29-set-up-two-factor-sign-in.md](B29-set-up-two-factor-sign-in.md) |
+| B30     | Two-factor sign-in        | [B30-two-factor-sign-in.md](B30-two-factor-sign-in.md)               |
 | D01     | Dialog: sign out          | [D01-dialog-sign-out.md](D01-dialog-sign-out.md)                     |
 | D02     | Dialog: sign in again     | [D02-dialog-sign-in-again.md](D02-dialog-sign-in-again.md)           |
 | Z01–Z13 | States                    | [states.md](states.md)                                               |
 
-Not described: B29 “Prototype switches” (prototype only). The carry-over sheet of S09 is proposed as a new B29 and not described yet.
+Not described: the prototype's B29 “Prototype switches” (prototype only; the number now belongs to two-factor sign-in). The carry-over sheet of S09 is proposed as B31 and not described yet.

@@ -22,7 +22,7 @@ Create the instance admin of a fresh FinTrack: the first account, with its priva
 
 ## Actions
 
-- Create administrator account → signed in, home S01 (empty state), afterwards the one-time install offer (B28).
+- Create administrator account → signed in, home S01 (empty state), afterwards the one-time install offer (B28). With `AUTH_LOCAL_MFA=required` (answer `mfaEnrolmentRequired`) → [A07](A07-required-two-factor-setup.md) first.
 
 ## Rules
 
