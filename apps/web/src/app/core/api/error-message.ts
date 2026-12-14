@@ -1,4 +1,6 @@
 import {
+  ACCOUNT_NAME_TAKEN,
+  BANK_KEY_AND_NAME,
   CLIENT_ID_OUT_OF_WINDOW,
   ErrorCode,
   HOUSEHOLD_NAME_TAKEN,
@@ -28,6 +30,8 @@ const FIELD_CODES = new Set([
   MAIL_DISABLED,
   MFA_CODE_INVALID,
   CLIENT_ID_OUT_OF_WINDOW,
+  ACCOUNT_NAME_TAKEN,
+  BANK_KEY_AND_NAME,
 ]);
 
 /** Above this many minutes the waiting time is given in hours (a daily limit of codes, ADR 0024). */

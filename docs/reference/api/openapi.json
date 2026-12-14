@@ -3913,7 +3913,9 @@
               "MFA_SIGN_IN_EXPIRED",
               "MFA_ALREADY_ENABLED",
               "MFA_NOT_ENABLED",
-              "MFA_ENROLMENT_EXPIRED"
+              "MFA_ENROLMENT_EXPIRED",
+              "ID_CONFLICT",
+              "ACCOUNT_LIMIT_REACHED"
             ]
           },
           "params": {

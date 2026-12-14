@@ -59,6 +59,8 @@ describe('createOpenApiDocument', () => {
             'MFA_ALREADY_ENABLED',
             'MFA_NOT_ENABLED',
             'MFA_ENROLMENT_EXPIRED',
+            'ID_CONFLICT',
+            'ACCOUNT_LIMIT_REACHED',
           ],
         },
       },
