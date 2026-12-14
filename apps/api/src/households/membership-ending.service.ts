@@ -11,6 +11,9 @@ type Role = HouseholdMemberDto['role'];
 /** 409: the change would leave a household with members but without an admin (S13, B22). */
 export const lastAdmin = () => new ApiException(409, ErrorCode.LAST_ADMIN);
 
+/** `meta.reason` of the household events that the deletion of an account causes. */
+const ACCOUNT_DELETED = 'accountDeleted';
+
 /** The role of a member of this household, or 404 (a user of another household included). */
 export async function memberRole(
   manager: EntityManager,
@@ -71,6 +74,61 @@ export class MembershipEnding {
       },
       manager,
     );
+  }
+
+  /**
+   * The same for a member whose account is being deleted (B26, ADR 0011). Nothing refuses it: if the
+   * only admin goes while others remain, the longest-standing member takes over first. The events
+   * name no actor, because the user is gone once the transaction commits; `meta.reason` says why.
+   */
+  async endForDeletedAccount(
+    manager: EntityManager,
+    householdId: string,
+    userId: string,
+  ): Promise<void> {
+    const role = await memberRole(manager, householdId, userId);
+    const { total, admins } = await memberCounts(manager, householdId);
+    if (role === 'admin' && admins <= 1 && total > 1) {
+      await this.handOver(manager, householdId, userId);
+    }
+    const householdDeleted = await this.remove(manager, householdId, userId, total);
+    await this.audit.record(
+      {
+        action: 'household.member.left',
+        householdId,
+        target: { type: 'app_user', id: userId },
+        meta: { householdDeleted, reason: ACCOUNT_DELETED },
+      },
+      manager,
+    );
+  }
+
+  /** Makes the longest-standing other member an admin; `can_edit` stays, as in B22. */
+  private async handOver(
+    manager: EntityManager,
+    householdId: string,
+    leavingId: string,
+  ): Promise<void> {
+    const [rows] = (await manager.query(
+      `UPDATE household_member SET role = 'admin'
+        WHERE household_id = $1
+          AND user_id = (SELECT user_id FROM household_member
+                          WHERE household_id = $1 AND user_id <> $2
+                          ORDER BY joined_at, user_id LIMIT 1)
+        RETURNING user_id`,
+      [householdId, leavingId],
+    )) as [{ user_id: string }[], number];
+    for (const { user_id } of rows) {
+      await this.audit.record(
+        {
+          action: 'household.member.updated',
+          householdId,
+          target: { type: 'app_user', id: user_id },
+          meta: { role: 'admin', reason: ACCOUNT_DELETED },
+        },
+        manager,
+      );
+    }
   }
 
   /**
