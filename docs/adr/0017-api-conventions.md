@@ -36,6 +36,13 @@ The API is used by FinTrack's own web app (an Angular client generated from the 
 - The OpenAPI document is generated from the DTOs; the Angular client is generated from it.
 - Open: the validation library – `class-validator` with Nest's `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`) or Zod schemas in `packages/shared` with a Nest adapter. It is decided with the first endpoint that has a body; either way the whitelist rule above holds.
 
+### Implementation (accounts API, 2026-12-14)
+
+- Accounts are the first records with an id from the device. `assertClientId()` in `apps/api/src/common/client-id.ts` checks version and time window; outside the window the answer is the field error `id: CLIENT_ID_OUT_OF_WINDOW`, whose text asks the user to check the clock of the device.
+- “An identical body” means: the values of the request equal the **stored** ones. No copy or hash of the first request is kept. If the record was edited before the request is repeated, the answer is `409`, which is safe: nothing is created or overwritten.
+- Every other reuse of an id answers `409 ID_CONFLICT`, the same for an id in the same household, in another one or of another user. That an id exists somewhere is no secret worth hiding: ids are random and not secret, and the answer says nothing about the record.
+- **Exception to the rule for lists:** `GET /api/households/:hid/accounts` answers a plain array. The page always shows every account with the total, and a household has at most 100 accounts (`409 ACCOUNT_LIMIT_REACHED`). Lists that grow with use, such as bookings, stay paged.
+
 ### Consequences
 
 - Good: one predictable shape for every endpoint; translation stays in the client; cents end to end.

@@ -67,6 +67,16 @@ Tax exemption data (E2, [ADR 0002](0002-tax-exemption-per-person.md)) is the one
 - The global `HouseholdGuard` runs after the session and CSRF guards. A route with `:hid` declares its action with `@HouseholdAction(...)`; the guard loads the membership once (one query joining `household` and `household_member`) and answers 404 for a non-member or a malformed id, 403 for a forbidden action. A route with `:hid` but no declared action, or the reverse, fails closed with 500, so a new endpoint cannot skip the check.
 - Writes do not trust the guard's snapshot: they lock the household row (`SELECT … FOR UPDATE`, a statement of its own) and only then read the membership again in a new statement. In READ COMMITTED a statement that waits for a lock keeps reading the other tables as of its start, so reading the membership in the locking statement could see a role that was taken away during the wait. The lock also serialises concurrent changes to members (the last-admin rule); integration tests hold the lock on a second connection and change the caller's membership during the wait.
 
+### Implementation (accounts API, 2026-12-14)
+
+- **Short paths** have a global guard of their own, `RecordGuard`, next to the `HouseholdGuard`. A route with `:id` and no `:hid` declares the record and the action with `@RecordAction('account', …)`. The guard finds the record in one query that joins the membership of the user, so a record of another household is like a missing one: 404, as for a malformed id. The same policy then decides; it also gets whether the user owns the record. This replaces the query with `household_id = ANY($memberHouseholds)` above, with the same effect.
+- It fails closed: a short path without `@RecordAction()`, or a public one, answers 500 without reaching its handler, and so does the decorator on any other route.
+- **A test walks all routes** of the API (`route-access.spec.ts`): each one has `:hid` and `@HouseholdAction()`, or `:id` and `@RecordAction()`, or is public, or is in the test's list of routes that belong to the user alone. A new endpoint that fits none of them fails the test, also if its parameter has another name.
+- **Writes on short paths** follow the same steps as above: lock the household row, then read record and membership again in a new statement (`RecordAccess.requireLocked()`). If the record was deleted while the request waited, the answer is 404.
+- **Ownership ends with the membership.** When a member leaves or is removed, `account.owner_id` becomes null in the same transaction; the account stays and admins look after it. Returning does not bring the ownership back, because it carries the right to edit and delete, and an old right must not come back unnoticed. Nobody can take over an account without an owner for now.
+- Responses say only whether the signed-in user owns an account (`ownedByMe`), never who does.
+- The `account` table has the unique key `(household_id, id)` for the composite foreign keys of the savings goals.
+
 ### Consequences
 
 - Good: two independent layers (guard and database) against cross-household access; one policy for API and UI.
