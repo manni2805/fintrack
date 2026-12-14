@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Put } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   CurrentRecord,
@@ -8,7 +8,11 @@ import {
 import { forbiddenResponse, unauthenticated } from '../households/responses.js';
 import { problemResponse } from '../openapi/problem-response.js';
 import { AccountsService } from './accounts.service.js';
-import { AccountDto, AccountUpdateRequestDto } from './dto/account.dto.js';
+import {
+  AccountBalanceRequestDto,
+  AccountDto,
+  AccountUpdateRequestDto,
+} from './dto/account.dto.js';
 
 const notFound = problemResponse(
   'NOT_FOUND: no such account, or it is in a household whose balances the user cannot see (never 403).',
@@ -53,5 +57,39 @@ export class AccountsController {
     @Body() dto: AccountUpdateRequestDto,
   ): Promise<AccountDto> {
     return this.accounts.update(account, dto);
+  }
+
+  @Put('balance')
+  @RecordAction('account', 'balances.set')
+  @ApiOperation({
+    summary: 'Set the balance (the owner, admins and members who can edit)',
+    description:
+      'Also confirms an unchanged amount: `balanceUpdatedAt` becomes now and `attentionIgnoredAt` is cleared.',
+  })
+  @ApiOkResponse({ type: AccountDto })
+  @ApiResponse({ status: 400, ...problemResponse('VALIDATION_FAILED') })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...forbiddenResponse })
+  @ApiResponse({ status: 404, ...notFound })
+  setBalance(
+    @CurrentRecord() account: RecordContext,
+    @Body() dto: AccountBalanceRequestDto,
+  ): Promise<AccountDto> {
+    return this.accounts.setBalance(account, dto.balanceCents);
+  }
+
+  @Post('attention/ignore')
+  @HttpCode(200)
+  @RecordAction('account', 'balances.set')
+  @ApiOperation({
+    summary: '“Ignore” on “Check balance”: no reminder for 30 days',
+    description: 'Who may set the balance may ignore the reminder. Repeating it changes nothing.',
+  })
+  @ApiOkResponse({ type: AccountDto })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...forbiddenResponse })
+  @ApiResponse({ status: 404, ...notFound })
+  ignoreAttention(@CurrentRecord() account: RecordContext): Promise<AccountDto> {
+    return this.accounts.ignoreAttention(account);
   }
 }

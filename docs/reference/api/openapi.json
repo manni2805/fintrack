@@ -3063,6 +3063,150 @@
           "accounts"
         ]
       }
+    },
+    "/api/accounts/{id}/balance": {
+      "put": {
+        "description": "Also confirms an unchanged amount: `balanceUpdatedAt` becomes now and `attentionIgnoredAt` is cleared.",
+        "operationId": "setBalance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountBalanceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such account, or it is in a household whose balances the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set the balance (the owner, admins and members who can edit)",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/api/accounts/{id}/attention/ignore": {
+      "post": {
+        "description": "Who may set the balance may ignore the reminder. Repeating it changes nothing.",
+        "operationId": "ignoreAttention",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such account, or it is in a household whose balances the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "“Ignore” on “Check balance”: no reminder for 30 days",
+        "tags": [
+          "accounts"
+        ]
+      }
     }
   },
   "info": {
@@ -4361,6 +4505,20 @@
             "description": "A bank that is not in the catalogue, stored trimmed."
           }
         }
+      },
+      "AccountBalanceRequestDto": {
+        "type": "object",
+        "properties": {
+          "balanceCents": {
+            "type": "integer",
+            "minimum": -99999999999,
+            "maximum": 99999999999,
+            "description": "Integer cents; negative for an overdrawn account."
+          }
+        },
+        "required": [
+          "balanceCents"
+        ]
       },
       "ProblemDetails": {
         "type": "object",

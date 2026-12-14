@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { ErrorCode } from '@fintrack/shared';
+import { ErrorCode, MAX_BALANCE_CENTS, MIN_BALANCE_CENTS } from '@fintrack/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Account } from '../../src/accounts/account.entity.js';
@@ -9,7 +9,7 @@ import { SAME_ORIGIN, seedAccount } from './support.js';
 const UPDATED = new Date('2026-11-01T08:00:00.000Z');
 const IGNORED = new Date('2026-12-05T08:00:00.000Z');
 
-describe('a single account (S07, B09)', () => {
+describe('a single account (S07, B09, B10)', () => {
   const t = new AccountsTestApp();
   let hid: string;
   let id: string;
@@ -36,16 +36,26 @@ describe('a single account (S07, B09)', () => {
     id = await seed(hid);
   });
 
-  type Method = 'get' | 'patch';
+  type Method = 'get' | 'patch' | 'put' | 'post';
   const call = (person: Person, method: Method, path: string, body?: object) => {
     const pending = t.send(person, method, `/accounts/${path}`);
     return body === undefined ? pending : pending.send(body);
   };
 
+  /** The field errors of a response as `{ field: code }`. */
+  const codesOf = (response: request.Response) =>
+    Object.fromEntries(
+      Object.entries((response.body as { errors: Record<string, { code: string }> }).errors).map(
+        ([field, { code }]) => [field, code],
+      ),
+    );
+
   /** Every endpoint of a short path with a body that is valid and changes something. */
   const ENDPOINTS: [Method, string, object | undefined][] = [
     ['get', '', undefined],
     ['patch', '', { name: 'Neu' }],
+    ['put', '/balance', { balanceCents: 100 }],
+    ['post', '/attention/ignore', undefined],
   ];
 
   describe.each(ENDPOINTS)('%s /api/accounts/:id%s', (method, suffix, body) => {
@@ -165,10 +175,7 @@ describe('a single account (S07, B09)', () => {
       const before = await read();
       const response = await call('admin', 'patch', id, values);
       expect(response.status).toBe(400);
-      const { errors: received } = response.body as { errors: Record<string, { code: string }> };
-      expect(Object.fromEntries(Object.entries(received).map(([k, v]) => [k, v.code]))).toEqual(
-        errors,
-      );
+      expect(codesOf(response)).toEqual(errors);
       expect(await read()).toEqual(before);
     });
 
@@ -191,5 +198,103 @@ describe('a single account (S07, B09)', () => {
       ['viewer', true, true, 200],
       ['viewer', true, false, 404],
     ]);
+  });
+
+  /** Who may set the balance may also ignore the reminder to check it (ADR 0011). */
+  const BALANCE_ROWS: Row[] = [
+    ['admin', false, true, 200],
+    ['admin', false, false, 200],
+    ['editor', false, true, 200],
+    ['editor', true, false, 404],
+    ['viewer', false, true, 403],
+    ['viewer', true, true, 200],
+    ['viewer', true, false, 404],
+  ];
+
+  describe('PUT /api/accounts/:id/balance', () => {
+    const put = (person: Person, balanceCents: unknown) =>
+      call(person, 'put', `${id}/balance`, { balanceCents });
+
+    it('sets the balance and its time and ends "Ignore"', async () => {
+      const before = await read();
+      const response = await put('editor', -1250);
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        balanceCents: -1250,
+        balanceUpdatedAt: t.clock.now().toISOString(),
+        attentionIgnoredAt: null,
+      });
+      expect(await read()).toEqual({
+        ...before,
+        balanceCents: -1250,
+        balanceUpdatedAt: t.clock.now(),
+        attentionIgnoredAt: null,
+      });
+    });
+
+    it('counts the same amount as checked', async () => {
+      const response = await put('editor', 845_000);
+      expect(response.body).toMatchObject({
+        balanceCents: 845_000,
+        balanceUpdatedAt: t.clock.now().toISOString(),
+        attentionIgnoredAt: null,
+      });
+    });
+
+    it('accepts the limits', async () => {
+      for (const limit of [MIN_BALANCE_CENTS, 0, MAX_BALANCE_CENTS]) {
+        expect((await put('admin', limit)).status).toBe(200);
+        expect((await read()).balanceCents).toBe(limit);
+      }
+    });
+
+    it.each<[string, object, Record<string, string>]>([
+      ['nothing', {}, { balanceCents: 'IS_INT' }],
+      ['null', { balanceCents: null }, { balanceCents: 'IS_INT' }],
+      ['a text', { balanceCents: '1' }, { balanceCents: 'IS_INT' }],
+      ['half a cent', { balanceCents: 1.5 }, { balanceCents: 'IS_INT' }],
+      ['too much', { balanceCents: MAX_BALANCE_CENTS + 1 }, { balanceCents: 'MAX' }],
+      ['too little', { balanceCents: MIN_BALANCE_CENTS - 1 }, { balanceCents: 'MIN' }],
+      ['a name', { balanceCents: 1, name: 'Neu' }, { name: 'UNKNOWN_FIELD' }],
+    ])('refuses %s', async (_, values, errors) => {
+      const before = await read();
+      const response = await call('admin', 'put', `${id}/balance`, values);
+      expect(response.status).toBe(400);
+      expect(codesOf(response)).toEqual(errors);
+      expect(await read()).toEqual(before);
+    });
+
+    checkMatrix('put', '/balance', { balanceCents: 100 }, BALANCE_ROWS);
+  });
+
+  describe('POST /api/accounts/:id/attention/ignore', () => {
+    const ignore = () => call('editor', 'post', `${id}/attention/ignore`);
+
+    it('stores the time and nothing else', async () => {
+      id = await seed((hid = await t.household()), { attentionIgnoredAt: null });
+      const before = await read();
+      const response = await ignore();
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ attentionIgnoredAt: t.clock.now().toISOString() });
+      expect(await read()).toEqual({ ...before, attentionIgnoredAt: t.clock.now() });
+    });
+
+    it('changes nothing while the reminder is ignored, and starts again after 30 days', async () => {
+      const day = 24 * 60 * 60 * 1000;
+      const ago = (ms: number) => new Date(t.clock.now().getTime() - ms);
+      for (const [ignoredAt, expected] of [
+        [ago(30 * day), ago(30 * day)],
+        [ago(30 * day + 1), t.clock.now()],
+      ] as const) {
+        id = await seed((hid = await t.household()), { attentionIgnoredAt: ignoredAt });
+        expect((await ignore()).status).toBe(200);
+        const second = await ignore();
+        expect(second.status).toBe(200);
+        expect(second.body).toMatchObject({ attentionIgnoredAt: expected.toISOString() });
+        expect((await read()).attentionIgnoredAt).toEqual(expected);
+      }
+    });
+
+    checkMatrix('post', '/attention/ignore', undefined, BALANCE_ROWS);
   });
 });

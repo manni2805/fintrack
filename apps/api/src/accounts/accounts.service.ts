@@ -6,6 +6,7 @@ import {
   BANK_KEY_AND_NAME,
   ErrorCode,
   type HouseholdAction,
+  isBalanceCheckIgnored,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
@@ -155,8 +156,32 @@ export class AccountsService {
   }
 
   /**
+   * Sets the balance (B10). The time changes even if the amount does not, because the user has
+   * checked it, and an earlier "Ignore" no longer counts.
+   */
+  setBalance(record: RecordContext, balanceCents: number): Promise<AccountDto> {
+    return this.change(record, 'balances.set', () => ({
+      balanceCents,
+      balanceUpdatedAt: this.clock.now(),
+      attentionIgnoredAt: null,
+    }));
+  }
+
+  /**
+   * "Ignore" on "Check balance" (S07): no reminder for 30 days. Repeating it does not extend the
+   * time, so a request that is sent twice has the effect of one.
+   */
+  ignoreAttention(record: RecordContext): Promise<AccountDto> {
+    return this.change(record, 'balances.set', ({ attentionIgnoredAt }) => {
+      const now = this.clock.now();
+      const ignored = { attentionIgnoredAt: attentionIgnoredAt?.toISOString() ?? null };
+      return isBalanceCheckIgnored(ignored, now) ? {} : { attentionIgnoredAt: now };
+    });
+  }
+
+  /**
    * Changes one account: under the lock of its household, after the membership and the account were
-   * read again. `change` gets the account as it is now and returns the new values.
+   * read again. `change` gets the account as it is now and returns the values to write, if any.
    */
   private async change(
     record: RecordContext,
@@ -169,7 +194,7 @@ export class AccountsService {
         await this.records.requireLocked(record, action, manager);
         const account = await manager.findOneByOrFail(Account, key);
         const values = change(account);
-        await manager.update(Account, key, values);
+        if (Object.keys(values).length > 0) await manager.update(Account, key, values);
         return accountDto({ ...account, ...values }, record.userId);
       });
     } catch (error) {

@@ -1,6 +1,7 @@
 import {
   ACCOUNT_NAME_MAX_LENGTH,
   ACCOUNT_TYPES,
+  type AccountBalanceRequest,
   type AccountCreateRequest,
   type AccountInfo,
   type AccountType,
@@ -153,3 +154,16 @@ export class AccountUpdateRequestDto
     { skipNullProperties: false },
   )
   implements AccountUpdateRequest {}
+
+export class AccountBalanceRequestDto implements AccountBalanceRequest {
+  @ApiProperty({
+    type: 'integer',
+    minimum: MIN_BALANCE_CENTS,
+    maximum: MAX_BALANCE_CENTS,
+    description: 'Integer cents; negative for an overdrawn account.',
+  })
+  @IsInt()
+  @Min(MIN_BALANCE_CENTS)
+  @Max(MAX_BALANCE_CENTS)
+  balanceCents!: number;
+}

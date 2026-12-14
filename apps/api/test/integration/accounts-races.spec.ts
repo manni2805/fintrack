@@ -96,41 +96,42 @@ describe('accounts under the household lock', () => {
     expect(await t.stored(hid)).toEqual([]);
   });
 
-  describe.each<['patch', string, object | undefined]>([['patch', '', { name: 'Neu' }]])(
-    '%s /api/accounts/:id%s',
-    (method, suffix, values) => {
-      let id: string;
-      beforeEach(async () => {
-        id = await seedAccount(t.app, hid, { ownerId: t.users.editor.id, name: 'Girokonto' });
-      });
-      const change = (person: Person) => () =>
-        t.send(person, method, `/accounts/${id}${suffix}`).send(values);
+  describe.each<['patch' | 'put' | 'post', string, object | undefined]>([
+    ['patch', '', { name: 'Neu' }],
+    ['put', '/balance', { balanceCents: 100 }],
+    ['post', '/attention/ignore', undefined],
+  ])('%s /api/accounts/:id%s', (method, suffix, values) => {
+    let id: string;
+    beforeEach(async () => {
+      id = await seedAccount(t.app, hid, { ownerId: t.users.editor.id, name: 'Girokonto' });
+    });
+    const change = (person: Person) => () =>
+      t.send(person, method, `/accounts/${id}${suffix}`).send(values);
 
-      it('answers 404 to a member who was removed while the request waited', async () => {
-        const before = await t.stored(hid);
-        const [response] = await whileLocked(
-          t.dataSource,
-          householdLock(hid),
-          [change('editor')],
-          removeMember('editor'),
-        );
-        expect(response!.status).toBe(404);
-        expect(await t.stored(hid)).toEqual(before);
-      });
+    it('answers 404 to a member who was removed while the request waited', async () => {
+      const before = await t.stored(hid);
+      const [response] = await whileLocked(
+        t.dataSource,
+        householdLock(hid),
+        [change('editor')],
+        removeMember('editor'),
+      );
+      expect(response!.status).toBe(404);
+      expect(await t.stored(hid)).toEqual(before);
+    });
 
-      it('answers 404 if the account was deleted while the request waited', async () => {
-        const [response] = await whileLocked(
-          t.dataSource,
-          householdLock(hid),
-          [change('editor')],
-          (runner) =>
-            runner.query('DELETE FROM account WHERE household_id = $1 AND id = $2', [hid, id]),
-        );
-        expect(response!.status).toBe(404);
-        expect(response!.body).toMatchObject({ code: ErrorCode.NOT_FOUND });
-      });
-    },
-  );
+    it('answers 404 if the account was deleted while the request waited', async () => {
+      const [response] = await whileLocked(
+        t.dataSource,
+        householdLock(hid),
+        [change('editor')],
+        (runner) =>
+          runner.query('DELETE FROM account WHERE household_id = $1 AND id = $2', [hid, id]),
+      );
+      expect(response!.status).toBe(404);
+      expect(response!.body).toMatchObject({ code: ErrorCode.NOT_FOUND });
+    });
+  });
 
   it('answers 403 to an owner who lost the account while the edit waited', async () => {
     const id = await seedAccount(t.app, hid, { ownerId: t.users.viewer.id, name: 'Girokonto' });
