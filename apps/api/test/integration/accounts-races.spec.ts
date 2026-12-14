@@ -96,10 +96,11 @@ describe('accounts under the household lock', () => {
     expect(await t.stored(hid)).toEqual([]);
   });
 
-  describe.each<['patch' | 'put' | 'post', string, object | undefined]>([
+  describe.each<['patch' | 'put' | 'post' | 'delete', string, object | undefined]>([
     ['patch', '', { name: 'Neu' }],
     ['put', '/balance', { balanceCents: 100 }],
     ['post', '/attention/ignore', undefined],
+    ['delete', '', undefined],
   ])('%s /api/accounts/:id%s', (method, suffix, values) => {
     let id: string;
     beforeEach(async () => {

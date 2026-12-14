@@ -36,7 +36,7 @@ describe('a single account (S07, B09, B10)', () => {
     id = await seed(hid);
   });
 
-  type Method = 'get' | 'patch' | 'put' | 'post';
+  type Method = 'get' | 'patch' | 'put' | 'post' | 'delete';
   const call = (person: Person, method: Method, path: string, body?: object) => {
     const pending = t.send(person, method, `/accounts/${path}`);
     return body === undefined ? pending : pending.send(body);
@@ -56,6 +56,7 @@ describe('a single account (S07, B09, B10)', () => {
     ['patch', '', { name: 'Neu' }],
     ['put', '/balance', { balanceCents: 100 }],
     ['post', '/attention/ignore', undefined],
+    ['delete', '', undefined],
   ];
 
   describe.each(ENDPOINTS)('%s /api/accounts/:id%s', (method, suffix, body) => {
@@ -296,5 +297,32 @@ describe('a single account (S07, B09, B10)', () => {
     });
 
     checkMatrix('post', '/attention/ignore', undefined, BALANCE_ROWS);
+  });
+
+  describe('DELETE /api/accounts/:id', () => {
+    it('deletes the account and nothing else; its name is free again', async () => {
+      const other = await seedAccount(t.app, hid, { name: 'Girokonto' });
+      const foreign = await t.household();
+      await seed(foreign);
+      const response = await call('editor', 'delete', id);
+      expect(response.status).toBe(204);
+      expect(response.body).toEqual({});
+      expect((await t.stored(hid)).map((account) => account.id)).toEqual([other]);
+      expect(await t.stored(foreign)).toHaveLength(1);
+
+      expect((await call('editor', 'delete', id)).status).toBe(404);
+      expect((await call('admin', 'patch', other, { name: 'Tagesgeld' })).status).toBe(200);
+    });
+
+    checkMatrix('delete', '', undefined, [
+      ['admin', false, true, 204],
+      ['admin', false, false, 204],
+      ['editor', false, true, 403],
+      ['editor', true, true, 204],
+      ['editor', true, false, 404],
+      ['viewer', false, true, 403],
+      ['viewer', true, true, 204],
+      ['viewer', true, false, 404],
+    ]);
   });
 });

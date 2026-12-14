@@ -179,6 +179,14 @@ export class AccountsService {
     });
   }
 
+  /** Deletes the account for good (B09); it has no trash. */
+  async delete(record: RecordContext): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await this.records.requireLocked(record, 'accounts.update', manager);
+      await manager.delete(Account, { householdId: record.householdId, id: record.recordId });
+    });
+  }
+
   /**
    * Changes one account: under the lock of its household, after the membership and the account were
    * read again. `change` gets the account as it is now and returns the values to write, if any.

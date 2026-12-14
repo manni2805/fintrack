@@ -1,5 +1,12 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, Put } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Put } from '@nestjs/common';
+import {
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import {
   CurrentRecord,
   RecordAction,
@@ -57,6 +64,18 @@ export class AccountsController {
     @Body() dto: AccountUpdateRequestDto,
   ): Promise<AccountDto> {
     return this.accounts.update(account, dto);
+  }
+
+  @Delete()
+  @HttpCode(204)
+  @RecordAction('account', 'accounts.update')
+  @ApiOperation({ summary: 'Delete the account for good (its owner or an admin)' })
+  @ApiNoContentResponse()
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...forbiddenResponse })
+  @ApiResponse({ status: 404, ...notFound })
+  deleteAccount(@CurrentRecord() account: RecordContext): Promise<void> {
+    return this.accounts.delete(account);
   }
 
   @Put('balance')
