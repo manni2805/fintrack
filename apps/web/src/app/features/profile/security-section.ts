@@ -75,6 +75,8 @@ export class SecuritySection {
   private readonly manage = viewChild(MfaManageSheet);
 
   protected readonly mfa = signal<MfaStatusResponse | null>(null);
+  /** Counts the requests for the state: only the answer to the newest one counts. */
+  private reads = 0;
   protected readonly mfaError = signal<Message | null>(null);
   protected readonly fewCodes = fewRecoveryCodes;
   protected readonly setUpOpen = signal(false);
@@ -94,10 +96,12 @@ export class SecuritySection {
   /** Reads the state; the old one stays until the answer is here, because an open sheet needs it. */
   protected readonly loadMfa = async (): Promise<void> => {
     this.mfaError.set(null);
+    const read = ++this.reads;
     try {
-      this.mfa.set(await this.service.status());
+      const status = await this.service.status();
+      if (read === this.reads) this.mfa.set(status);
     } catch (error) {
-      this.mfaError.set(errorMessage(error));
+      if (read === this.reads) this.mfaError.set(errorMessage(error));
     }
   };
 
@@ -106,10 +110,18 @@ export class SecuritySection {
     this.changed.emit();
   }
 
-  /** Nothing to open while the first answer is on its way. */
-  protected openMfa(): void {
-    const status = this.mfa();
-    if (status) (status.enabled ? this.manageOpen : this.setUpOpen).set(true);
+  /**
+   * Opens the sheet with the state that is known and reads it again: signing in with a recovery code
+   * (D02) uses one up. If that fails, e.g. offline, the known state stays. Nothing to open while the
+   * first answer is on its way.
+   */
+  protected async openMfa(): Promise<void> {
+    const known = this.mfa();
+    if (!known) return;
+    (known.enabled ? this.manageOpen : this.setUpOpen).set(true);
+    const read = ++this.reads;
+    const status = await this.service.status().catch(() => known);
+    if (read === this.reads) this.mfa.set(status);
   }
 
   protected changePassword(): void {

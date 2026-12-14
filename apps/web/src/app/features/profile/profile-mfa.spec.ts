@@ -31,8 +31,11 @@ describe('S15 two-factor sign-in', () => {
   async function openProfile(status: MfaStatusResponse) {
     const page = await openSignedIn('/profile', [], me({}, 'en'), status);
     const row = () => page.root.querySelector<HTMLElement>('.ft-mfa-row')!;
-    const openRow = async () => {
+    /** Opens the sheet; the page reads the state again then. */
+    const openRow = async (now = status) => {
       row().querySelector<HTMLElement>('button')!.click();
+      await page.refresh();
+      http().expectOne('/api/me/mfa').flush(now);
       await page.refresh();
     };
     const sheet = () => document.body.querySelector<HTMLElement>('.pn-sheet')!;
@@ -70,6 +73,52 @@ describe('S15 two-factor sign-in', () => {
     expect(textOf(row())).toContain('On');
     await openRow();
     expect(title()).toBe('Two-factor sign-in');
+  });
+
+  it('reads the state again when the row is opened: a code may be gone since (D02)', async () => {
+    const { root, row, sheet, refresh } = await openProfile(mfaStatus());
+    row().querySelector<HTMLElement>('button')!.click();
+    await refresh();
+    // The old state stays until the answer is here.
+    expect(textOf(sheet())).toContain('10 recovery codes left');
+    http()
+      .expectOne('/api/me/mfa')
+      .flush(mfaStatus({ recoveryCodesLeft: 9 }));
+    await refresh();
+    expect(textOf(sheet())).toContain('9 recovery codes left');
+    expect(root.querySelector('.pn-banner-danger')).toBeNull();
+  });
+
+  it('keeps the old state when reading it on opening fails', async () => {
+    const { root, row, sheet, refresh } = await openProfile(mfaStatus());
+    row().querySelector<HTMLElement>('button')!.click();
+    await refresh();
+    http().expectOne('/api/me/mfa').error(new ProgressEvent('error'));
+    await refresh();
+    expect(textOf(sheet())).toContain('10 recovery codes left');
+    expect(root.querySelector('.pn-banner-danger')).toBeNull();
+  });
+
+  it('a late answer does not replace a newer state', async () => {
+    const { row, sheet, refresh } = await openProfile(OFF);
+    row().querySelector<HTMLElement>('button')!.click();
+    await refresh();
+    const slow = http().expectOne('/api/me/mfa');
+    typeInto(sheet(), 'currentPassword', 'my password 123');
+    click(sheet(), 'Continue');
+    await answerCsrf('old');
+    http().expectOne('/api/me/mfa/enrolment').flush(ENROLMENT);
+    await refresh();
+    typeInto(sheet(), 'code', '123456');
+    click(sheet(), 'Turn on');
+    await settle();
+    http().expectOne('/api/me/mfa/enrolment/confirm').flush({ recoveryCodes: RECOVERY_CODES });
+    await refresh();
+    http().expectOne('/api/me/mfa').flush(mfaStatus());
+    http().expectOne('/api/me/sessions').flush([]);
+    slow.flush(OFF);
+    await refresh();
+    expect(textOf(row())).toContain('On');
   });
 
   it('warns when two or fewer recovery codes are left', async () => {
