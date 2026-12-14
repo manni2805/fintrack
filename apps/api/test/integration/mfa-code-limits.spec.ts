@@ -264,7 +264,11 @@ describe('limits of the codes of an account (ADR 0024)', () => {
       // Both limits, the one of 15 minutes and the one of the day, are used up.
       expectLimited(await signInWith(person, authenticator.code()));
       const session = await signedIn(person, authenticator.recoveryCodes[0]!);
-      const typed = authenticator.recoveryCodes[1]!.replaceAll('-', ' ').toLowerCase();
+      // As someone types it from paper: 0 as o, 1 as l.
+      const typed = authenticator.recoveryCodes[1]!.replaceAll('-', ' ')
+        .replaceAll('0', 'o')
+        .replaceAll('1', 'l')
+        .toLowerCase();
       expect((await signInWith(person, typed)).status).toBe(200);
 
       const body = { currentPassword: user.password };
@@ -326,7 +330,7 @@ describe('limits of the codes of an account (ADR 0024)', () => {
       await count(other, '203.0.113.1');
     });
 
-    it.each(['ABCD-EFGH', 'AAAA-AAAA-AAAA-AAA1', '12345', '1234567', 'no code at all'])(
+    it.each(['ABCD-EFGH', 'AAAA-AAAA-AAAA-AAAU', '12345', '1234567', 'no code at all'])(
       'are only texts of exactly their form: "%s" counts as a code of the authenticator',
       async (text) => {
         const person = await newUser();

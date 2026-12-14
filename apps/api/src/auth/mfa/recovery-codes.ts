@@ -1,29 +1,35 @@
 import { randomBytes } from 'node:crypto';
 import { sha256 } from '../session/tokens.js';
-import { base32 } from './base32.js';
 
 const CODE_COUNT = 10;
-/** 80 random bits: far too many to guess, so a fast hash is enough to store them (ADR 0024). */
-const CODE_BYTES = 10;
-const GROUP_LENGTH = 4;
+/** 16 characters of 5 random bits: far too many to guess, so a fast hash stores them (ADR 0024). */
+const CODE_LENGTH = 16;
+const GROUP = /.{4}/g;
+/** Crockford's Base32: without I, L, O and U, because people copy these codes from paper. */
+const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const CANONICAL = new RegExp(`^[${ALPHABET}]{${CODE_LENGTH}}$`);
 
-/** Ten new recovery codes as shown to the user, once: `ABCD-EFGH-IJKL-MNOP`. */
+/** Ten new recovery codes as shown to the user, once: `ABCD-EFGH-JKMN-PQRS`. */
 export function newRecoveryCodes(): string[] {
   return Array.from({ length: CODE_COUNT }, () => {
-    const text = base32(randomBytes(CODE_BYTES));
-    return text.match(new RegExp(`.{${GROUP_LENGTH}}`, 'g'))?.join('-') ?? text;
+    // 32 characters: the lower 5 bits of a random byte choose one, each with the same probability.
+    const code = Array.from(randomBytes(CODE_LENGTH), (byte) => ALPHABET.charAt(byte & 31)).join(
+      '',
+    );
+    return code.match(GROUP)?.join('-') ?? code;
   });
 }
 
 /**
- * The stored form of a typed recovery code, or `null` if the text cannot be one. Case, spaces and
- * any kind of dash do not matter. Base32 has no 0 and no 1, so these can only be a misread O and I.
+ * The stored form of a typed recovery code, the hash of its canonical form, or `null` if the text
+ * cannot be one. Case, spaces and any kind of dash do not matter, and what is easily misread counts
+ * as the digit it looks like: O as 0, I and L as 1.
  */
 export function recoveryCodeHash(typed: string): Buffer | null {
   const code = typed
     .replace(/[\s\p{Pd}]/gu, '')
     .toUpperCase()
-    .replaceAll('0', 'O')
-    .replaceAll('1', 'I');
-  return /^[A-Z2-7]{16}$/.test(code) ? sha256(code) : null;
+    .replaceAll('O', '0')
+    .replace(/[IL]/g, '1');
+  return CANONICAL.test(code) ? sha256(code) : null;
 }

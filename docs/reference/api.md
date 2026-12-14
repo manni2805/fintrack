@@ -147,7 +147,7 @@ With the last two the cookie belongs to a **pending sign-in**: it lives 10 minut
 
 ### Second factor
 
-Answers with a secret or recovery codes carry `Cache-Control: no-store`. `code` is the six digits of the authenticator app or, except on `…/confirm`, a recovery code; case, spaces and dashes do not matter, and `0` counts as `O` and `1` as `I`, as the codes contain neither digit. A wrong, used or expired code always gets the same `400 VALIDATION_FAILED` with `code: MFA_CODE_INVALID`.
+Answers with a secret or recovery codes carry `Cache-Control: no-store`. `code` is the six digits of the authenticator app or, except on `…/confirm`, a recovery code; case, spaces and dashes do not matter. A recovery code has 16 characters of Crockford's Base32 (digits and capital letters without I, L, O and U), shown as `ABCD-EFGH-JKMN-PQRS`; a typed `O` counts as `0`, `I` and `L` as `1`. A wrong, used or expired code always gets the same `400 VALIDATION_FAILED` with `code: MFA_CODE_INVALID`.
 
 | Method | Path                              | Purpose                                                                                                                                                                                                                  | Who                                      | Page                 |
 | ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | -------------------- |

@@ -8,7 +8,7 @@ export const MFA_CODE_INVALID = 'MFA_CODE_INVALID';
 
 /** A code of the authenticator app; where the endpoint says so, a recovery code as well. */
 export interface MfaCodeRequest {
-  /** Case, spaces and dashes do not matter. */
+  /** Case, spaces and dashes do not matter; in a recovery code O counts as 0, I and L as 1. */
   code: string;
 }
 

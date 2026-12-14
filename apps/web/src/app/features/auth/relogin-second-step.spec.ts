@@ -106,10 +106,10 @@ describe('D02 with a second factor', () => {
     await refresh();
     expect(textOf(fieldOf(dialog(), 'code'))).toContain('Recovery code');
     expect(document.activeElement).toBe(dialog().querySelector('input'));
-    await send('ABCD-EFGH-IJKL-MNOP');
+    await send('ABCD-EFGH-JKMN-PQRS');
     await answerCsrf('pending');
     const verify = http().expectOne(VERIFY);
-    expect(verify.request.body).toEqual({ code: 'ABCD-EFGH-IJKL-MNOP' });
+    expect(verify.request.body).toEqual({ code: 'ABCD-EFGH-JKMN-PQRS' });
     verify.flush({ status: 'signedIn' });
     await answerCsrf('new');
     http().expectOne('/api/auth/me').flush(me());

@@ -19,7 +19,7 @@ Enter your e-mail and password as before, then the code your app shows. You have
 
 ## You lost your phone
 
-1. Sign in with your password. Where FinTrack asks for the code, choose **Use a recovery code** and enter one of them. Each code works once.
+1. Sign in with your password. Where FinTrack asks for the code, choose **Use a recovery code** and enter one of them. Each code works once. The codes contain no I, L, O or U: what looks like an O is a zero, what looks like an I or L is a one. FinTrack accepts either.
 2. Open **Profile → Two-factor sign-in → Replace authenticator**. Enter your password, choose **Use a recovery code** and enter another one.
 3. Scan the QR code with the new phone and enter the code it shows. The old phone no longer works.
 

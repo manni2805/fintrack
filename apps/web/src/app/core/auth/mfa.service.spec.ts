@@ -15,7 +15,7 @@ import { MfaService } from './mfa.service';
 import { SessionService } from './session.service';
 
 const ENROLMENT = { secret: 'JBSWY3DPEHPK3PXP', otpauthUri: 'otpauth://totp/FinTrack:x?secret=J' };
-const CODES = ['ABCD-EFGH-IJKL-MNOP', 'QRST-UVWX-YZ23-4567'];
+const CODES = ['ABCD-EFGH-JKMN-PQRS', 'TVWX-YZ01-2345-6789'];
 const PROOF = { currentPassword: 'my password 123', code: '123456' };
 
 describe('MfaService (ADR 0024)', () => {

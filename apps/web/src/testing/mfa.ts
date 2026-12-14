@@ -15,7 +15,7 @@ export const ENROLMENT: MfaEnrolmentResponse = {
 
 export const RECOVERY_CODES = Array.from(
   { length: 10 },
-  (_, i) => `${'ABCDEFGHIJ'.charAt(i).repeat(4)}-EFGH-IJKL-MNOP`,
+  (_, i) => `${'ABCDEFGHJK'.charAt(i).repeat(4)}-EFGH-JKMN-PQRS`,
 );
 
 export const mfaStatus = (overrides: Partial<MfaStatusResponse> = {}): MfaStatusResponse => ({

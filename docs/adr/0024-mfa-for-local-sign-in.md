@@ -43,7 +43,8 @@ FinTrack holds financial data and is often reachable from the internet. Until no
 
 ### Recovery codes
 
-- 10 codes of 80 random bits, in base32 groups; case, spaces and dashes do not matter. Only their SHA-256 is stored: they are random, so a slow hash adds nothing. Each works once. New ones replace all old ones.
+- 10 codes of 80 random bits: 16 characters in groups of four, in Crockford's Base32 alphabet (digits and capital letters without I, L, O and U). People copy these codes from paper, so characters that are easily confused are left out. Case, spaces and dashes do not matter, and a typed O counts as 0, I and L as 1. The secret of the authenticator stays in the Base32 of RFC 4648, which the apps require.
+- Only the SHA-256 of this canonical form (capital letters, no dashes) is stored: the codes are random, so a slow hash adds nothing. Each works once. New ones replace all old ones.
 - A recovery code is accepted wherever a code proves the second factor, so someone without the phone can also replace the authenticator. It is not accepted as the first code of a new authenticator.
 
 ### Policy

@@ -103,9 +103,9 @@ describe('A06 enter code', () => {
     expect(textOf(root())).toContain('Each one works once.');
     expect([input().inputMode, input().autocomplete, input().value]).toEqual(['text', 'off', '']);
     expect(document.activeElement).toBe(input());
-    await send('ABCD-EFGH-IJKL-MNOP', (path) => {
+    await send('ABCD-EFGH-JKMN-PQRS', (path) => {
       const request = http().expectOne(path);
-      expect(request.request.body).toEqual({ code: 'ABCD-EFGH-IJKL-MNOP' });
+      expect(request.request.body).toEqual({ code: 'ABCD-EFGH-JKMN-PQRS' });
       failWithInvalid(request);
     });
     click(root(), 'Use the authenticator app');
@@ -152,7 +152,7 @@ describe('A06 enter code', () => {
     click(root(), 'Use a recovery code');
     await refresh();
     expect(root().querySelector('pn-banner')).toBeNull();
-    await send('ABCD-EFGH-IJKL-MNOP', limited, false);
+    await send('ABCD-EFGH-JKMN-PQRS', limited, false);
     expect(banner()).toContain('Try again in 45 seconds.');
     expect(banner()).not.toContain('A recovery code may still work.');
   });
@@ -168,7 +168,7 @@ describe('A06 enter code', () => {
     click(root(), 'Use a recovery code');
     await refresh();
     await send(
-      'ABCD-EFGH-IJKL-MNOP',
+      'ABCD-EFGH-JKMN-PQRS',
       (path) => http().expectOne(path).flush({ status: 'signedIn' }),
       false,
     );
