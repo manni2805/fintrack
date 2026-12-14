@@ -1,11 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import type { Request } from 'express';
+import type { SignInStatus } from '@fintrack/shared';
+import type { Request, Response } from 'express';
 import type { EntityManager } from 'typeorm';
 import { AuditService } from '../../audit/audit.service.js';
 import { clientAddress } from '../../http/client-address.js';
 import type { AuthMethod } from '../../identity/user-session.entity.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.js';
-import { SessionService, type StartedSession } from '../session/session.service.js';
+import {
+  SessionService,
+  type StartedSession,
+  setSessionCookie,
+} from '../session/session.service.js';
 import { signInAccountChecks } from './sign-in-limits.js';
 
 /** A user who proved who they are with `method`, in this request. */
@@ -13,6 +18,12 @@ export interface SignIn {
   user: { id: string; email: string };
   method: AuthMethod;
   request: Request;
+}
+
+/** The new session of the browser and what it is worth. */
+export interface SignInResult {
+  status: SignInStatus;
+  session: StartedSession;
 }
 
 /**
@@ -33,7 +44,7 @@ export class SignInCompletionService {
    * that carried the CSRF token), clears the account's sign-in counters, records the sign-in and
    * starts a new session (rotation).
    */
-  async complete(signIn: SignIn, manager: EntityManager): Promise<StartedSession> {
+  async complete(signIn: SignIn, manager: EntityManager): Promise<SignInResult> {
     const { user, method, request } = signIn;
     const ip = clientAddress(request);
     // Already looked up by the guards for this request: no second connection inside a transaction.
@@ -44,7 +55,7 @@ export class SignInCompletionService {
       { action: 'auth.signIn.succeeded', actorUserId: user.id, meta: { ip } },
       manager,
     );
-    return this.sessions.startSignedIn(
+    const session = await this.sessions.startSignedIn(
       {
         userId: user.id,
         authMethod: method,
@@ -54,5 +65,17 @@ export class SignInCompletionService {
       },
       manager,
     );
+    return { status: 'signedIn', session };
+  }
+
+  /** Hands the new session to the browser, after the transaction; returns the response body. */
+  deliver(
+    { status, session }: SignInResult,
+    request: Request,
+    response: Response,
+  ): { status: SignInStatus } {
+    setSessionCookie(response, session);
+    this.sessions.replaceCurrent(request, session);
+    return { status };
   }
 }

@@ -17,11 +17,13 @@ import { AuthService } from './auth.service.js';
 import { CsrfResponseDto } from './dto/csrf-response.dto.js';
 import { LoginRequestDto } from './dto/login-request.dto.js';
 import { MeResponseDto } from './dto/me-response.dto.js';
+import { SignInResponseDto } from './dto/sign-in-response.dto.js';
 import { RateLimiter, perAddress } from './rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from './rate-limit/rate-limits.js';
 import { SignedIn, type SignedInSession } from './session/auth.guard.js';
 import { Public } from './session/public.decorator.js';
 import { SessionService, clearSessionCookie, setSessionCookie } from './session/session.service.js';
+import { SignInCompletionService } from './sign-in/sign-in-completion.service.js';
 import { deriveCsrfToken } from './session/tokens.js';
 
 const unauthenticated = problemResponse('UNAUTHENTICATED: no signed-in session.');
@@ -33,6 +35,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessions: SessionService,
+    private readonly signIn: SignInCompletionService,
     private readonly limiter: RateLimiter,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
@@ -88,13 +91,13 @@ export class AuthController {
   /** Sign-in with e-mail and password; a new session replaces the current one (rotation). */
   @Public()
   @Post('login')
-  @HttpCode(204)
+  @HttpCode(200)
   @ApiOperation({
     summary: 'Sign in',
     description:
-      'Public; needs the CSRF token of the current (pre-)session. Sets a new `__Host-fintrack_session`; afterwards fetch the new CSRF token.',
+      'Public; needs the CSRF token of the current (pre-)session. Sets a new `__Host-fintrack_session`; afterwards fetch the new CSRF token. The browser is signed in only with status `signedIn`.',
   })
-  @ApiNoContentResponse({ description: 'Signed in.' })
+  @ApiOkResponse({ type: SignInResponseDto })
   @ApiResponse({ status: 400, ...problemResponse('VALIDATION_FAILED') })
   @ApiResponse({
     status: 401,
@@ -106,10 +109,8 @@ export class AuthController {
     @Body() dto: LoginRequestDto,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<void> {
-    const session = await this.auth.login(dto, request);
-    setSessionCookie(response, session);
-    this.sessions.replaceCurrent(request, session);
+  ): Promise<SignInResponseDto> {
+    return this.signIn.deliver(await this.auth.login(dto, request), request, response);
   }
 
   /** Sign-out: the session row is deleted, the cookie and the browser's HTTP cache are cleared. */

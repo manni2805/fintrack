@@ -107,6 +107,18 @@ export interface LoginRequest {
   password: string;
 }
 
+/**
+ * What a right password led to (ADR 0024). Only `signedIn` is a signed-in session; after the other
+ * two the browser is still signed out and only the MFA endpoints answer it.
+ */
+export const SIGN_IN_STATUSES = ['signedIn', 'mfaRequired', 'mfaEnrolmentRequired'] as const;
+export type SignInStatus = (typeof SIGN_IN_STATUSES)[number];
+
+/** Response of `POST /api/auth/login`, `POST /api/auth/register` and `POST /api/setup`. */
+export interface SignInResponse {
+  status: SignInStatus;
+}
+
 /** Response of `GET /api/auth/me`. */
 export interface MeResponse {
   user: {

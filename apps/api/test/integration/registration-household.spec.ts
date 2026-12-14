@@ -101,7 +101,7 @@ describe('sign up with a household invitation (ADR 0010, A05)', () => {
       const invitation = await invite(false);
       const email = `${mode}-${String(flag)}@example.org`;
       const response = await register({ ...person(email), invitationToken: invitation.token });
-      expect(response.status).toBe(204);
+      expect(response.status).toBe(200);
       const me = (
         await request(server)
           .get('/api/auth/me')
@@ -169,7 +169,7 @@ describe('sign up with a household invitation (ADR 0010, A05)', () => {
       ...person('INVITED@example.org'),
       invitationToken: invitation.token,
     });
-    expect(ok.status).toBe(204);
+    expect(ok.status).toBe(200);
   });
 
   it('answers 404 INVITATION_INVALID for a used or revoked household invitation', async () => {
@@ -177,7 +177,7 @@ describe('sign up with a household invitation (ADR 0010, A05)', () => {
     const used = await invite();
     expect(
       (await register({ ...person('first@example.org'), invitationToken: used.token })).status,
-    ).toBe(204);
+    ).toBe(200);
     const revoked = await invite();
     await dataSource.query('UPDATE household_invitation SET revoked_at = now() WHERE id = $1', [
       revoked.id,
@@ -212,7 +212,7 @@ describe('sign up with a household invitation (ADR 0010, A05)', () => {
       register({ ...person('race-a@example.org'), invitationToken: invitation.token }),
       register({ ...person('race-b@example.org'), invitationToken: invitation.token }),
     ]);
-    expect(results.map((r) => r.status).sort()).toEqual([204, 404]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 404]);
     expect((await userCount('race-a@example.org')) + (await userCount('race-b@example.org'))).toBe(
       1,
     );

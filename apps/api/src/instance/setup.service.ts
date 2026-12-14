@@ -8,8 +8,10 @@ import { PasswordHasher } from '../auth/password/password-hasher.js';
 import { passwordPolicyError } from '../auth/password/password-policy.js';
 import { RateLimiter, perAddress } from '../auth/rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
-import type { StartedSession } from '../auth/session/session.service.js';
-import { SignInCompletionService } from '../auth/sign-in/sign-in-completion.service.js';
+import {
+  SignInCompletionService,
+  type SignInResult,
+} from '../auth/sign-in/sign-in-completion.service.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
@@ -39,7 +41,7 @@ export class SetupService {
    * on `instance_settings`, so of two concurrent requests exactly one succeeds. Answers 409
    * SETUP_ALREADY_COMPLETED as soon as any user exists. Rate-limited per client address.
    */
-  async setUp(dto: SetupRequestDto, request: Request): Promise<StartedSession> {
+  async setUp(dto: SetupRequestDto, request: Request): Promise<SignInResult> {
     const ip = clientAddress(request);
     await this.limiter.consume([perAddress(RATE_LIMITS.setupIp, ip)], ip);
     // Cheap answers first; the transaction below checks again under the lock.

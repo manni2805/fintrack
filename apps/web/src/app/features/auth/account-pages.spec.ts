@@ -51,7 +51,7 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
           password: 'a long enough password',
           language: 'en',
         });
-        request.flush(null, { status: 204, statusText: 'No Content' });
+        request.flush({ status: 'signedIn' });
       });
       await answerCsrf('admin');
       http()
@@ -134,7 +134,7 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
           password: 'a long enough password',
           language: 'en',
         });
-        request.flush(null, { status: 204, statusText: 'No Content' });
+        request.flush({ status: 'signedIn' });
       });
       await answerCsrf('new');
       http().expectOne('/api/auth/me').flush(me());

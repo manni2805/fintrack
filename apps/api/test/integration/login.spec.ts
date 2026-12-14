@@ -67,8 +67,8 @@ describe('sign-in, sign-out and the current user (ADR 0012)', () => {
   describe('POST /api/auth/login', () => {
     it('signs in with a new session and invalidates the pre-session', async () => {
       const { pre, response } = await login({ email: erika.email, password: erika.password });
-      expect(response.status).toBe(204);
-      expect(response.text).toBe('');
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ status: 'signedIn' });
       const token = sessionCookieOf(response);
       expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
       expect(token).not.toBe(pre.token);
@@ -112,7 +112,7 @@ describe('sign-in, sign-out and the current user (ADR 0012)', () => {
         .post('/api/auth/login')
         .set({ ...withSession(pre, ip), 'User-Agent': agent })
         .send({ email: erika.email, password: erika.password });
-      expect(response.status).toBe(204);
+      expect(response.status).toBe(200);
       const [session] = await dataSource.query(
         'SELECT user_agent, reauthenticated_at FROM user_session WHERE token_hash = $1',
         [sha256(sessionCookieOf(response)!)],
@@ -128,10 +128,10 @@ describe('sign-in, sign-out and the current user (ADR 0012)', () => {
 
     it('finds the account without regard to case, surrounding blanks or Unicode form', async () => {
       const { response } = await login({ email: '  ERIKA@example.ORG ', password: erika.password });
-      expect(response.status).toBe(204);
+      expect(response.status).toBe(200);
       const composed = await seedUser(app, { email: 'josé@example.org' });
       const decomposed = await login({ email: 'josé@example.org', password: composed.password });
-      expect(decomposed.response.status).toBe(204);
+      expect(decomposed.response.status).toBe(200);
     });
 
     it('answers a wrong password and an unknown address with the identical body', async () => {
@@ -156,7 +156,7 @@ describe('sign-in, sign-out and the current user (ADR 0012)', () => {
         .post('/api/auth/login')
         .set(withSession(pre))
         .send({ email: erika.email, password: erika.password });
-      expect(retry.status).toBe(204);
+      expect(retry.status).toBe(200);
     });
 
     it('rehashes a hash of the previous pepper with the current one', async () => {
@@ -169,7 +169,7 @@ describe('sign-in, sign-out and the current user (ADR 0012)', () => {
         pepperId: 1,
       });
       const { response } = await login({ email: user.email, password });
-      expect(response.status).toBe(204);
+      expect(response.status).toBe(200);
       const [row] = await dataSource.query(
         'SELECT password_hash, password_pepper_id FROM app_user WHERE id = $1',
         [user.id],
@@ -177,7 +177,7 @@ describe('sign-in, sign-out and the current user (ADR 0012)', () => {
       expect(row.password_pepper_id).toBe(2);
       expect(row.password_hash).not.toBe(stored.hash);
       const again = await login({ email: user.email, password });
-      expect(again.response.status).toBe(204);
+      expect(again.response.status).toBe(200);
     });
 
     it('refuses a hash of an unknown pepper with the same answer', async () => {

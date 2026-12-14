@@ -113,7 +113,7 @@ describe('CLI in the api image (ADR 0001, ADR 0010)', () => {
         language: 'de',
         invitationToken: token,
       });
-      expect(signUp.status).toBe(204);
+      expect(signUp.status).toBe(200);
     });
 
     it('binds the invitation to a normalised address without logging or auditing it', async () => {

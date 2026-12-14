@@ -13,6 +13,7 @@ import {
   startSession,
 } from '../../../testing/test-app';
 import { LANGUAGE_STORAGE_KEY, LanguageService } from '../../i18n/language.service';
+import { ApiError } from '../api/api-error';
 import { OfflineCache } from '../offline/offline-cache';
 import { ThemeService } from '../theme/theme.service';
 import { SessionService } from './session.service';
@@ -78,7 +79,7 @@ describe('SessionService', () => {
       email: 'user@example.com',
       password: 'correct horse battery',
     });
-    login.flush(null, { status: 204, statusText: 'No Content' });
+    login.flush({ status: 'signedIn' });
     await answerCsrf('signed-in');
     http().expectOne('/api/auth/me').flush(me());
     await signedIn;
@@ -101,6 +102,22 @@ describe('SessionService', () => {
     expect(session().user()).toBeNull();
   });
 
+  it('is not signed in while a second factor is missing, and asks for a new CSRF token', async () => {
+    await startSession({}, null);
+    const signedIn = session().signIn('user@example.com', 'correct horse battery');
+    await answerCsrf('pre-session');
+    http().expectOne('/api/auth/login').flush({ status: 'mfaRequired' });
+    await expect(signedIn).rejects.toBeInstanceOf(ApiError);
+    expect(session().user()).toBeNull();
+
+    const again = session().signIn('user@example.com', 'correct horse battery');
+    await answerCsrf('pending');
+    const login = http().expectOne('/api/auth/login');
+    expect(login.request.headers.get('X-CSRF-Token')).toBe('pending');
+    login.flush({ status: 'mfaRequired' });
+    await expect(again).rejects.toBeInstanceOf(ApiError);
+  });
+
   it('sends the active language with the setup', async () => {
     await startSession({ setupRequired: true }, null);
     TestBed.inject(LanguageService).use('de');
@@ -117,7 +134,7 @@ describe('SessionService', () => {
       password: 'x'.repeat(12),
       language: 'de',
     });
-    request.flush(null, { status: 204, statusText: 'No Content' });
+    request.flush({ status: 'signedIn' });
     await answerCsrf('admin');
     http()
       .expectOne('/api/auth/me')
@@ -149,7 +166,7 @@ describe('SessionService', () => {
     // The next request asks for the token of the new pre-session.
     const post = firstValueFrom(TestBed.inject(HttpClient).post('/api/auth/login', {}));
     await answerCsrf('pre-session');
-    http().expectOne('/api/auth/login').flush(null, { status: 204, statusText: 'No Content' });
+    http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
     await post;
   });
 

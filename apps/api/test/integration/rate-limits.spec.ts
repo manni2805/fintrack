@@ -89,11 +89,11 @@ describe('rate limits of sign-in, pre-sessions and setup (ADR 0012, ADR 0020)', 
       expect(sessionCookieOf(blocked)).toBeUndefined();
 
       // Another address is not affected, and the account was not counted while blocked.
-      expect((await attempt(erika.email, erika.password)).status).toBe(204);
+      expect((await attempt(erika.email, erika.password)).status).toBe(200);
 
       clock.advance(10 * MINUTE);
       expect((await post(pre, { email: erika.email, password: erika.password }, ip)).status).toBe(
-        204,
+        200,
       );
     });
   });
@@ -111,7 +111,7 @@ describe('rate limits of sign-in, pre-sessions and setup (ADR 0012, ADR 0020)', 
       expect(blocked.headers['retry-after']).toBe('40');
 
       clock.advance(40 * 1000);
-      expect((await attempt(erika.email, erika.password, ip)).status).toBe(204);
+      expect((await attempt(erika.email, erika.password, ip)).status).toBe(200);
     });
 
     it('never locks the owner out because of attempts from another address', async () => {
@@ -126,7 +126,7 @@ describe('rate limits of sign-in, pre-sessions and setup (ADR 0012, ADR 0020)', 
       await wrongMinute();
       await wrongMinute();
       expect((await attempt(erika.email, WRONG, attacker)).status).toBe(429);
-      expect((await attempt(erika.email, erika.password)).status).toBe(204);
+      expect((await attempt(erika.email, erika.password)).status).toBe(200);
     });
 
     it('counts every spelling of an address as the same account', async () => {
@@ -161,7 +161,7 @@ describe('rate limits of sign-in, pre-sessions and setup (ADR 0012, ADR 0020)', 
       expect(blocked.headers['retry-after']).toBe(String(13 * 60));
 
       clock.advance(13 * MINUTE);
-      expect((await attempt(erika.email, erika.password, ip)).status).toBe(204);
+      expect((await attempt(erika.email, erika.password, ip)).status).toBe(200);
     });
 
     it('bounds guessing from many addresses at 100 attempts per account and hour', async () => {
@@ -175,7 +175,7 @@ describe('rate limits of sign-in, pre-sessions and setup (ADR 0012, ADR 0020)', 
       expect(blocked.headers['retry-after']).toBe(String(50 * 60));
 
       clock.advance(50 * MINUTE);
-      expect((await attempt(victim.email, victim.password)).status).toBe(204);
+      expect((await attempt(victim.email, victim.password)).status).toBe(200);
     });
 
     it('starts over after a successful sign-in', async () => {
@@ -183,11 +183,11 @@ describe('rate limits of sign-in, pre-sessions and setup (ADR 0012, ADR 0020)', 
       for (let index = 0; index < 4; index++) {
         expect((await attempt(erika.email, WRONG, ip)).status).toBe(401);
       }
-      expect((await attempt(erika.email, erika.password, ip)).status).toBe(204);
+      expect((await attempt(erika.email, erika.password, ip)).status).toBe(200);
       for (let index = 0; index < 4; index++) {
         expect((await attempt(erika.email, WRONG, ip)).status).toBe(401);
       }
-      expect((await attempt(erika.email, erika.password, ip)).status).toBe(204);
+      expect((await attempt(erika.email, erika.password, ip)).status).toBe(200);
     });
 
     it('does not count requests the CSRF check rejects', async () => {
@@ -199,7 +199,7 @@ describe('rate limits of sign-in, pre-sessions and setup (ADR 0012, ADR 0020)', 
           .send({ email: erika.email, password: WRONG });
         expect(response.status).toBe(403);
       }
-      expect((await attempt(erika.email, erika.password)).status).toBe(204);
+      expect((await attempt(erika.email, erika.password)).status).toBe(200);
     });
   });
 
@@ -334,7 +334,7 @@ describe('rate limit of the instance setup', () => {
         .post('/api/setup')
         .set(withSession(await fetchCsrf(server, { ip: other }), other))
         .send({ ...body, password: 'ein langer Satz als Passwort' });
-      expect(response.status).toBe(204);
+      expect(response.status).toBe(200);
     } finally {
       await app.close();
     }

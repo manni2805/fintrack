@@ -8,8 +8,10 @@ import { PasswordHasher } from '../auth/password/password-hasher.js';
 import { passwordPolicyError } from '../auth/password/password-policy.js';
 import { RateLimiter, perAddress } from '../auth/rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
-import type { StartedSession } from '../auth/session/session.service.js';
-import { SignInCompletionService } from '../auth/sign-in/sign-in-completion.service.js';
+import {
+  SignInCompletionService,
+  type SignInResult,
+} from '../auth/sign-in/sign-in-completion.service.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
@@ -81,7 +83,7 @@ export class RegistrationService {
    * asks). Then one transaction creates the account, uses up the invitation and starts a new
    * session in place of the request's pre-session.
    */
-  async register(dto: RegisterRequestDto, request: Request): Promise<StartedSession> {
+  async register(dto: RegisterRequestDto, request: Request): Promise<SignInResult> {
     const ip = clientAddress(request);
     await this.limiter.consume([perAddress(RATE_LIMITS.signUpIp, ip)], ip);
     const grant = await this.grant(dto);

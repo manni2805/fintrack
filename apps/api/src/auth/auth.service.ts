@@ -12,8 +12,11 @@ import { PasswordHasher, type VerifyResult } from './password/password-hasher.js
 import { RateLimiter, perAddress } from './rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from './rate-limit/rate-limits.js';
 import type { SignedInSession } from './session/auth.guard.js';
-import { SessionService, type StartedSession } from './session/session.service.js';
-import { SignInCompletionService } from './sign-in/sign-in-completion.service.js';
+import { SessionService } from './session/session.service.js';
+import {
+  SignInCompletionService,
+  type SignInResult,
+} from './sign-in/sign-in-completion.service.js';
 import { signInAccountChecks } from './sign-in/sign-in-limits.js';
 
 const invalidCredentials = () => new ApiException(401, ErrorCode.INVALID_CREDENTIALS);
@@ -41,7 +44,7 @@ export class AuthService {
    * address first, then per account; an attempt refused for its address does not count for the
    * account.
    */
-  async login(dto: LoginRequestDto, request: Request): Promise<StartedSession> {
+  async login(dto: LoginRequestDto, request: Request): Promise<SignInResult> {
     const ip = clientAddress(request);
     await this.limiter.consume([perAddress(RATE_LIMITS.signInIp, ip)], ip);
     await this.limiter.consume(signInAccountChecks(dto.email, ip), ip);

@@ -1,4 +1,11 @@
-export { ACCENTS, LANGUAGES, PALETTES, REGISTRATION_MODES, THEMES } from './auth.js';
+export {
+  ACCENTS,
+  LANGUAGES,
+  PALETTES,
+  REGISTRATION_MODES,
+  SIGN_IN_STATUSES,
+  THEMES,
+} from './auth.js';
 export type {
   Accent,
   ConfigResponse,
@@ -25,6 +32,8 @@ export type {
   RegistrationMode,
   SessionInfo,
   SetupRequest,
+  SignInResponse,
+  SignInStatus,
   Theme,
 } from './auth.js';
 export { ErrorCode, isErrorCode } from './error-code.js';

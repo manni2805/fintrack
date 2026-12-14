@@ -84,7 +84,7 @@ describe('apiInterceptor and CsrfService', () => {
     const login = http().expectOne('/api/auth/login');
     expect(login.request.headers.get('X-CSRF-Token')).toBe('token-1');
     expect(login.request.withCredentials).toBe(true);
-    login.flush(null, { status: 204, statusText: 'No Content' });
+    login.flush({ status: 'signedIn' });
     await first;
 
     const second = firstValueFrom(client().patch('/api/me', { name: 'x' }));

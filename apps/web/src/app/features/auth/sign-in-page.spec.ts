@@ -51,12 +51,25 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
       expect(textOf(root.querySelector('pn-banner'))).toContain('Try again in 2 minutes.');
     });
 
+    // The screens for the second factor come with the web slice of ADR 0024.
+    it.each(['mfaRequired', 'mfaEnrolmentRequired'])(
+      'shows the general error for %s and stays on the page',
+      async (status) => {
+        const { root, refresh } = await openPage('/login');
+        fill(root);
+        click(root, 'Sign in');
+        await respond(refresh, '/api/auth/login', (url) => http().expectOne(url).flush({ status }));
+        expect(textOf(root.querySelector('pn-banner'))).not.toBe('');
+        http().expectNone('/api/auth/me');
+      },
+    );
+
     it('signs in and opens the start page', async () => {
       const { root, refresh } = await openPage('/login');
       fill(root);
       click(root, 'Sign in');
       await respond(refresh, '/api/auth/login', (url) =>
-        http().expectOne(url).flush(null, { status: 204, statusText: 'No Content' }),
+        http().expectOne(url).flush({ status: 'signedIn' }),
       );
       await answerCsrf('signed-in');
       http().expectOne('/api/auth/me').flush(me());

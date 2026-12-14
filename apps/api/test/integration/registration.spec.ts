@@ -91,7 +91,7 @@ describe('sign-up and app invitations (ADR 0010)', () => {
 
     it('creates the account with its private household and signs it in with a new session', async () => {
       const { pre, response } = await register(person('  Lena@Example.org '));
-      expect(response.status).toBe(204);
+      expect(response.status).toBe(200);
       const token = sessionCookieOf(response);
       expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
       expect(token).not.toBe(pre.token);
@@ -210,7 +210,7 @@ describe('sign-up and app invitations (ADR 0010)', () => {
             .send(person('race@example.org')),
         ),
       );
-      expect(responses.map((response) => response.status).sort()).toEqual([204, 409]);
+      expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
       expect(await userCount('race@example.org')).toBe(1);
     });
   });
@@ -245,7 +245,7 @@ describe('sign-up and app invitations (ADR 0010)', () => {
         ...person('linked@example.org'),
         invitationToken: invitation.token,
       });
-      expect(response.status).toBe(204);
+      expect(response.status).toBe(200);
       const [user] = await dataSource.query('SELECT id FROM app_user WHERE email = $1', [
         'linked@example.org',
       ]);
@@ -287,7 +287,7 @@ describe('sign-up and app invitations (ADR 0010)', () => {
         ...person(' bound@EXAMPLE.org '),
         invitationToken: invitation.token,
       });
-      expect(same.response.status).toBe(204);
+      expect(same.response.status).toBe(200);
     });
 
     it('keeps the invitation when the address already has an account', async () => {
@@ -343,7 +343,7 @@ describe('sign-up and app invitations (ADR 0010)', () => {
           .set(withSession(second))
           .send({ ...person('second-race@example.org'), invitationToken: invitation.token }),
       ]);
-      expect(responses.map((response) => response.status).sort()).toEqual([204, 404]);
+      expect(responses.map((response) => response.status).sort()).toEqual([200, 404]);
       const users = await dataSource.query(
         `SELECT count(*)::int AS count FROM app_user WHERE email IN ('first@example.org', 'second-race@example.org')`,
       );
@@ -546,7 +546,7 @@ describe('sign-up before the instance setup (ADR 0010)', () => {
     expect(row.accepted_at).toBeNull();
 
     const setup = await post('/api/setup', person('admin-first@example.org'));
-    expect(setup.status).toBe(204);
+    expect(setup.status).toBe(200);
     expect(await users()).toEqual([{ email: 'admin-first@example.org', is_instance_admin: true }]);
     const later = await post('/api/invitations/preview', { token });
     expect(later.body).toMatchObject({ signupAllowed: true });

@@ -81,7 +81,7 @@
     },
     "/api/auth/login": {
       "post": {
-        "description": "Public; needs the CSRF token of the current (pre-)session. Sets a new `__Host-fintrack_session`; afterwards fetch the new CSRF token.",
+        "description": "Public; needs the CSRF token of the current (pre-)session. Sets a new `__Host-fintrack_session`; afterwards fetch the new CSRF token. The browser is signed in only with status `signedIn`.",
         "operationId": "login",
         "parameters": [],
         "requestBody": {
@@ -95,8 +95,15 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "Signed in."
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "VALIDATION_FAILED",
@@ -439,8 +446,15 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "Set up and signed in."
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "VALIDATION_FAILED; password field errors PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, PASSWORD_TOO_COMMON.",
@@ -1642,8 +1656,15 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "Signed up and signed in."
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "VALIDATION_FAILED; password field errors PASSWORD_TOO_SHORT, PASSWORD_TOO_LONG, PASSWORD_TOO_COMMON.",
@@ -2067,6 +2088,23 @@
         "required": [
           "email",
           "password"
+        ]
+      },
+      "SignInResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "signedIn",
+              "mfaRequired",
+              "mfaEnrolmentRequired"
+            ],
+            "description": "`signedIn`: the cookie holds a signed-in session. `mfaRequired` and `mfaEnrolmentRequired`: nobody is signed in yet; the cookie holds a pending sign-in for the MFA endpoints (10 minutes). Fetch the new CSRF token in every case."
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "MeUserDto": {
