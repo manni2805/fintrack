@@ -185,8 +185,8 @@ export class HouseholdInvitationsController {
   }
 
   /** Creating and renewing share one limit per account (ADR 0020). */
-  private consume(household: HouseholdContext, request: Request): Promise<void> {
-    return this.limiter.consume(
+  private async consume(household: HouseholdContext, request: Request): Promise<void> {
+    await this.limiter.consume(
       [{ limit: RATE_LIMITS.householdInvitationAccount, subject: household.userId }],
       clientAddress(request),
     );
