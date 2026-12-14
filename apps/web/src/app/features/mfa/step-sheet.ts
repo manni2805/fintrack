@@ -35,7 +35,9 @@ export class StepSheet<S extends { kind: string }> {
 
   /** The codes came while the sheet was closed. */
   private codesArrived = false;
+  /** Settled once the codes are shown, the request failed or the session ended. */
   private codesOnTheWay: Promise<void> = Promise.resolve();
+  private stopWaiting: () => void = () => undefined;
 
   constructor(
     private readonly open: ModelSignal<boolean>,
@@ -60,7 +62,10 @@ export class StepSheet<S extends { kind: string }> {
         else this.current.set(this.first);
       });
     });
-    const ended = inject(SessionService).ended.subscribe(() => this.open.set(false));
+    const ended = inject(SessionService).ended.subscribe(() => {
+      this.stopWaiting();
+      this.open.set(false);
+    });
     inject(DestroyRef).onDestroy(() => ended.unsubscribe());
   }
 
@@ -71,15 +76,25 @@ export class StepSheet<S extends { kind: string }> {
 
   /**
    * Shows the recovery codes of a request. They exist only in its answer, so they open the sheet
-   * again if it was closed meanwhile, and `leavePage()` waits for them.
+   * again if it was closed meanwhile, and `leavePage()` waits for them. Not beyond the session: the
+   * request may itself wait for the navigation that a user change in another tab started, and codes
+   * that still arrive belong to a user who is gone.
    */
   showCodes(request: Promise<string[]>): Promise<void> {
+    let sessionEnded = false;
+    const stopped = new Promise<void>((resolve) => {
+      this.stopWaiting = () => {
+        sessionEnded = true;
+        resolve();
+      };
+    });
     const shown = request.then((codes) => {
+      if (sessionEnded) return;
       this.current.set({ kind: 'codes', codes });
       this.codesArrived = !this.open();
       this.open.set(true);
     });
-    this.codesOnTheWay = shown.catch(() => undefined);
+    this.codesOnTheWay = Promise.race([stopped, shown.catch(() => undefined)]);
     return shown;
   }
 

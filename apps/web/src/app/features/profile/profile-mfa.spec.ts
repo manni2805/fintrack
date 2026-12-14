@@ -121,6 +121,25 @@ describe('S15 two-factor sign-in', () => {
     expect(textOf(row())).toContain('On');
   });
 
+  it('another user took over in another tab while the first code is checked: the start page opens', async () => {
+    const page = await openProfile(OFF);
+    await page.openRow();
+    click(page.sheet(), 'Continue');
+    await answerCsrf('old');
+    http().expectOne('/api/me/mfa/enrolment').flush(ENROLMENT);
+    await page.refresh();
+    typeInto(page.sheet(), 'code', '123456');
+    click(page.sheet(), 'Turn on');
+    await settle();
+    failWith('/api/me/mfa/enrolment/confirm', 403, ErrorCode.CSRF_INVALID);
+    await settle();
+    http()
+      .expectOne('/api/auth/me')
+      .flush(me({ id: '33333333-3333-4333-8333-333333333333', email: 'other@example.com' }, 'en'));
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/more'));
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
+  });
+
   it('warns when two or fewer recovery codes are left', async () => {
     const { root } = await openProfile(mfaStatus({ recoveryCodesLeft: 2 }));
     expect(textOf(root.querySelector('.pn-banner-warning'))).toContain(
