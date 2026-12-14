@@ -3109,6 +3109,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "ACCOUNT_HAS_GOALS: savings goals use the account; the answer does not say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "summary": "Delete the account for good (its owner or an admin)",
@@ -3594,6 +3604,60 @@
           }
         },
         "summary": "Delete a savings goal for good (admins and members who can edit)",
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/accounts/{id}/goals": {
+      "get": {
+        "operationId": "listAccountGoals",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GoalDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such account, or the user cannot see the accounts or the goals of its household.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The savings goals that use the account, in the order of the list of all goals",
         "tags": [
           "goals"
         ]

@@ -107,12 +107,17 @@ export class GoalsService {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  /** All goals by due date, those without a date last, then by name. */
-  async list({ householdId, membership }: HouseholdContext): Promise<GoalDto[]> {
+  /**
+   * All goals, or those that use one account: by due date, those without a date last, then by name.
+   */
+  async list(
+    { householdId, membership }: HouseholdContext,
+    accountId?: string,
+  ): Promise<GoalDto[]> {
     const goals = await this.dataSource
       .getRepository(Goal)
       .createQueryBuilder('goal')
-      .where({ householdId })
+      .where(accountId === undefined ? { householdId } : { householdId, accountId })
       .orderBy('goal.dueDate', 'ASC', 'NULLS LAST')
       .addOrderBy('lower(goal.name)')
       .addOrderBy('goal.id')

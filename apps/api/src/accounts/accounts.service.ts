@@ -13,6 +13,7 @@ import { DataSource } from 'typeorm';
 import { assertClientId } from '../common/client-id.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { violatedUniqueConstraint } from '../database/unique-violation.js';
+import { Goal } from '../goals/goal.entity.js';
 import {
   HouseholdAccess,
   type HouseholdContext,
@@ -176,11 +177,18 @@ export class AccountsService {
     });
   }
 
-  /** Deletes the account for good (B09); it has no trash. */
+  /**
+   * Deletes the account for good (B09); it has no trash. Not while savings goals use it: creating and
+   * moving a goal take the same lock, so none can appear between the check and the deletion.
+   */
   async delete(record: RecordContext): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       await this.records.requireLocked(record, 'accounts.update', manager);
-      await manager.delete(Account, { householdId: record.householdId, id: record.recordId });
+      const { householdId, recordId: id } = record;
+      if (await manager.existsBy(Goal, { householdId, accountId: id })) {
+        throw new ApiException(409, ErrorCode.ACCOUNT_HAS_GOALS);
+      }
+      await manager.delete(Account, { householdId, id });
     });
   }
 
