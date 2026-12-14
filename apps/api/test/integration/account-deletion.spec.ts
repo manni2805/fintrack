@@ -1,9 +1,15 @@
-import { CURRENT_PASSWORD_INCORRECT, ErrorCode, MFA_CODE_INVALID } from '@fintrack/shared';
+import {
+  CURRENT_PASSWORD_INCORRECT,
+  ErrorCode,
+  MFA_CODE_INVALID,
+  type MeResponse,
+} from '@fintrack/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { householdLock, whileLocked } from './locks.js';
 import { type Authenticator, enrolAuthenticator } from './mfa-support.js';
 import {
   type BrowserSession,
@@ -15,6 +21,7 @@ import {
   createTestApp,
   createTestDatabase,
   fetchCsrf,
+  seedHousehold,
   seedUser,
   sessionCookieOf,
   signIn,
@@ -74,6 +81,11 @@ describe(`POST ${PATH} (B26)`, () => {
     const { email, password } = credentials;
     return send('/api/auth/login', { email, password }, await fetchCsrf(server, { ip }), ip);
   };
+  const changePassword = (by: BrowserSession) =>
+    request(server)
+      .put('/api/auth/password')
+      .set(withSession(by))
+      .send({ currentPassword: user.password, newPassword: 'a fresh and rather long passphrase' });
   const failures = async () =>
     (await auditEvents(app, 'auth.account.deletionFailed')).map((event) => [
       event.actor_user_id,
@@ -110,6 +122,37 @@ describe(`POST ${PATH} (B26)`, () => {
           meta: { ip: expect.any(String), endedSessions: 2 },
         }),
       ]);
+    });
+
+    it('lets the same address sign up again as a new user without old data', async () => {
+      const shared = await seedHousehold(app, {
+        members: [{ userId: user.id, role: 'admin' }, { userId: await someoneElse() }],
+      });
+      await dataSource.query(`UPDATE user_preferences SET theme = 'dark' WHERE user_id = $1`, [
+        user.id,
+      ]);
+      expect((await remove()).status).toBe(204);
+      const ip = clientIp();
+      const signUp = await send(
+        '/api/auth/register',
+        { name: 'Neu', email: user.email, password: user.password, language: 'de' },
+        await fetchCsrf(server, { ip }),
+        ip,
+      );
+      expect(signUp.body).toEqual({ status: 'signedIn' });
+      const response = await request(server)
+        .get('/api/auth/me')
+        .set('Cookie', cookieHeader(sessionCookieOf(signUp)!));
+      const me = response.body as MeResponse;
+      expect(me.user.id).not.toBe(user.id);
+      expect(me.preferences.theme).toBe('system');
+      expect(me.households.map(({ isPrivate }) => isPrivate)).toEqual([true]);
+      expect(me.households[0]!.id).not.toBe(user.householdId);
+      const rows = await dataSource.query(
+        'SELECT role FROM household_member WHERE household_id = $1',
+        [shared],
+      );
+      expect(rows).toEqual([{ role: 'admin' }]);
     });
 
     it('refuses a wrong password and changes nothing', async () => {
@@ -202,9 +245,76 @@ describe(`POST ${PATH} (B26)`, () => {
       expect((await remove(proof(totp))).body.errors).toEqual(codeError);
       expect((await remove(proof(unused))).status).toBe(204);
     });
+
+    it('shares the limit of 5 codes with everything else that asks for one', async () => {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const path = attempt % 2 === 0 ? PATH : '/api/me/mfa/turn-off';
+        expect((await send(path, proof(authenticator.wrongCode()))).status).toBe(400);
+      }
+      const response = await remove(proof(authenticator.code()));
+      expect(response.status).toBe(429);
+      expect(response.headers['retry-after']).toBeDefined();
+      expect(await exists()).toBe(true);
+    });
+  });
+
+  describe('limits of the current password', () => {
+    it('shares 5 attempts per account with the password change', async () => {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const response =
+          attempt % 2 === 0
+            ? await remove({ currentPassword: WRONG }, session, clientIp())
+            : await request(server)
+                .put('/api/auth/password')
+                .set(withSession(session, clientIp()))
+                .send({
+                  currentPassword: WRONG,
+                  newPassword: 'a fresh and rather long passphrase',
+                });
+        expect(response.status).toBe(400);
+      }
+      const response = await remove(undefined, session, clientIp());
+      expect(response.status).toBe(429);
+      expect(response.body).toMatchObject({ code: ErrorCode.RATE_LIMITED });
+      expect(await exists()).toBe(true);
+    });
+
+    it('allows 20 attempts from one address, whatever the account', async () => {
+      const ip = clientIp();
+      const statuses: number[] = [];
+      for (let index = 0; index < 5; index += 1) {
+        const someone = await seedUser(app, { email: `limit-${ipCounter}-${index}@example.org` });
+        const theirs = await signIn(server, someone, clientIp());
+        for (let attempt = 0; attempt < 4; attempt += 1) {
+          statuses.push((await remove({ currentPassword: WRONG }, theirs, ip)).status);
+        }
+      }
+      statuses.push((await remove(undefined, session, ip)).status);
+      expect(statuses).toEqual([...Array<number>(20).fill(400), 429]);
+      expect(await exists()).toBe(true);
+    });
   });
 
   describe('access and input', () => {
+    it.each([
+      [{}, { currentPassword: 'IS_STRING' }],
+      [{ currentPassword: 'x'.repeat(513) }, { currentPassword: 'MAX_LENGTH' }],
+      [{ code: null }, { code: 'IS_STRING' }],
+      [{ code: 'x'.repeat(65) }, { code: 'MAX_LENGTH' }],
+      [{ userId: 'someone else' }, { userId: 'UNKNOWN_FIELD' }],
+    ])('rejects %j', async (patch, codes) => {
+      const body =
+        Object.keys(patch).length === 0 ? {} : { currentPassword: user.password, ...patch };
+      const response = await remove(body);
+      expect(response.status).toBe(400);
+      const errors = Object.entries(codes).map(([field, code]) => [
+        field,
+        expect.objectContaining({ code }),
+      ]);
+      expect(response.body.errors).toEqual(Object.fromEntries(errors));
+      expect(await exists()).toBe(true);
+    });
+
     it('needs a signed-in session, the CSRF token and the right origin', async () => {
       const body = { currentPassword: user.password };
       const anonymous = await fetchCsrf(server, { ip: clientIp() });
@@ -221,4 +331,90 @@ describe(`POST ${PATH} (B26)`, () => {
       expect(await exists()).toBe(true);
     });
   });
+
+  describe('while something else happens to the account', () => {
+    let shared: string;
+
+    beforeEach(async () => {
+      shared = await seedHousehold(app, {
+        members: [{ userId: await someoneElse(), role: 'admin' }, { userId: user.id }],
+      });
+    });
+
+    /** Deletes the account while the deletion waits for the shared household during `change`. */
+    const deleteDuring = async (change: () => PromiseLike<{ status: number }>) => {
+      let status = 0;
+      const [response] = await whileLocked(
+        dataSource,
+        householdLock(shared),
+        [() => remove()],
+        async () => {
+          status = (await change()).status;
+        },
+      );
+      expect(status).toBe(204);
+      return response!;
+    };
+    const expectKept = async (response: request.Response) => {
+      expect(response.status).toBe(401);
+      expect(response.body).toMatchObject({ code: ErrorCode.UNAUTHENTICATED });
+      expect(await exists()).toBe(true);
+    };
+
+    it('does not delete it with a password that was changed meanwhile', async () => {
+      const elsewhere = await signIn(server, user, clientIp());
+      await expectKept(await deleteDuring(() => changePassword(elsewhere)));
+    });
+
+    it('does not delete it when this session was ended elsewhere meanwhile', async () => {
+      const elsewhere = await signIn(server, user, clientIp());
+      const response = await deleteDuring(() =>
+        request(server).delete('/api/me/sessions').set(withSession(elsewhere)),
+      );
+      await expectKept(response);
+    });
+
+    it('deletes it once for two requests at the same time', async () => {
+      const responses = await whileLocked(dataSource, householdLock(shared), [
+        () => remove(),
+        () => remove(),
+      ]);
+      expect(responses.map(({ status }) => status).sort()).toEqual([204, 401]);
+      expect(await auditEvents(app, 'auth.account.deleted')).toHaveLength(1);
+    });
+
+    it('waits for nobody who waits for it', async () => {
+      const calls = (round: number) => {
+        const headers = withSession(session);
+        const call = (method: 'post' | 'patch' | 'delete', path: string, body?: object) =>
+          request(server)[method](`/api${path}`).set(headers).send(body);
+        return [
+          call('patch', '/me/preferences', { activeHouseholdId: shared }),
+          call('post', '/households', { name: `Neu ${round}` }),
+          call('delete', '/me/sessions'),
+          call('post', `/households/${shared}/leave`),
+          remove(),
+          call('patch', '/me/preferences', { activeHouseholdId: user.householdId }),
+          call('patch', `/households/${user.householdId}`, { name: 'Meins' }),
+          call('post', '/auth/logout'),
+        ];
+      };
+      for (let round = 0; round < 5; round += 1) {
+        const responses = await Promise.all(calls(round));
+        expect(responses.map(({ status }) => status)).not.toContain(500);
+        const next = await seedUser(app, { email: `round-${ipCounter}-${round}@example.org` });
+        await dataSource.query(
+          'INSERT INTO household_member (household_id, user_id, role) VALUES ($1, $2, $3)',
+          [shared, next.id, 'member'],
+        );
+        user = next;
+        session = await signIn(server, user, clientIp());
+      }
+    });
+  });
+
+  /** The id of a new user who keeps the account. */
+  async function someoneElse(): Promise<string> {
+    return (await seedUser(app, { email: `keeps-${++ipCounter}@example.org` })).id;
+  }
 });
