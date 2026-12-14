@@ -23,10 +23,9 @@ import {
   IsUUID,
   Matches,
   Max,
-  MaxLength,
   Min,
 } from 'class-validator';
-import { IfPresent, trimmed } from '../../http/dto-fields.js';
+import { IfPresent, MaxCodePoints, trimmed } from '../../http/dto-fields.js';
 
 const BANK_KEYS = BANKS.map((bank) => bank.key);
 
@@ -98,7 +97,7 @@ export class AccountCreateRequestDto implements AccountCreateRequest {
   @Transform(trimmed)
   @IsString()
   @IsNotEmpty()
-  @MaxLength(ACCOUNT_NAME_MAX_LENGTH)
+  @MaxCodePoints(ACCOUNT_NAME_MAX_LENGTH)
   @Matches(ONE_LINE)
   name!: string;
 
@@ -127,7 +126,7 @@ export class AccountCreateRequestDto implements AccountCreateRequest {
   @Transform(trimmed)
   @IsString()
   @IsNotEmpty()
-  @MaxLength(BANK_NAME_MAX_LENGTH)
+  @MaxCodePoints(BANK_NAME_MAX_LENGTH)
   @Matches(ONE_LINE)
   bankName?: string | null;
 
