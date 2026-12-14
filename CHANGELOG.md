@@ -10,6 +10,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Users can delete their own account** (API; the page follows). It cannot be undone, and only a backup brings the data back; backups made before still contain the deleted account. The only instance admin cannot delete the account. No migration, no new environment variables.
 - **Accounts API, database migration `Accounts1797260000000`:** the table `account`. Fast on any instance: the table is new and empty. Reverting it deletes all accounts. No new environment variables.
 - **Second factor, four database migrations:** `SessionAuthMethod1797200000000` (how a session started; existing ones count as signed in with a password), `AccountsWithoutPassword1797210000000` (the password columns may be empty; nothing creates such an account yet), `PendingSignIn1797220000000` (sign-ins that wait for a code) and `SecondFactor1797230000000` (tables `user_totp` and `user_recovery_code`). Fast on any instance; nobody is signed out. Reverting them removes second factors.
 - **New environment variable `AUTH_LOCAL_MFA`:** `optional` (default) or `required`; the API refuses to start with anything else. With `required` everyone sets up an authenticator app at the next sign-in, and sessions without a second factor end. See `docs/how-to/self-hosting/two-factor-sign-in.md`.
@@ -31,6 +32,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- Account deletion, API (B26, ADR 0011, ADR 0012): `POST /api/auth/account/deletion` with the current password and, with a second factor, a code. The private household goes with everything in it; shared households go on, with the longest-standing member as admin if the only one leaves, and their records stay without a name. All sessions end, and the address can sign up again. The only instance admin gets `409 LAST_INSTANCE_ADMIN`. The limits are shared with the password change.
 - Accounts API, the first financial data (ADR 0011, ADR 0017): list, add, read, edit and delete the accounts of a household, set a balance and “Ignore” the reminder “Check balance” (S06, S07, B09, B10; the screens follow). An account has a type, optionally a bank from a list or an own one, and a balance in cents that may be negative. Accounts are kept by hand. Admins and members who can edit add accounts and set balances; only the owner or an admin edits or deletes an account. The device creates the id, so a request repeated after a lost answer does not add a second account (`409 ID_CONFLICT` for any other reuse). At most 100 accounts per household (`409 ACCOUNT_LIMIT_REACHED`). A member who leaves or is removed no longer owns accounts there; the accounts stay.
 - A second central guard for the short paths of single records (`/api/accounts/:id`) that refuses every route without a declared permission, and a test that checks this for all routes of the API.
 - Second factor for the sign-in with a password, API (ADR 0024): an authenticator app (TOTP, RFC 6238) and ten single-use recovery codes. After the right password a user with a second factor gets a pending sign-in (10 minutes, 5 codes) that no other endpoint accepts; `POST /api/auth/mfa/verify` completes it. Set up, replace, turn off and new recovery codes under `/api/me/mfa`, with the current password and a valid code; with `AUTH_LOCAL_MFA=required` the set-up is part of the sign-in. 5 codes of the app in 15 minutes and 30 a day per account; recovery codes do not count for the account, so nobody can lock the owner out by entering wrong codes. Recovery codes contain no I, L, O or U, so they can be copied from paper; a typed `O` counts as `0`, `I` and `L` as `1`. 20 codes per address in 15 minutes. Secrets are encrypted with a key derived from the pepper, recovery codes stored as hashes; at the start the API logs how many secrets no configured pepper can read. `GET /api/config` tells the policy as `localMfa`.
@@ -103,6 +105,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- The instance setup stays closed once it has run, also if the instance should ever be without users; before, whoever came first would have become the instance admin.
+- Changing the active household at the moment an admin removed the member could end in a `500`.
 - Names of people and households with a NUL character, and household names of more than 30 characters with emojis, answer `400 VALIDATION_FAILED` at the field instead of `500`. These names are one line without control characters, like account names.
 - Signing in with a NUL character in the e-mail address answers `401 INVALID_CREDENTIALS`, like any unknown address, instead of `500`.
 - A page number above 1,000,000 in the list of invitations answers `400 VALIDATION_FAILED` at `page`; a huge one ended in a `500`.

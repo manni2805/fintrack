@@ -77,6 +77,12 @@ Tax exemption data (E2, [ADR 0002](0002-tax-exemption-per-person.md)) is the one
 - Responses say only whether the signed-in user owns an account (`ownedByMe`), never who does.
 - The `account` table has the unique key `(household_id, id)` for the composite foreign keys of the savings goals.
 
+### Implementation (account deletion, 2026-12-14)
+
+- **The household outlives its admin.** When the account of the only admin is deleted while others remain, the longest-standing other member becomes admin (`joined_at`, then the user id) instead of the answer `409 LAST_ADMIN` that leaving gives. `can_edit` stays as it was, as when an admin makes someone admin. The last member's deletion deletes the household. Everything else is the same code as leaving.
+- **Locks in one order.** The deletion locks all households of the user by id, then the user, and then reads the memberships again in a new statement. From then on no membership can begin, because it would have to refer to the locked user. If one began during the wait, the transaction starts again, since locking that household now would break the order.
+- Requests that write rows of the user (sessions, preferences, accepting an invitation) lock the user first and answer `401` if the account is gone.
+
 ### Consequences
 
 - Good: two independent layers (guard and database) against cross-household access; one policy for API and UI.
