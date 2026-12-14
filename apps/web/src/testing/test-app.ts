@@ -114,7 +114,11 @@ export function failWith(
 /** Answers the next `GET /api/auth/csrf`. */
 export async function answerCsrf(token = 'csrf-1'): Promise<void> {
   await settle();
-  http().expectOne({ method: 'GET', url: '/api/auth/csrf' }).flush({ csrfToken: token });
+  // A page behind a lazy route asks for it only once its chunk is loaded.
+  const request = await vi.waitFor(() =>
+    http().expectOne({ method: 'GET', url: '/api/auth/csrf' }),
+  );
+  request.flush({ csrfToken: token });
   await settle();
 }
 
