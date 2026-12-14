@@ -10,7 +10,7 @@ Confirmation before signing out.
 
 ## Text
 
-Title “Sign out?”, text “Your data stays saved. Next time you sign in with your password.” Offline: “You are offline. The saved state will be deleted from this device, and you can only sign in again with a connection.” (Z04)
+Title “Sign out?”, text “Your data stays saved. You can sign in again at any time.” Offline: “You are offline. The saved state will be deleted from this device, and you can only sign in again with a connection.” (Z04)
 
 ## Actions
 

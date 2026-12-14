@@ -151,7 +151,7 @@
     },
     "signOutDialog": {
       "title": "Abmelden?",
-      "body": "Deine Daten bleiben gespeichert. Beim nächsten Mal meldest du dich mit deinem Passwort an.",
+      "body": "Deine Daten bleiben gespeichert. Du kannst dich jederzeit wieder anmelden.",
       "offline": "Du bist offline. Der gespeicherte Stand wird von diesem Gerät gelöscht, und anmelden kannst du dich erst wieder mit Verbindung."
     },
     "code": {
