@@ -3260,6 +3260,61 @@
           "accounts"
         ]
       }
+    },
+    "/api/households/{hid}/goals": {
+      "get": {
+        "description": "Not paged: a household has at most 100 savings goals.",
+        "operationId": "listGoals",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GoalDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or goals are not shared with them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "All savings goals by due date, those without a date last, then by name",
+        "tags": [
+          "goals"
+        ]
+      }
     }
   },
   "info": {
@@ -4571,6 +4626,119 @@
         },
         "required": [
           "balanceCents"
+        ]
+      },
+      "RepeatRuleDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "weekly",
+              "monthly",
+              "quarterly",
+              "halfyearly",
+              "yearly",
+              "custom"
+            ]
+          },
+          "every": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "Only with the type `custom`, and required there."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "description": "Only with the type `custom`, and required there."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "GoalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "householdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The account that holds the money; `null` for a member who can see the goals but not the accounts."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "target",
+              "plane",
+              "car",
+              "bike",
+              "house",
+              "gift",
+              "shield",
+              "umbrella",
+              "graduation-cap",
+              "laptop",
+              "heart",
+              "star",
+              "piggy-bank",
+              "music",
+              "paw",
+              "sofa",
+              "shopping-bag",
+              "heart-pulse",
+              "camera",
+              "globe"
+            ]
+          },
+          "targetCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "`null` for a goal without a target date; it can be in the past."
+          },
+          "repeatRule": {
+            "$ref": "#/components/schemas/RepeatRuleDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "householdId",
+          "accountId",
+          "name",
+          "icon",
+          "targetCents",
+          "dueDate",
+          "repeatRule",
+          "createdAt"
         ]
       },
       "ProblemDetails": {
