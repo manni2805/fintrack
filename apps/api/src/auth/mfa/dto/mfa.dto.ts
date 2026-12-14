@@ -4,6 +4,7 @@ import {
   type MfaCodeRequest,
   type MfaEnrolmentRequest,
   type MfaEnrolmentResponse,
+  type MfaProofRequest,
   type MfaRecoveryCodesResponse,
   type MfaSignInEnrolledResponse,
   type MfaStatusResponse,
@@ -42,6 +43,13 @@ export class MfaStatusResponseDto implements MfaStatusResponse {
 }
 
 export class MfaEnrolmentRequestDto implements MfaEnrolmentRequest {
+  @ApiProperty({ format: 'password' })
+  @IsString()
+  @MaxLength(512)
+  currentPassword!: string;
+}
+
+export class MfaProofRequestDto extends MfaCodeRequestDto implements MfaProofRequest {
   @ApiProperty({ format: 'password' })
   @IsString()
   @MaxLength(512)

@@ -28,6 +28,9 @@ export interface MfaEnrolmentRequest {
   currentPassword: string;
 }
 
+/** Body of every change of an existing second factor: the password and a code, both needed. */
+export interface MfaProofRequest extends MfaEnrolmentRequest, MfaCodeRequest {}
+
 /** A new authenticator, shown once; it counts only after its first code. */
 export interface MfaEnrolmentResponse {
   /** Base32, to type in by hand. */

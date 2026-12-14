@@ -6,6 +6,7 @@ import { UserRecoveryCode } from '../../identity/user-recovery-code.entity.js';
 import { UserTotp } from '../../identity/user-totp.entity.js';
 import { base32 } from './base32.js';
 import { newRecoveryCodes, recoveryCodeHash } from './recovery-codes.js';
+import { removeSecondFactor } from './remove-second-factor.js';
 import { acceptedStep, looksLikeTotp, newTotpSecret, otpauthUri } from './totp.js';
 import { TotpSecretCipher } from './totp-secret-cipher.js';
 
@@ -115,6 +116,11 @@ export class SecondFactorService {
       : this.useRecoveryCode(userId, code, manager);
   }
 
+  /** Removes authenticator and recovery codes; false if the user had no confirmed second factor. */
+  remove(userId: string, manager: EntityManager): Promise<boolean> {
+    return removeSecondFactor(userId, manager);
+  }
+
   /** Deletes enrolments nobody confirmed within an hour; returns how many went. */
   async deleteUnconfirmed(): Promise<number> {
     const before = new Date(this.clock.now().getTime() - UNCONFIRMED_LIFETIME_MS);
@@ -163,7 +169,8 @@ export class SecondFactorService {
     return { ok: true, method: 'recoveryCode', recoveryCodesLeft };
   }
 
-  private async replaceRecoveryCodes(userId: string, manager: EntityManager): Promise<string[]> {
+  /** Ten new recovery codes; the old ones, used or not, are gone. */
+  async replaceRecoveryCodes(userId: string, manager: EntityManager): Promise<string[]> {
     await manager.delete(UserRecoveryCode, { userId });
     const codes = newRecoveryCodes();
     const now = this.clock.now();

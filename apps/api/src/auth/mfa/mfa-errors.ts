@@ -19,6 +19,9 @@ export const alreadyEnabled = () => new ApiException(409, ErrorCode.MFA_ALREADY_
 /** No new authenticator waits for its first code (any more). */
 export const enrolmentExpired = () => new ApiException(409, ErrorCode.MFA_ENROLMENT_EXPIRED);
 
+/** There is no second factor to change. */
+export const notEnabled = () => new ApiException(409, ErrorCode.MFA_NOT_ENABLED);
+
 /** The current password was wrong, the same field error as in the password change. */
 export const passwordIncorrect = () =>
   new ApiException(

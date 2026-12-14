@@ -67,6 +67,8 @@ export const ErrorCode = Object.freeze({
   MFA_SIGN_IN_EXPIRED: 'MFA_SIGN_IN_EXPIRED',
   /** Setting up a second factor that exists already; `…/replacement` changes the authenticator. */
   MFA_ALREADY_ENABLED: 'MFA_ALREADY_ENABLED',
+  /** Changing a second factor the user does not have. */
+  MFA_NOT_ENABLED: 'MFA_NOT_ENABLED',
   /**
    * There is no new authenticator to confirm: none was started, it is older than one hour, or it was
    * confirmed meanwhile.

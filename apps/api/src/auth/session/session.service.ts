@@ -222,6 +222,15 @@ export class SessionService {
     this.perRequest.set(request, Promise.resolve(session));
   }
 
+  /**
+   * After the user turned the second factor off: their sessions no longer count as checked, and
+   * sign-ins that wait for a code end.
+   */
+  async forgetSecondFactor(userId: string, manager: EntityManager): Promise<void> {
+    await manager.delete(UserSession, { pendingUserId: userId });
+    await manager.update(UserSession, { userId }, { mfaVerifiedAt: null });
+  }
+
   /** Deletes every session past its idle or absolute deadline; returns how many. */
   async deleteExpired(): Promise<number> {
     const now = this.clock.now();

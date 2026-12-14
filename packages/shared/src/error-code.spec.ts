@@ -24,6 +24,7 @@ describe('ErrorCode', () => {
       'MAIL_DELIVERY_FAILED',
       'MFA_SIGN_IN_EXPIRED',
       'MFA_ALREADY_ENABLED',
+      'MFA_NOT_ENABLED',
       'MFA_ENROLMENT_EXPIRED',
     ]);
   });

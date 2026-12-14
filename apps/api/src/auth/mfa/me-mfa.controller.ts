@@ -1,5 +1,11 @@
 import { Body, Controller, Get, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { problemResponse } from '../../openapi/problem-response.js';
 import { SignedIn, type SignedInSession } from '../session/auth.guard.js';
@@ -8,16 +14,23 @@ import {
   MfaCodeRequestDto,
   MfaEnrolmentRequestDto,
   MfaEnrolmentResponseDto,
+  MfaProofRequestDto,
   MfaRecoveryCodesResponseDto,
   MfaStatusResponseDto,
 } from './dto/mfa.dto.js';
 import { MfaEnrolmentService } from './mfa-enrolment.service.js';
+import { MfaManagementService } from './mfa-management.service.js';
 import { MfaPolicyService } from './mfa-policy.service.js';
 import { SecondFactorService } from './second-factor.service.js';
 
 const unauthenticated = problemResponse('UNAUTHENTICATED');
 const csrfInvalid = problemResponse('CSRF_INVALID');
 const rateLimited = problemResponse('RATE_LIMITED, with Retry-After.');
+
+const proofInvalid = problemResponse(
+  'VALIDATION_FAILED; field error currentPassword CURRENT_PASSWORD_INCORRECT, or code MFA_CODE_INVALID once the password is right.',
+);
+const notEnabled = problemResponse('MFA_NOT_ENABLED');
 
 /** The second factor of the signed-in user (ADR 0024). Secrets and codes are shown once. */
 @ApiTags('me')
@@ -27,6 +40,7 @@ export class MeMfaController {
     private readonly factors: SecondFactorService,
     private readonly policy: MfaPolicyService,
     private readonly enrolment: MfaEnrolmentService,
+    private readonly management: MfaManagementService,
     private readonly sessions: SessionService,
   ) {}
 
@@ -102,5 +116,52 @@ export class MeMfaController {
     setSessionCookie(response, next);
     this.sessions.replaceCurrent(request, next);
     return { recoveryCodes };
+  }
+
+  @Post('recovery-codes')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Make new recovery codes',
+    description:
+      'Needs the current password and a valid code. The old recovery codes stop working.',
+  })
+  @ApiOkResponse({ type: MfaRecoveryCodesResponseDto })
+  @ApiResponse({ status: 400, ...proofInvalid })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...csrfInvalid })
+  @ApiResponse({ status: 409, ...notEnabled })
+  @ApiResponse({ status: 429, ...rateLimited })
+  async regenerateRecoveryCodes(
+    @Body() dto: MfaProofRequestDto,
+    @SignedIn() session: SignedInSession,
+    @Req() request: Request,
+  ): Promise<MfaRecoveryCodesResponseDto> {
+    const recoveryCodes = await this.management.regenerateRecoveryCodes(dto, session, request);
+    return { recoveryCodes };
+  }
+
+  @Post('turn-off')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Turn the second factor off',
+    description:
+      'Needs the current password and a valid code. Removes the authenticator and the recovery codes. Not possible while the policy is `required`.',
+  })
+  @ApiNoContentResponse({ description: 'Turned off; the password is enough to sign in.' })
+  @ApiResponse({ status: 400, ...proofInvalid })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({
+    status: 403,
+    ...problemResponse('FORBIDDEN: the second factor is required; CSRF_INVALID.'),
+  })
+  @ApiResponse({ status: 409, ...notEnabled })
+  @ApiResponse({ status: 429, ...rateLimited })
+  async turnOff(
+    @Body() dto: MfaProofRequestDto,
+    @SignedIn() session: SignedInSession,
+    @Req() request: Request,
+  ): Promise<void> {
+    await this.management.turnOff(dto, session, request);
   }
 }

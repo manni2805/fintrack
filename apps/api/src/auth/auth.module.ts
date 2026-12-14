@@ -8,6 +8,7 @@ import { AuthService } from './auth.service.js';
 import { SessionTokenCheck } from './csrf/session-token.check.js';
 import { MeMfaController } from './mfa/me-mfa.controller.js';
 import { MfaEnrolmentService } from './mfa/mfa-enrolment.service.js';
+import { MfaManagementService } from './mfa/mfa-management.service.js';
 import { MfaPolicyService } from './mfa/mfa-policy.service.js';
 import { MfaSignInController } from './mfa/mfa-sign-in.controller.js';
 import { MfaSignInService } from './mfa/mfa-sign-in.service.js';
@@ -55,6 +56,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
     SecondFactorService,
     MfaSignInService,
     MfaEnrolmentService,
+    MfaManagementService,
     PasswordStartupCheck,
     PasswordResetLinks,
     PasswordResetService,

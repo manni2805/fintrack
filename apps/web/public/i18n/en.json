@@ -405,6 +405,7 @@
       "MAIL_DELIVERY_FAILED": "The email couldn’t be sent. Nothing was changed – try again later or invite by link.",
       "MFA_SIGN_IN_EXPIRED": "The sign-in has expired. Sign in again.",
       "MFA_ALREADY_ENABLED": "The second factor is already set up.",
+      "MFA_NOT_ENABLED": "No second factor is set up.",
       "MFA_ENROLMENT_EXPIRED": "The set-up has expired. Start again."
     },
     "field": {

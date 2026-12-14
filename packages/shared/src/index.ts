@@ -79,6 +79,7 @@ export type {
   MfaCodeRequest,
   MfaEnrolmentRequest,
   MfaEnrolmentResponse,
+  MfaProofRequest,
   MfaRecoveryCodesResponse,
   MfaSignInEnrolledResponse,
   MfaStatusResponse,

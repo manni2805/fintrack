@@ -12,6 +12,8 @@ export type AuditAction =
   | 'auth.signIn.mfaRequired'
   | 'auth.mfa.enrolled'
   | 'auth.mfa.recoveryCodeUsed'
+  | 'auth.mfa.recoveryCodesRegenerated'
+  | 'auth.mfa.turnedOff'
   | 'auth.mfa.failed'
   | 'auth.signOut'
   | 'auth.password.rehashed'

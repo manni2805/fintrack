@@ -417,6 +417,165 @@
         ]
       }
     },
+    "/api/me/mfa/recovery-codes": {
+      "post": {
+        "description": "Needs the current password and a valid code. The old recovery codes stop working.",
+        "operationId": "regenerateRecoveryCodes",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaProofRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaRecoveryCodesResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field error currentPassword CURRENT_PASSWORD_INCORRECT, or code MFA_CODE_INVALID once the password is right.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA_NOT_ENABLED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Make new recovery codes",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/mfa/turn-off": {
+      "post": {
+        "description": "Needs the current password and a valid code. Removes the authenticator and the recovery codes. Not possible while the policy is `required`.",
+        "operationId": "turnOff",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaProofRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Turned off; the password is enough to sign in."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field error currentPassword CURRENT_PASSWORD_INCORRECT, or code MFA_CODE_INVALID once the password is right.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the second factor is required; CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA_NOT_ENABLED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Turn the second factor off",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/auth/mfa/verify": {
       "post": {
         "description": "Public; needs the pending sign-in and its CSRF token (after status `mfaRequired`). Takes a code of the authenticator app or a recovery code and signs in: a new `__Host-fintrack_session` is set, fetch the new CSRF token afterwards. The pending sign-in ends after 10 minutes or 5 codes.",
@@ -2744,6 +2903,24 @@
           "recoveryCodes"
         ]
       },
+      "MfaProofRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Six digits of the authenticator app or, except when confirming a new authenticator, a recovery code; case, spaces and dashes do not matter."
+          },
+          "currentPassword": {
+            "type": "string",
+            "format": "password"
+          }
+        },
+        "required": [
+          "code",
+          "currentPassword"
+        ]
+      },
       "MfaSignInEnrolledResponseDto": {
         "type": "object",
         "properties": {
@@ -3576,6 +3753,7 @@
               "MAIL_DELIVERY_FAILED",
               "MFA_SIGN_IN_EXPIRED",
               "MFA_ALREADY_ENABLED",
+              "MFA_NOT_ENABLED",
               "MFA_ENROLMENT_EXPIRED"
             ]
           },

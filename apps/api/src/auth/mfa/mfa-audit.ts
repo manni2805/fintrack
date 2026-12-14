@@ -2,7 +2,7 @@ import type { AuditAction, AuditEntry } from '../../audit/audit.service.js';
 import type { CodeFailure } from './second-factor.service.js';
 
 /** Where a password or code was refused. */
-export type MfaStep = 'signIn' | 'enrolment';
+export type MfaStep = 'signIn' | 'enrolment' | 'recoveryCodes' | 'turnOff';
 
 type Meta = NonNullable<AuditEntry['meta']>;
 
