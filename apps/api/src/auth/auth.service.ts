@@ -40,22 +40,18 @@ export class AuthService {
   ) {}
 
   /**
-   * Checks e-mail and password and completes the sign-in (`SignInCompletionService`). Unknown
-   * address, wrong password, an account without a password and a hash of an unknown pepper all
-   * answer 401 INVALID_CREDENTIALS after the same amount of hashing work, and so does a password
-   * that was replaced while it was checked. Rate-limited per client address first, then per
-   * account; an attempt refused for its address does not count for the account.
+   * Checks e-mail and password and completes the sign-in (`SignInCompletionService`). Unknown or
+   * malformed address, wrong password, an account without a password and a hash of an unknown
+   * pepper all answer 401 INVALID_CREDENTIALS after the same amount of hashing work, and so does a
+   * password that was replaced while it was checked. Rate-limited per client address first, then
+   * per account; an attempt refused for its address does not count for the account.
    */
   async login(dto: LoginRequestDto, request: Request): Promise<SignInResult> {
     const ip = clientAddress(request);
     await this.limiter.consume([perAddress(RATE_LIMITS.signInIp, ip)], ip);
     await this.limiter.consume(signInAccountChecks(dto.email, ip), ip);
 
-    const user = await this.dataSource
-      .getRepository(AppUser)
-      .createQueryBuilder('user')
-      .where('user.email = CAST(:email AS citext)', { email: dto.email })
-      .getOne();
+    const user = await this.findByEmail(dto.email);
     if (user === null) {
       await this.hasher.verifyDummy(dto.password);
       await this.recordFailure('unknown_account', null, ip);
@@ -82,6 +78,19 @@ export class AuthService {
       throw invalidCredentials();
     }
     return completed;
+  }
+
+  /**
+   * The account with this address, as typed and normalised. PostgreSQL refuses a text with NUL, so
+   * no account has such an address; it is unknown like any other.
+   */
+  private async findByEmail(email: string): Promise<AppUser | null> {
+    if (email.includes('\0')) return null;
+    return this.dataSource
+      .getRepository(AppUser)
+      .createQueryBuilder('user')
+      .where('user.email = CAST(:email AS citext)', { email })
+      .getOne();
   }
 
   /** Stores the right password with the current pepper and parameters, unless it was replaced. */

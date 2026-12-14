@@ -160,18 +160,35 @@ describe('list and create households (B17, B18)', () => {
       expect((await create(lenaSession, { name: 'Werkstatt' })).status).toBe(201);
     });
 
+    it('counts the variation selectors of emojis like the database: 30 code points fit', async () => {
+      const name = `${'x'.repeat(28)}\u2764\uFE0F`;
+      const response = await create(jonasSession, { name });
+      expect(response.status).toBe(201);
+      expect(response.body).toMatchObject({ name });
+    });
+
     it.each([
-      ['no name', {}, 'name'],
-      ['an empty name', { name: '   ' }, 'name'],
-      ['a name over 30 characters', { name: 'x'.repeat(31) }, 'name'],
-      ['a name that is not a string', { name: 42 }, 'name'],
-      ['a server-owned field', { name: 'Neu', isPrivate: true }, 'isPrivate'],
-    ])('answers 400 VALIDATION_FAILED for %s', async (_case, body, field) => {
+      ['no name', {}, 'name', 'IS_NOT_EMPTY'],
+      ['an empty name', { name: '   ' }, 'name', 'IS_NOT_EMPTY'],
+      ['a name over 30 characters', { name: 'x'.repeat(31) }, 'name', 'MAX_LENGTH'],
+      [
+        'a name of 31 code points that validator.js counts as 30',
+        { name: `${'x'.repeat(29)}\u2764\uFE0F` },
+        'name',
+        'MAX_LENGTH',
+      ],
+      ['a name with a NUL', { name: 'Urlaubs\u0000kasse' }, 'name', 'MATCHES'],
+      ['a name of two lines', { name: 'Urlaubs\nkasse' }, 'name', 'MATCHES'],
+      ['a name that is not a string', { name: 42 }, 'name', 'IS_STRING'],
+      ['a server-owned field', { name: 'Neu', isPrivate: true }, 'isPrivate', 'UNKNOWN_FIELD'],
+    ])('answers 400 VALIDATION_FAILED for %s', async (_case, body, field, code) => {
       const before = await householdCount();
       const response = await create(jonasSession, body);
       expect(response.status).toBe(400);
-      expect(response.body).toMatchObject({ code: ErrorCode.VALIDATION_FAILED });
-      expect(Object.keys((response.body as { errors: object }).errors)).toContain(field);
+      expect(response.body).toMatchObject({
+        code: ErrorCode.VALIDATION_FAILED,
+        errors: { [field]: { code } },
+      });
       expect(await householdCount()).toBe(before);
     });
 

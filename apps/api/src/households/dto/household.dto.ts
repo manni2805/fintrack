@@ -7,8 +7,8 @@ import {
 } from '@fintrack/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import { trimmed } from '../../http/dto-fields.js';
+import { IsNotEmpty, IsString } from 'class-validator';
+import { MaxCodePoints, OneLine, trimmed } from '../../http/dto-fields.js';
 
 export class HouseholdSummaryDto implements HouseholdSummary {
   @ApiProperty({ format: 'uuid' })
@@ -64,6 +64,7 @@ export class HouseholdCreateRequestDto implements HouseholdCreateRequest {
   @Transform(trimmed)
   @IsString()
   @IsNotEmpty()
-  @MaxLength(HOUSEHOLD_NAME_MAX_LENGTH)
+  @MaxCodePoints(HOUSEHOLD_NAME_MAX_LENGTH)
+  @OneLine()
   name!: string;
 }

@@ -1,10 +1,11 @@
 import { LANGUAGES, type Language, type SetupRequest } from '@fintrack/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsIn, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { MaxCodePoints, NewEmail, OneLine } from '../../http/dto-fields.js';
 import { normalizeEmail } from '../../identity/email.js';
 
-/** Maximum length of a display name (UTF-16 units); the data model leaves it open. */
+/** Maximum length of a display name in code points; the database has no limit. */
 export const NAME_MAX_LENGTH = 100;
 
 /**
@@ -17,7 +18,8 @@ export class SetupRequestDto implements SetupRequest {
   @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty()
-  @MaxLength(NAME_MAX_LENGTH)
+  @MaxCodePoints(NAME_MAX_LENGTH)
+  @OneLine()
   name!: string;
 
   @ApiProperty({
@@ -25,9 +27,7 @@ export class SetupRequestDto implements SetupRequest {
     description: 'Stored trimmed and in Unicode NFC; unique without regard to case.',
   })
   @Transform(({ value }) => normalizeEmail(value))
-  @IsString()
-  @IsEmail()
-  @MaxLength(254)
+  @NewEmail()
   email!: string;
 
   @ApiProperty({

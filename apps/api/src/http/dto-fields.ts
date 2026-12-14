@@ -1,4 +1,5 @@
-import { ValidateBy, ValidateIf } from 'class-validator';
+import { applyDecorators } from '@nestjs/common';
+import { IsString, Matches, MaxLength, ValidateBy, ValidateIf, isEmail } from 'class-validator';
 
 /** Validate only when the field is present; unlike `@IsOptional()` a `null` is still rejected. */
 export const IfPresent = () => ValidateIf((_object: object, value: unknown) => value !== undefined);
@@ -17,6 +18,37 @@ export const MaxCodePoints = (max: number) =>
       defaultMessage: () => `$property must have at most ${max} characters`,
     },
   });
+
+/**
+ * A text of one line without control characters, for names. PostgreSQL refuses NUL in a text, so it
+ * must not get past the DTO. The field error is `MATCHES`.
+ */
+export const OneLine = () => Matches(/^\P{Cc}*$/u);
+
+/**
+ * An e-mail address that FinTrack stores or sends mail to, at most 254 characters. `isEmail()`
+ * accepts control characters in a quoted local part (`"a<TAB>b"@example.org`), but nodemailer
+ * replaces them with a space: the mail would go to another address than the stored one. The field
+ * error is `IS_EMAIL` for both. Not for the sign-in, where a malformed address is an unknown one.
+ */
+export const NewEmail = () =>
+  applyDecorators(
+    IsString(),
+    ValidateBy({
+      name: 'isEmail',
+      validator: {
+        validate: (value: unknown) => isEmail(value) && !/\p{Cc}/u.test(value as string),
+        defaultMessage: () => '$property must be an e-mail address without control characters',
+      },
+    }),
+    MaxLength(254),
+  );
+
+/**
+ * The last page a list can be asked for. With it the offset of every list, at most 100 records a
+ * page, fits `bigint` of PostgreSQL and is an exact number in JavaScript.
+ */
+export const MAX_PAGE = 1_000_000;
 
 /** For `@Transform()`: trims a string; anything else is left for the validators to reject. */
 export const trimmed = ({ value }: { value: unknown }) =>

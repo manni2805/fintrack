@@ -224,6 +224,8 @@ describe('own preferences and profile (S15, S16, B17)', () => {
     it.each([
       [{ name: '   ' }, 'name', 'IS_NOT_EMPTY'],
       [{ name: 'n'.repeat(101) }, 'name', 'MAX_LENGTH'],
+      [{ name: `${'n'.repeat(99)}\u2764\uFE0F` }, 'name', 'MAX_LENGTH'],
+      [{ name: 'Erika\u0000Muster' }, 'name', 'MATCHES'],
       [{}, 'name', 'IS_NOT_EMPTY'],
       [{ name: 'Neu', email: 'other@example.org' }, 'email', 'UNKNOWN_FIELD'],
       [{ name: 'Neu', isInstanceAdmin: true }, 'isInstanceAdmin', 'UNKNOWN_FIELD'],

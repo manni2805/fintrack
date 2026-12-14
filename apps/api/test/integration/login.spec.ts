@@ -4,11 +4,12 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PasswordHasher } from '../../src/auth/password/password-hasher.js';
 import {
   type SeededUser,
   TestClock,
+  auditEvents,
   cookieHeader,
   createTestApp,
   createTestDatabase,
@@ -63,6 +64,12 @@ describe('sign-in, sign-out and the current user (ADR 0012)', () => {
 
   const me = (token: string) =>
     request(server).get('/api/auth/me').set('Cookie', cookieHeader(token));
+
+  /** How many failed sign-ins the audit log has for an address without an account. */
+  const unknownAccounts = async () =>
+    (await auditEvents(app, 'auth.signIn.failed')).filter(
+      (event) => event.meta['reason'] === 'unknown_account' && event.target_id === null,
+    ).length;
 
   describe('POST /api/auth/login', () => {
     it('signs in with a new session and invalidates the pre-session', async () => {
@@ -150,6 +157,22 @@ describe('sign-in, sign-out and the current user (ADR 0012)', () => {
       expect(sessionCookieOf(wrong.response)).toBeUndefined();
     });
 
+    it.each(['not-an-address', 'erika@example.org\u0000', '\u0000'])(
+      'answers the malformed address %j like an unknown one',
+      async (email) => {
+        const unknown = await login({ email: 'nobody@example.org', password: erika.password });
+        const before = await unknownAccounts();
+        const verifyDummy = vi.spyOn(app.get(PasswordHasher), 'verifyDummy');
+        const { response } = await login({ email, password: erika.password });
+        expect(response.status).toBe(401);
+        expect(response.text).toBe(unknown.response.text);
+        // The same hashing work, so the time does not tell them apart either.
+        expect(verifyDummy).toHaveBeenCalledOnce();
+        verifyDummy.mockRestore();
+        expect(await unknownAccounts()).toBe(before + 1);
+      },
+    );
+
     it('keeps the pre-session after a failed attempt, so the form can be sent again', async () => {
       const { pre } = await login({ email: erika.email, password: 'not the right password' });
       const retry = await request(server)
@@ -157,6 +180,17 @@ describe('sign-in, sign-out and the current user (ADR 0012)', () => {
         .set(withSession(pre))
         .send({ email: erika.email, password: erika.password });
       expect(retry.status).toBe(200);
+    });
+
+    it('accepts control characters in a password: it is only hashed', async () => {
+      const user = await seedUser(app, {
+        email: 'control@example.org',
+        password: 'a pass\u0000word with a NUL',
+      });
+      const right = await login({ email: user.email, password: user.password });
+      expect(right.response.status).toBe(200);
+      const { response } = await login({ email: user.email, password: 'a pass' });
+      expect(response.status).toBe(401);
     });
 
     it('rehashes a hash of the previous pepper with the current one', async () => {

@@ -153,6 +153,17 @@ export async function captureLogs(action: () => Promise<void>): Promise<string> 
   return chunks.join('');
 }
 
+/**
+ * E-mail addresses with a control character in the quoted part, which `isEmail()` of validator.js
+ * accepts.
+ */
+export const CONTROL_CHARACTER_EMAILS = [
+  '"a\r\nBcc: evil"@example.org',
+  '"a\nb"@example.org',
+  '"a\tb"@example.org',
+  '"a\u007Fb"@example.org',
+];
+
 /** The app's origin in testConfig and the headers of a same-origin request from the web app. */
 export const APP_ORIGIN = 'https://fintrack.test';
 export const SAME_ORIGIN = { Origin: APP_ORIGIN, 'Sec-Fetch-Site': 'same-origin' } as const;

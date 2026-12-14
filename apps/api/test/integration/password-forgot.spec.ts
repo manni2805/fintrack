@@ -11,6 +11,7 @@ import {
   TestClock,
   auditEvents,
   captureLogs,
+  CONTROL_CHARACTER_EMAILS,
   createTestApp,
   createTestDatabase,
   fetchCsrf,
@@ -267,14 +268,17 @@ describe('password reset by mail (A04, ADR 0001, ADR 0012)', () => {
     expect(await mailsTo('forgot.csrf@example.test')).toHaveLength(0);
   });
 
-  it('refuses a value that is not an e-mail address', async () => {
-    const response = await forgot(server, 'not-an-address');
-    expect(response.status).toBe(400);
-    expect(response.body).toMatchObject({
-      code: ErrorCode.VALIDATION_FAILED,
-      errors: { email: { code: 'IS_EMAIL' } },
-    });
-  });
+  it.each(['not-an-address', 'erika\u0000@example.org', ...CONTROL_CHARACTER_EMAILS])(
+    'refuses %j',
+    async (email) => {
+      const response = await forgot(server, email);
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        code: ErrorCode.VALIDATION_FAILED,
+        errors: { email: { code: 'IS_EMAIL' } },
+      });
+    },
+  );
 });
 
 describe('password reset by mail when delivery fails', () => {
