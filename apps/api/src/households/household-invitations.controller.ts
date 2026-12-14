@@ -1,4 +1,3 @@
-import { ErrorCode, MAIL_DISABLED } from '@fintrack/shared';
 import {
   Body,
   Controller,
@@ -23,8 +22,8 @@ import {
 import type { Request } from 'express';
 import { RateLimiter } from '../auth/rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
-import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
+import { MailService } from '../mail/mail.service.js';
 import { problemResponse } from '../openapi/problem-response.js';
 import {
   CurrentHousehold,
@@ -38,7 +37,11 @@ import {
   InvitationListQueryDto,
   InvitationParamsDto,
 } from './dto/invitation.dto.js';
-import { HouseholdInvitationsService } from './household-invitations.service.js';
+import {
+  HouseholdInvitationsService,
+  type InvitationRequestContext,
+  mailDisabled,
+} from './household-invitations.service.js';
 import { forbiddenResponse, notFoundResponse, unauthenticated } from './responses.js';
 
 const rateLimited = problemResponse('RATE_LIMITED, with Retry-After.');
@@ -48,8 +51,17 @@ const invitationNotFound = problemResponse(
 const invitationClosed = problemResponse(
   'INVITATION_INVALID: the invitation was accepted (or, for renew, revoked) and cannot change.',
 );
+const mailFailed = problemResponse(
+  'MAIL_DELIVERY_FAILED: the invitation mail could not be sent; nothing was created or changed.',
+);
 
-/** Invitations into a shared household by link (B20, B21); admins only. */
+/** What the invitation mail needs from the request. */
+const requestContext = (request: Request): InvitationRequestContext => ({
+  ip: clientAddress(request),
+  acceptLanguage: request.headers['accept-language'],
+});
+
+/** Invitations into a shared household by link or e-mail (B20, B21); admins only. */
 @ApiTags('households')
 @ApiParam({ name: 'hid', format: 'uuid' })
 @Controller('households/:hid/invitations')
@@ -57,6 +69,7 @@ export class HouseholdInvitationsController {
   constructor(
     private readonly invitations: HouseholdInvitationsService,
     private readonly limiter: RateLimiter,
+    private readonly mail: MailService,
   ) {}
 
   @Get()
@@ -82,36 +95,33 @@ export class HouseholdInvitationsController {
   @HouseholdAction('invitations.manage')
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
-    summary: 'Invite a person by link (admins; never into the private household)',
+    summary: 'Invite a person by link or e-mail (admins; never into the private household)',
     description:
-      'Single use, valid 7 days, not bound to an address. The link is returned only in this response. Invitations by e-mail need mail, which is not available yet: a request with `email` answers 400 with the field error `email: MAIL_DISABLED`. Rate-limited per account together with renew.',
+      "Single use, valid 7 days. Without `email`: a link invitation, not bound to an address; the link is returned only in this response. With `email` (only with SMTP, else 400 with the field error `email: MAIL_DISABLED`): bound to that address and mailed to it in the inviter's language; `link` is `null`. Rate-limited per account together with renew, and invitation mails per recipient address.",
   })
   @ApiCreatedResponse({ type: CreatedHouseholdInvitationDto })
   @ApiResponse({
     status: 400,
-    ...problemResponse('VALIDATION_FAILED; field error `email: MAIL_DISABLED`.'),
+    ...problemResponse('VALIDATION_FAILED; field error `email: MAIL_DISABLED` without SMTP.'),
   })
   @ApiResponse({ status: 401, ...unauthenticated })
   @ApiResponse({ status: 403, ...forbiddenResponse })
   @ApiResponse({ status: 404, ...notFoundResponse })
   @ApiResponse({ status: 429, ...rateLimited })
+  @ApiResponse({ status: 503, ...mailFailed })
   async create(
     @CurrentHousehold() household: HouseholdContext,
     @Body() dto: HouseholdInvitationCreateRequestDto,
     @Req() request: Request,
   ): Promise<CreatedHouseholdInvitationDto> {
-    if (dto.email !== undefined) {
-      throw new ApiException(
-        400,
-        ErrorCode.VALIDATION_FAILED,
-        {},
-        { email: { code: MAIL_DISABLED, params: {} } },
-      );
-    }
+    if (dto.email !== undefined && !this.mail.enabled) throw mailDisabled();
     await this.consume(household, request);
-    const issued = await this.invitations.create(household.householdId, household.userId, {
-      canEdit: dto.canEdit,
-    });
+    const issued = await this.invitations.create(
+      household.householdId,
+      household.userId,
+      { canEdit: dto.canEdit, ...(dto.email === undefined ? {} : { email: dto.email }) },
+      requestContext(request),
+    );
     return issued.invitation;
   }
 
@@ -123,22 +133,33 @@ export class HouseholdInvitationsController {
   @ApiOperation({
     summary: 'Renew an invitation: a new link and 7 more days (admins)',
     description:
-      'The old link stops working at once; the new one is returned only in this response. For pending and expired invitations.',
+      'The old link stops working at once. A link invitation returns the new link only in this response; an e-mail invitation stays bound and is mailed again (`link` is `null`; without SMTP 400 with the field error `email: MAIL_DISABLED`). For pending and expired invitations.',
   })
   @ApiOkResponse({ type: CreatedHouseholdInvitationDto })
-  @ApiResponse({ status: 400, ...problemResponse('VALIDATION_FAILED: the id is not a UUID.') })
+  @ApiResponse({
+    status: 400,
+    ...problemResponse(
+      'VALIDATION_FAILED: the id is not a UUID, or field error `email: MAIL_DISABLED` for an e-mail invitation without SMTP.',
+    ),
+  })
   @ApiResponse({ status: 401, ...unauthenticated })
   @ApiResponse({ status: 403, ...forbiddenResponse })
   @ApiResponse({ status: 404, ...invitationNotFound })
   @ApiResponse({ status: 409, ...invitationClosed })
   @ApiResponse({ status: 429, ...rateLimited })
+  @ApiResponse({ status: 503, ...mailFailed })
   async renew(
     @CurrentHousehold() household: HouseholdContext,
     @Param() params: InvitationParamsDto,
     @Req() request: Request,
   ): Promise<CreatedHouseholdInvitationDto> {
     await this.consume(household, request);
-    const issued = await this.invitations.renew(household.householdId, params.id, household.userId);
+    const issued = await this.invitations.renew(
+      household.householdId,
+      params.id,
+      household.userId,
+      requestContext(request),
+    );
     return issued.invitation;
   }
 

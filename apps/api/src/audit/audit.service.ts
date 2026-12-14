@@ -11,6 +11,7 @@ export type AuditAction =
   | 'auth.signIn.failed'
   | 'auth.signOut'
   | 'auth.password.rehashed'
+  | 'auth.password.resetRequested'
   | 'auth.password.resetLinkCreated'
   | 'auth.password.reset'
   | 'auth.password.changed'
@@ -26,6 +27,7 @@ export type AuditAction =
   | 'household.member.removed'
   | 'invitation.household.created'
   | 'invitation.household.renewed'
+  | 'invitation.household.mailFailed'
   | 'invitation.household.revoked'
   | 'invitation.household.accepted'
   | 'rateLimit.exceeded';

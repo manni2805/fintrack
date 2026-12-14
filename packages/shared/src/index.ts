@@ -16,6 +16,7 @@ export type {
   MeUser,
   Palette,
   PasswordChangeRequest,
+  PasswordForgotRequest,
   PasswordResetRequest,
   PreferencesResponse,
   PreferencesUpdateRequest,
@@ -72,3 +73,14 @@ export {
 } from './password.js';
 export { PROBLEM_CONTENT_TYPE, isProblemDetails } from './problem.js';
 export type { FieldError, ProblemDetails } from './problem.js';
+export {
+  MAIL_TEXTS,
+  mailSafeText,
+  renderHouseholdInvitationMail,
+  renderPasswordResetMail,
+} from './mail.js';
+export type {
+  HouseholdInvitationMailParams,
+  MailTemplate,
+  PasswordResetMailParams,
+} from './mail.js';

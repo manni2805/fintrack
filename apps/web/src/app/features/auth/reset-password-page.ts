@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ErrorCode } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -14,8 +14,8 @@ import { takeFragmentToken } from './fragment-token';
 type State = 'form' | 'done' | 'expired';
 
 /**
- * A04 · New password from a reset link (`/reset-password#token=…`, created by the instance admin
- * with the CLI; ADRs 0001, 0012). The token is taken from the fragment, which is removed from the
+ * A04 · New password from a reset link (`/reset-password#token=…`, mailed after a request or created
+ * by the instance admin with the CLI; ADRs 0001, 0012). The token is taken from the fragment, which is removed from the
  * address at once. After the reset every session of the user has ended: "Password changed" leads
  * to A03. Unknown, expired and used links look the same: "Link expired".
  */
@@ -46,9 +46,9 @@ type State = 'form' | 'done' | 'expired';
         }
         @case ('expired') {
           <pn-empty-state icon="clock" [title]="t('auth.reset.expiredTitle')">
-            {{ t('auth.reset.expiredBody') }}
-            <button pnButton pnAction variant="tinted" (click)="signIn()">
-              {{ t('auth.signIn') }}
+            {{ t(mailEnabled() ? 'auth.reset.expiredBodyMail' : 'auth.reset.expiredBody') }}
+            <button pnButton pnAction variant="tinted" (click)="expiredAction()">
+              {{ t(mailEnabled() ? 'auth.reset.requestNew' : 'auth.signIn') }}
             </button>
           </pn-empty-state>
         }
@@ -92,6 +92,8 @@ export class ResetPasswordPage {
   private readonly router = inject(Router);
   private readonly token = takeFragmentToken();
 
+  /** With mail an expired link leads to a new request (A04); without, the admin makes one. */
+  protected readonly mailEnabled = computed(() => this.session.config()?.mailEnabled === true);
   protected readonly state = signal<State>(this.token ? 'form' : 'expired');
   protected readonly password = signal('');
   protected readonly showPassword = signal(false);
@@ -121,6 +123,11 @@ export class ResetPasswordPage {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Expired link: request a new one by mail, or sign in (the admin makes a new link). */
+  protected expiredAction(): void {
+    void this.router.navigateByUrl(this.mailEnabled() ? '/forgot-password' : '/login');
   }
 
   protected signIn(): void {

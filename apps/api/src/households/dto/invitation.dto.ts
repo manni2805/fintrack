@@ -63,10 +63,12 @@ export class CreatedHouseholdInvitationDto
   implements CreatedHouseholdInvitation
 {
   @ApiProperty({
+    type: String,
+    nullable: true,
     description:
-      '`APP_URL/invitation#token=…`, returned only in this response; only the hash of the token is stored.',
+      '`APP_URL/invitation#token=…` of a link invitation, returned only in this response; only the hash of the token is stored. `null` for an e-mail invitation: its link is only mailed.',
   })
-  link!: string;
+  link!: string | null;
 }
 
 export class HouseholdInvitationPageDto implements HouseholdInvitationPage {
@@ -91,7 +93,7 @@ export class HouseholdInvitationCreateRequestDto implements HouseholdInvitationC
   @ApiPropertyOptional({
     maxLength: 254,
     description:
-      'Invite by e-mail (bound to this address). Not available yet: answered with 400 and the field error `email: MAIL_DISABLED`. Omit it for a link invitation.',
+      'Invite by e-mail: bound to this address (normalised) and mailed to it. Only with SMTP; otherwise 400 with the field error `email: MAIL_DISABLED`. Omit it for a link invitation.',
   })
   @ValidateIf((_object: object, value: unknown) => value !== undefined)
   @Transform(({ value }) => normalizeEmail(value))

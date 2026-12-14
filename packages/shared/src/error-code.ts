@@ -55,6 +55,11 @@ export const ErrorCode = Object.freeze({
   LAST_ADMIN: 'LAST_ADMIN',
   /** Accepting a household invitation as someone who is already a member; the invitation stays usable. */
   ALREADY_MEMBER: 'ALREADY_MEMBER',
+  /**
+   * The invitation mail could not be delivered (503); nothing was created or changed. The server
+   * logs the cause, the answer carries none (ADR 0001).
+   */
+  MAIL_DELIVERY_FAILED: 'MAIL_DELIVERY_FAILED',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

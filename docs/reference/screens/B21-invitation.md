@@ -32,6 +32,10 @@ Primary action: “Send again” (`filled lg block`).
 - `POST /api/households/:hid/invitations/:id/renew`
 - `DELETE /api/households/:hid/invitations/:id`
 
+## API status
+
+With SMTP (since 2026-12-12) renewing an e-mail invitation (“Send again”) mails a new link to the bound address and answers with `link: null`; if the mail cannot be sent, the old link works again and the request answers `503 MAIL_DELIVERY_FAILED`. Without SMTP an e-mail invitation cannot be renewed (`400`, `email: MAIL_DISABLED`); it can still be revoked.
+
 ## Pane components
 
 Pane 0.2.1: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-list` / `pn-list-row`, `pn-badge`, `button[pnButton] variant="destructive"`.

@@ -66,7 +66,15 @@ SMTP_USER=fintrack@example.org
 SMTP_FROM=FinTrack <fintrack@example.org>
 ```
 
-Put the password into `secrets/smtp_password` (without it, leave `SMTP_USER` empty too). `SMTP_TLS_MODE`: `starttls` (port 587, upgrade required), `implicit` (port 465) or `none`. `none` sends mail and the SMTP password unencrypted: it is acceptable only for a relay on the same host or in a network you control (such as Mailpit in development), never across the internet. The API logs a warning at every start while it is set. Without `SMTP_HOST`, leave every other `SMTP_*` variable unset; the API refuses half a configuration.
+Put the password into `secrets/smtp_password` (without it, leave `SMTP_USER` empty too). `SMTP_TLS_MODE`: `starttls` (port 587, upgrade required), `implicit` (port 465) or `none`. `none` sends mail and the SMTP password unencrypted: it is acceptable only for a relay on the same host or in a network you control (such as Mailpit in development), never across the internet. The API logs a warning at every start while it is set. Without `SMTP_HOST`, leave every other `SMTP_*` variable unset; the API refuses half a configuration. `SMTP_FROM` must be exactly one address. With TLS the server's certificate is verified (TLS 1.2 or newer); with `starttls` a server that does not offer STARTTLS gets no mail at all.
+
+What changes when `SMTP_HOST` is set:
+
+- "Forgot password" (A04) asks for the e-mail address and mails a reset link that works for 30 minutes. The page answers the same for every address. The CLI command `reset-link` keeps working (24 hours) – for users who no longer receive their mail.
+- Household admins can invite by e-mail: the invitation is bound to that address and its link is only mailed, never shown. "By link" stays available.
+- If the SMTP server refuses a mail, the API logs `Mail delivery failed` with an error code (no address). An invitation then answers with an error and is not created; a reset request looks successful to the user, so check the log when someone says no mail arrived.
+
+To try the settings safely, point FinTrack at [Mailpit](https://mailpit.axllent.org) first: `compose.dev.yaml` starts it on `127.0.0.1:1025` (SMTP, `SMTP_TLS_MODE=none`) with a web UI on <http://localhost:8025> that catches every mail ([development guide](../../development.md)). Use addresses under `example.test` while you test.
 
 ## Pepper and its rotation
 

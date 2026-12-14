@@ -231,6 +231,23 @@ function readPepper(reader: Reader): PepperConfig {
   return { id, value, previous: { id: previousId, value: previousValue } };
 }
 
+/** One address without spaces, quotes, angle brackets or commas: `local@domain`. */
+const ADDRESS = /^[^\s<>@",;]+@[^\s<>@",;]+$/;
+/** A display name without characters that would start another address or a quoted part. */
+const DISPLAY_NAME = /^[^<>@",;\r\n]+$/;
+
+/**
+ * Whether `value` is exactly one sender: `fintrack@example.org` or
+ * `FinTrack <fintrack@example.org>`. Lists, groups and quoted names are refused, so the
+ * header holds what the self-hoster meant and nothing more (ADR 0001).
+ */
+export function isMailbox(value: string): boolean {
+  const named = /^(.*?)\s*<([^<>]*)>$/.exec(value);
+  if (named === null) return ADDRESS.test(value);
+  const [, name = '', address = ''] = named;
+  return (name === '' || DISPLAY_NAME.test(name)) && ADDRESS.test(address);
+}
+
 function readSmtp(reader: Reader): SmtpConfig | null {
   const host = reader.optional('SMTP_HOST');
   const port = reader.port('SMTP_PORT', 587);
@@ -250,6 +267,10 @@ function readSmtp(reader: Reader): SmtpConfig | null {
     reader.problems.push('SMTP_FROM is required when SMTP_HOST is set');
   } else if (/[\r\n]/.test(from)) {
     reader.problems.push('SMTP_FROM must be a single line');
+  } else if (!isMailbox(from)) {
+    reader.problems.push(
+      'SMTP_FROM must be one address, e.g. fintrack@example.org or FinTrack <fintrack@example.org>',
+    );
   }
   if ((user === null) !== (password === null)) {
     reader.problems.push('SMTP_USER and SMTP_PASSWORD must be set together');

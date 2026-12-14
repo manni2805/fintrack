@@ -5,7 +5,8 @@ export type ResetTokenOrigin = 'self' | 'admin' | 'cli';
 
 /**
  * A one-time password reset link (ADR 0001, ADR 0012). Only the SHA-256 of the token is stored; a
- * user has at most one unused token.
+ * user has at most one unused token per origin class (requested by mail, or issued by the admin
+ * or the CLI).
  */
 @Entity({ name: 'password_reset_token' })
 export class PasswordResetToken {
