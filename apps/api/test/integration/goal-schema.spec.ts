@@ -62,6 +62,7 @@ describe('goal schema', () => {
     });
     return id;
   };
+  const due = (dueDate: string | null, dueAnchor: string | null) => ({ dueDate, dueAnchor });
   const read = (householdId: string, id: string) =>
     dataSource.getRepository(Goal).findOneByOrFail({ householdId, id });
 
@@ -86,6 +87,9 @@ describe('goal schema', () => {
       'repeat_rule jsonb',
       'created_by uuid null',
       'created_at timestamp with time zone',
+      'cycle_no integer',
+      'due_anchor date null',
+      'due_chosen_cycle_no integer',
     ]);
   });
 
@@ -97,6 +101,10 @@ describe('goal schema', () => {
        ORDER BY name`,
     );
     expect(rows.map((row) => row.name)).toEqual([
+      'ck_goal_cycle_no',
+      'ck_goal_due_anchor',
+      'ck_goal_due_anchor_range',
+      'ck_goal_due_chosen_cycle_no',
       'ck_goal_due_date_range',
       'ck_goal_icon_not_blank',
       'ck_goal_name_length',
@@ -135,9 +143,19 @@ describe('goal schema', () => {
     ['an empty icon', { icon: ' ' as never }, /ck_goal_icon_not_blank/],
     ['no target', { targetCents: 0 }, /ck_goal_target_cents_range/],
     ['too much', { targetCents: MAX_GOAL_TARGET_CENTS + 1 }, /ck_goal_target_cents_range/],
-    ['a date before 2000', { dueDate: '1999-12-31' }, /ck_goal_due_date_range/],
-    ['a date after 2199', { dueDate: '2200-01-01' }, /ck_goal_due_date_range/],
-    ['the date infinity', { dueDate: 'infinity' }, /ck_goal_due_date_range/],
+    [
+      'a date before 2000',
+      due('1999-12-31', '2026-01-01'),
+      /ck_goal_due_date_range|ck_goal_due_anchor/,
+    ],
+    ['a date after 2199', due('2200-01-01', '2026-01-01'), /ck_goal_due_date_range/],
+    ['the date infinity', due('infinity', '2026-01-01'), /ck_goal_due_date_range/],
+    ['an anchor before 2000', due('2026-01-01', '1999-12-31'), /ck_goal_due_anchor_range/],
+    ['an anchor after 2199', due(null, '2200-01-01'), /ck_goal_due_anchor_range/],
+    ['a due date without an anchor', due('2026-01-01', null), /ck_goal_due_anchor/],
+    ['a due date before its anchor', due('2026-01-01', '2026-01-02'), /ck_goal_due_anchor/],
+    ['the cycle 0', { cycleNo: 0, dueChosenCycleNo: 0 }, /ck_goal_(cycle_no|due_chosen_cycle_no)/],
+    ['a due date chosen in a later cycle', { dueChosenCycleNo: 2 }, /ck_goal_due_chosen_cycle_no/],
   ])('refuses %s', async (_, values, constraint) => {
     await expect(insertGoal(await insertHousehold(), values)).rejects.toThrow(constraint);
   });
@@ -178,8 +196,10 @@ describe('goal schema', () => {
       })),
       { targetCents: 1 },
       { targetCents: MAX_GOAL_TARGET_CENTS },
-      { dueDate: '2000-01-01' },
-      { dueDate: '2199-12-31' },
+      due('2000-01-01', '2000-01-01'),
+      due('2199-12-31', '2000-01-01'),
+      due(null, '2199-12-31'),
+      { cycleNo: 3, dueChosenCycleNo: 2 },
     ];
     for (const value of values) {
       expect(await read(parent.householdId, await insertGoal(parent, value))).toMatchObject(value);

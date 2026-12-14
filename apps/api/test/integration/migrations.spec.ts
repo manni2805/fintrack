@@ -42,6 +42,7 @@ describe('database migrations', () => {
       'SecondFactor1797230000000',
       'Accounts1797260000000',
       'Goals1797270000000',
+      'Bookings1797280000000',
     ]);
   });
 
@@ -171,6 +172,51 @@ describe('database migrations', () => {
     expect(await dataSource.query('SELECT 1 FROM user_totp')).toEqual([]);
   });
 
+  it('puts existing goals into their first cycle and keeps their due dates when reverted', async () => {
+    await dataSource.runMigrations({ transaction: 'each' });
+    await undoThrough('Bookings1797280000000');
+    const [household] = (await dataSource.query(
+      `INSERT INTO household (id, name, is_private) VALUES (gen_random_uuid(), 'Wir zwei', false)
+       RETURNING id`,
+    )) as { id: string }[];
+    const [account] = (await dataSource.query(
+      `INSERT INTO account (id, household_id, name, type, balance_cents, balance_updated_at, created_at)
+       VALUES (gen_random_uuid(), $1, 'Tagesgeld', 'savings', 0, now(), now()) RETURNING id`,
+      [household!.id],
+    )) as { id: string }[];
+    for (const [name, dueDate] of [
+      ['Auto', null],
+      ['Urlaub', '2011-12-30'],
+    ]) {
+      await dataSource.query(
+        `INSERT INTO goal (id, household_id, account_id, name, icon, target_cents, due_date, repeat_rule, created_at)
+         VALUES (gen_random_uuid(), $1, $2, $3, 'target', 100, $4, '{"type": "yearly"}', now())`,
+        [household!.id, account!.id, name, dueDate],
+      );
+    }
+    await dataSource.runMigrations({ transaction: 'each' });
+    expect(
+      await dataSource.query(
+        'SELECT name, due_date, due_anchor, cycle_no, due_chosen_cycle_no FROM goal ORDER BY name',
+      ),
+    ).toEqual([
+      { name: 'Auto', due_date: null, due_anchor: null, cycle_no: 1, due_chosen_cycle_no: 1 },
+      {
+        name: 'Urlaub',
+        due_date: '2011-12-30',
+        due_anchor: '2011-12-30',
+        cycle_no: 1,
+        due_chosen_cycle_no: 1,
+      },
+    ]);
+    await undoThrough('Bookings1797280000000');
+    expect(await dataSource.query('SELECT name, due_date FROM goal ORDER BY name')).toEqual([
+      { name: 'Auto', due_date: null },
+      { name: 'Urlaub', due_date: '2011-12-30' },
+    ]);
+    await dataSource.runMigrations({ transaction: 'each' });
+  });
+
   it('never synchronizes the schema from entities', () => {
     expect(dataSource.options.synchronize).toBe(false);
     expect(dataSource.options.migrationsRun).toBe(false);
@@ -199,8 +245,9 @@ describe('migration command', () => {
       'Applied migration SecondFactor1797230000000',
       'Applied migration Accounts1797260000000',
       'Applied migration Goals1797270000000',
-      'Database schema is up to date (11 migrations applied)',
-      'Reverted migration Goals1797270000000',
+      'Applied migration Bookings1797280000000',
+      'Database schema is up to date (12 migrations applied)',
+      'Reverted migration Bookings1797280000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

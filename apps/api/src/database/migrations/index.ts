@@ -9,6 +9,7 @@ import { PendingSignIn1797220000000 } from './1797220000000-PendingSignIn.js';
 import { SecondFactor1797230000000 } from './1797230000000-SecondFactor.js';
 import { Accounts1797260000000 } from './1797260000000-Accounts.js';
 import { Goals1797270000000 } from './1797270000000-Goals.js';
+import { Bookings1797280000000 } from './1797280000000-Bookings.js';
 
 /**
  * Every migration in the order it runs. Listed explicitly instead of a file glob, so the API, the
@@ -27,4 +28,5 @@ export const migrations = [
   SecondFactor1797230000000,
   Accounts1797260000000,
   Goals1797270000000,
+  Bookings1797280000000,
 ];

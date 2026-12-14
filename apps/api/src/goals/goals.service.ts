@@ -78,6 +78,19 @@ function isRepeated(
   return createdBy === userId && isDeepStrictEqual(stored, sent);
 }
 
+/** Whether an edit changes when the goal is due. Sending the stored values again changes nothing. */
+const isRescheduled = (goal: Goal, { dueDate, repeatRule }: GoalValues): boolean =>
+  dueDate !== goal.dueDate || !isDeepStrictEqual(repeatRule, goal.repeatRule);
+
+/** The user has chosen the due date or the rhythm: the next dates are counted from this due date. */
+const chosenNow = (
+  { cycleNo }: Goal,
+  { dueDate }: GoalValues,
+): Pick<Goal, 'dueAnchor' | 'dueChosenCycleNo'> => ({
+  dueAnchor: dueDate,
+  dueChosenCycleNo: cycleNo,
+});
+
 /**
  * Refuses an account that the user cannot choose: it does not exist, is in another household, or the
  * user may not read the accounts. The answer is the same, so it says nothing about the account. Call
@@ -160,6 +173,9 @@ export class GoalsService {
           ...values,
           id: request.id.toLowerCase(),
           householdId,
+          dueAnchor: values.dueDate,
+          cycleNo: 1,
+          dueChosenCycleNo: 1,
           createdBy: userId,
           createdAt: this.clock.now(),
         };
@@ -199,8 +215,12 @@ export class GoalsService {
           dueDate: request.dueDate === undefined ? goal.dueDate : request.dueDate,
           repeatRule: plainRepeatRule(request.repeatRule ?? goal.repeatRule),
         };
-        await manager.update(Goal, key, values);
-        return goalDto({ ...goal, ...values }, household.membership);
+        const changes = {
+          ...values,
+          ...(isRescheduled(goal, values) ? chosenNow(goal, values) : {}),
+        };
+        await manager.update(Goal, key, changes);
+        return goalDto({ ...goal, ...changes }, household.membership);
       });
     } catch (error) {
       throw goalWriteError(error);

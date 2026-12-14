@@ -390,7 +390,11 @@ export async function seedGoal(
       icon: 'target',
       targetCents: 100_000,
       dueDate: null,
+      // As if the user had chosen the due date.
+      dueAnchor: values.dueDate ?? null,
       repeatRule: { type: 'none' },
+      cycleNo: 1,
+      dueChosenCycleNo: 1,
       createdBy: null,
       createdAt: now,
       ...values,

@@ -99,12 +99,17 @@ describe('changing a savings goal (B02, S03)', () => {
       const before = await read();
       const response = await patch('editor', { name: ' Sommerurlaub ' });
       expect(response.status).toBe(200);
-      const { createdBy, createdAt, ...visible } = before;
-      expect(createdBy).toBe(t.users.editor.id);
+      expect(before.createdBy).toBe(t.users.editor.id);
       expect(response.body).toEqual({
-        ...visible,
+        id,
+        householdId: hid,
+        accountId: account,
         name: 'Sommerurlaub',
-        createdAt: createdAt.toISOString(),
+        icon: before.icon,
+        targetCents: before.targetCents,
+        dueDate: before.dueDate,
+        repeatRule: before.repeatRule,
+        createdAt: before.createdAt.toISOString(),
       });
       expect(await read()).toEqual({ ...before, name: 'Sommerurlaub' });
 
@@ -115,9 +120,44 @@ describe('changing a savings goal (B02, S03)', () => {
         repeatRule: { type: 'monthly' },
       } as const;
       await patch('admin', changes);
-      expect(await read()).toEqual({ ...before, name: 'Sommerurlaub', ...changes });
+      expect(await read()).toEqual({
+        ...before,
+        name: 'Sommerurlaub',
+        ...changes,
+        dueAnchor: '2030-02-28',
+      });
       await patch('admin', { dueDate: null, repeatRule: { type: 'none' } });
       expect(await read()).toMatchObject({ dueDate: null, repeatRule: { type: 'none' } });
+    });
+
+    describe('in a later cycle', () => {
+      // The payout has moved the due date on: it is no longer the one the user chose.
+      beforeEach(async () => {
+        await t.dataSource.query(
+          `UPDATE goal SET cycle_no = 3, due_date = '2027-02-28', due_anchor = '2026-01-31',
+                           repeat_rule = '{"type": "monthly"}' WHERE id = $1`,
+          [id],
+        );
+      });
+
+      it.each<[string, object, object]>([
+        ['another due date', { dueDate: '2027-03-05' }, { dueAnchor: '2027-03-05' }],
+        ['no due date', { dueDate: null }, { dueAnchor: null }],
+        ['another rhythm', { repeatRule: { type: 'weekly' } }, { dueAnchor: '2027-02-28' }],
+      ])('counts from the due date after choosing %s', async (_, values, anchor) => {
+        expect((await patch('editor', values)).status).toBe(200);
+        expect(await read()).toMatchObject({ ...values, ...anchor, dueChosenCycleNo: 3 });
+      });
+
+      it('keeps the date to count from if the values sent are the stored ones', async () => {
+        const before = await read();
+        await patch('editor', {
+          name: 'Neu',
+          dueDate: '2027-02-28',
+          repeatRule: { type: 'monthly' },
+        });
+        expect(await read()).toEqual({ ...before, name: 'Neu' });
+      });
     });
 
     it('changes nothing for an empty body', async () => {
