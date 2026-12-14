@@ -12,6 +12,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import { HouseholdAccessModule } from './households/access/household-access.module.js';
 import { HouseholdGuard } from './households/access/household.guard.js';
+import { RecordGuard } from './households/access/record.guard.js';
 import { HouseholdsModule } from './households/households.module.js';
 import {
   CrossSiteRequestGuard,
@@ -43,11 +44,13 @@ export class AppModule {
       providers: [
         // Global guards run in this order for every route: the global rate limit, the session
         // (401 for routes that need a signed-in user), origin and CSRF token, then the household
-        // of routes with :hid (404 for non-members, 403 for forbidden actions; ADR 0011).
+        // of routes with :hid and the record of short paths with :id (404 for non-members, 403 for
+        // forbidden actions; ADR 0011).
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useExisting: AuthGuard },
         { provide: APP_GUARD, useClass: CrossSiteRequestGuard },
         { provide: APP_GUARD, useExisting: HouseholdGuard },
+        { provide: APP_GUARD, useExisting: RecordGuard },
         { provide: SYNCHRONIZER_TOKEN_CHECK, useExisting: SessionTokenCheck },
       ],
     };
