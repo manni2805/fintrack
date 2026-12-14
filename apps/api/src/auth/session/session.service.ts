@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { ErrorCode } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { DataSource, type EntityManager, LessThanOrEqual } from 'typeorm';
+import { DataSource, type EntityManager, IsNull, LessThanOrEqual, Not } from 'typeorm';
 import { CLOCK, type Clock } from '../../common/clock.js';
 import { uuidv7 } from '../../common/uuid.js';
 import { ApiException } from '../../http/api-exception.js';
@@ -148,6 +148,15 @@ export class SessionService {
     )) as [{ pending_attempts: number }[], number];
     const [row] = rows;
     return row === undefined ? null : MAX_PENDING_ATTEMPTS - row.pending_attempts;
+  }
+
+  /** Ends a pending sign-in; false if it was already gone. */
+  async endPending(sessionId: string, manager: EntityManager): Promise<boolean> {
+    const result = await manager.delete(UserSession, {
+      id: sessionId,
+      pendingUserId: Not(IsNull()),
+    });
+    return result.affected === 1;
   }
 
   /**

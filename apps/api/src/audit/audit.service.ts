@@ -9,6 +9,7 @@ export type AuditAction =
   | 'auth.signUp'
   | 'auth.signIn.succeeded'
   | 'auth.signIn.failed'
+  | 'auth.signIn.mfaRequired'
   | 'auth.signOut'
   | 'auth.password.rehashed'
   | 'auth.password.resetRequested'
