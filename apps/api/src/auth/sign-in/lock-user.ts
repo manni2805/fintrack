@@ -15,3 +15,24 @@ export async function lockUser(
   )) as { id: string; email: string }[];
   return user ?? null;
 }
+
+/**
+ * Locks the user's row like `lockUser` if the password is still the one set at `passwordChangedAt`.
+ * Checking a password takes a while and happens without a lock: a reset or change that committed
+ * meanwhile has ended every session, and a sign-in with the old password must not start a new one.
+ * Compares the time, not the hash, because a simultaneous sign-in may have hashed the same password
+ * again.
+ */
+export async function lockUserWithPassword(
+  userId: string,
+  passwordChangedAt: Date | null,
+  manager: EntityManager,
+): Promise<boolean> {
+  const rows = (await manager.query(
+    `SELECT 1 FROM app_user
+      WHERE id = $1 AND date_trunc('milliseconds', password_changed_at) = $2
+        FOR NO KEY UPDATE`,
+    [userId, passwordChangedAt],
+  )) as unknown[];
+  return rows.length === 1;
+}

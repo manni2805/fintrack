@@ -10,6 +10,7 @@ import type { PasswordResetRequestDto } from '../dto/password-reset-request.dto.
 import { RateLimiter, perAddress } from '../rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../rate-limit/rate-limits.js';
 import { SessionService } from '../session/session.service.js';
+import { lockUser } from '../sign-in/lock-user.js';
 import { COMMON_PASSWORDS, type CommonPasswordCheck } from './common-passwords.js';
 import { PasswordHasher } from './password-hasher.js';
 import { passwordPolicyError } from './password-policy.js';
@@ -50,6 +51,8 @@ export class PasswordResetService {
     const stored = await this.hasher.hash(dto.password);
 
     await this.dataSource.transaction(async (manager) => {
+      // The user before the token, as when a link is created: the other way round both would wait.
+      await lockUser(token.userId, manager);
       if (!(await this.links.use(token.id, manager))) throw resetTokenInvalid();
       // The other class's unused link (mailed or issued) stops working too.
       await this.links.deleteUnused(token.userId, manager);

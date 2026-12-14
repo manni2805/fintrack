@@ -13,6 +13,7 @@ import { RateLimiter, perAddress } from './rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from './rate-limit/rate-limits.js';
 import type { SignedInSession } from './session/auth.guard.js';
 import { SessionService } from './session/session.service.js';
+import { lockUserWithPassword } from './sign-in/lock-user.js';
 import {
   SignInCompletionService,
   type SignInResult,
@@ -39,10 +40,11 @@ export class AuthService {
   ) {}
 
   /**
-   * Checks e-mail and password and completes the sign-in (`SignInCompletionService`). Unknown address, wrong password, an account without a password and a hash of an unknown pepper all
-   * answer 401 INVALID_CREDENTIALS after the same amount of hashing work. Rate-limited per client
-   * address first, then per account; an attempt refused for its address does not count for the
-   * account.
+   * Checks e-mail and password and completes the sign-in (`SignInCompletionService`). Unknown
+   * address, wrong password, an account without a password and a hash of an unknown pepper all
+   * answer 401 INVALID_CREDENTIALS after the same amount of hashing work, and so does a password
+   * that was replaced while it was checked. Rate-limited per client address first, then per
+   * account; an attempt refused for its address does not count for the account.
    */
   async login(dto: LoginRequestDto, request: Request): Promise<SignInResult> {
     const ip = clientAddress(request);
@@ -67,29 +69,39 @@ export class AuthService {
     }
 
     if (stored !== null && result.needsRehash) {
-      const rehashed = await this.hasher.hash(dto.password);
-      await this.dataSource.transaction(async (manager) => {
-        await manager
-          .getRepository(AppUser)
-          .update(
-            { id: user.id },
-            { passwordHash: rehashed.hash, passwordPepperId: rehashed.pepperId },
-          );
-        await this.audit.record(
-          {
-            action: 'auth.password.rehashed',
-            actorUserId: user.id,
-            target: { type: 'app_user', id: user.id },
-            meta: { reason: stored.pepperId === rehashed.pepperId ? 'parameters' : 'pepper' },
-          },
-          manager,
-        );
-      });
+      await this.rehash(user, stored.pepperId, dto.password);
     }
 
-    return this.dataSource.transaction((manager) =>
-      this.signIn.complete({ user, method: 'password', request }, manager),
+    const completed = await this.dataSource.transaction(async (manager) =>
+      (await lockUserWithPassword(user.id, user.passwordChangedAt, manager))
+        ? this.signIn.complete({ user, method: 'password', request }, manager)
+        : null,
     );
+    if (completed === null) {
+      await this.recordFailure('wrong_password', user.id, ip);
+      throw invalidCredentials();
+    }
+    return completed;
+  }
+
+  /** Stores the right password with the current pepper and parameters, unless it was replaced. */
+  private async rehash(user: AppUser, oldPepperId: number, password: string): Promise<void> {
+    const { hash, pepperId } = await this.hasher.hash(password);
+    await this.dataSource.transaction(async (manager) => {
+      if (!(await lockUserWithPassword(user.id, user.passwordChangedAt, manager))) return;
+      await manager
+        .getRepository(AppUser)
+        .update({ id: user.id }, { passwordHash: hash, passwordPepperId: pepperId });
+      await this.audit.record(
+        {
+          action: 'auth.password.rehashed',
+          actorUserId: user.id,
+          target: { type: 'app_user', id: user.id },
+          meta: { reason: oldPepperId === pepperId ? 'parameters' : 'pepper' },
+        },
+        manager,
+      );
+    });
   }
 
   /** Ends the signed-in session and records the sign-out. */
