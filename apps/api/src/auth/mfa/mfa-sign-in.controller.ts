@@ -29,7 +29,7 @@ export class MfaSignInController {
   @ApiOperation({
     summary: 'Complete a sign-in with a second factor',
     description:
-      'Public; needs the pending sign-in and its CSRF token (after status `mfaRequired`). Takes a code of the authenticator app or a recovery code and signs in: a new `__Host-fintrack_session` is set, fetch the new CSRF token afterwards. The pending sign-in ends after 10 minutes or 5 codes.',
+      'Public; needs the pending sign-in and its CSRF token (after status `mfaRequired`). Takes a code of the authenticator app or a recovery code and signs in: a new `__Host-fintrack_session` is set, fetch the new CSRF token afterwards. The pending sign-in ends after 10 minutes or 5 codes. After too many wrong codes the account gets 429 for codes of the app, for up to a day; a recovery code still works.',
   })
   @ApiOkResponse({ type: SignInResponseDto })
   @ApiResponse({

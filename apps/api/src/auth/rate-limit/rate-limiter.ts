@@ -19,6 +19,12 @@ export interface RateLimitCheck {
   subject: string;
 }
 
+/** One attempt that was counted, so that it can be given back. */
+export interface CountedAttempt {
+  key: Buffer;
+  windowStart: Date;
+}
+
 /** A limit per client address (an IPv6 address counts as its /64). */
 export const perAddress = (limit: RateLimit, ip: string): RateLimitCheck => ({
   limit,
@@ -46,18 +52,22 @@ export class RateLimiter {
   /**
    * Counts one hit for every check and answers 429 if any of them is over its limit, with the
    * `Retry-After` of the longest wait. The first hit over a limit in a window is audited once.
-   * `ip` is the client address, recorded in that audit event.
+   * `ip` is the client address, recorded in that audit event. Returns what was counted, for
+   * `giveBack`.
    */
-  async consume(checks: readonly RateLimitCheck[], ip: string): Promise<void> {
+  async consume(checks: readonly RateLimitCheck[], ip: string): Promise<CountedAttempt[]> {
     const now = this.clock.now();
+    const counted: CountedAttempt[] = [];
     let retryAfter = 0;
     for (const { limit, subject } of checks) {
       const start = windowStart(now, limit.windowMs);
+      const key = counterKey(limit.name, subject);
+      counted.push({ key, windowStart: start });
       const [row] = (await this.dataSource.query(
         `INSERT INTO rate_limit_counter (key_hash, window_start, hits) VALUES ($1, $2, 1)
          ON CONFLICT (key_hash, window_start) DO UPDATE SET hits = rate_limit_counter.hits + 1
          RETURNING hits`,
-        [counterKey(limit.name, subject), start],
+        [key, start],
       )) as { hits: number }[];
       const hits = row?.hits ?? 1;
       if (hits <= limit.limit) continue;
@@ -70,6 +80,22 @@ export class RateLimiter {
       retryAfter = Math.max(retryAfter, retryAfterSeconds(now, start, limit.windowMs));
     }
     if (retryAfter > 0) throw rateLimited(retryAfter);
+    return counted;
+  }
+
+  /**
+   * Gives back exactly these attempts, for limits that only failures shall use up. Every attempt is
+   * still counted before it is checked, so simultaneous ones cannot exceed the limit; this undoes
+   * the successful one, in the window it was counted in, and leaves all others.
+   */
+  async giveBack(counted: readonly CountedAttempt[], manager?: EntityManager): Promise<void> {
+    for (const { key, windowStart: start } of counted) {
+      await (manager ?? this.dataSource.manager).query(
+        `UPDATE rate_limit_counter SET hits = hits - 1
+          WHERE key_hash = $1 AND window_start = $2 AND hits > 0`,
+        [key, start],
+      );
+    }
   }
 
   /** Clears the counters of these checks in every window (after a successful sign-in). */

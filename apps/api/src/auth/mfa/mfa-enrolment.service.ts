@@ -135,7 +135,7 @@ export class MfaEnrolmentService {
     throw codeInvalid();
   }
 
-  private limit(userId: string, ip: string): Promise<void> {
-    return this.limiter.consume([{ limit: RATE_LIMITS.mfaEnrolmentAccount, subject: userId }], ip);
+  private async limit(userId: string, ip: string): Promise<void> {
+    await this.limiter.consume([{ limit: RATE_LIMITS.mfaEnrolmentAccount, subject: userId }], ip);
   }
 }

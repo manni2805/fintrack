@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { LONGEST_WINDOW_MS } from '../../src/auth/rate-limit/rate-limits.js';
 import { SecurityCleanup } from '../../src/auth/session/security-cleanup.js';
 import type { DatabaseConfig } from '../../src/config/app-config.js';
 import {
@@ -286,7 +287,7 @@ describe('rate limits of sign-in, pre-sessions and setup (ADR 0012, ADR 0020)', 
         'SELECT count(*)::int AS count FROM rate_limit_counter',
       );
       expect(before[0]!.count).toBeGreaterThan(0);
-      clock.advance(HOUR + MINUTE);
+      clock.advance(LONGEST_WINDOW_MS + MINUTE);
       await attempt('new@example.org', WRONG);
       await app.get(SecurityCleanup).run();
       const windows: { window_start: Date }[] = await dataSource.query(
@@ -294,7 +295,7 @@ describe('rate limits of sign-in, pre-sessions and setup (ADR 0012, ADR 0020)', 
       );
       expect(windows.length).toBeGreaterThan(0);
       for (const { window_start } of windows) {
-        expect(window_start.getTime()).toBeGreaterThan(clock.now().getTime() - HOUR);
+        expect(window_start.getTime()).toBeGreaterThan(clock.now().getTime() - LONGEST_WINDOW_MS);
       }
     });
   });

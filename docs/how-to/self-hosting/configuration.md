@@ -92,7 +92,7 @@ openssl rand -base64 48 | tr -d '\n' > secrets/pepper
 
 > **A lost or changed pepper locks every user out.** FinTrack cannot detect a wrong pepper with the same `PEPPER_ID`: every sign-in simply fails. If the pepper is lost, every user needs a password reset (reset links created by the instance admin or the CLI arrive with the password-reset feature). Never replace `secrets/pepper` except as part of the rotation below.
 
-At every start the API logs how many users have a hash with a pepper id that is neither `PEPPER_ID` nor `PEPPER_PREVIOUS_ID`; those users cannot sign in until their password is reset.
+At every start the API logs how many users have a hash with a pepper id that is neither `PEPPER_ID` nor `PEPPER_PREVIOUS_ID`; those users cannot sign in until their password is reset. It logs the same for the secrets of authenticator apps; those users need a [recovery code or `mfa-reset`](two-factor-sign-in.md).
 
 To rotate it (e.g. after the file may have leaked):
 

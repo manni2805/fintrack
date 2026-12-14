@@ -495,8 +495,8 @@ export class HouseholdInvitationsService {
    * the instance (50 per hour), before any transaction: the limiter uses its own connection, which
    * must never wait behind a row lock.
    */
-  private consumeRecipient(to: string, context: InvitationRequestContext): Promise<void> {
-    return this.limiter.consume(
+  private async consumeRecipient(to: string, context: InvitationRequestContext): Promise<void> {
+    await this.limiter.consume(
       [
         { limit: RATE_LIMITS.householdInvitationRecipient, subject: to.toLowerCase() },
         { limit: RATE_LIMITS.householdInvitationInstance, subject: 'instance' },
