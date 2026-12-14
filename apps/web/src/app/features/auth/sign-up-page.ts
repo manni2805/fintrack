@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnBanner, PnButton } from '@manni2805/pane';
-import { type AccountInput, HOME_URL, SessionService } from '../../core/auth/session.service';
+import { type AccountInput, SessionService } from '../../core/auth/session.service';
+import { SignInFlow } from '../../core/auth/sign-in-flow';
 import { Connectivity } from '../../core/network/connectivity';
 import { AccountForm } from './account-form';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
@@ -29,11 +30,12 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
 export class SignUpPage {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly flow = inject(SignInFlow);
   protected readonly online = inject(Connectivity).online;
 
   protected readonly signUp = async (input: AccountInput): Promise<void> => {
     await this.session.register(input);
-    await this.router.navigateByUrl(HOME_URL);
+    await this.flow.next();
   };
 
   protected go(url: string): void {

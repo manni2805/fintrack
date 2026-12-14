@@ -16,6 +16,7 @@ import { FormatService } from '../../core/format/format.service';
 import { ApiError } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { type AccountInput, HOME_URL, SessionService } from '../../core/auth/session.service';
+import { SignInFlow } from '../../core/auth/sign-in-flow';
 import { Connectivity } from '../../core/network/connectivity';
 import { AccountForm } from './account-form';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
@@ -181,6 +182,7 @@ export class InvitationPage {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly flow = inject(SignInFlow);
   private readonly households = inject(HouseholdsService);
   private readonly actions = inject(HouseholdActions);
   private readonly toast = inject(PnToast);
@@ -218,7 +220,7 @@ export class InvitationPage {
       }
       throw error;
     }
-    await this.router.navigateByUrl(HOME_URL);
+    await this.flow.next();
   };
 
   /** Joins the household (it becomes the active one), then the start page with a toast. */

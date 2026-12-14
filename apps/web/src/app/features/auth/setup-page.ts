@@ -5,7 +5,8 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { PnBanner, PnButton, PnEmptyState } from '@manni2805/pane';
 import { LanguageSwitch } from '../../building-blocks/language-switch/language-switch';
 import { ApiError } from '../../core/api/api-error';
-import { type AccountInput, HOME_URL, SessionService } from '../../core/auth/session.service';
+import { type AccountInput, SessionService } from '../../core/auth/session.service';
+import { SignInFlow } from '../../core/auth/sign-in-flow';
 import { Connectivity } from '../../core/network/connectivity';
 import { AccountForm } from './account-form';
 
@@ -49,6 +50,7 @@ import { AccountForm } from './account-form';
 export class SetupPage {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly flow = inject(SignInFlow);
   protected readonly online = inject(Connectivity).online;
   protected readonly alreadySetUp = signal(false);
   protected readonly mode = computed(() => this.session.config()?.registrationMode ?? 'invite');
@@ -63,7 +65,7 @@ export class SetupPage {
       }
       throw error;
     }
-    await this.router.navigateByUrl(HOME_URL);
+    await this.flow.next();
   };
 
   protected signIn(): void {

@@ -4,7 +4,8 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { PnBanner, PnButton, PnCheckbox, PnTextField } from '@manni2805/pane';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
-import { HOME_URL, SessionService } from '../../core/auth/session.service';
+import { SessionService } from '../../core/auth/session.service';
+import { SignInFlow } from '../../core/auth/sign-in-flow';
 import { Connectivity } from '../../core/network/connectivity';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 
@@ -76,6 +77,7 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
 export class SignInPage {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly flow = inject(SignInFlow);
   protected readonly online = inject(Connectivity).online;
   protected readonly open = computed(() => this.session.config()?.registrationMode === 'open');
 
@@ -95,7 +97,7 @@ export class SignInPage {
     this.formError.set(null);
     try {
       await this.session.signIn(this.email(), this.password());
-      await this.router.navigateByUrl(HOME_URL);
+      await this.flow.next();
     } catch (error) {
       const fields = fieldMessages(error);
       if (Object.keys(fields).length > 0) this.errors.set(fields);

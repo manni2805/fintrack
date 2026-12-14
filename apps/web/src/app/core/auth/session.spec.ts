@@ -6,6 +6,7 @@ import {
   MemoryStorage,
   answerCsrf,
   failWith,
+  field,
   http,
   me,
   provideTestApp,
@@ -13,7 +14,6 @@ import {
   startSession,
 } from '../../../testing/test-app';
 import { LANGUAGE_STORAGE_KEY, LanguageService } from '../../i18n/language.service';
-import { ApiError } from '../api/api-error';
 import { OfflineCache } from '../offline/offline-cache';
 import { ThemeService } from '../theme/theme.service';
 import { SessionService } from './session.service';
@@ -102,20 +102,94 @@ describe('SessionService', () => {
     expect(session().user()).toBeNull();
   });
 
-  it('is not signed in while a second factor is missing, and asks for a new CSRF token', async () => {
-    await startSession({}, null);
-    const signedIn = session().signIn('user@example.com', 'correct horse battery');
-    await answerCsrf('pre-session');
-    http().expectOne('/api/auth/login').flush({ status: 'mfaRequired' });
-    await expect(signedIn).rejects.toBeInstanceOf(ApiError);
-    expect(session().user()).toBeNull();
+  describe('with a second factor (ADR 0024)', () => {
+    /** Signs in with the password; the answer is `status`. */
+    async function password(status: string, csrf = true): Promise<string> {
+      const answer = session().signIn('user@example.com', 'correct horse battery');
+      if (csrf) await answerCsrf('pre-session');
+      else await settle();
+      http().expectOne('/api/auth/login').flush({ status });
+      return answer;
+    }
 
-    const again = session().signIn('user@example.com', 'correct horse battery');
-    await answerCsrf('pending');
-    const login = http().expectOne('/api/auth/login');
-    expect(login.request.headers.get('X-CSRF-Token')).toBe('pending');
-    login.flush({ status: 'mfaRequired' });
-    await expect(again).rejects.toBeInstanceOf(ApiError);
+    it.each(['mfaRequired', 'mfaEnrolmentRequired'])(
+      'keeps %s as the pending step: nobody is signed in, the next request has a new token',
+      async (status) => {
+        await startSession({}, null);
+        await expect(password(status)).resolves.toBe(status);
+        expect(session().pendingStep()).toBe(status);
+        expect(session().user()).toBeNull();
+        http().expectNone('/api/auth/me');
+
+        const again = session().signIn('user@example.com', 'correct horse battery');
+        await answerCsrf('pending');
+        const login = http().expectOne('/api/auth/login');
+        expect(login.request.headers.get('X-CSRF-Token')).toBe('pending');
+        login.flush({ status });
+        await again;
+      },
+    );
+
+    it('a right code signs in: new token, the user, no pending step any more', async () => {
+      await startSession({}, null);
+      await password('mfaRequired');
+      const verified = session().verifyCode('123456');
+      await answerCsrf('pending');
+      const verify = http().expectOne({ method: 'POST', url: '/api/auth/mfa/verify' });
+      expect(verify.request.body).toEqual({ code: '123456' });
+      expect(verify.request.headers.get('X-CSRF-Token')).toBe('pending');
+      verify.flush({ status: 'signedIn' });
+      await answerCsrf('signed-in');
+      http().expectOne('/api/auth/me').flush(me());
+      await verified;
+      expect(session().user()?.email).toBe('user@example.com');
+      expect(session().pendingStep()).toBeNull();
+    });
+
+    it('keeps the pending step after a wrong code', async () => {
+      await startSession({}, null);
+      await password('mfaRequired');
+      const verified = session().verifyCode('000000');
+      await answerCsrf('pending');
+      failWith('/api/auth/mfa/verify', 400, ErrorCode.VALIDATION_FAILED, {
+        errors: { code: field('MFA_CODE_INVALID') },
+      });
+      await expect(verified).rejects.toMatchObject({ status: 400 });
+      expect(session().pendingStep()).toBe('mfaRequired');
+    });
+
+    it('drops an expired sign-in, also when the token of its session is gone first', async () => {
+      await startSession({}, null);
+      await password('mfaRequired');
+      const verified = session().verifyCode('123456');
+      await answerCsrf('pending');
+      failWith('/api/auth/mfa/verify', 403, ErrorCode.CSRF_INVALID);
+      await answerCsrf('fresh');
+      failWith('/api/auth/mfa/verify', 401, ErrorCode.MFA_SIGN_IN_EXPIRED);
+      await expect(verified).rejects.toMatchObject({ code: ErrorCode.MFA_SIGN_IN_EXPIRED });
+      expect(session().pendingStep()).toBeNull();
+      expect(session().takeSignInNote()).toBe('expired');
+    });
+
+    it('drops the pending step when the user leaves; the next token is a new one', async () => {
+      await startSession({}, null);
+      await password('mfaRequired');
+      session().dropPendingSignIn();
+      expect(session().pendingStep()).toBeNull();
+      expect(session().takeSignInNote()).toBeNull();
+      const again = password('signedIn');
+      await settle();
+      await answerCsrf('new');
+      http().expectOne('/api/auth/me').flush(me());
+      await expect(again).resolves.toBe('signedIn');
+    });
+
+    it('hands over the note for A03 once', async () => {
+      await startSession({}, null);
+      session().dropPendingSignIn('required');
+      expect(session().takeSignInNote()).toBe('required');
+      expect(session().takeSignInNote()).toBeNull();
+    });
   });
 
   it('sends the active language with the setup', async () => {

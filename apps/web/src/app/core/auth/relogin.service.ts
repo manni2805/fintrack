@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { ApiError } from '../api/api-error';
 import { HOME_URL, SessionService } from './session.service';
 
 /**
@@ -51,8 +52,10 @@ export class ReloginService {
   async signIn(password: string): Promise<void> {
     const email = this.emailState();
     if (email === null) return;
-    const me = await this.session.signIn(email, password);
-    const same = me.user.id === this.userId;
+    const status = await this.session.signIn(email, password);
+    // The code step of D02 is not built yet: the dialog shows the general error.
+    if (status !== 'signedIn') throw new ApiError(401, null);
+    const same = this.session.user()?.id === this.userId;
     this.close(same);
     // A different user: the session service already cleared the caches and ended the old session.
     if (!same) await this.router.navigateByUrl(HOME_URL);
