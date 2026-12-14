@@ -2777,6 +2777,61 @@
           "me"
         ]
       }
+    },
+    "/api/households/{hid}/accounts": {
+      "get": {
+        "description": "Not paged: a household has at most 100 accounts.",
+        "operationId": "listAccounts",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or balances are not shared with them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "All accounts of the household, in the order they were created",
+        "tags": [
+          "accounts"
+        ]
+      }
     }
   },
   "info": {
@@ -3864,6 +3919,98 @@
           "lastSeenAt",
           "userAgent",
           "current"
+        ]
+      },
+      "AccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "householdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "checking",
+              "savings",
+              "depot",
+              "cash",
+              "other"
+            ]
+          },
+          "bankKey": {
+            "type": "string",
+            "enum": [
+              "sparkasse",
+              "volksbank",
+              "deutsche-bank",
+              "commerzbank",
+              "dkb",
+              "comdirect",
+              "n26",
+              "trade-republic",
+              "postbank",
+              "santander",
+              "ing",
+              "consorsbank",
+              "targobank",
+              "hypovereinsbank",
+              "1822direkt",
+              "scalable-capital"
+            ],
+            "nullable": true,
+            "description": "A bank of the catalogue; never set together with `bankName`."
+          },
+          "bankName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60
+          },
+          "balanceCents": {
+            "type": "integer",
+            "minimum": -99999999999,
+            "maximum": 99999999999
+          },
+          "balanceUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a user last set the balance."
+          },
+          "attentionIgnoredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The last “Ignore” of “Check balance” since the balance was set."
+          },
+          "ownedByMe": {
+            "type": "boolean",
+            "description": "The signed-in user owns the account. Who else does is never in the response."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "householdId",
+          "name",
+          "type",
+          "bankKey",
+          "bankName",
+          "balanceCents",
+          "balanceUpdatedAt",
+          "attentionIgnoredAt",
+          "ownedByMe",
+          "createdAt"
         ]
       },
       "ProblemDetails": {

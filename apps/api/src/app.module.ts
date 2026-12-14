@@ -2,6 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AccountModule } from './account/account.module.js';
+import { AccountsModule } from './accounts/accounts.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { SessionTokenCheck } from './auth/csrf/session-token.check.js';
 import { AuthGuard } from './auth/session/auth.guard.js';
@@ -39,6 +40,7 @@ export class AppModule {
         HouseholdsModule,
         InvitationsModule,
         AccountModule,
+        AccountsModule,
       ],
       controllers: [HealthController],
       providers: [
