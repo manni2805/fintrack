@@ -16,7 +16,7 @@ One account: keep the balance up to date, see its savings goals and bookings.
 - `pn-banner tone="warning"` “Check balance” (when older than 30 days) with `action` “Change balance” and `secondaryAction` “Ignore”.
 - `pn-card` “Balance” with the amount and “Last changed …”; below it the primary action “Change balance”.
 - Section “Details”: account type, bank.
-- Section “Savings goals using this account”: per goal saved of target.
+- Section “Savings goals using this account”: per goal saved of target. Missing for a member who cannot see the goals.
 - Section “Recent transactions” with “Show all”.
 
 ## Actions
@@ -29,7 +29,7 @@ One account: keep the balance up to date, see its savings goals and bookings.
 ## Rules
 
 - “View” and “Layout” in the menu apply to all account pages (decision 29 Nov 2026).
-- An account can only be deleted when no savings goal points to it; otherwise the dialog explains which goals must be moved (`409 ACCOUNT_HAS_GOALS`, built with the savings goals). Deleting is final, without undo.
+- An account can only be deleted when no savings goal points to it; otherwise the API answers `409 ACCOUNT_HAS_GOALS`, without the goals, because the owner may not be allowed to see them. The dialog lists the goals to move from `GET /api/accounts/:id/goals`; on a `404` there it only says that savings goals use the account. Deleting is final, without undo.
 - “Ignore” stores `attention_ignored_at`: no “Check balance” for another 30 days. Setting the balance ends it.
 - Changing the account itself (name, settings) and deleting it only for the account’s owner or an admin; setting the balance and “Ignore” for the owner, an admin or members with `can_edit` while balances are shared; `ownedByMe` says whether the user is the owner, nobody sees who else is ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)).
 

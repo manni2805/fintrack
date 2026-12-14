@@ -23,8 +23,11 @@ Primary action: “Create savings goal” (`filled lg block`).
 
 ## Rules
 
-- Name unique within the household.
-- Target amount > 0.
+- Name of at most 60 characters, unique within the household without regard to case (`GOAL_NAME_TAKEN` at the field).
+- Target amount from €0.01 to €999,999,999.99.
+- The account is one of S06; a goal needs one. If it is gone or no longer visible when saving, the field shows `ACCOUNT_UNKNOWN`.
+- The target date can be in the past. A goal can repeat without a target date; “Custom” repeats every 1 to 999 units.
+- The device creates the id when the sheet opens, as in [B09](B09-add-account.md).
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Data

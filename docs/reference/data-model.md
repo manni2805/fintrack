@@ -1,6 +1,6 @@
 # Data model
 
-Imported on 2026-12-08 from the groundwork data model of 30 Nov 2026 (derived from the React prototype “FinTrack – Referenz v1”) and corrected with the review of 7 Dec 2026 and ADRs 0001–0017. Nothing of it is implemented yet; migrations follow this document.
+Imported on 2026-12-08 from the groundwork data model of 30 Nov 2026 (derived from the React prototype “FinTrack – Referenz v1”) and corrected with the review of 7 Dec 2026 and ADRs 0001–0017. It describes the whole plan, and migrations follow it; which tables exist already is decided by `apps/api/src/database/migrations`.
 
 **Diagram:** [`docs/diagrams/erm.d2`](../diagrams/erm.d2), rendered to [`erm.svg`](../diagrams/erm.svg) with `pnpm docs:diagrams`. If this document and `erm.d2` disagree, fix both in the same change.
 
@@ -296,29 +296,37 @@ Constraints (migration `Accounts1797260000000`): check constraints for the type,
 - A household has at most 100 accounts (`ACCOUNTS_PER_HOUSEHOLD`), counted under the lock of the household row.
 - “Check balance” is calculated, not stored: `needsBalanceCheck()` in `packages/shared` is true if both `balance_updated_at` and `attention_ignored_at` (if set) are more than 30 days ago.
 - A member who leaves or is removed no longer owns accounts in the household: `owner_id` becomes null in the transaction that ends the membership. The accounts stay, and returning does not bring the ownership back ([ADR 0011](../adr/0011-household-permissions-and-isolation.md)).
-- Deleting is final, without undo. An account with savings goals cannot be deleted (`goal` references it with `no action`); this rule comes with the savings goals.
+- Deleting is final, without undo. An account with savings goals cannot be deleted (`409 ACCOUNT_HAS_GOALS`; `goal` references it with `no action`).
 
 ### goal (savings goal)
 
-| Column           | Type                 | Note                                                                                                        |
-| ---------------- | -------------------- | ----------------------------------------------------------------------------------------------------------- |
-| id               | uuid PK              | unique (`household_id`, `id`)                                                                               |
-| household_id     | uuid → household     |                                                                                                             |
-| account_id       | uuid                 | FK (`household_id`, `account_id`) → account (`household_id`, `id`)                                          |
-| name             | text                 | unique within the household                                                                                 |
-| icon             | text                 | icon name (`GOAL_ICONS`)                                                                                    |
-| target_cents     | bigint               | > 0                                                                                                         |
-| due_date         | date null            |                                                                                                             |
-| repeat_rule      | jsonb                | `{type: none, weekly, monthly, quarterly, halfyearly, yearly, custom; every; unit: day, week, month, year}` |
-| cycle_no         | int                  | current cycle, starts at 1; server-owned                                                                    |
-| cycle_started_at | date                 |                                                                                                             |
-| reached_at       | date null            | set when the cycle's balance reaches the target                                                             |
-| created_by       | uuid null → app_user | `ON DELETE SET NULL`                                                                                        |
-| created_at       | timestamptz          |                                                                                                             |
+| Column           | Type                 | Note                                                                                                            |
+| ---------------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| id               | uuid PK              | from the device (UUID v7); unique (`household_id`, `id`)                                                        |
+| household_id     | uuid → household     |                                                                                                                 |
+| account_id       | uuid                 | the account that holds the money; FK (`household_id`, `account_id`) → account (`household_id`, `id`), no action |
+| name             | text                 | 1–60 characters, trimmed; unique within the household (case-insensitive)                                        |
+| icon             | text                 | icon name (`GOAL_ICONS` in `packages/shared`)                                                                   |
+| target_cents     | bigint               | 1 to 99,999,999,999 (just under €1 billion)                                                                     |
+| due_date         | date null            | 2000-01-01 to 2199-12-31, also in the past; null for no target date                                             |
+| repeat_rule      | jsonb                | `{type: none, weekly, monthly, quarterly, halfyearly, yearly, custom; every; unit: day, week, month, year}`     |
+| cycle_no         | int                  | **with the bookings:** current cycle, starts at 1; server-owned                                                 |
+| cycle_started_at | date                 | **with the bookings**                                                                                           |
+| reached_at       | date null            | **with the bookings:** set when the cycle's balance reaches the target                                          |
+| created_by       | uuid null → app_user | `ON DELETE SET NULL`                                                                                            |
+| created_at       | timestamptz          |                                                                                                                 |
+
+Constraints (migration `Goals1797270000000`, without the three columns of the cycle): check constraints for the lengths, the range of the target and of the due date, and exactly the shapes of the repeat rule; a unique index on (`household_id`, `lower(name)`); indexes on (`household_id`, `account_id`) and `created_by`.
+
+- The names of the icons are the constant `GOAL_ICONS` in `packages/shared/src/goal-icons.ts`. The API checks them, so a new icon needs no migration. **A name is stored in the database and is never renamed or removed.**
+- `repeat_rule` is `RepeatRule` in `packages/shared`: `{ "type": "yearly" }`, or `{ "type": "custom", "every": 2, "unit": "week" }` with `every` from 1 to 999. Only `custom` has `every` and `unit`. A goal can repeat without a due date.
+- A household has at most 100 savings goals (`GOALS_PER_HOUSEHOLD`), counted under the lock of the household row.
+- Columns of the type `date` are read and written as text (`YYYY-MM-DD`). The database connection has its own type parser for them, because the one of the driver makes a point in time of the date, in the time zone of the process.
+- Deleting is final, without undo. A dissolved household takes its goals and accounts with it in one statement.
 
 ### goal_cycle
 
-One row per completed cycle: PK (`goal_id`, `cycle_no`); `household_id`; FK (`household_id`, `goal_id`) → goal; `due_date` null, `paid_out_cents`, `ended_at`.
+Comes with the bookings. One row per completed cycle: PK (`goal_id`, `cycle_no`); `household_id`; FK (`household_id`, `goal_id`) → goal; `due_date` null, `paid_out_cents`, `ended_at`.
 
 ### booking (formerly `transaction`)
 
