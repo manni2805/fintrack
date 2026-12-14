@@ -47,17 +47,24 @@ describe('D02 with a second factor', () => {
     failWith('/api/me', 401, ErrorCode.UNAUTHENTICATED);
     await refresh();
     const dialog = () => document.body.querySelector<HTMLElement>('.pn-dialog')!;
+    /** The step is loaded on demand: waits until it is there and has the focus. */
+    const codeStep = () =>
+      vi.waitFor(async () => {
+        await refresh();
+        expect(document.activeElement).toBe(dialog().querySelector('input[name="code"]'));
+      });
     typeInto(dialog(), 'password', 'my password 123');
     click(dialog(), 'Sign in');
     await settle();
     http().expectOne('/api/auth/login').flush({ status });
     await refresh();
+    if (status === 'mfaRequired') await codeStep();
     const send = async (code: string) => {
       typeInto(dialog(), 'code', code);
       click(dialog(), 'Sign in');
       await settle();
     };
-    return { save: () => save, dialog, refresh, send };
+    return { save: () => save, dialog, refresh, send, codeStep };
   }
 
   it('asks for the code in the same dialog, with the focus in the field', async () => {
@@ -127,7 +134,7 @@ describe('D02 with a second factor', () => {
   });
 
   it('returns to the password when the sign-in expired; the input is still kept', async () => {
-    const { dialog, refresh, send } = await expireAndSignIn('mfaRequired');
+    const { dialog, refresh, send, codeStep } = await expireAndSignIn('mfaRequired');
     await send('123456');
     await answerCsrf('pending');
     failWith(VERIFY, 403, ErrorCode.CSRF_INVALID);
@@ -148,7 +155,7 @@ describe('D02 with a second factor', () => {
     await settle();
     await answerCsrf('pre-session');
     http().expectOne('/api/auth/login').flush({ status: 'mfaRequired' });
-    await refresh();
+    await codeStep();
     expect(dialog().querySelector<HTMLInputElement>('input[name="code"]')!.value).toBe('');
     await send('654321');
     await answerCsrf('pending');
