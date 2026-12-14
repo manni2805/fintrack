@@ -24,7 +24,13 @@ describe('recovery codes (ADR 0024)', () => {
     expect(recoveryCodeHash(typed)).toEqual(recoveryCodeHash('ABCD-EFGH-IJKL-MNOP'));
   });
 
-  it.each(['', '123456', 'ABCD-EFGH-IJKL', 'ABCD-EFGH-IJKL-MNOP-Q', 'ABCD-EFGH-IJKL-MNO1', '----'])(
+  it('read 0 as O and 1 as I: the codes contain neither, but people copy them from paper', () => {
+    expect(recoveryCodeHash('ABCD-EFGH-1JKL-MN0P')).toEqual(
+      recoveryCodeHash('ABCD-EFGH-IJKL-MNOP'),
+    );
+  });
+
+  it.each(['', '123456', 'ABCD-EFGH-IJKL', 'ABCD-EFGH-IJKL-MNOP-Q', 'ABCD-EFGH-IJKL-MNO8', '----'])(
     'refuse text of another form: %j',
     (typed) => {
       expect(recoveryCodeHash(typed)).toBeNull();
