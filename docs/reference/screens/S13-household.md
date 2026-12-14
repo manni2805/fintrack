@@ -29,6 +29,7 @@ Manage the active household: members, invitations, sharing.
 - Permissions: [ADR 0011](../../adr/0011-household-permissions-and-isolation.md). Admins can do everything; members with `can_edit` manage goals, rates, bookings and balances of shared areas; accounts are changed only by their owner or an admin.
 - The last admin must hand over before leaving and cannot be demoted.
 - When the last member leaves or deletes their account, the household is deleted.
+- Accounts of a member who leaves stay in the household without an owner; returning does not bring the ownership back. Dissolving deletes the accounts.
 - Private household: no invitations, no sharing, cannot be deleted.
 
 ## Data

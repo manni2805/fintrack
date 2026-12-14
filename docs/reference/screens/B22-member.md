@@ -23,6 +23,7 @@ No primary action.
 
 - “Make manager” adds an admin, it does not hand over; “Remove member” with `PnDialog.confirm()`.
 - The last admin cannot be demoted or removed.
+- Accounts of a removed member stay in the household without an owner; admins look after them.
 - Offline: “Make manager” / “Make member” and “Remove member” are disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Implementation status (households slice)

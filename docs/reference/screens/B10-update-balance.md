@@ -19,7 +19,8 @@ Primary action: “Save balance” (`filled lg block`).
 
 ## Rules
 
-- Sets `balance_updated_at`; the badge “Check balance” disappears.
+- Sets `balance_updated_at`, also when the amount is the same, and ends an “Ignore”; the badge “Check balance” disappears.
+- Negative amounts are allowed (overdrawn account).
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Data

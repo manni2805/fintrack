@@ -12,7 +12,7 @@ Add an account (also used for editing, with “Save changes”).
 
 - Text “You enter the balance yourself and change it whenever you like.”
 - Name
-- Account type (checking account, savings account, depot, cash, …; `pn-select`)
+- Account type (checking account, savings account, depot, cash, other; `pn-select`)
 - Bank (optional; `pn-select` of the bank catalogue with the household’s own logos or initials, own bank possible)
 - Current balance (“Leave empty for €0.00.”)
 
@@ -22,7 +22,10 @@ Primary action: “Add account” (`filled lg block`).
 
 ## Rules
 
-- Name unique within the household.
+- Name of at most 60 characters, unique within the household without regard to case (`ACCOUNT_NAME_TAKEN` at the field).
+- A bank of the list or an own bank, not both.
+- The device creates the id when the sheet opens, so “Add account” can be sent again after a lost answer without a second account. `409 ID_CONFLICT` usually means that the account was stored and has been changed since.
+- The current balance belongs to adding only; when editing, the balance is changed with B10.
 - Creating needs admin or `can_edit` with shared balances; the creator becomes the owner. Editing the account itself (“Save changes”) only for the owner or an admin.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
