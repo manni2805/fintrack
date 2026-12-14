@@ -47,7 +47,7 @@ describe('own sessions (S15, ADR 0012)', () => {
       .post('/api/auth/login')
       .set({ ...withSession(pre, ip), 'User-Agent': agent })
       .send({ email: user.email, password: user.password });
-    expect(response.status).toBe(204);
+    expect(response.status).toBe(200);
     const token = /__Host-fintrack_session=([^;]+)/.exec(
       ([] as string[]).concat(response.headers['set-cookie'] ?? []).join(';'),
     )![1]!;

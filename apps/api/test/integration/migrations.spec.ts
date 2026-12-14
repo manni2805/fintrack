@@ -20,6 +20,15 @@ describe('database migrations', () => {
     await dataSource.destroy();
   });
 
+  /** Reverts migrations, newest first, up to and including `name`. */
+  const undoThrough = async (name: string) => {
+    const applied = () =>
+      dataSource.query(`SELECT 1 FROM ${MIGRATIONS_TABLE} WHERE name = $1`, [name]);
+    while ((await applied()).length > 0) {
+      await dataSource.undoLastMigration({ transaction: 'each' });
+    }
+  };
+
   it('runs the baseline first, then the slices in order', () => {
     expect(migrations.map((migration) => migration.name)).toEqual([
       'Baseline1796688000000',
@@ -27,6 +36,10 @@ describe('database migrations', () => {
       'InvitationsAndResetTokens1796900000000',
       'HouseholdInvitations1797000000000',
       'ResetTokenPerOriginClass1797100000000',
+      'SessionAuthMethod1797200000000',
+      'AccountsWithoutPassword1797210000000',
+      'PendingSignIn1797220000000',
+      'SecondFactor1797230000000',
     ]);
   });
 
@@ -74,13 +87,86 @@ describe('database migrations', () => {
         [user!.id, Buffer.alloc(32, byte), origin],
       );
     }
-    await dataSource.undoLastMigration({ transaction: 'each' });
+    await undoThrough('ResetTokenPerOriginClass1797100000000');
     expect(
       await dataSource.query('SELECT origin FROM password_reset_token WHERE user_id = $1', [
         user!.id,
       ]),
     ).toEqual([{ origin: 'cli' }]);
     await dataSource.runMigrations({ transaction: 'each' });
+  });
+
+  it('marks existing signed-in sessions as started with the password, pre-sessions not', async () => {
+    await dataSource.runMigrations({ transaction: 'each' });
+    await undoThrough('SessionAuthMethod1797200000000');
+    const [user] = (await dataSource.query(
+      `INSERT INTO app_user (id, email, name, password_hash, password_pepper_id, password_changed_at)
+       VALUES (gen_random_uuid(), 'migration-session@example.test', 'Erika Musterfrau', 'not-a-hash', 1, now())
+       RETURNING id`,
+    )) as { id: string }[];
+    for (const [userId, byte] of [
+      [user!.id, 11],
+      [null, 12],
+    ] as const) {
+      await dataSource.query(
+        `INSERT INTO user_session (id, public_id, user_id, token_hash, csrf_token_hash, created_at, last_seen_at, idle_expires_at, absolute_expires_at)
+         VALUES (gen_random_uuid(), gen_random_uuid(), $1, $2, $2, now(), now(), now(), now())`,
+        [userId, Buffer.alloc(32, byte)],
+      );
+    }
+    await dataSource.runMigrations({ transaction: 'each' });
+    expect(
+      await dataSource.query(
+        'SELECT user_id, auth_method, mfa_verified_at FROM user_session ORDER BY token_hash',
+      ),
+    ).toEqual([
+      { user_id: user!.id, auth_method: 'password', mfa_verified_at: null },
+      { user_id: null, auth_method: null, mfa_verified_at: null },
+    ]);
+  });
+
+  it('reverts the second factor with data in its tables; signed-in sessions stay', async () => {
+    await dataSource.runMigrations({ transaction: 'each' });
+    await dataSource.query('DELETE FROM user_session');
+    const [user] = (await dataSource.query(
+      `INSERT INTO app_user (id, email, name, password_hash, password_pepper_id, password_changed_at)
+       VALUES (gen_random_uuid(), 'migration-mfa@example.test', 'Erika Musterfrau', 'not-a-hash', 1, now())
+       RETURNING id`,
+    )) as { id: string }[];
+    await dataSource.query(
+      `INSERT INTO user_totp (user_id, secret, secret_pepper_id, created_at, confirmed_at, last_step)
+       VALUES ($1, $2, 1, now(), now(), 1)`,
+      [user!.id, Buffer.alloc(48, 1)],
+    );
+    await dataSource.query(
+      `INSERT INTO user_recovery_code (id, user_id, code_hash, created_at)
+       VALUES (gen_random_uuid(), $1, $2, now())`,
+      [user!.id, Buffer.alloc(32, 1)],
+    );
+    for (const [userId, pendingUserId, byte] of [
+      [user!.id, null, 21],
+      [null, user!.id, 22],
+      [null, null, 23],
+    ] as const) {
+      await dataSource.query(
+        `INSERT INTO user_session (id, public_id, user_id, auth_method, mfa_verified_at, pending_user_id, pending_purpose,
+                                   token_hash, csrf_token_hash, created_at, last_seen_at, idle_expires_at, absolute_expires_at)
+         VALUES (gen_random_uuid(), gen_random_uuid(), $1::uuid,
+                 CASE WHEN $1::uuid IS NULL THEN NULL ELSE 'password' END,
+                 CASE WHEN $1::uuid IS NULL THEN NULL ELSE now() END,
+                 $2::uuid, CASE WHEN $2::uuid IS NULL THEN NULL ELSE 'verify' END,
+                 $3, $3, now(), now(), now(), now())`,
+        [userId, pendingUserId, Buffer.alloc(32, byte)],
+      );
+    }
+    await undoThrough('SessionAuthMethod1797200000000');
+    // A pending sign-in would look like an anonymous pre-session afterwards, so it goes.
+    expect(await dataSource.query('SELECT user_id FROM user_session ORDER BY token_hash')).toEqual([
+      { user_id: user!.id },
+      { user_id: null },
+    ]);
+    await dataSource.runMigrations({ transaction: 'each' });
+    expect(await dataSource.query('SELECT 1 FROM user_totp')).toEqual([]);
   });
 
   it('never synchronizes the schema from entities', () => {
@@ -105,8 +191,12 @@ describe('migration command', () => {
       'Applied migration InvitationsAndResetTokens1796900000000',
       'Applied migration HouseholdInvitations1797000000000',
       'Applied migration ResetTokenPerOriginClass1797100000000',
-      'Database schema is up to date (5 migrations applied)',
-      'Reverted migration ResetTokenPerOriginClass1797100000000',
+      'Applied migration SessionAuthMethod1797200000000',
+      'Applied migration AccountsWithoutPassword1797210000000',
+      'Applied migration PendingSignIn1797220000000',
+      'Applied migration SecondFactor1797230000000',
+      'Database schema is up to date (9 migrations applied)',
+      'Reverted migration SecondFactor1797230000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

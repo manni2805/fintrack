@@ -39,6 +39,8 @@ The invitation is used up when the account is created. If the command notes that
 
 If the address has no account, the command says so and creates nothing.
 
+A new password does not remove a second factor. If the person also lost the phone and the recovery codes, see [A user lost the phone](two-factor-sign-in.md#a-user-lost-the-phone).
+
 ## If something goes wrong
 
 | Message or exit code                                   | Meaning and fix                                                                                                                      |

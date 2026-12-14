@@ -402,7 +402,11 @@
       "RESET_TOKEN_INVALID": "Dieser Link ist nicht mehr gültig.",
       "LAST_ADMIN": "Mach zuerst eine andere Person zum Verwalter.",
       "ALREADY_MEMBER": "Du bist bereits Mitglied in diesem Haushalt.",
-      "MAIL_DELIVERY_FAILED": "Die E-Mail konnte nicht gesendet werden. Es wurde nichts geändert – versuche es später noch einmal oder lade per Link ein."
+      "MAIL_DELIVERY_FAILED": "Die E-Mail konnte nicht gesendet werden. Es wurde nichts geändert – versuche es später noch einmal oder lade per Link ein.",
+      "MFA_SIGN_IN_EXPIRED": "Die Anmeldung ist abgelaufen. Melde dich noch einmal an.",
+      "MFA_ALREADY_ENABLED": "Der zweite Faktor ist bereits eingerichtet.",
+      "MFA_NOT_ENABLED": "Es ist kein zweiter Faktor eingerichtet.",
+      "MFA_ENROLMENT_EXPIRED": "Die Einrichtung ist abgelaufen. Beginne noch einmal."
     },
     "field": {
       "IS_NOT_EMPTY": "Fülle dieses Feld aus.",
@@ -415,7 +419,8 @@
       "PASSWORD_MISMATCH": "Die Passwörter stimmen nicht überein.",
       "INVALID": "Prüfe diese Eingabe.",
       "HOUSEHOLD_NAME_TAKEN": "Du hast bereits einen Haushalt mit diesem Namen.",
-      "MAIL_DISABLED": "Dieses FinTrack kann keine E-Mails senden. Bitte die Person, die es verwaltet, um Hilfe."
+      "MAIL_DISABLED": "Dieses FinTrack kann keine E-Mails senden. Bitte die Person, die es verwaltet, um Hilfe.",
+      "MFA_CODE_INVALID": "Der Code stimmt nicht, ist abgelaufen oder wurde schon benutzt."
     }
   },
   "notification": {

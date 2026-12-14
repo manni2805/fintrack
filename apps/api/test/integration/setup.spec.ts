@@ -58,6 +58,7 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
       expect(response.body).toEqual({
         setupRequired: true,
         registrationMode: 'open',
+        localMfa: 'optional',
         mailEnabled: false,
       });
     });
@@ -110,7 +111,8 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
     beforeAll(async () => {
       const result = await setup({ ...ADMIN, email: '  Erika@Example.org ' });
       session = result.session;
-      expect(result.response.status).toBe(204);
+      expect(result.response.status).toBe(200);
+      expect(result.response.body).toEqual({ status: 'signedIn' });
       signedInToken = sessionCookieOf(result.response)!;
     });
 
@@ -195,7 +197,7 @@ describe('concurrent instance setup', () => {
           .set(withSession(second))
           .send({ ...ADMIN, email: 'second@example.org' }),
       ]);
-      expect(responses.map((response) => response.status).sort()).toEqual([204, 409]);
+      expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
       const users = await app.get(DataSource).query('SELECT count(*)::int AS count FROM app_user');
       expect(users).toEqual([{ count: 1 }]);
       const households = await app

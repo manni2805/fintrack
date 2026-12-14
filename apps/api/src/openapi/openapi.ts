@@ -19,6 +19,7 @@ const PREVIEW_CONFIG: AppConfig = {
   pepper: { id: 1, value: 'unused-in-preview-mode-unused-in-preview-mode', previous: null },
   registrationMode: 'invite',
   householdInviteSignup: false,
+  localMfa: 'optional',
   smtp: null,
   logLevel: 'error',
 };

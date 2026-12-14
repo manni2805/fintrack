@@ -6,7 +6,7 @@
 
 ## Context and problem statement
 
-FinTrack holds financial data of several people and targets OWASP ASVS 5.0 Level 2. It signs in with e-mail and password (no OIDC or passkeys in v1). How are passwords stored, how do sessions work, and how are CSRF and one-time links protected?
+FinTrack holds financial data of several people and targets OWASP ASVS 5.0 Level 2. It signs in with e-mail and password (no OIDC or passkeys in v1); since 2026-12-14 optionally with a second factor, see [ADR 0024](0024-mfa-for-local-sign-in.md). How are passwords stored, how do sessions work, and how are CSRF and one-time links protected?
 
 ## Considered options
 
@@ -102,5 +102,6 @@ Sign-up, app invitations, password reset by link, password change, the session l
 
 ## More information
 
+- [ADR 0024](0024-mfa-for-local-sign-in.md) adds the second factor: the pending sign-in between password and code, accounts without a password, `AUTH_LOCAL_MFA`. Sign-in, sign-up and setup answer `200` with a status since then.
 - Runtime: [sign-in](../architecture/06-runtime.md#sign-in-with-session-and-csrf), data model: [identity](../reference/data-model.md#identity-and-sessions), API: [authentication](../reference/api.md#authentication-and-account)
 - OWASP Password Storage Cheat Sheet; ASVS 5.0 chapters on authentication, session management and web frontend security

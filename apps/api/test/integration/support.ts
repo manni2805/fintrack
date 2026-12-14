@@ -62,6 +62,7 @@ export function testConfig(
     pepper: { id: 1, value: 'integration-test-pepper-0123456789abcdef', previous: null },
     registrationMode: 'invite',
     householdInviteSignup: false,
+    localMfa: 'optional',
     smtp: null,
     logLevel: 'info',
     ...overrides,
@@ -271,7 +272,7 @@ export async function signIn(
     .post('/api/auth/login')
     .set(withSession(pre, ip))
     .send({ email: credentials.email, password: credentials.password });
-  if (response.status !== 204) throw new Error(`POST /api/auth/login answered ${response.status}`);
+  if (response.status !== 200) throw new Error(`POST /api/auth/login answered ${response.status}`);
   const token = sessionCookieOf(response);
   if (token === undefined) throw new Error('POST /api/auth/login set no session cookie');
   return fetchCsrf(server, { token, ip });

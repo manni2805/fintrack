@@ -60,6 +60,7 @@ describe('loadConfig', () => {
       pepper: { id: 1, value: PEPPER, previous: null },
       registrationMode: 'invite',
       householdInviteSignup: false,
+      localMfa: 'optional',
       smtp: null,
       logLevel: 'info',
     });
@@ -74,6 +75,7 @@ describe('loadConfig', () => {
         DATABASE_NAME: 'ft',
         DATABASE_USER: 'ft_app',
         REGISTRATION_MODE: 'closed',
+        AUTH_LOCAL_MFA: 'required',
         HOUSEHOLD_INVITE_SIGNUP: 'true',
         LOG_LEVEL: 'debug',
         SMTP_HOST: 'mail.example.org',
@@ -88,6 +90,7 @@ describe('loadConfig', () => {
     expect(config.port).toBe(8080);
     expect(config.database).toMatchObject({ port: 5433, name: 'ft', user: 'ft_app' });
     expect(config.registrationMode).toBe('closed');
+    expect(config.localMfa).toBe('required');
     expect(config.householdInviteSignup).toBe(true);
     expect(config.logLevel).toBe('debug');
     expect(config.smtp).toEqual({
@@ -217,6 +220,8 @@ describe('loadConfig', () => {
       'PEPPER_PREVIOUS must be at least 32 characters long',
     ],
     [{ REGISTRATION_MODE: 'everyone' }, 'REGISTRATION_MODE must be one of: open, invite, closed'],
+    [{ AUTH_LOCAL_MFA: 'true' }, 'AUTH_LOCAL_MFA must be one of: optional, required'],
+    [{ AUTH_LOCAL_MFA: 'Required' }, 'AUTH_LOCAL_MFA must be one of: optional, required'],
     [{ HOUSEHOLD_INVITE_SIGNUP: 'yes' }, 'HOUSEHOLD_INVITE_SIGNUP must be one of: true, false'],
     [{ HOUSEHOLD_INVITE_SIGNUP: 'TRUE' }, 'HOUSEHOLD_INVITE_SIGNUP must be one of: true, false'],
     [{ HOUSEHOLD_INVITE_SIGNUP: '1' }, 'HOUSEHOLD_INVITE_SIGNUP must be one of: true, false'],

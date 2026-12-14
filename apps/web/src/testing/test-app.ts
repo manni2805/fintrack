@@ -159,6 +159,7 @@ export async function startSession(
     setupRequired: false,
     registrationMode: 'invite',
     mailEnabled: false,
+    localMfa: 'optional',
     ...config,
   };
   const started = TestBed.inject(SessionService).start();

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDataSourceOptions } from '../../src/database/data-source-options.js';
@@ -79,7 +79,9 @@ describe('authentication schema', () => {
       'rate_limit_counter',
       'typeorm_migrations',
       'user_preferences',
+      'user_recovery_code',
       'user_session',
+      'user_totp',
     ]);
   });
 
@@ -117,15 +119,16 @@ describe('authentication schema', () => {
       'username citext null',
       'email citext',
       'email_verified_at timestamp with time zone null',
-      'password_hash text',
-      'password_pepper_id smallint',
-      'password_changed_at timestamp with time zone',
+      'password_hash text null',
+      'password_pepper_id smallint null',
+      'password_changed_at timestamp with time zone null',
       'is_instance_admin boolean',
       'photo bytea null',
       'created_at timestamp with time zone',
     ]);
     expect(await constraintNames('app_user')).toEqual([
       'ck_app_user_name_not_blank',
+      'ck_app_user_password_complete',
       'ck_app_user_password_pepper_id',
       'ck_app_user_username_format',
       'pk_app_user',
@@ -155,11 +158,24 @@ describe('authentication schema', () => {
       'absolute_expires_at timestamp with time zone',
       'reauthenticated_at timestamp with time zone null',
       'user_agent text null',
+      'auth_method text null',
+      'mfa_verified_at timestamp with time zone null',
+      'pending_user_id uuid null',
+      'pending_purpose text null',
+      'pending_attempts smallint',
     ]);
     expect(await constraintNames('user_session')).toEqual([
+      'ck_user_session_auth_method',
+      'ck_user_session_auth_method_with_user',
       'ck_user_session_csrf_token_hash_length',
+      'ck_user_session_mfa_verified_with_user',
+      'ck_user_session_pending_complete',
+      'ck_user_session_pending_purpose',
+      'ck_user_session_signed_in_or_pending',
       'ck_user_session_token_hash_length',
+      'fk_user_session_pending_user_id',
       'fk_user_session_user_id',
+      'ix_user_session_pending_user_id',
       'ix_user_session_user_id',
       'pk_user_session',
       'uq_user_session_public_id',
@@ -172,6 +188,30 @@ describe('authentication schema', () => {
         [randomUUID(), randomUUID(), Buffer.alloc(32)],
       ),
     ).rejects.toThrow(/ck_user_session_token_hash_length/);
+  });
+
+  it('ties the sign-in method and the second factor to a signed-in session', async () => {
+    const userId = await insertUser('session-method@example.org');
+    const insert = (user: string | null, method: string | null, mfaVerifiedAt: Date | null) =>
+      dataSource.query(
+        `INSERT INTO user_session (id, public_id, user_id, token_hash, csrf_token_hash, created_at, last_seen_at, idle_expires_at, absolute_expires_at, auth_method, mfa_verified_at)
+         VALUES ($1, $2, $3, $4, $5, now(), now(), now(), now(), $6, $7)`,
+        [randomUUID(), randomUUID(), user, randomBytes(32), randomBytes(32), method, mfaVerifiedAt],
+      );
+    await expect(insert(userId, 'password', new Date())).resolves.toBeDefined();
+    await expect(insert(null, null, null)).resolves.toBeDefined();
+    await expect(insert(userId, 'carrier-pigeon', null)).rejects.toThrow(
+      /ck_user_session_auth_method"/,
+    );
+    await expect(insert(userId, null, null)).rejects.toThrow(
+      /ck_user_session_auth_method_with_user/,
+    );
+    await expect(insert(null, 'password', null)).rejects.toThrow(
+      /ck_user_session_auth_method_with_user/,
+    );
+    await expect(insert(null, null, new Date())).rejects.toThrow(
+      /ck_user_session_mfa_verified_with_user/,
+    );
   });
 
   it('defines user_preferences with defaults and allowed values', async () => {
@@ -275,8 +315,8 @@ describe('authentication schema', () => {
     );
     await dataSource.query(`INSERT INTO user_preferences (user_id) VALUES ($1)`, [userId]);
     await dataSource.query(
-      `INSERT INTO user_session (id, public_id, user_id, token_hash, csrf_token_hash, created_at, last_seen_at, idle_expires_at, absolute_expires_at)
-       VALUES ($1, $2, $3, $4, $5, now(), now(), now(), now())`,
+      `INSERT INTO user_session (id, public_id, user_id, token_hash, csrf_token_hash, created_at, last_seen_at, idle_expires_at, absolute_expires_at, auth_method)
+       VALUES ($1, $2, $3, $4, $5, now(), now(), now(), now(), 'password')`,
       [randomUUID(), randomUUID(), userId, Buffer.alloc(32, 1), Buffer.alloc(32, 2)],
     );
     await dataSource.query(

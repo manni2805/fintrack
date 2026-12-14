@@ -56,7 +56,7 @@ describe('ReloginService (E5)', () => {
     await settle();
     const login = http().expectOne('/api/auth/login');
     expect(login.request.body).toEqual({ email: 'user@example.com', password: 'my password 123' });
-    login.flush(null, { status: 204, statusText: 'No Content' });
+    login.flush({ status: 'signedIn' });
     await answerCsrf('new');
     http().expectOne('/api/auth/me').flush(me());
     await signedIn;
@@ -91,7 +91,7 @@ describe('ReloginService (E5)', () => {
 
     const signedIn = relogin().signIn('other password');
     await settle();
-    http().expectOne('/api/auth/login').flush(null, { status: 204, statusText: 'No Content' });
+    http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
     await answerCsrf('other');
     http()
       .expectOne('/api/auth/me')

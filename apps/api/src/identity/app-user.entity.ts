@@ -1,4 +1,5 @@
 import { Column, CreateDateColumn, Entity, PrimaryColumn } from 'typeorm';
+import type { StoredPassword } from '../auth/password/password-hasher.js';
 
 /** A user of the instance (data model: app_user). Never returned to a client as it is. */
 @Entity({ name: 'app_user' })
@@ -17,20 +18,31 @@ export class AppUser {
   @Column('timestamptz', { nullable: true })
   emailVerifiedAt!: Date | null;
 
-  /** Argon2id encoded hash (PHC string with parameters and salt). */
-  @Column('text')
-  passwordHash!: string;
+  /**
+   * Argon2id encoded hash (PHC string with parameters and salt). Null – together with the two
+   * columns below – for an account without a password: it cannot sign in with one (ADR 0024).
+   */
+  @Column('text', { nullable: true })
+  passwordHash!: string | null;
 
   /** Id of the pepper the hash was made with (ADR 0012). */
-  @Column('smallint')
-  passwordPepperId!: number;
+  @Column('smallint', { nullable: true })
+  passwordPepperId!: number | null;
 
-  @Column('timestamptz')
-  passwordChangedAt!: Date;
+  @Column('timestamptz', { nullable: true })
+  passwordChangedAt!: Date | null;
 
   @Column('boolean', { default: false })
   isInstanceAdmin!: boolean;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
+}
+
+/** The stored password of a user, or `null` for an account without one. */
+export function storedPasswordOf(
+  user: Pick<AppUser, 'passwordHash' | 'passwordPepperId'>,
+): StoredPassword | null {
+  if (user.passwordHash === null || user.passwordPepperId === null) return null;
+  return { hash: user.passwordHash, pepperId: user.passwordPepperId };
 }

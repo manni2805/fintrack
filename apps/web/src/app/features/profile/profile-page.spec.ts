@@ -155,7 +155,7 @@ describe('S15 Profile', () => {
 
     const signedIn = relogin.signIn('my password 123');
     await settle();
-    http().expectOne('/api/auth/login').flush(null, { status: 204, statusText: 'No Content' });
+    http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
     await answerCsrf('new');
     http().expectOne('/api/auth/me').flush(me());
     await signedIn;

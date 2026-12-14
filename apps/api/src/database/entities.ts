@@ -5,7 +5,9 @@ import { HouseholdMember } from '../households/household-member.entity.js';
 import { AppUser } from '../identity/app-user.entity.js';
 import { PasswordResetToken } from '../identity/password-reset-token.entity.js';
 import { UserPreferences } from '../identity/user-preferences.entity.js';
+import { UserRecoveryCode } from '../identity/user-recovery-code.entity.js';
 import { UserSession } from '../identity/user-session.entity.js';
+import { UserTotp } from '../identity/user-totp.entity.js';
 import { InstanceSettings } from '../instance/instance-settings.entity.js';
 import { AppInvitation } from '../invitations/app-invitation.entity.js';
 
@@ -23,5 +25,7 @@ export const entities = [
   InstanceSettings,
   PasswordResetToken,
   UserPreferences,
+  UserRecoveryCode,
   UserSession,
+  UserTotp,
 ];

@@ -11,6 +11,8 @@ import type {
   PreferencesResponse,
   RegisterRequest,
   SetupRequest,
+  SignInResponse,
+  SignInStatus,
 } from '@fintrack/shared';
 import { type Observable, Subject, firstValueFrom } from 'rxjs';
 import { LanguageService } from '../../i18n/language.service';
@@ -85,9 +87,10 @@ export class SessionService {
   /** A00: creates the instance admin and signs it in; the active language goes to the account. */
   async setUp(input: AccountInput): Promise<void> {
     const body: SetupRequest = { ...input, language: this.language.lang() };
-    await firstValueFrom(this.http.post<null>('/api/setup', body, noRelogin()));
+    const answer = this.http.post<SignInResponse>('/api/setup', body, noRelogin());
+    const { status } = await firstValueFrom(answer);
     this.markSetUp();
-    await this.startedNewSession();
+    await this.startedNewSession(status);
   }
 
   /** The instance has its admin (after A00, or `409 SETUP_ALREADY_COMPLETED` from someone else). */
@@ -98,15 +101,15 @@ export class SessionService {
   /** A02 / A05: creates an account (with the token of an invitation link) and signs it in. */
   async register(input: AccountInput & { invitationToken?: string }): Promise<void> {
     const body: RegisterRequest = { ...input, language: this.language.lang() };
-    await firstValueFrom(this.http.post<null>('/api/auth/register', body, noRelogin()));
-    await this.startedNewSession();
+    const answer = this.http.post<SignInResponse>('/api/auth/register', body, noRelogin());
+    await this.startedNewSession((await firstValueFrom(answer)).status);
   }
 
   /** A03 and the re-login dialog D02. */
   async signIn(email: string, password: string): Promise<MeResponse> {
     const body: LoginRequest = { email, password };
-    await firstValueFrom(this.http.post<null>('/api/auth/login', body, noRelogin()));
-    return this.startedNewSession();
+    const answer = this.http.post<SignInResponse>('/api/auth/login', body, noRelogin());
+    return this.startedNewSession((await firstValueFrom(answer)).status);
   }
 
   /** B25: the password changes and this session is replaced by a new one. */
@@ -237,8 +240,16 @@ export class SessionService {
     }
   }
 
-  /** After setup, sign-up and sign-in: the token and the user of the new session. */
-  private async startedNewSession(): Promise<MeResponse> {
+  /**
+   * After setup, sign-up and sign-in: the token and the user of the new session. While a second
+   * factor is missing nobody is signed in; its screens come with the web slice of ADR 0024, until
+   * then the page shows the general error.
+   */
+  private async startedNewSession(status: SignInStatus): Promise<MeResponse> {
+    if (status !== 'signedIn') {
+      this.csrf.invalidate();
+      throw new ApiError(401, null);
+    }
     await this.csrf.refresh();
     const me = await this.loadUser();
     if (!me) throw new ApiError(401, null);

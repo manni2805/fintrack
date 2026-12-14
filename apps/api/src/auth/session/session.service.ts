@@ -1,37 +1,56 @@
 import { randomUUID } from 'node:crypto';
+import { ErrorCode } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { DataSource, type EntityManager, LessThanOrEqual } from 'typeorm';
+import { DataSource, type EntityManager, IsNull, LessThanOrEqual, Not } from 'typeorm';
 import { CLOCK, type Clock } from '../../common/clock.js';
 import { uuidv7 } from '../../common/uuid.js';
+import { ApiException } from '../../http/api-exception.js';
 import { shortUserAgent } from '../../http/user-agent.js';
-import { UserSession } from '../../identity/user-session.entity.js';
+import {
+  type AuthMethod,
+  type PendingPurpose,
+  UserSession,
+} from '../../identity/user-session.entity.js';
+import { MfaPolicyService } from '../mfa/mfa-policy.service.js';
+import { lacksSecondFactor } from '../sign-in/next-sign-in-step.js';
+import { endSessionsOfUser } from './end-sessions.js';
 import { SESSION_COOKIE, readSessionCookie, sessionCookieOptions } from './session-cookie.js';
-import { isExpired, newSessionTimes, touchedTimes } from './session-lifetime.js';
+import { type SessionTimes, isExpired, newSessionTimes, touchedTimes } from './session-lifetime.js';
 import { deriveCsrfToken, newSessionToken, sha256 } from './tokens.js';
 
 /** The valid session of a request. Never sent to a client. */
 export interface ActiveSession {
   id: string;
-  /** `null` for an anonymous pre-session. */
+  /** `null` for a pre-session: anonymous, or a sign-in that still needs its second factor. */
   userId: string | null;
   /** The cookie value, needed to derive the CSRF token. */
   token: string;
   csrfTokenHash: Buffer;
 }
 
-/** What a signed-in session records about its start (session list S15, ADR 0012). */
-export interface SessionDetails {
-  /** The `User-Agent` header as sent; stored shortened (`shortUserAgent`). */
-  userAgent?: unknown;
+/** What a signed-in session records about its start (session list S15, ADR 0012, ADR 0024). */
+export interface SignedInStart {
+  userId: string;
+  authMethod: AuthMethod;
+  /** When the second factor was checked for this sign-in, or `null`. */
+  mfaVerifiedAt: Date | null;
   /** The user typed the password for this session: sets `reauthenticated_at`. */
-  passwordConfirmed?: boolean;
+  passwordConfirmed: boolean;
+  /** The `User-Agent` header as sent; stored shortened (`shortUserAgent`). */
+  userAgent: unknown;
 }
 
-/** The details of a session that starts because the user just typed their password. */
-export function passwordSession(request: Request): SessionDetails {
-  return { userAgent: request.headers['user-agent'], passwordConfirmed: true };
+export type { PendingPurpose };
+
+/** A sign-in with the right password that still needs its second factor (ADR 0024). */
+export interface PendingSignIn {
+  sessionId: string;
+  userId: string;
 }
+
+/** How many codes one pending sign-in may try; a right one ends it anyway. */
+export const MAX_PENDING_ATTEMPTS = 5;
 
 /** A session that was just created; its token goes into the cookie, never into a body. */
 export interface StartedSession extends ActiveSession {
@@ -51,6 +70,7 @@ export class SessionService {
   constructor(
     private readonly dataSource: DataSource,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly policy: MfaPolicyService,
   ) {}
 
   /** The valid session of the request's cookie, or `null`. */
@@ -63,35 +83,116 @@ export class SessionService {
     return session;
   }
 
+  /** Creates an anonymous pre-session; it records nothing about the client. */
+  startAnonymous(): Promise<StartedSession> {
+    const now = this.clock.now();
+    return this.insert({ userId: null, ...newSessionTimes(now, 'anonymous') }, now);
+  }
+
+  /** Creates a session for a user. Only `SignInCompletionService` calls this (ADR 0024). */
+  startSignedIn(start: SignedInStart, manager: EntityManager): Promise<StartedSession> {
+    const now = this.clock.now();
+    return this.insert(
+      {
+        userId: start.userId,
+        authMethod: start.authMethod,
+        mfaVerifiedAt: start.mfaVerifiedAt,
+        reauthenticatedAt: start.passwordConfirmed ? now : null,
+        userAgent: shortUserAgent(start.userAgent),
+        ...newSessionTimes(now, 'signedIn'),
+      },
+      now,
+      manager,
+    );
+  }
+
   /**
-   * Creates a session with a new token – never one the client chose. `userId` null creates an
-   * anonymous pre-session, which records no details.
+   * Creates a pending sign-in: a pre-session (`user_id` null) that names the user and what is
+   * missing. Only `SignInCompletionService` calls this (ADR 0024).
    */
-  async start(
-    userId: string | null,
-    manager?: EntityManager,
-    details: SessionDetails = {},
+  startPending(
+    pending: { userId: string; purpose: PendingPurpose },
+    manager: EntityManager,
   ): Promise<StartedSession> {
     const now = this.clock.now();
-    const token = newSessionToken();
-    const row: UserSession = {
-      id: uuidv7(now),
-      publicId: randomUUID(),
-      userId,
-      tokenHash: sha256(token),
-      csrfTokenHash: sha256(deriveCsrfToken(token)),
-      ...newSessionTimes(now, userId !== null),
-      reauthenticatedAt: userId !== null && details.passwordConfirmed === true ? now : null,
-      userAgent: userId === null ? null : shortUserAgent(details.userAgent),
-    };
-    await (manager ?? this.dataSource.manager).insert(UserSession, row);
-    return {
-      id: row.id,
-      userId,
-      token,
-      csrfTokenHash: row.csrfTokenHash,
-      absoluteExpiresAt: row.absoluteExpiresAt,
-    };
+    return this.insert(
+      {
+        userId: null,
+        pendingUserId: pending.userId,
+        pendingPurpose: pending.purpose,
+        ...newSessionTimes(now, 'pending'),
+      },
+      now,
+      manager,
+    );
+  }
+
+  /**
+   * The request's pending sign-in with this purpose, or `null`. Deliberately not part of
+   * `ActiveSession`: nothing but the MFA endpoints can mistake it for a signed-in user.
+   */
+  async pendingSignIn(request: Request, purpose: PendingPurpose): Promise<PendingSignIn | null> {
+    const session = await this.current(request);
+    if (session === null || session.userId !== null) return null;
+    const row = await this.dataSource.manager.findOneBy(UserSession, { id: session.id });
+    if (row === null || row.pendingUserId === null || row.pendingPurpose !== purpose) return null;
+    return { sessionId: row.id, userId: row.pendingUserId };
+  }
+
+  /**
+   * Takes one of the pending sign-in's attempts **before** a code is checked, so simultaneous
+   * requests cannot try more than allowed. Returns how many are left, or `null` if there was none.
+   */
+  async claimPendingAttempt(sessionId: string): Promise<number | null> {
+    const [rows] = (await this.dataSource.query(
+      `UPDATE user_session SET pending_attempts = pending_attempts + 1
+        WHERE id = $1 AND pending_user_id IS NOT NULL AND pending_attempts < $2
+        RETURNING pending_attempts`,
+      [sessionId, MAX_PENDING_ATTEMPTS],
+    )) as [{ pending_attempts: number }[], number];
+    const [row] = rows;
+    return row === undefined ? null : MAX_PENDING_ATTEMPTS - row.pending_attempts;
+  }
+
+  /** Ends a pending sign-in; false if it was already gone. */
+  async endPending(sessionId: string, manager: EntityManager): Promise<boolean> {
+    const result = await manager.delete(UserSession, {
+      id: sessionId,
+      pendingUserId: Not(IsNull()),
+    });
+    return result.affected === 1;
+  }
+
+  /**
+   * Replaces a signed-in session with a new one for the same user (password change, set-up of the
+   * second factor): new token and lifetime, the same sign-in method. What `changes` does not name
+   * stays as it was.
+   */
+  async rotate(
+    session: { id: string },
+    request: Request,
+    manager: EntityManager,
+    changes: { passwordConfirmed?: true; mfaVerifiedAt?: Date },
+  ): Promise<StartedSession> {
+    const row = await manager.findOneBy(UserSession, { id: session.id });
+    // Ended by a concurrent request (sign-out elsewhere): there is nothing left to continue.
+    if (row === null || row.userId === null) {
+      throw new ApiException(401, ErrorCode.UNAUTHENTICATED);
+    }
+    await this.end(row.id, manager);
+    const now = this.clock.now();
+    return this.insert(
+      {
+        userId: row.userId,
+        authMethod: row.authMethod,
+        mfaVerifiedAt: changes.mfaVerifiedAt ?? row.mfaVerifiedAt,
+        reauthenticatedAt: changes.passwordConfirmed === true ? now : row.reauthenticatedAt,
+        userAgent: shortUserAgent(request.headers['user-agent']),
+        ...newSessionTimes(now, 'signedIn'),
+      },
+      now,
+      manager,
+    );
   }
 
   async end(sessionId: string, manager?: EntityManager): Promise<void> {
@@ -100,23 +201,29 @@ export class SessionService {
 
   /**
    * Ends every session of a user – after a password reset – or every one except `keepSessionId`
-   * (sign out everywhere else). Returns how many ended.
+   * (sign out everywhere else), and every pending sign-in. Returns how many signed-in sessions
+   * ended.
    */
-  async endAllOfUser(
+  endAllOfUser(
     userId: string,
     manager?: EntityManager,
     keepSessionId: string | null = null,
   ): Promise<number> {
-    const [, count] = (await (manager ?? this.dataSource.manager).query(
-      'DELETE FROM user_session WHERE user_id = $1 AND ($2::uuid IS NULL OR id <> $2::uuid)',
-      [userId, keepSessionId],
-    )) as [unknown, number];
-    return count;
+    return endSessionsOfUser(userId, manager ?? this.dataSource.manager, keepSessionId);
   }
 
   /** Makes `session` the current one of `request` (after a sign-in replaced the old one). */
   replaceCurrent(request: Request, session: ActiveSession | null): void {
     this.perRequest.set(request, Promise.resolve(session));
+  }
+
+  /**
+   * After the user turned the second factor off: their sessions no longer count as checked, and
+   * sign-ins that wait for a code end.
+   */
+  async forgetSecondFactor(userId: string, manager: EntityManager): Promise<void> {
+    await manager.delete(UserSession, { pendingUserId: userId });
+    await manager.update(UserSession, { userId }, { mfaVerifiedAt: null });
   }
 
   /** Deletes every session past its idle or absolute deadline; returns how many. */
@@ -131,13 +238,45 @@ export class SessionService {
     return result.affected ?? 0;
   }
 
+  /** Writes a session with a new token – never one the client chose. */
+  private async insert(
+    fields: Pick<UserSession, 'userId'> & SessionTimes & Partial<UserSession>,
+    now: Date,
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<StartedSession> {
+    const token = newSessionToken();
+    const row: UserSession = {
+      authMethod: null,
+      mfaVerifiedAt: null,
+      reauthenticatedAt: null,
+      userAgent: null,
+      pendingUserId: null,
+      pendingPurpose: null,
+      pendingAttempts: 0,
+      ...fields,
+      id: uuidv7(now),
+      publicId: randomUUID(),
+      tokenHash: sha256(token),
+      csrfTokenHash: sha256(deriveCsrfToken(token)),
+    };
+    await manager.insert(UserSession, row);
+    return {
+      id: row.id,
+      userId: row.userId,
+      token,
+      csrfTokenHash: row.csrfTokenHash,
+      absoluteExpiresAt: row.absoluteExpiresAt,
+    };
+  }
+
   private async lookUp(token: string | undefined): Promise<ActiveSession | null> {
     if (token === undefined) return null;
     const sessions = this.dataSource.getRepository(UserSession);
     const row = await sessions.findOneBy({ tokenHash: sha256(token) });
     if (row === null) return null;
     const now = this.clock.now();
-    if (isExpired(row, now)) {
+    // Checked on every request, so `AUTH_LOCAL_MFA=required` also ends sessions from before it.
+    if (isExpired(row, now) || lacksSecondFactor(row, this.policy.local)) {
       await sessions.delete({ id: row.id });
       return null;
     }

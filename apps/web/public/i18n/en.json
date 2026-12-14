@@ -402,7 +402,11 @@
       "RESET_TOKEN_INVALID": "This link is no longer valid.",
       "LAST_ADMIN": "Make someone else a manager first.",
       "ALREADY_MEMBER": "You’re already a member of this household.",
-      "MAIL_DELIVERY_FAILED": "The email couldn’t be sent. Nothing was changed – try again later or invite by link."
+      "MAIL_DELIVERY_FAILED": "The email couldn’t be sent. Nothing was changed – try again later or invite by link.",
+      "MFA_SIGN_IN_EXPIRED": "The sign-in has expired. Sign in again.",
+      "MFA_ALREADY_ENABLED": "The second factor is already set up.",
+      "MFA_NOT_ENABLED": "No second factor is set up.",
+      "MFA_ENROLMENT_EXPIRED": "The set-up has expired. Start again."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",
@@ -415,7 +419,8 @@
       "PASSWORD_MISMATCH": "The passwords don’t match.",
       "INVALID": "Check this entry.",
       "HOUSEHOLD_NAME_TAKEN": "You already have a household with this name.",
-      "MAIL_DISABLED": "This FinTrack can’t send email. Ask the administrator."
+      "MAIL_DISABLED": "This FinTrack can’t send email. Ask the administrator.",
+      "MFA_CODE_INVALID": "The code is wrong, has expired or was already used."
     }
   },
   "notification": {

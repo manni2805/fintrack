@@ -113,7 +113,7 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
         .post('/api/setup')
         .set(withSession(pre, '192.0.2.10'))
         .send(ADMIN);
-      expect(setup.status).toBe(204);
+      expect(setup.status).toBe(200);
       bodies.push(setup.text);
       const adminSession = remember(
         await fetchCsrf(server, { token: sessionCookieOf(setup)!, ip: '192.0.2.10' }),
@@ -152,7 +152,7 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
       expect((await login('lost@example.org', lostPassword, '192.0.2.13')).status).toBe(401);
       clock.advance(1000);
       const signedIn = await login(ADMIN.email, ADMIN.password, '192.0.2.14');
-      expect(signedIn.status).toBe(204);
+      expect(signedIn.status).toBe(200);
       secrets.push(sessionCookieOf(signedIn)!);
 
       // A hash of the previous pepper is replaced.
@@ -171,7 +171,7 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
         })
       ).id;
       const rotated = await login('rotated@example.org', rotatedPassword, '192.0.2.15');
-      expect(rotated.status).toBe(204);
+      expect(rotated.status).toBe(200);
       secrets.push(sessionCookieOf(rotated)!);
 
       // A rate limit is exceeded: recorded once per window, not for every refused request.
@@ -202,7 +202,7 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
         .post('/api/auth/register')
         .set(withSession(visitor, '192.0.2.20'))
         .send({ ...SIGNUP, invitationToken });
-      expect(signUp.status).toBe(204);
+      expect(signUp.status).toBe(200);
       bodies.push(signUp.text);
       secrets.push(sessionCookieOf(signUp)!);
       signUpId = (
@@ -230,7 +230,7 @@ describe('audit log and secrets (ADR 0012, ADR 0019)', () => {
       /** Signs in as the invited user and returns the session with its CSRF token. */
       const signInInvited = async (password: string, ip: string) => {
         const response = await login(SIGNUP.email, password, ip);
-        expect(response.status).toBe(204);
+        expect(response.status).toBe(200);
         return remember(await fetchCsrf(server, { token: sessionCookieOf(response)!, ip }));
       };
 

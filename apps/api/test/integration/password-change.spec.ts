@@ -52,7 +52,7 @@ describe('PUT /api/auth/password (B25, ADR 0012)', () => {
       .post('/api/auth/login')
       .set(withSession(pre))
       .send({ email, password });
-    return response.status === 204;
+    return response.status === 200;
   };
 
   it('sets the new password, rotates this session and ends all others', async () => {

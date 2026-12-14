@@ -9,6 +9,8 @@ export const IDLE_LIFETIME_MS = 14 * DAY;
 export const ABSOLUTE_LIFETIME_MS = 30 * DAY;
 /** An anonymous pre-session (CSRF token for the sign-in and setup forms) lives 2 hours. */
 export const PRE_SESSION_LIFETIME_MS = 2 * HOUR;
+/** A sign-in that still needs its second factor ends 10 minutes after the password (ADR 0024). */
+export const PENDING_LIFETIME_MS = 10 * MINUTE;
 /** `last_seen_at` is written at most once a minute, not on every request. */
 export const TOUCH_INTERVAL_MS = MINUTE;
 
@@ -22,15 +24,25 @@ export interface SessionTimes {
 const plus = (date: Date, ms: number) => new Date(date.getTime() + ms);
 const earlier = (a: Date, b: Date) => (a.getTime() <= b.getTime() ? a : b);
 
-/** Times of a new session; a pre-session has one deadline that never moves. */
-export function newSessionTimes(now: Date, signedIn: boolean): SessionTimes {
-  const absoluteExpiresAt = plus(now, signedIn ? ABSOLUTE_LIFETIME_MS : PRE_SESSION_LIFETIME_MS);
+/** What a session is: signed in, an anonymous pre-session, or a pending sign-in. */
+export type SessionKind = 'signedIn' | 'anonymous' | 'pending';
+
+const LIFETIME_MS: Readonly<Record<SessionKind, number>> = {
+  signedIn: ABSOLUTE_LIFETIME_MS,
+  anonymous: PRE_SESSION_LIFETIME_MS,
+  pending: PENDING_LIFETIME_MS,
+};
+
+/** Times of a new session; only a signed-in one has an idle deadline that moves. */
+export function newSessionTimes(now: Date, kind: SessionKind): SessionTimes {
+  const absoluteExpiresAt = plus(now, LIFETIME_MS[kind]);
   return {
     createdAt: now,
     lastSeenAt: now,
-    idleExpiresAt: signedIn
-      ? earlier(plus(now, IDLE_LIFETIME_MS), absoluteExpiresAt)
-      : absoluteExpiresAt,
+    idleExpiresAt:
+      kind === 'signedIn'
+        ? earlier(plus(now, IDLE_LIFETIME_MS), absoluteExpiresAt)
+        : absoluteExpiresAt,
     absoluteExpiresAt,
   };
 }

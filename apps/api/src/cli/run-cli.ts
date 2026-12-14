@@ -2,7 +2,14 @@ import { parseArgs } from 'node:util';
 import { isEmail } from 'class-validator';
 import { DataSource } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
-import { PasswordResetLinks } from '../auth/password/password-reset-links.js';
+import {
+  AccountWithoutPasswordError,
+  type CreatedResetLink,
+  PasswordResetLinks,
+} from '../auth/password/password-reset-links.js';
+import { removeSecondFactor } from '../auth/mfa/remove-second-factor.js';
+import { endSessionsOfUser } from '../auth/session/end-sessions.js';
+import { lockUser } from '../auth/sign-in/lock-user.js';
 import type { Clock } from '../common/clock.js';
 import { ConfigError, type DatabaseConfig } from '../config/app-config.js';
 import { createDataSourceOptions } from '../database/data-source-options.js';
@@ -24,6 +31,8 @@ export const CLI_USAGE = [
   '                              With --email only that address can use it.',
   '  reset-link <email>          Create a password reset link for an account (valid 24 hours)',
   "                              and print it once; the account's older unused link stops working.",
+  '  mfa-reset <email>           Remove the second factor and the recovery codes of an account and',
+  '                              end its sessions, for someone who lost both. Prints no link.',
   '  help                        Show this text.',
 ].join('\n');
 
@@ -33,6 +42,7 @@ const EMAIL_MAX_LENGTH = 254;
 export type CliCommand =
   | { name: 'invite'; email: string | null }
   | { name: 'reset-link'; email: string }
+  | { name: 'mfa-reset'; email: string }
   | { name: 'help' };
 
 export interface CliIo {
@@ -88,6 +98,10 @@ export function parseCommand(argv: readonly string[]): CliCommand {
       if (values.email !== undefined) throw new CliUsageError('reset-link takes no options.');
       if (positionals.length !== 1) throw new CliUsageError('reset-link needs one e-mail address.');
       return { name: 'reset-link', email: emailArgument(positionals[0]) };
+    case 'mfa-reset':
+      if (values.email !== undefined) throw new CliUsageError('mfa-reset takes no options.');
+      if (positionals.length !== 1) throw new CliUsageError('mfa-reset needs one e-mail address.');
+      return { name: 'mfa-reset', email: emailArgument(positionals[0]) };
     case 'help':
     case '--help':
     case '-h':
@@ -139,7 +153,13 @@ export async function runCli(
     if (command.name === 'invite') {
       return await invite(command.email, dataSource, context, audit, io);
     }
-    return await resetLink(command.email, dataSource, context, audit, io);
+    const userId = await userIdOf(command.email, dataSource);
+    if (userId === null) {
+      io.err('No account has this e-mail address.');
+      return 1;
+    }
+    if (command.name === 'mfa-reset') return await mfaReset(userId, dataSource, audit, io);
+    return await resetLink(userId, dataSource, context, audit, io);
   } catch (error) {
     // Driver messages can quote values (an address); only the kind of failure is printed.
     const detail = error instanceof SchemaNotUpToDateError ? error.message : errorName(error);
@@ -174,26 +194,69 @@ async function invite(
   return 0;
 }
 
+async function userIdOf(email: string, dataSource: DataSource): Promise<string | null> {
+  const [user] = (await dataSource.query(
+    'SELECT id FROM app_user WHERE email = CAST($1 AS citext)',
+    [email],
+  )) as { id: string }[];
+  return user?.id ?? null;
+}
+
 async function resetLink(
-  email: string,
+  userId: string,
   dataSource: DataSource,
   context: CliContext,
   audit: AuditService,
   io: CliIo,
 ): Promise<number> {
-  const [user] = (await dataSource.query(
-    'SELECT id FROM app_user WHERE email = CAST($1 AS citext)',
-    [email],
-  )) as { id: string }[];
-  if (user === undefined) {
-    io.err('No account has this e-mail address.');
+  const links = new PasswordResetLinks(dataSource, context.clock, context, audit);
+  let created: CreatedResetLink;
+  try {
+    created = await links.create({ userId, origin: 'cli' });
+  } catch (error) {
+    if (!(error instanceof AccountWithoutPasswordError)) throw error;
+    io.err(
+      'This account signs in without a password, so there is nothing to reset. No link was created.',
+    );
     return 1;
   }
-  const links = new PasswordResetLinks(dataSource, context.clock, context, audit);
-  const created = await links.create({ userId: user.id, origin: 'cli' });
   io.out(created.link);
   io.err(
     `Password reset link created; valid until ${created.expiresAt.toISOString()}, single use. The link is shown only this once.`,
+  );
+  return 0;
+}
+
+/**
+ * For a user who lost the phone and the recovery codes. The password stays: whoever signs in next
+ * still needs it, and sets up a new second factor where it is required.
+ */
+async function mfaReset(
+  userId: string,
+  dataSource: DataSource,
+  audit: AuditService,
+  io: CliIo,
+): Promise<number> {
+  const endedSessions = await dataSource.transaction(async (manager) => {
+    await lockUser(userId, manager);
+    if (!(await removeSecondFactor(userId, manager))) return null;
+    const ended = await endSessionsOfUser(userId, manager);
+    await audit.record(
+      {
+        action: 'auth.mfa.reset',
+        target: { type: 'app_user', id: userId },
+        meta: { origin: 'cli', endedSessions: ended },
+      },
+      manager,
+    );
+    return ended;
+  });
+  if (endedSessions === null) {
+    io.err('This account has no second factor. Nothing was changed.');
+    return 1;
+  }
+  io.err(
+    `Second factor and recovery codes removed; ${endedSessions} ${endedSessions === 1 ? 'session' : 'sessions'} ended. The password is unchanged.`,
   );
   return 0;
 }

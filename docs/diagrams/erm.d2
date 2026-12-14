@@ -43,9 +43,9 @@ identity: Users and sessions {
     username: citext null {constraint: unique}
     email: citext {constraint: unique}
     email_verified_at: timestamptz null
-    password_hash: text
-    password_pepper_id: smallint
-    password_changed_at: timestamptz
+    password_hash: text null
+    password_pepper_id: smallint null
+    password_changed_at: timestamptz null
     is_instance_admin: boolean
     photo: bytea null
     created_at: timestamptz
@@ -56,6 +56,11 @@ identity: Users and sessions {
     id: uuid {constraint: primary_key}
     public_id: uuid {constraint: unique}
     user_id: uuid null {constraint: foreign_key}
+    pending_user_id: uuid null {constraint: foreign_key}
+    pending_purpose: "text null (verify | enrol)"
+    pending_attempts: smallint
+    auth_method: text null
+    mfa_verified_at: timestamptz null
     token_hash: bytea {constraint: unique}
     csrf_token_hash: bytea
     created_at: timestamptz
@@ -64,6 +69,28 @@ identity: Users and sessions {
     absolute_expires_at: timestamptz
     reauthenticated_at: timestamptz null
     user_agent: text null
+  }
+
+  user_totp: {
+    shape: sql_table
+    user_id: uuid {constraint: [primary_key; foreign_key]}
+    secret: bytea
+    secret_pepper_id: smallint
+    created_at: timestamptz
+    confirmed_at: timestamptz null
+    last_step: integer null
+    replacement_secret: bytea null
+    replacement_pepper_id: smallint null
+    replacement_created_at: timestamptz null
+  }
+
+  user_recovery_code: {
+    shape: sql_table
+    id: uuid {constraint: primary_key}
+    user_id: uuid {constraint: foreign_key}
+    code_hash: bytea
+    created_at: timestamptz
+    used_at: timestamptz null
   }
 
   password_reset_token: {
@@ -353,6 +380,9 @@ exemption: Tax exemption (per person, E2; owned by a private household) {
 # User references for created_by, uploaded_by and similar audit columns are not drawn.
 instance.app_invitation -> identity.app_user: accepted by {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
 identity.user_session -> identity.app_user: {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
+identity.user_session -> identity.app_user: pending {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
+identity.user_totp -> identity.app_user: {class: flow; source-arrowhead.shape: cf-one; target-arrowhead.shape: cf-one-required}
+identity.user_recovery_code -> identity.app_user: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 identity.password_reset_token -> identity.app_user: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 identity.user_preferences -> identity.app_user: {class: flow; source-arrowhead.shape: cf-one; target-arrowhead.shape: cf-one-required}
 identity.notification -> identity.app_user: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}

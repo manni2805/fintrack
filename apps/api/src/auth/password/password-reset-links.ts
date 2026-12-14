@@ -25,6 +25,15 @@ export interface CreatedResetLink {
   expiresAt: Date;
 }
 
+/** A link was asked for an account that signs in without a password (ADR 0024). */
+export class AccountWithoutPasswordError extends Error {
+  override name = 'AccountWithoutPasswordError';
+
+  constructor() {
+    super('The account has no password to reset');
+  }
+}
+
 /** An unused, unexpired reset token. */
 export interface UsableResetToken {
   id: string;
@@ -50,6 +59,8 @@ export class PasswordResetLinks {
   /**
    * Creates a link for a user and deletes the user's older unused link **of the same class** in the
    * same transaction (a mailed request never replaces an issued link). Audited without the token.
+   * Throws `AccountWithoutPasswordError` for an account without a password, whoever asks: a reset
+   * would give it a first one (ADR 0024).
    */
   async create(input: {
     userId: string;
@@ -61,6 +72,11 @@ export class PasswordResetLinks {
     const expiresAt = new Date(now.getTime() + RESET_LINK_LIFETIME_MS[input.origin]);
     const createdBy = input.createdBy ?? null;
     await this.dataSource.transaction(async (manager) => {
+      const [user] = (await manager.query(
+        'SELECT password_hash IS NOT NULL AS has_password FROM app_user WHERE id = $1 FOR SHARE',
+        [input.userId],
+      )) as { has_password: boolean }[];
+      if (user?.has_password === false) throw new AccountWithoutPasswordError();
       await manager.query(
         `DELETE FROM password_reset_token
           WHERE user_id = $1 AND used_at IS NULL AND (origin = 'self') = $2`,
@@ -84,11 +100,16 @@ export class PasswordResetLinks {
     return { link: `${this.config.appOrigin}/reset-password#token=${token}`, expiresAt };
   }
 
-  /** The unused, unexpired token, or `null`; unknown, used and expired look the same. */
+  /**
+   * The unused, unexpired token of an account with a password, or `null`; unknown, used, expired
+   * and "the account no longer has a password" look the same.
+   */
   async findUsable(token: string): Promise<UsableResetToken | null> {
     const [row] = (await this.dataSource.query(
-      `SELECT id, user_id, origin FROM password_reset_token
-        WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2`,
+      `SELECT t.id, t.user_id, t.origin
+         FROM password_reset_token t JOIN app_user u ON u.id = t.user_id
+        WHERE t.token_hash = $1 AND t.used_at IS NULL AND t.expires_at > $2
+          AND u.password_hash IS NOT NULL`,
       [sha256(token), this.clock.now()],
     )) as { id: string; user_id: string; origin: ResetTokenOrigin }[];
     return row === undefined ? null : { id: row.id, userId: row.user_id, origin: row.origin };

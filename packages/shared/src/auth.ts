@@ -2,6 +2,13 @@
 export const REGISTRATION_MODES = ['open', 'invite', 'closed'] as const;
 export type RegistrationMode = (typeof REGISTRATION_MODES)[number];
 
+/**
+ * Whether accounts that sign in with a password need a second factor (ADR 0024); set by
+ * `AUTH_LOCAL_MFA`.
+ */
+export const LOCAL_MFA_POLICIES = ['optional', 'required'] as const;
+export type LocalMfaPolicy = (typeof LOCAL_MFA_POLICIES)[number];
+
 /** Languages of the app; `user_preferences.language_code`, API field `language`. */
 export const LANGUAGES = ['de', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -24,6 +31,8 @@ export interface ConfigResponse {
   registrationMode: RegistrationMode;
   /** True when SMTP is configured (ADR 0001). */
   mailEnabled: boolean;
+  /** Whether accounts with a password need a second factor (ADR 0024). */
+  localMfa: LocalMfaPolicy;
 }
 
 /** Response of `GET /api/auth/csrf`: the synchronizer token for `X-CSRF-Token` (ADR 0012). */
@@ -105,6 +114,18 @@ export interface PasswordResetRequest {
 export interface LoginRequest {
   email: string;
   password: string;
+}
+
+/**
+ * What a right password led to (ADR 0024). Only `signedIn` is a signed-in session; after the other
+ * two the browser is still signed out and only the MFA endpoints answer it.
+ */
+export const SIGN_IN_STATUSES = ['signedIn', 'mfaRequired', 'mfaEnrolmentRequired'] as const;
+export type SignInStatus = (typeof SIGN_IN_STATUSES)[number];
+
+/** Response of `POST /api/auth/login`, `POST /api/auth/register` and `POST /api/setup`. */
+export interface SignInResponse {
+  status: SignInStatus;
 }
 
 /** Response of `GET /api/auth/me`. */

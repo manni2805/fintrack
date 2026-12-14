@@ -50,7 +50,7 @@ describe('D02 re-login dialog', () => {
       typeInto(dialog, 'password', 'right one 12345');
       click(dialog, 'Sign in');
       await settle();
-      http().expectOne('/api/auth/login').flush(null, { status: 204, statusText: 'No Content' });
+      http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
       await answerCsrf('new');
       http().expectOne('/api/auth/me').flush(me());
       await expect(waiting).resolves.toBe(true);

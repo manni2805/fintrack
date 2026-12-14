@@ -9,6 +9,14 @@ export type AuditAction =
   | 'auth.signUp'
   | 'auth.signIn.succeeded'
   | 'auth.signIn.failed'
+  | 'auth.signIn.mfaRequired'
+  | 'auth.mfa.enrolled'
+  | 'auth.mfa.recoveryCodeUsed'
+  | 'auth.mfa.recoveryCodesRegenerated'
+  | 'auth.mfa.authenticatorReplaced'
+  | 'auth.mfa.turnedOff'
+  | 'auth.mfa.reset'
+  | 'auth.mfa.failed'
   | 'auth.signOut'
   | 'auth.password.rehashed'
   | 'auth.password.resetRequested'
@@ -37,7 +45,7 @@ export type AuditTargetType =
   'app_user' | 'app_invitation' | 'user_session' | 'household' | 'household_invitation';
 
 /** Why a sign-in failed; only in the audit log, never in the answer. */
-export type SignInFailure = 'unknown_account' | 'wrong_password' | 'unknown_pepper';
+export type SignInFailure = 'unknown_account' | 'wrong_password' | 'unknown_pepper' | 'no_password';
 
 export interface AuditEntry {
   action: AuditAction;
@@ -45,7 +53,7 @@ export interface AuditEntry {
   householdId?: string | null;
   target?: { type: AuditTargetType; id: string } | null;
   /**
-   * Plain facts only: never a password, hash, token, e-mail address, amount or note (data model:
+   * Plain facts only: never a password, hash, token, one-time or recovery code, e-mail address, amount or note (data model:
    * audit_event). The client address is allowed (ADR 0020).
    */
   meta?: Readonly<Record<string, string | number | boolean | null>>;

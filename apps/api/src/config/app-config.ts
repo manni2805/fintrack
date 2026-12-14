@@ -1,5 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { REGISTRATION_MODES, type RegistrationMode } from '@fintrack/shared';
+import {
+  LOCAL_MFA_POLICIES,
+  type LocalMfaPolicy,
+  REGISTRATION_MODES,
+  type RegistrationMode,
+} from '@fintrack/shared';
 
 /**
  * Configuration of the API, read once from environment variables at startup (ADR 0018). Every
@@ -50,6 +55,10 @@ export interface PepperConfig extends Pepper {
   previous: Pepper | null;
 }
 
+/** The ids of the peppers that still work: the current one and, during a rotation, the previous. */
+export const knownPepperIds = ({ id, previous }: PepperConfig): number[] =>
+  previous === null ? [id] : [id, previous.id];
+
 export interface AppConfig {
   /** `NODE_ENV=production` (set in the Docker image). */
   production: boolean;
@@ -67,6 +76,11 @@ export interface AppConfig {
    * it exists.
    */
   householdInviteSignup: boolean;
+  /**
+   * Whether accounts with a password need a second factor (ADR 0024). Not an initial value: it applies
+   * from every start on and is never stored. Read it through `MfaPolicyService`.
+   */
+  localMfa: LocalMfaPolicy;
   /** `null` when no SMTP server is configured (decision E1): mail is enabled iff SMTP_HOST is set. */
   smtp: SmtpConfig | null;
   logLevel: LogLevel;
@@ -291,6 +305,7 @@ export function loadConfig(env: Env, readFile: ReadFile = readUtf8): AppConfig {
     registrationMode: reader.oneOf('REGISTRATION_MODE', REGISTRATION_MODES, 'invite'),
     householdInviteSignup:
       reader.oneOf('HOUSEHOLD_INVITE_SIGNUP', ['true', 'false'], 'false') === 'true',
+    localMfa: reader.oneOf('AUTH_LOCAL_MFA', LOCAL_MFA_POLICIES, 'optional'),
     smtp: readSmtp(reader),
     logLevel: reader.oneOf('LOG_LEVEL', LOG_LEVELS, 'info'),
   };

@@ -71,7 +71,7 @@ describe('A05 accept an invitation', () => {
         (url) => {
           const register = http().expectOne(url);
           expect(register.request.body).toMatchObject({ invitationToken: TOKEN, language: 'en' });
-          register.flush(null, { status: 204, statusText: 'No Content' });
+          register.flush({ status: 'signedIn' });
         },
         false,
       );

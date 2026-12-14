@@ -21,7 +21,7 @@ describe('session lifetime (ADR 0012)', () => {
   });
 
   it('starts a user session with both deadlines', () => {
-    expect(newSessionTimes(T0, true)).toEqual({
+    expect(newSessionTimes(T0, 'signedIn')).toEqual({
       createdAt: T0,
       lastSeenAt: T0,
       idleExpiresAt: at(14 * DAY),
@@ -30,7 +30,7 @@ describe('session lifetime (ADR 0012)', () => {
   });
 
   it('gives a pre-session 2 hours, without extension', () => {
-    const times = newSessionTimes(T0, false);
+    const times = newSessionTimes(T0, 'anonymous');
     expect(times.idleExpiresAt).toEqual(at(2 * 60 * 60 * 1000));
     expect(times.absoluteExpiresAt).toEqual(at(2 * 60 * 60 * 1000));
     expect(touchedTimes(times, at(90 * 60 * 1000), false)?.idleExpiresAt).toEqual(
@@ -38,15 +38,21 @@ describe('session lifetime (ADR 0012)', () => {
     );
   });
 
+  it('gives a pending sign-in 10 minutes, without extension', () => {
+    const times = newSessionTimes(T0, 'pending');
+    expect([times.idleExpiresAt, times.absoluteExpiresAt]).toEqual([at(600_000), at(600_000)]);
+    expect(touchedTimes(times, at(590_000), false)?.idleExpiresAt).toEqual(at(600_000));
+  });
+
   it('expires at the idle or the absolute deadline, whichever comes first', () => {
-    const times = newSessionTimes(T0, true);
+    const times = newSessionTimes(T0, 'signedIn');
     expect(isExpired(times, at(14 * DAY - 1))).toBe(false);
     expect(isExpired(times, at(14 * DAY))).toBe(true);
     expect(isExpired({ ...times, idleExpiresAt: at(40 * DAY) }, at(30 * DAY))).toBe(true);
   });
 
   it('touches at most once a minute and moves the idle deadline, never past the absolute one', () => {
-    const times = newSessionTimes(T0, true);
+    const times = newSessionTimes(T0, 'signedIn');
     expect(touchedTimes(times, at(59_999), true)).toBeNull();
     expect(touchedTimes(times, at(60_000), true)).toEqual({
       lastSeenAt: at(60_000),

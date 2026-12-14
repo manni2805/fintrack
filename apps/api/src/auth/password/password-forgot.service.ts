@@ -18,6 +18,7 @@ const MINUTE_MS = 60 * 1000;
 interface Account {
   id: string;
   email: string;
+  has_password: boolean;
   language_code: string | null;
 }
 
@@ -63,13 +64,13 @@ export class PasswordForgotService {
   }
 
   /**
-   * Audits the request; for an account, creates a 30-minute link (replacing an older unused one requested by mail)
+   * Audits the request; for an account with a password, creates a 30-minute link (replacing an older unused one requested by mail)
    * and mails it to the **stored** address in the account's language. A failed delivery is
    * logged by the mail service; the link then expires unused.
    */
   private async send(email: string, acceptLanguage: string | undefined, ip: string) {
     const [account] = (await this.dataSource.query(
-      `SELECT u.id, u.email, p.language_code
+      `SELECT u.id, u.email, u.password_hash IS NOT NULL AS has_password, p.language_code
          FROM app_user u LEFT JOIN user_preferences p ON p.user_id = u.id
         WHERE u.email = CAST($1 AS citext)`,
       [email],
@@ -77,9 +78,14 @@ export class PasswordForgotService {
     await this.audit.record({
       action: 'auth.password.resetRequested',
       target: account === undefined ? null : { type: 'app_user', id: account.id },
-      meta: { ip, accountFound: account !== undefined },
+      meta: {
+        ip,
+        accountFound: account !== undefined,
+        ...(account?.has_password === false ? { refused: 'no_password' } : {}),
+      },
     });
-    if (account === undefined) return;
+    // An account without a password has nothing to reset; the answer was the same 204 (ADR 0024).
+    if (account?.has_password !== true) return;
     const { link } = await this.links.create({ userId: account.id, origin: 'self' });
     await this.mail.sendPasswordReset(
       account.email,

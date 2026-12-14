@@ -18,3 +18,4 @@ Step-by-step answers to one task each. Pages are added in the pull request that 
 | Back up and restore PostgreSQL (and keep the pepper safe)                                                                              | planned   |
 | Update to a new release (migrations, notes for self-hosters)                                                                           | planned   |
 | [Invite people and reset passwords without mail](self-hosting/password-reset-without-mail.md) (CLI in the `api` container)             | available |
+| [Two-factor sign-in](self-hosting/two-factor-sign-in.md): make it mandatory, a user lost the phone                                     | available |

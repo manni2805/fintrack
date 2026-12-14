@@ -60,6 +60,20 @@ export const ErrorCode = Object.freeze({
    * logs the cause, the answer carries none (ADR 0001).
    */
   MAIL_DELIVERY_FAILED: 'MAIL_DELIVERY_FAILED',
+  /**
+   * The MFA endpoints found no pending sign-in: it ended after 10 minutes or 5 codes, or there was
+   * none. The user signs in again with the password (ADR 0024).
+   */
+  MFA_SIGN_IN_EXPIRED: 'MFA_SIGN_IN_EXPIRED',
+  /** Setting up a second factor that exists already; `…/replacement` changes the authenticator. */
+  MFA_ALREADY_ENABLED: 'MFA_ALREADY_ENABLED',
+  /** Changing a second factor the user does not have. */
+  MFA_NOT_ENABLED: 'MFA_NOT_ENABLED',
+  /**
+   * There is no new authenticator to confirm: none was started, it is older than one hour, or it was
+   * confirmed meanwhile.
+   */
+  MFA_ENROLMENT_EXPIRED: 'MFA_ENROLMENT_EXPIRED',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
