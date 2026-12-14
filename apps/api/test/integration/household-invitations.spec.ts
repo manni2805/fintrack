@@ -277,16 +277,31 @@ describe('household link invitations (B20, B21)', () => {
       ]);
     });
 
+    it('answers an empty list for the last page allowed', async () => {
+      await create(shared, admin);
+      const response = await request(server)
+        .get(`${base(shared)}?page=1000000&pageSize=100`)
+        .set('Cookie', cookieHeader(session[admin.id]!.token));
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ items: [], total: 1, page: 1_000_000, pageSize: 100 });
+    });
+
     it.each([
-      ['page 0', '?page=0'],
-      ['a page size over 100', '?pageSize=101'],
-      ['an unknown parameter', '?status=pending'],
-    ])('answers 400 for %s', async (_case, query) => {
+      ['page 0', '?page=0', { page: { code: 'MIN' } }],
+      ['a page over the limit', '?page=1000001', { page: { code: 'MAX' } }],
+      [
+        'a page whose offset the database cannot hold',
+        '?page=1000000000000000000',
+        { page: { code: 'MAX' } },
+      ],
+      ['a page size over 100', '?pageSize=101', { pageSize: { code: 'MAX' } }],
+      ['an unknown parameter', '?status=pending', { status: { code: 'UNKNOWN_FIELD' } }],
+    ])('answers 400 for %s', async (_case, query, errors) => {
       const response = await request(server)
         .get(`${base(shared)}${query}`)
         .set('Cookie', cookieHeader(session[admin.id]!.token));
       expect(response.status).toBe(400);
-      expect(response.body).toMatchObject({ code: ErrorCode.VALIDATION_FAILED });
+      expect(response.body).toMatchObject({ code: ErrorCode.VALIDATION_FAILED, errors });
     });
 
     it('answers 403 to members who are not admins, 404 to other households, 401 signed out', async () => {

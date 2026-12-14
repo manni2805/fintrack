@@ -24,6 +24,12 @@ export const MaxCodePoints = (max: number) =>
  */
 export const OneLine = () => Matches(/^\P{Cc}*$/u);
 
+/**
+ * The last page a list can be asked for. With it the offset of every list, at most 100 records a
+ * page, fits `bigint` of PostgreSQL and is an exact number in JavaScript.
+ */
+export const MAX_PAGE = 1_000_000;
+
 /** For `@Transform()`: trims a string; anything else is left for the validators to reject. */
 export const trimmed = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
