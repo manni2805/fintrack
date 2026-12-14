@@ -19,7 +19,7 @@ import {
   householdNotFound,
 } from '../households/access/household-access.js';
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
-import { ApiException } from '../http/api-exception.js';
+import { ApiException, fieldError } from '../http/api-exception.js';
 import { Account } from './account.entity.js';
 import type { AccountDto } from './dto/account.dto.js';
 
@@ -37,9 +37,6 @@ const accountDto = (account: Account, userId: string): AccountDto => ({
   ownedByMe: account.ownerId === userId,
   createdAt: account.createdAt.toISOString(),
 });
-
-const fieldError = (field: string, code: string) =>
-  new ApiException(400, ErrorCode.VALIDATION_FAILED, {}, { [field]: { code, params: {} } });
 
 const idConflict = () => new ApiException(409, ErrorCode.ID_CONFLICT);
 

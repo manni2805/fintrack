@@ -5,23 +5,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Person } from './account-support.js';
 import { GoalsTestApp } from './goal-support.js';
 import { seedAccount, seedGoal } from './support.js';
+import { inTimeZone } from './time-zone.js';
 
 describe('reading savings goals (S02, S03)', () => {
+  // A due date is the same day in every time zone of the process (see calendar-date.spec.ts).
+  inTimeZone('Pacific/Apia');
   const t = new GoalsTestApp();
-  const before = process.env['TZ'];
   let hid: string;
   let account: string;
 
-  beforeAll(async () => {
-    // A due date is the same day in every time zone of the process (see calendar-date.spec.ts).
-    process.env['TZ'] = 'Pacific/Apia';
-    await t.start();
-  });
-  afterAll(async () => {
-    await t.stop();
-    if (before === undefined) delete process.env['TZ'];
-    else process.env['TZ'] = before;
-  });
+  beforeAll(() => t.start());
+  afterAll(() => t.stop());
   beforeEach(async () => {
     hid = await t.household();
     account = await seedAccount(t.app, hid);

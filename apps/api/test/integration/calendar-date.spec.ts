@@ -2,25 +2,23 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDataSourceOptions } from '../../src/database/data-source-options.js';
 import { createTestDatabase } from './support.js';
+import { inTimeZone } from './time-zone.js';
 
 /**
  * Columns of the type `date` have no time zone. The driver would turn them into midnight of the
  * process's time zone; Samoa skipped 30 December 2011, so that day would come back as the 31st.
  */
 describe('calendar dates in a process outside UTC', () => {
-  const before = process.env['TZ'];
+  inTimeZone('Pacific/Apia');
   let dataSource: DataSource;
 
   beforeAll(async () => {
-    process.env['TZ'] = 'Pacific/Apia';
     dataSource = new DataSource(createDataSourceOptions(await createTestDatabase()));
     await dataSource.initialize();
   });
 
   afterAll(async () => {
     await dataSource.destroy();
-    if (before === undefined) delete process.env['TZ'];
-    else process.env['TZ'] = before;
   });
 
   it('really runs in another time zone', () => {
