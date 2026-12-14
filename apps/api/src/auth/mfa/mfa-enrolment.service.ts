@@ -12,7 +12,11 @@ import { RATE_LIMITS } from '../rate-limit/rate-limits.js';
 import type { SignedInSession } from '../session/auth.guard.js';
 import { SessionService, type StartedSession } from '../session/session.service.js';
 import { lockUser } from '../sign-in/lock-user.js';
-import { alreadyEnabled, codeInvalid, enrolmentExpired } from './mfa-errors.js';
+import {
+  SignInCompletionService,
+  type SignInResult,
+} from '../sign-in/sign-in-completion.service.js';
+import { alreadyEnabled, codeInvalid, enrolmentExpired, signInExpired } from './mfa-errors.js';
 import { SecondFactorService, type TotpEnrolment } from './second-factor.service.js';
 
 /** An enrolment whose first code was right. */
@@ -22,9 +26,10 @@ interface Confirmed<T> {
 }
 
 /**
- * Setting up the second factor (ADR 0024) from the profile of a signed-in user, who gives the
- * password again. The first right code makes it count, replaces the session and ends every other
- * one of the user: they started without the second factor.
+ * Setting up the second factor (ADR 0024): from the profile of a signed-in user, who gives the
+ * password again, or in the middle of a sign-in where it is required. Either way the first right code
+ * makes it count, replaces the session and ends every other one of the user: they started
+ * without the second factor.
  */
 @Injectable()
 export class MfaEnrolmentService {
@@ -32,6 +37,7 @@ export class MfaEnrolmentService {
     private readonly dataSource: DataSource,
     private readonly sessions: SessionService,
     private readonly factors: SecondFactorService,
+    private readonly completion: SignInCompletionService,
     private readonly currentPassword: CurrentPasswordService,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
@@ -65,6 +71,25 @@ export class MfaEnrolmentService {
       const changes = { mfaVerifiedAt: this.clock.now() };
       const next = await this.sessions.rotate(session, request, manager, changes);
       return { next, sessionId: next.id };
+    });
+  }
+
+  /** The same in the middle of a sign-in: the password was right a moment ago. */
+  async startPending(request: Request): Promise<TotpEnrolment> {
+    const pending = await this.sessions.pendingSignIn(request, 'enrol');
+    if (pending === null) throw signInExpired();
+    return this.begin(pending.userId, clientAddress(request));
+  }
+
+  /** The first code completes the sign-in. */
+  async confirmPending(code: string, request: Request): Promise<Confirmed<SignInResult>> {
+    const pending = await this.sessions.pendingSignIn(request, 'enrol');
+    if (pending === null) throw signInExpired();
+    return this.confirmCode(pending.userId, code, request, async (user, manager) => {
+      const pendingUser = { sessionId: pending.sessionId, user };
+      const next = await this.completion.completePending(pendingUser, request, manager);
+      if (next === null) throw signInExpired();
+      return { next, sessionId: next.session.id };
     });
   }
 

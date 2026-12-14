@@ -5,10 +5,12 @@ import {
   type MfaEnrolmentRequest,
   type MfaEnrolmentResponse,
   type MfaRecoveryCodesResponse,
+  type MfaSignInEnrolledResponse,
   type MfaStatusResponse,
 } from '@fintrack/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, MaxLength } from 'class-validator';
+import { SignInResponseDto } from '../../dto/sign-in-response.dto.js';
 
 /** The service checks the code itself (`MFA_CODE_INVALID`); 64 characters only cap the request. */
 export class MfaCodeRequestDto implements MfaCodeRequest {
@@ -55,6 +57,14 @@ export class MfaEnrolmentResponseDto implements MfaEnrolmentResponse {
 }
 
 export class MfaRecoveryCodesResponseDto implements MfaRecoveryCodesResponse {
+  @ApiProperty({ type: [String], description: 'Ten single-use codes; shown only here.' })
+  recoveryCodes!: string[];
+}
+
+export class MfaSignInEnrolledResponseDto
+  extends SignInResponseDto
+  implements MfaSignInEnrolledResponse
+{
   @ApiProperty({ type: [String], description: 'Ten single-use codes; shown only here.' })
   recoveryCodes!: string[];
 }

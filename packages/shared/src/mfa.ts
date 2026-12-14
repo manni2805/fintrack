@@ -1,4 +1,4 @@
-import type { LocalMfaPolicy } from './auth.js';
+import type { LocalMfaPolicy, SignInResponse } from './auth.js';
 
 /**
  * Field error on `code` for every code that is not accepted: wrong, already used or expired. The
@@ -40,3 +40,6 @@ export interface MfaEnrolmentResponse {
 export interface MfaRecoveryCodesResponse {
   recoveryCodes: string[];
 }
+
+/** Response of `POST /api/auth/mfa/enrolment/confirm`: the sign-in is complete. */
+export type MfaSignInEnrolledResponse = SignInResponse & MfaRecoveryCodesResponse;

@@ -80,6 +80,7 @@ export type {
   MfaEnrolmentRequest,
   MfaEnrolmentResponse,
   MfaRecoveryCodesResponse,
+  MfaSignInEnrolledResponse,
   MfaStatusResponse,
 } from './mfa.js';
 export {

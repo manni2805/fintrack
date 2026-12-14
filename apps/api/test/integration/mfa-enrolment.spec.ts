@@ -10,6 +10,7 @@ import {
   type SeededUser,
   TestClock,
   auditEvents,
+  captureLogs,
   cookieHeader,
   createTestApp,
   createTestDatabase,
@@ -63,6 +64,18 @@ describe('setting up the second factor (ADR 0024)', () => {
   const expectCodeRefused = (response: request.Response) => {
     expect(response.status).toBe(400);
     expect(response.body.errors).toEqual({ code: { code: MFA_CODE_INVALID, params: {} } });
+  };
+
+  const loginRequired = async (user: SeededUser) => {
+    const pre = await fetchCsrf(serverOf(required), { ip: clientIp() });
+    return post(required, '/api/auth/login', pre, { email: user.email, password: user.password });
+  };
+
+  /** The right password on an instance that requires the second factor. */
+  const pendingEnrolment = async (user: SeededUser): Promise<BrowserSession> => {
+    const response = await loginRequired(user);
+    expect(response.body).toEqual({ status: 'mfaEnrolmentRequired' });
+    return fetchCsrf(serverOf(required), { token: sessionCookieOf(response) });
   };
 
   describe('from the profile', () => {
@@ -218,5 +231,122 @@ describe('setting up the second factor (ADR 0024)', () => {
       expect((await post(optional, START, session)).body.errors).toHaveProperty('currentPassword');
       expect((await post(optional, CONFIRM, session)).body.errors).toHaveProperty('code');
     });
+  });
+
+  describe('during the sign-in, where it is required', () => {
+    const START = '/api/auth/mfa/enrolment';
+    const CONFIRM = '/api/auth/mfa/enrolment/confirm';
+
+    const start = async (session: BrowserSession) => {
+      const response = await post(required, START, session);
+      expect(response.status).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+      return authenticatorApp((response.body as { secret: string }).secret, clock);
+    };
+
+    it('completes the sign-in with the first code and returns the recovery codes', async () => {
+      const user = await newUser();
+      const old = await signIn(serverOf(optional), user, clientIp());
+      const pending = await pendingEnrolment(user);
+      const app = await start(pending);
+      const confirmed = await post(required, CONFIRM, pending, { code: app.code() });
+      expect(confirmed.status).toBe(200);
+      expect(confirmed.headers['cache-control']).toBe('no-store');
+      expect(confirmed.body).toEqual({ status: 'signedIn', recoveryCodes: expect.any(Array) });
+      const token = sessionCookieOf(confirmed)!;
+      expect(token).not.toBe(pending.token);
+      expect((await me(required, token)).status).toBe(200);
+      // A session from before the second factor is gone, not only hidden.
+      expect((await me(optional, old.token)).status).toBe(401);
+      expect((await loginRequired(user)).body).toEqual({ status: 'mfaRequired' });
+    });
+
+    it('refuses a wrong first code and stays pending', async () => {
+      const pending = await pendingEnrolment(await newUser());
+      const app = await start(pending);
+      expectCodeRefused(await post(required, CONFIRM, pending, { code: app.wrongCode() }));
+      expect((await me(required, pending.token)).status).toBe(401);
+      expect((await post(required, CONFIRM, pending, { code: app.code() })).status).toBe(200);
+    });
+
+    it('needs the pending sign-in of this purpose', async () => {
+      const user = await newUser();
+      const anonymous = await fetchCsrf(serverOf(required), { ip: clientIp() });
+      const signedIn = await signIn(serverOf(optional), user, clientIp());
+      const pending = await pendingEnrolment(user);
+      const app = await start(pending);
+      const done = await post(required, CONFIRM, pending, { code: app.code() });
+      expect(done.status).toBe(200);
+      const verifying = await loginRequired(user);
+      expect(verifying.body).toEqual({ status: 'mfaRequired' });
+      for (const session of [
+        anonymous,
+        await fetchCsrf(serverOf(required), { token: sessionCookieOf(verifying) }),
+      ]) {
+        for (const path of [START, CONFIRM]) {
+          const response = await post(required, path, session, { code: '123456' });
+          expect(response.status).toBe(401);
+          expect(response.body).toMatchObject({ code: ErrorCode.MFA_SIGN_IN_EXPIRED });
+        }
+      }
+      expect((await me(optional, signedIn.token)).status).toBe(401);
+    });
+
+    it('never replaces a second factor that another browser set up meanwhile', async () => {
+      const user = await newUser();
+      const [first, second] = [await pendingEnrolment(user), await pendingEnrolment(user)];
+      const app = await start(first);
+      expect((await post(required, CONFIRM, first, { code: app.code() })).status).toBe(200);
+      // Setting it up ended every other pending sign-in of the user.
+      expect((await post(required, START, second)).status).toBe(403);
+      const fresh = await fetchCsrf(serverOf(required), { token: second.token, ip: clientIp() });
+      expect((await post(required, START, fresh)).body).toMatchObject({
+        code: ErrorCode.MFA_SIGN_IN_EXPIRED,
+      });
+    });
+
+    it('lets exactly one of two simultaneous confirmations win', async () => {
+      const user = await newUser();
+      const pending = await pendingEnrolment(user);
+      const app = await start(pending);
+      const responses = await Promise.all(
+        [1, 2].map(() => post(required, CONFIRM, pending, { code: app.code() })),
+      );
+      expect(responses.filter((response) => response.status === 200)).toHaveLength(1);
+    });
+
+    it('is limited per account', async () => {
+      const pending = await pendingEnrolment(await newUser());
+      const statuses: number[] = [];
+      for (let attempt = 0; attempt < 21; attempt += 1) {
+        statuses.push((await post(required, START, pending)).status);
+      }
+      expect(statuses.slice(0, 20).every((value) => value === 200)).toBe(true);
+      expect(statuses[20]).toBe(429);
+    });
+  });
+
+  it('writes neither the secret nor a code to the log', async () => {
+    const user = await newUser();
+    const seen: string[] = [];
+    const logs = await captureLogs(async () => {
+      const pending = await pendingEnrolment(user);
+      const started = await post(required, '/api/auth/mfa/enrolment', pending);
+      const { secret, otpauthUri } = started.body as Record<string, string>;
+      const code = authenticatorApp(secret!, clock).code();
+      const done = await post(required, '/api/auth/mfa/enrolment/confirm', pending, { code });
+      seen.push(
+        secret!,
+        otpauthUri!,
+        code,
+        ...(done.body as { recoveryCodes: string[] }).recoveryCodes,
+      );
+    });
+    expect(seen).toHaveLength(13);
+    // Word boundaries: six digits may be part of a longer number in the log.
+    for (const value of seen) {
+      if (/^\d{6}$/.test(value)) expect(logs).not.toMatch(new RegExp(`\\b${value}\\b`));
+      else expect(logs).not.toContain(value);
+    }
   });
 });
