@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Res } from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiOkResponse,
@@ -7,6 +7,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import {
   CurrentHousehold,
   HouseholdAction,
@@ -45,8 +46,11 @@ export class HouseholdAccountsController {
   @HouseholdAction('accounts.create')
   @ApiOperation({
     summary: 'Add an account; the creator becomes its owner',
+    description:
+      'The device creates the id, so the same request can be sent again: it answers 200 with the stored account as long as no value has changed.',
   })
   @ApiCreatedResponse({ type: AccountDto })
+  @ApiOkResponse({ type: AccountDto, description: 'The same request was received before.' })
   @ApiResponse({
     status: 400,
     ...problemResponse(
@@ -56,10 +60,19 @@ export class HouseholdAccountsController {
   @ApiResponse({ status: 401, ...unauthenticated })
   @ApiResponse({ status: 403, ...forbiddenResponse })
   @ApiResponse({ status: 404, ...notVisible })
-  createAccount(
+  @ApiResponse({
+    status: 409,
+    ...problemResponse(
+      'ID_CONFLICT: the id is taken by another account; ACCOUNT_LIMIT_REACHED with `limit`.',
+    ),
+  })
+  async createAccount(
     @CurrentHousehold() household: HouseholdContext,
     @Body() dto: AccountCreateRequestDto,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<AccountDto> {
-    return this.accounts.create(household, dto);
+    const { account, created } = await this.accounts.create(household, dto);
+    response.status(created ? 201 : 200);
+    return account;
   }
 }

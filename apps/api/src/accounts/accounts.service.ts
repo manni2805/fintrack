@@ -1,4 +1,5 @@
 import {
+  ACCOUNTS_PER_HOUSEHOLD,
   ACCOUNT_NAME_TAKEN,
   type AccountCreateRequest,
   BANK_KEY_AND_NAME,
@@ -32,6 +33,8 @@ const accountDto = (account: Account, userId: string): AccountDto => ({
 const fieldError = (field: string, code: string) =>
   new ApiException(400, ErrorCode.VALIDATION_FAILED, {}, { [field]: { code, params: {} } });
 
+const idConflict = () => new ApiException(409, ErrorCode.ID_CONFLICT);
+
 function assertOneBank({ bankKey, bankName }: Pick<Account, 'bankKey' | 'bankName'>): void {
   if (bankKey !== null && bankName !== null) throw fieldError('bankName', BANK_KEY_AND_NAME);
 }
@@ -44,6 +47,9 @@ function accountWriteError(error: unknown): unknown {
   switch (violatedUniqueConstraint(error)) {
     case 'uq_account_household_id_lower_name':
       return fieldError('name', ACCOUNT_NAME_TAKEN);
+    // The id exists in another household; inside this one the service has looked already.
+    case 'pk_account':
+      return idConflict();
     default:
       return error;
   }
@@ -72,12 +78,13 @@ export class AccountsService {
   }
 
   /**
-   * Creates an account that belongs to the user (B09).
+   * Creates an account that belongs to the user (B09). A repeated request finds its account and
+   * creates nothing (`created: false`); any other use of a known id is refused (ADR 0017).
    */
   async create(
     { householdId, userId }: HouseholdContext,
     request: AccountCreateRequest,
-  ): Promise<AccountDto> {
+  ): Promise<{ account: AccountDto; created: boolean }> {
     assertClientId(request.id, this.clock.now());
     const values = {
       name: request.name,
@@ -90,6 +97,19 @@ export class AccountsService {
     try {
       return await this.dataSource.transaction(async (manager) => {
         await this.access.require(userId, householdId, 'accounts.create', manager, { lock: true });
+        const stored = await manager.findOneBy(Account, { householdId, id: request.id });
+        if (stored !== null) {
+          const fields = Object.keys(values) as (keyof typeof values)[];
+          const repeated =
+            stored.createdBy === userId && fields.every((field) => stored[field] === values[field]);
+          if (!repeated) throw idConflict();
+          return { account: accountDto(stored, userId), created: false };
+        }
+        if ((await manager.countBy(Account, { householdId })) >= ACCOUNTS_PER_HOUSEHOLD) {
+          throw new ApiException(409, ErrorCode.ACCOUNT_LIMIT_REACHED, {
+            limit: ACCOUNTS_PER_HOUSEHOLD,
+          });
+        }
         const now = this.clock.now();
         const account: Account = {
           ...values,
@@ -102,7 +122,7 @@ export class AccountsService {
           createdAt: now,
         };
         await manager.insert(Account, account);
-        return accountDto(account, userId);
+        return { account: accountDto(account, userId), created: true };
       });
     } catch (error) {
       throw accountWriteError(error);

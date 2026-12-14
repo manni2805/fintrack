@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  ACCOUNTS_PER_HOUSEHOLD,
   type AccountCreateRequest,
   ErrorCode,
   MAX_BALANCE_CENTS,
@@ -159,6 +160,63 @@ describe('accounts of a household (S06, B09)', () => {
       });
       expect(await t.stored(hid)).toHaveLength(1);
       expect((await create('admin', body(), t.users.admin.householdId)).status).toBe(201);
+    });
+
+    it('answers a repeated request with the stored account', async () => {
+      const sent = body({ bankName: ' Meine Bank ', balanceCents: 100 });
+      const first = await create('editor', sent);
+      t.clock.advance(1000);
+      const again = await create('editor', sent);
+      expect(again.status).toBe(200);
+      expect(again.body).toEqual(first.body);
+      expect(await t.stored(hid)).toHaveLength(1);
+    });
+
+    it.each<[string, Person, object]>([
+      ['another name', 'editor', { name: 'Anders' }],
+      ['another type', 'editor', { type: 'cash' }],
+      ['another bank', 'editor', { bankKey: 'dkb' }],
+      ['another balance', 'editor', { balanceCents: 1 }],
+      ['another user', 'admin', {}],
+    ])('refuses to reuse an id with %s', async (_, person, values) => {
+      const sent = body();
+      await create('editor', sent);
+      const before = await t.stored(hid);
+      const response = await create(person, { ...sent, ...values });
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        type: 'about:blank',
+        title: 'Conflict',
+        status: 409,
+        code: ErrorCode.ID_CONFLICT,
+        params: {},
+      });
+      expect(await t.stored(hid)).toEqual(before);
+    });
+
+    it('refuses an id of another household with the same answer', async () => {
+      const foreign = await seedAccount(t.app, t.users.stranger.householdId, {
+        ownerId: t.users.stranger.id,
+        name: 'Girokonto',
+      });
+      const response = await create('editor', body({ id: foreign }));
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: ErrorCode.ID_CONFLICT, params: {} });
+      expect(await t.stored(hid)).toEqual([]);
+    });
+
+    it('stops at 100 accounts', async () => {
+      const sent = body({ name: 'Nummer 100' });
+      for (let i = 1; i < ACCOUNTS_PER_HOUSEHOLD; i++) await seedAccount(t.app, hid);
+      expect((await create('editor', sent)).status).toBe(201);
+      const response = await create('editor', body({ name: 'Nummer 101' }));
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({
+        code: ErrorCode.ACCOUNT_LIMIT_REACHED,
+        params: { limit: 100 },
+      });
+      expect((await create('editor', sent)).status).toBe(200);
+      expect(await t.stored(hid)).toHaveLength(100);
     });
 
     it.each<[Person, boolean, number]>([

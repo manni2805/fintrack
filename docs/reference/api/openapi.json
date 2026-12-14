@@ -2833,6 +2833,7 @@
         ]
       },
       "post": {
+        "description": "The device creates the id, so the same request can be sent again: it answers 200 with the stored account as long as no value has changed.",
         "operationId": "createAccount",
         "parameters": [
           {
@@ -2855,6 +2856,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "The same request was received before.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
           "201": {
             "description": "",
             "content": {
@@ -2897,6 +2908,16 @@
           },
           "404": {
             "description": "NOT_FOUND: no such household, the user is not a member, or balances are not shared with them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT: the id is taken by another account; ACCOUNT_LIMIT_REACHED with `limit`.",
             "content": {
               "application/problem+json": {
                 "schema": {
