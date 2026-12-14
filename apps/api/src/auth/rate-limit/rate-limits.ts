@@ -10,6 +10,7 @@ export interface RateLimit {
 }
 
 const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
 
 /**
  * The limits of the authentication slice (ADR 0012, ADR 0020), on top of the global limit of 300
@@ -40,12 +41,16 @@ export const RATE_LIMITS = {
   /** `POST /api/auth/mfa/verify` per client address, whatever the account. */
   mfaVerifyIp: { name: 'mfaVerify.ip', limit: 20, windowMs: 15 * MINUTE },
   /**
-   * `POST /api/auth/mfa/verify` per account from all addresses together: an attacker who knows the
-   * password could otherwise try codes from many addresses. The price: they can keep the owner
-   * from completing a sign-in until the password is reset (arc42, chapter 11). A right code
-   * clears it.
+   * Codes of the second factor per account, from all addresses, sign-ins and changes together: an
+   * attacker who knows the password could otherwise try codes from many addresses. The price: they
+   * can keep the owner from using the authenticator (arc42, chapter 11). A right code clears it.
    */
   mfaVerifyAccount: { name: 'mfaVerify.account', limit: 5, windowMs: 15 * MINUTE },
+  /**
+   * The same per day (from 0:00 UTC), against guessing for weeks. Only wrong codes use it up, and
+   * nothing clears it (`MfaCodeLimiter`).
+   */
+  mfaVerifyAccountDay: { name: 'mfaVerify.account.1d', limit: 30, windowMs: DAY },
   /**
    * Starting and confirming the set-up of an authenticator per account: bounds the load. Guessing
    * gains nothing, because whoever confirms has just been given the secret.

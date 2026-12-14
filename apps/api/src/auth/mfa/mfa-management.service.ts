@@ -14,7 +14,7 @@ import { SessionService, type StartedSession } from '../session/session.service.
 import { lockUser } from '../sign-in/lock-user.js';
 import { type MfaStep, mfaChanged, mfaFailed } from './mfa-audit.js';
 import { codeInvalid, enrolmentExpired, notEnabled, passwordIncorrect } from './mfa-errors.js';
-import { mfaAccountCheck } from './mfa-limits.js';
+import { MfaCodeLimiter } from './mfa-code-limiter.js';
 import { MfaPolicyService } from './mfa-policy.service.js';
 import {
   type CodeFailure,
@@ -42,6 +42,7 @@ export class MfaManagementService {
     private readonly policy: MfaPolicyService,
     private readonly currentPassword: CurrentPasswordService,
     private readonly limiter: RateLimiter,
+    private readonly codes: MfaCodeLimiter,
     private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -135,7 +136,7 @@ export class MfaManagementService {
       throw passwordIncorrect();
     }
     await this.currentPassword.clear(userId);
-    await this.limiter.consume([mfaAccountCheck(userId)], ip);
+    const counted = await this.codes.count(userId, ip);
 
     type Outcome = { refused: CodeFailure } | { result: T };
     const outcome = await this.dataSource.transaction(async (manager): Promise<Outcome> => {
@@ -143,7 +144,7 @@ export class MfaManagementService {
       if (user === null) throw notEnabled();
       const checked = await this.factors.verify(userId, proof.code, manager);
       if (!checked.ok) return { refused: checked.reason };
-      await this.limiter.reset([mfaAccountCheck(userId)], manager);
+      await this.codes.accept(counted, manager);
       if (checked.method === 'recoveryCode') {
         const { recoveryCodesLeft } = checked;
         const entry = mfaChanged('auth.mfa.recoveryCodeUsed', userId, { ip, recoveryCodesLeft });
