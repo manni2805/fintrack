@@ -12,7 +12,7 @@ Source: [`runtime-sign-in.d2`](../diagrams/runtime-sign-in.d2). `GET /api/auth/c
 
 ![Sign-in with a second factor](../diagrams/runtime-sign-in-mfa.svg)
 
-Source: [`runtime-sign-in-mfa.d2`](../diagrams/runtime-sign-in-mfa.d2). After the right password the browser is not signed in yet: the new session row names the user only in `pending_user_id`, so every endpoint except those below `/api/auth/mfa` answers `401`. The attempt is counted before the code is checked, so simultaneous requests cannot try more codes than allowed. A code of the authenticator app moves `last_step` forward and a recovery code sets `used_at`, both with a conditional update in the transaction that starts the session: a code works once.
+Source: [`runtime-sign-in-mfa.d2`](../diagrams/runtime-sign-in-mfa.d2). After the right password the browser is not signed in yet: the new session row names the user only in `pending_user_id`, so every endpoint that needs a user answers `401`; only those below `/api/auth/mfa` accept it. The attempt is counted before the code is checked, so simultaneous requests cannot try more codes than allowed. A code of the authenticator app moves `last_step` forward and a recovery code sets `used_at`, both with a conditional update in the transaction that starts the session: a code works once.
 
 A user without a second factor on an instance with `AUTH_LOCAL_MFA=required` gets a pending sign-in of the other purpose, after sign-in, sign-up and setup alike. `POST /api/auth/mfa/enrolment` returns the secret, the first code at `…/confirm` completes the sign-in and returns the recovery codes. Details: [ADR 0024](../adr/0024-mfa-for-local-sign-in.md).
 
