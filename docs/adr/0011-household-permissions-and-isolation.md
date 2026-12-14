@@ -77,6 +77,15 @@ Tax exemption data (E2, [ADR 0002](0002-tax-exemption-per-person.md)) is the one
 - Responses say only whether the signed-in user owns an account (`ownedByMe`), never who does.
 - The `account` table has the unique key `(household_id, id)` for the composite foreign keys of the savings goals.
 
+### Implementation (savings goals API, 2026-12-14)
+
+- **The account of a goal belongs to the balances area.** `share_goals` and `share_balances` are separate switches. A member who may read the goals but not the accounts gets `accountId: null`, so a goal does not tell that an account exists, or which goals share one.
+- **Ids of other records in bodies** answer a field error, not 404: the path is right, one value is not. `accountId: ACCOUNT_UNKNOWN` is the same for an account that does not exist, is in another household or is hidden from the user. For a hidden one this is also the answer to the account the goal has, because anything else would confirm it. A member with `can_edit` but without the accounts can therefore edit goals, but not create one or move one to another account.
+- **A repeated create** after the accounts were hidden still answers with the goal, but does not compare the account, for the same reason ([ADR 0017](0017-api-conventions.md#implementation-savings-goals-api-2026-12-14)).
+- **A short path can need several actions:** `@RecordAction('account', 'accounts.read', 'goals.read')` for the goals of an account. If one of them is hidden, the answer is 404, also if another one would be a 403.
+- **An account with goals is not deleted** (`409 ACCOUNT_HAS_GOALS`). Its owner may not be allowed to see the goals, so the answer has neither names nor a number. That goals exist is revealed on purpose; without it the owner could not understand the refusal.
+- Creating or moving a goal and deleting an account take the lock of the same household row first. The foreign key `(household_id, account_id)` without an action is the second layer.
+
 ### Consequences
 
 - Good: two independent layers (guard and database) against cross-household access; one policy for API and UI.
