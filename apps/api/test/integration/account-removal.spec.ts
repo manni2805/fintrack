@@ -18,6 +18,7 @@ import {
   createTestDatabase,
   publicTables,
   seedAccount,
+  seedGoal,
   seedHousehold,
   seedUser,
   signIn,
@@ -105,6 +106,13 @@ describe('removing an account', () => {
     ]);
     const privateAccount = await seedAccount(app, user.householdId, { ownerId: user.id });
     const sharedAccount = await seedAccount(app, shared, { ownerId: user.id, balanceCents: 4200 });
+    const privateGoal = await seedGoal(app, user.householdId, privateAccount, {
+      createdBy: user.id,
+    });
+    const sharedGoal = await seedGoal(app, shared, sharedAccount, {
+      name: 'Urlaub',
+      createdBy: user.id,
+    });
     await signIn(server, user, '192.0.2.10');
     await enrolAuthenticator(app, clock, user);
     // This sign-in waits for a code.
@@ -120,6 +128,7 @@ describe('removing an account', () => {
       expect.arrayContaining([
         'account',
         'app_invitation',
+        'goal',
         'household',
         'household_invitation',
         'household_member',
@@ -137,6 +146,7 @@ describe('removing an account', () => {
     expect(await tablesWith(user.email)).toEqual([]);
     expect(await tablesWith(`Name goes-${counter}`)).toEqual([]);
     expect(await tablesWith(privateAccount)).toEqual([]);
+    expect(await tablesWith(privateGoal)).toEqual([]);
     expect(await exists('household', user.householdId)).toBe(false);
     // What belongs to the shared household stays, without a name.
     expect(
@@ -145,6 +155,11 @@ describe('removing an account', () => {
         [sharedAccount],
       ),
     ).toEqual([{ owner_id: null, created_by: null, balance: 4200 }]);
+    expect(
+      await dataSource.query('SELECT name, account_id, created_by FROM goal WHERE id = $1', [
+        sharedGoal,
+      ]),
+    ).toEqual([{ name: 'Urlaub', account_id: sharedAccount, created_by: null }]);
     expect(await members(shared)).toEqual([[other.id, 'admin']]);
     expect(await members(former)).toEqual([[other.id, 'admin']]);
     expect(await exists('household', other.householdId)).toBe(true);
