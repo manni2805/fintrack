@@ -9,25 +9,14 @@ import { AppUser } from '../identity/app-user.entity.js';
 import type { LoginRequestDto } from './dto/login-request.dto.js';
 import type { MeHouseholdDto, MeResponseDto } from './dto/me-response.dto.js';
 import { PasswordHasher } from './password/password-hasher.js';
-import { type RateLimitCheck, RateLimiter, perAddress } from './rate-limit/rate-limiter.js';
-import { RATE_LIMITS, addressSubject } from './rate-limit/rate-limits.js';
+import { RateLimiter, perAddress } from './rate-limit/rate-limiter.js';
+import { RATE_LIMITS } from './rate-limit/rate-limits.js';
 import type { SignedInSession } from './session/auth.guard.js';
-import { SessionService, type StartedSession, passwordSession } from './session/session.service.js';
+import { SessionService, type StartedSession } from './session/session.service.js';
+import { SignInCompletionService } from './sign-in/sign-in-completion.service.js';
+import { signInAccountChecks } from './sign-in/sign-in-limits.js';
 
 const invalidCredentials = () => new ApiException(401, ErrorCode.INVALID_CREDENTIALS);
-
-/**
- * The per-account sign-in limits for an e-mail address as typed (lower-case, like the citext
- * column): the tiers per account and client address, and the limit per account from everywhere.
- */
-const accountChecks = (email: string, ip: string): RateLimitCheck[] => {
-  const account = email.toLowerCase();
-  const fromAddress = `${account}\u0000${addressSubject(ip)}`;
-  return [
-    ...RATE_LIMITS.signInAccountIp.map((limit) => ({ limit, subject: fromAddress })),
-    { limit: RATE_LIMITS.signInAccount, subject: account },
-  ];
-};
 
 /** Sign-in, sign-out and the current user (ADR 0012). */
 @Injectable()
@@ -36,13 +25,13 @@ export class AuthService {
     private readonly dataSource: DataSource,
     private readonly hasher: PasswordHasher,
     private readonly sessions: SessionService,
+    private readonly signIn: SignInCompletionService,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
   ) {}
 
   /**
-   * Checks e-mail and password and starts a new session; the request's previous session (usually
-   * the pre-session) ends. Unknown address, wrong password and a hash of an unknown pepper all
+   * Checks e-mail and password and completes the sign-in (`SignInCompletionService`). Unknown address, wrong password and a hash of an unknown pepper all
    * answer 401 INVALID_CREDENTIALS after the same amount of hashing work. Rate-limited per client
    * address first, then per account; an attempt refused for its address does not count for the
    * account.
@@ -50,8 +39,7 @@ export class AuthService {
   async login(dto: LoginRequestDto, request: Request): Promise<StartedSession> {
     const ip = clientAddress(request);
     await this.limiter.consume([perAddress(RATE_LIMITS.signInIp, ip)], ip);
-    const account = accountChecks(dto.email, ip);
-    await this.limiter.consume(account, ip);
+    await this.limiter.consume(signInAccountChecks(dto.email, ip), ip);
 
     const user = await this.dataSource
       .getRepository(AppUser)
@@ -95,16 +83,9 @@ export class AuthService {
       });
     }
 
-    const previous = await this.sessions.current(request);
-    return this.dataSource.transaction(async (manager) => {
-      if (previous !== null) await this.sessions.end(previous.id, manager);
-      await this.limiter.reset(account, manager);
-      await this.audit.record(
-        { action: 'auth.signIn.succeeded', actorUserId: user.id, meta: { ip } },
-        manager,
-      );
-      return this.sessions.start(user.id, manager, passwordSession(request));
-    });
+    return this.dataSource.transaction((manager) =>
+      this.signIn.complete({ user, method: 'password', request }, manager),
+    );
   }
 
   /** Ends the signed-in session and records the sign-out. */

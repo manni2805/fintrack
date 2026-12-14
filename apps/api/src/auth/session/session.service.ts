@@ -1,13 +1,15 @@
 import { randomUUID } from 'node:crypto';
+import { ErrorCode } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { DataSource, type EntityManager, LessThanOrEqual } from 'typeorm';
 import { CLOCK, type Clock } from '../../common/clock.js';
 import { uuidv7 } from '../../common/uuid.js';
+import { ApiException } from '../../http/api-exception.js';
 import { shortUserAgent } from '../../http/user-agent.js';
-import { UserSession } from '../../identity/user-session.entity.js';
+import { type AuthMethod, UserSession } from '../../identity/user-session.entity.js';
 import { SESSION_COOKIE, readSessionCookie, sessionCookieOptions } from './session-cookie.js';
-import { isExpired, newSessionTimes, touchedTimes } from './session-lifetime.js';
+import { type SessionTimes, isExpired, newSessionTimes, touchedTimes } from './session-lifetime.js';
 import { deriveCsrfToken, newSessionToken, sha256 } from './tokens.js';
 
 /** The valid session of a request. Never sent to a client. */
@@ -20,17 +22,16 @@ export interface ActiveSession {
   csrfTokenHash: Buffer;
 }
 
-/** What a signed-in session records about its start (session list S15, ADR 0012). */
-export interface SessionDetails {
-  /** The `User-Agent` header as sent; stored shortened (`shortUserAgent`). */
-  userAgent?: unknown;
+/** What a signed-in session records about its start (session list S15, ADR 0012, ADR 0024). */
+export interface SignedInStart {
+  userId: string;
+  authMethod: AuthMethod;
+  /** When the second factor was checked for this sign-in, or `null`. */
+  mfaVerifiedAt: Date | null;
   /** The user typed the password for this session: sets `reauthenticated_at`. */
-  passwordConfirmed?: boolean;
-}
-
-/** The details of a session that starts because the user just typed their password. */
-export function passwordSession(request: Request): SessionDetails {
-  return { userAgent: request.headers['user-agent'], passwordConfirmed: true };
+  passwordConfirmed: boolean;
+  /** The `User-Agent` header as sent; stored shortened (`shortUserAgent`). */
+  userAgent: unknown;
 }
 
 /** A session that was just created; its token goes into the cookie, never into a body. */
@@ -63,35 +64,57 @@ export class SessionService {
     return session;
   }
 
-  /**
-   * Creates a session with a new token – never one the client chose. `userId` null creates an
-   * anonymous pre-session, which records no details.
-   */
-  async start(
-    userId: string | null,
-    manager?: EntityManager,
-    details: SessionDetails = {},
-  ): Promise<StartedSession> {
+  /** Creates an anonymous pre-session; it records nothing about the client. */
+  startAnonymous(): Promise<StartedSession> {
     const now = this.clock.now();
-    const token = newSessionToken();
-    const row: UserSession = {
-      id: uuidv7(now),
-      publicId: randomUUID(),
-      userId,
-      tokenHash: sha256(token),
-      csrfTokenHash: sha256(deriveCsrfToken(token)),
-      ...newSessionTimes(now, userId !== null),
-      reauthenticatedAt: userId !== null && details.passwordConfirmed === true ? now : null,
-      userAgent: userId === null ? null : shortUserAgent(details.userAgent),
-    };
-    await (manager ?? this.dataSource.manager).insert(UserSession, row);
-    return {
-      id: row.id,
-      userId,
-      token,
-      csrfTokenHash: row.csrfTokenHash,
-      absoluteExpiresAt: row.absoluteExpiresAt,
-    };
+    return this.insert({ userId: null, ...newSessionTimes(now, false) }, now);
+  }
+
+  /** Creates a session for a user. Only `SignInCompletionService` calls this (ADR 0024). */
+  startSignedIn(start: SignedInStart, manager: EntityManager): Promise<StartedSession> {
+    const now = this.clock.now();
+    return this.insert(
+      {
+        userId: start.userId,
+        authMethod: start.authMethod,
+        mfaVerifiedAt: start.mfaVerifiedAt,
+        reauthenticatedAt: start.passwordConfirmed ? now : null,
+        userAgent: shortUserAgent(start.userAgent),
+        ...newSessionTimes(now, true),
+      },
+      now,
+      manager,
+    );
+  }
+
+  /**
+   * Replaces a signed-in session with a new one for the same user after they typed their password
+   * (password change): new token and lifetime, the same sign-in method and second factor.
+   */
+  async rotate(
+    session: { id: string },
+    request: Request,
+    manager: EntityManager,
+  ): Promise<StartedSession> {
+    const row = await manager.findOneBy(UserSession, { id: session.id });
+    // Ended by a concurrent request (sign-out elsewhere): there is nothing left to continue.
+    if (row === null || row.userId === null) {
+      throw new ApiException(401, ErrorCode.UNAUTHENTICATED);
+    }
+    await this.end(row.id, manager);
+    const now = this.clock.now();
+    return this.insert(
+      {
+        userId: row.userId,
+        authMethod: row.authMethod,
+        mfaVerifiedAt: row.mfaVerifiedAt,
+        reauthenticatedAt: now,
+        userAgent: shortUserAgent(request.headers['user-agent']),
+        ...newSessionTimes(now, true),
+      },
+      now,
+      manager,
+    );
   }
 
   async end(sessionId: string, manager?: EntityManager): Promise<void> {
@@ -129,6 +152,34 @@ export class SessionService {
       .where([{ idleExpiresAt: LessThanOrEqual(now) }, { absoluteExpiresAt: LessThanOrEqual(now) }])
       .execute();
     return result.affected ?? 0;
+  }
+
+  /** Writes a session with a new token – never one the client chose. */
+  private async insert(
+    fields: Pick<UserSession, 'userId'> & SessionTimes & Partial<UserSession>,
+    now: Date,
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<StartedSession> {
+    const token = newSessionToken();
+    const row: UserSession = {
+      authMethod: null,
+      mfaVerifiedAt: null,
+      reauthenticatedAt: null,
+      userAgent: null,
+      ...fields,
+      id: uuidv7(now),
+      publicId: randomUUID(),
+      tokenHash: sha256(token),
+      csrfTokenHash: sha256(deriveCsrfToken(token)),
+    };
+    await manager.insert(UserSession, row);
+    return {
+      id: row.id,
+      userId: row.userId,
+      token,
+      csrfTokenHash: row.csrfTokenHash,
+      absoluteExpiresAt: row.absoluteExpiresAt,
+    };
   }
 
   private async lookUp(token: string | undefined): Promise<ActiveSession | null> {

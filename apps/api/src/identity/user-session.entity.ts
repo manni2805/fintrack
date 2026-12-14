@@ -1,5 +1,8 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
+/** How the user of a session signed in; the OpenID Connect slice adds `oidc` (ADR 0024). */
+export type AuthMethod = 'password';
+
 /**
  * A server-side session (ADR 0012). `userId` null is an anonymous pre-session that only carries
  * the CSRF token for the sign-in and setup forms. Only hashes of the tokens are stored.
@@ -44,4 +47,12 @@ export class UserSession {
   /** The shortened `User-Agent` of a signed-in session, for the session list; null for pre-sessions. */
   @Column('text', { nullable: true })
   userAgent?: string | null;
+
+  /** How the user signed in; null exactly for pre-sessions. */
+  @Column('text', { nullable: true })
+  authMethod!: AuthMethod | null;
+
+  /** When the second factor was checked for this sign-in; null without one. */
+  @Column('timestamptz', { nullable: true })
+  mfaVerifiedAt!: Date | null;
 }

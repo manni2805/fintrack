@@ -77,7 +77,7 @@ export class AuthController {
       }
       const ip = clientAddress(request);
       await this.limiter.consume([perAddress(RATE_LIMITS.preSessionIp, ip)], ip);
-      const started = await this.sessions.start(null);
+      const started = await this.sessions.startAnonymous();
       setSessionCookie(response, started);
       this.sessions.replaceCurrent(request, started);
       session = started;

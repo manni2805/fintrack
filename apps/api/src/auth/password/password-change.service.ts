@@ -11,11 +11,7 @@ import type { PasswordChangeRequestDto } from '../dto/password-change-request.dt
 import { type RateLimitCheck, RateLimiter, perAddress } from '../rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../rate-limit/rate-limits.js';
 import type { SignedInSession } from '../session/auth.guard.js';
-import {
-  SessionService,
-  type StartedSession,
-  passwordSession,
-} from '../session/session.service.js';
+import { SessionService, type StartedSession } from '../session/session.service.js';
 import { COMMON_PASSWORDS, type CommonPasswordCheck } from './common-passwords.js';
 import { PasswordHasher } from './password-hasher.js';
 import { passwordPolicyError } from './password-policy.js';
@@ -39,7 +35,8 @@ export class PasswordChangeService {
    * Rate limits per address, then per account (every attempt counts, success clears the account
    * counter). A wrong current password and a refused new password are reported together as field
    * errors. On success one transaction stores the new hash, ends every other session, deletes an
-   * unused reset link and replaces the current session with a new one (new cookie, new CSRF token).
+   * unused reset link and replaces the current session with a new one (new cookie, new CSRF token)
+   * that keeps its sign-in method and second factor.
    */
   async change(
     dto: PasswordChangeRequestDto,
@@ -84,7 +81,6 @@ export class PasswordChangeService {
         [user.id, stored.hash, stored.pepperId, this.clock.now()],
       );
       const endedSessions = await this.sessions.endAllOfUser(user.id, manager, session.id);
-      await this.sessions.end(session.id, manager);
       await this.resetLinks.deleteUnused(user.id, manager);
       await this.limiter.reset(account, manager);
       await this.audit.record(
@@ -96,7 +92,7 @@ export class PasswordChangeService {
         },
         manager,
       );
-      return this.sessions.start(user.id, manager, passwordSession(request));
+      return this.sessions.rotate(session, request, manager);
     });
   }
 }

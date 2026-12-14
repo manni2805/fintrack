@@ -22,6 +22,7 @@ import { RateLimiter } from './rate-limit/rate-limiter.js';
 import { AuthGuard } from './session/auth.guard.js';
 import { SecurityCleanup } from './session/security-cleanup.js';
 import { SessionService } from './session/session.service.js';
+import { SignInCompletionService } from './sign-in/sign-in-completion.service.js';
 
 /** Passwords, reset links (by mail too), sessions, CSRF, sign-in and its rate limits (ADR 0012). */
 @Module({
@@ -44,6 +45,7 @@ import { SessionService } from './session/session.service.js';
     BackgroundTasks,
     PasswordChangeService,
     AuthService,
+    SignInCompletionService,
     SessionService,
     SessionTokenCheck,
     AuthGuard,
@@ -55,6 +57,7 @@ import { SessionService } from './session/session.service.js';
     PasswordHasher,
     COMMON_PASSWORDS,
     PasswordResetLinks,
+    SignInCompletionService,
     SessionService,
     SessionTokenCheck,
     AuthGuard,

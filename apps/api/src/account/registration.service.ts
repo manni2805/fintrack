@@ -8,11 +8,8 @@ import { PasswordHasher } from '../auth/password/password-hasher.js';
 import { passwordPolicyError } from '../auth/password/password-policy.js';
 import { RateLimiter, perAddress } from '../auth/rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
-import {
-  SessionService,
-  type StartedSession,
-  passwordSession,
-} from '../auth/session/session.service.js';
+import type { StartedSession } from '../auth/session/session.service.js';
+import { SignInCompletionService } from '../auth/sign-in/sign-in-completion.service.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
@@ -69,7 +66,7 @@ export class RegistrationService {
     private readonly householdInvitations: HouseholdInvitationsService,
     private readonly hasher: PasswordHasher,
     @Inject(COMMON_PASSWORDS) private readonly commonPasswords: CommonPasswordCheck,
-    private readonly sessions: SessionService,
+    private readonly signIn: SignInCompletionService,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
@@ -95,7 +92,6 @@ export class RegistrationService {
     if (await this.emailExists(dto.email)) throw emailTaken();
 
     const stored = await this.hasher.hash(dto.password);
-    const previous = await this.sessions.current(request);
     try {
       return await this.dataSource.transaction(async (manager) => {
         // The lock of the setup: a sign-up and the setup never both create the first account.
@@ -122,8 +118,6 @@ export class RegistrationService {
           const joined = await this.householdInvitations.join(manager, grant.invitation, userId);
           if (joined !== 'joined') throw invitationInvalid();
         }
-        // Rotation: the pre-session that carried the CSRF token ends, a new session begins.
-        if (previous !== null) await this.sessions.end(previous.id, manager);
         await this.audit.record(
           {
             action: 'auth.signUp',
@@ -133,11 +127,8 @@ export class RegistrationService {
           },
           manager,
         );
-        await this.audit.record(
-          { action: 'auth.signIn.succeeded', actorUserId: userId, meta: { ip } },
-          manager,
-        );
-        return this.sessions.start(userId, manager, passwordSession(request));
+        const user = { id: userId, email: dto.email };
+        return await this.signIn.complete({ user, method: 'password', request }, manager);
       });
     } catch (error) {
       // A concurrent sign-up with the same address committed first.
