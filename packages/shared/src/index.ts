@@ -38,6 +38,7 @@ export type {
   SignInStatus,
   Theme,
 } from './auth.js';
+export { CLIENT_ID_OUT_OF_WINDOW } from './client-id.js';
 export { ErrorCode, isErrorCode } from './error-code.js';
 export type { HealthResponse } from './health.js';
 export {

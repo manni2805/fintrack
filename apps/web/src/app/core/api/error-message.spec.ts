@@ -1,5 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { ErrorCode, HOUSEHOLD_NAME_TAKEN, MAIL_DISABLED } from '@fintrack/shared';
+import {
+  CLIENT_ID_OUT_OF_WINDOW,
+  ErrorCode,
+  HOUSEHOLD_NAME_TAKEN,
+  MAIL_DISABLED,
+} from '@fintrack/shared';
 import { TranslocoService } from '@jsverse/transloco';
 import { provideTestApp } from '../../../testing/test-app';
 import { ApiError } from './api-error';
@@ -69,8 +74,8 @@ describe('error messages (ADR 0017)', () => {
     expect(fieldMessages(new Error('x'))).toEqual({});
   });
 
-  it.each([HOUSEHOLD_NAME_TAKEN, MAIL_DISABLED])(
-    'translates the household field error %s in both languages',
+  it.each([HOUSEHOLD_NAME_TAKEN, MAIL_DISABLED, CLIENT_ID_OUT_OF_WINDOW])(
+    'translates the field error %s in both languages',
     (code) => {
       const error = new ApiError(
         400,

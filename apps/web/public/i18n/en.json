@@ -430,7 +430,8 @@
       "INVALID": "Check this entry.",
       "HOUSEHOLD_NAME_TAKEN": "You already have a household with this name.",
       "MAIL_DISABLED": "This FinTrack can’t send email. Ask the administrator.",
-      "MFA_CODE_INVALID": "The code is wrong, has expired or was already used."
+      "MFA_CODE_INVALID": "The code is wrong, has expired or was already used.",
+      "CLIENT_ID_OUT_OF_WINDOW": "Check the date and time on your device and try again."
     }
   },
   "notification": {
