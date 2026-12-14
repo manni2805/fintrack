@@ -54,6 +54,10 @@ If your proxy is behind another proxy (e.g. a CDN), list both; `web` takes the r
 
 `HOUSEHOLD_INVITE_SIGNUP=true` lets a household invitation create a new account even in `invite` or `closed` mode (in `open` it changes nothing). **Security note:** with `true`, every household member can effectively bring new users onto your instance. Leave it `false` unless you trust every member of every household with that.
 
+## Two-factor sign-in
+
+`AUTH_LOCAL_MFA` (`optional`, `required`; default `optional`) decides whether every user needs an authenticator app to sign in. It is read at every start, not stored. Read [Two-factor sign-in](two-factor-sign-in.md) before you change it.
+
 ## Mail (SMTP)
 
 Mail is optional ([ADR 0001](../../adr/0001-optional-smtp-mail.md)). Without `SMTP_HOST`, FinTrack runs without mail: invitation links are copied by hand, and password resets use a link created by the instance admin ([Invite people and reset passwords without mail](password-reset-without-mail.md)). Mail is enabled exactly when `SMTP_HOST` is set.
@@ -78,7 +82,7 @@ To try the settings safely, point FinTrack at [Mailpit](https://mailpit.axllent.
 
 ## Pepper and its rotation
 
-The pepper (`secrets/pepper`, 32–1024 characters) is mixed into every password hash and never stored in the database ([ADR 0012](../../adr/0012-passwords-and-sessions.md)). A database dump alone is therefore useless for cracking passwords – and **without the pepper no password works**. Back it up separately from the database dump, and restore a dump only together with the pepper (and `PEPPER_ID`) that were in use when it was made.
+The pepper (`secrets/pepper`, 32–1024 characters) is mixed into every password hash and never stored in the database ([ADR 0012](../../adr/0012-passwords-and-sessions.md)). The key that encrypts the secrets of authenticator apps is derived from it too ([ADR 0024](../../adr/0024-mfa-for-local-sign-in.md)). A database dump alone is therefore useless for cracking passwords – and **without the pepper no password works**. Back it up separately from the database dump, and restore a dump only together with the pepper (and `PEPPER_ID`) that were in use when it was made.
 
 Create it once, before the first start (the [installation guide](install.md#2-create-the-secrets) does this):
 
@@ -111,7 +115,7 @@ To rotate it (e.g. after the file may have leaked):
    ```
 
 5. `docker compose up -d`. Users are moved to the new pepper when they sign in.
-6. Once every user has signed in (or after a period you choose), delete `compose.override.yaml` and `secrets/pepper_previous` and run `docker compose up -d` again.
+6. Once every user has signed in (or after a period you choose; whoever did not sign in with the authenticator app by then needs a recovery code or [`mfa-reset`](two-factor-sign-in.md#a-user-lost-the-phone)), delete `compose.override.yaml` and `secrets/pepper_previous` and run `docker compose up -d` again.
 
 `PEPPER_PREVIOUS*` and `PEPPER_PREVIOUS_ID` must be set together, with an id and a value different from the current ones.
 
