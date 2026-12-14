@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { RateLimiter } from '../auth/rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
 import { newLinkToken, sha256 } from '../auth/session/tokens.js';
+import { keepUser, requireUser } from '../auth/sign-in/lock-user.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { uuidv7 } from '../common/uuid.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
@@ -402,7 +403,7 @@ export class HouseholdInvitationsService {
    * with one conditional update (also bound to the token, so a link renewed meanwhile fails), adds
    * the member, makes the household active, verifies the address of an e-mail invitation and
    * records the acceptance. `invalid` if the household is gone or the invitation no longer
-   * pending, `member` if the user already belongs.
+   * pending, `member` if the user already belongs; 401 if the account was deleted meanwhile.
    */
   async join(
     manager: EntityManager,
@@ -417,6 +418,7 @@ export class HouseholdInvitationsService {
       [invitation.householdId],
     )) as unknown[];
     if (household === undefined) return 'invalid';
+    await requireUser(userId, manager);
     const [member] = (await manager.query(
       'SELECT 1 FROM household_member WHERE household_id = $1 AND user_id = $2',
       [invitation.householdId, userId],
@@ -581,11 +583,13 @@ export class HouseholdInvitationsService {
     revert: (manager: EntityManager) => Promise<unknown>,
   ): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
+      // The sender may have deleted the account while the mail was on its way.
+      const senderExists = await keepUser(userId, manager);
       const [, affected] = (await revert(manager)) as [unknown, number];
       await this.audit.record(
         {
           action: 'invitation.household.mailFailed',
-          actorUserId: userId,
+          actorUserId: senderExists ? userId : null,
           householdId,
           target: { type: 'household_invitation', id: invitationId },
           meta: { renewal, reverted: affected === 1 },

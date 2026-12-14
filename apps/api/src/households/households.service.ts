@@ -7,6 +7,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
+import { lockUser } from '../auth/sign-in/lock-user.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { uuidv7 } from '../common/uuid.js';
 import { ApiException } from '../http/api-exception.js';
@@ -132,7 +133,9 @@ export class HouseholdsService {
    */
   async create(userId: string, name: string): Promise<HouseholdDetailDto> {
     return this.dataSource.transaction(async (manager) => {
-      await manager.query('SELECT 1 FROM app_user WHERE id = $1 FOR NO KEY UPDATE', [userId]);
+      if ((await lockUser(userId, manager)) === null) {
+        throw new ApiException(401, ErrorCode.UNAUTHENTICATED);
+      }
       await this.assertNameFree(manager, userId, name);
       const now = this.clock.now();
       const id = uuidv7(now);

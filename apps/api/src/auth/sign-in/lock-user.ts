@@ -1,4 +1,6 @@
+import { ErrorCode } from '@fintrack/shared';
 import type { EntityManager } from 'typeorm';
+import { ApiException } from '../../http/api-exception.js';
 
 /**
  * Locks the user's row until the transaction ends, so a sign-in and a change of the second factor
@@ -35,4 +37,24 @@ export async function lockUserWithPassword(
     [userId, passwordChangedAt],
   )) as unknown[];
   return rows.length === 1;
+}
+
+/**
+ * Keeps the user's row until the transaction ends, so the account cannot be deleted meanwhile; false
+ * if it is already gone. Blocks nothing else.
+ *
+ * A transaction that locks rows belonging to a user (a session, the preferences, an invitation they
+ * made) and refers to the user as well calls this first, but after `lockHousehold`. Deleting an
+ * account locks in the same order; the other way round the two would wait for each other.
+ */
+export async function keepUser(userId: string, manager: EntityManager): Promise<boolean> {
+  const rows = (await manager.query('SELECT 1 FROM app_user WHERE id = $1 FOR KEY SHARE', [
+    userId,
+  ])) as unknown[];
+  return rows.length === 1;
+}
+
+/** `keepUser` for the signed-in user: 401 if the account was deleted, like for an ended session. */
+export async function requireUser(userId: string, manager: EntityManager): Promise<void> {
+  if (!(await keepUser(userId, manager))) throw new ApiException(401, ErrorCode.UNAUTHENTICATED);
 }
