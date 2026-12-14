@@ -46,7 +46,11 @@ let nextId = 0;
       <p class="t-body">{{ t('mfa.setUp.scan') }}</p>
       <ft-qr-code [text]="enrolment().otpauthUri" [label]="t('mfa.setUp.qrLabel')" />
       <p class="t-body">{{ t('mfa.setUp.key') }}</p>
-      <p class="ft-mfa-key">{{ key() }}</p>
+      <p class="ft-mfa-key">
+        @for (line of key(); track $index) {
+          <span>{{ line }}</span>&ngsp;
+        }
+      </p>
       <button pnButton variant="tinted" icon="copy" type="button" (click)="copyKey()">
         {{ t('mfa.setUp.copyKey') }}
       </button>
@@ -95,8 +99,11 @@ export class MfaAuthenticatorStep {
   protected readonly online = inject(Connectivity).online;
   protected readonly offlineId = `ft-mfa-authenticator-offline-${++nextId}`;
 
+  /** Groups of four characters, four of them to a line. */
   protected readonly key = computed(() =>
-    (this.enrolment().secret.match(/.{1,4}/g) ?? []).join(' '),
+    (this.enrolment().secret.match(/.{1,16}/g) ?? []).map((line) =>
+      (line.match(/.{1,4}/g) ?? []).join(' '),
+    ),
   );
   protected readonly code = signal('');
   protected readonly errors = new StepErrors();

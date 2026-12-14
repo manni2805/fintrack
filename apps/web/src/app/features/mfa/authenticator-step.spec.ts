@@ -34,9 +34,16 @@ describe('connecting the authenticator app', () => {
     expect(textOf(root.querySelector('.ft-mfa-key'))).toBe(
       'JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP',
     );
+    // Four groups stay together, so a phone never shows a single one on the last line.
+    expect([...root.querySelectorAll('.ft-mfa-key > span')].map(textOf)).toEqual([
+      'JBSW Y3DP EHPK 3PXP',
+      'JBSW Y3DP EHPK 3PXP',
+    ]);
     expect(root.querySelector('ft-qr-code')).not.toBeNull();
     expect(textOf(root)).toContain('All other devices will be signed out.');
     expect(textOf(document.activeElement)).toBe('Connect your authenticator app');
+    // Focused by script only, nobody can operate it: no ring.
+    expect(getComputedStyle(document.activeElement!).outlineStyle).toBe('none');
   });
 
   it('asks for the code with a numeric keyboard and the one-time code suggestion', async () => {

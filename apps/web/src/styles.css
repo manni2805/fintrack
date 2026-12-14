@@ -729,6 +729,11 @@ ft-page-header {
   overflow-wrap: anywhere;
 }
 
+/* Four groups that stay together: one line on a phone, never a single group on the last one. */
+.ft-mfa-key > span {
+  display: inline-block;
+}
+
 .ft-form > .ft-mfa-codes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
