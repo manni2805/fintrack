@@ -1,6 +1,7 @@
 import {
   ACCOUNT_NAME_MAX_LENGTH,
   ACCOUNT_TYPES,
+  type AccountCreateRequest,
   type AccountInfo,
   type AccountType,
   BANKS,
@@ -9,9 +10,26 @@ import {
   MAX_BALANCE_CENTS,
   MIN_BALANCE_CENTS,
 } from '@fintrack/shared';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import {
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { IfPresent, trimmed } from '../../http/dto-fields.js';
 
 const BANK_KEYS = BANKS.map((bank) => bank.key);
+
+/** No control characters: PostgreSQL refuses NUL in a text, and a name is one line. */
+const ONE_LINE = /^\P{Cc}*$/u;
 
 export class AccountDto implements AccountInfo {
   @ApiProperty({ format: 'uuid' })
@@ -58,4 +76,68 @@ export class AccountDto implements AccountInfo {
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
+}
+
+export class AccountCreateRequestDto implements AccountCreateRequest {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'A UUID v7 created on the device, its time at most 24 hours away from the time of the server (field error CLIENT_ID_OUT_OF_WINDOW).',
+  })
+  @IsUUID('7')
+  id!: string;
+
+  @ApiProperty({
+    minLength: 1,
+    maxLength: ACCOUNT_NAME_MAX_LENGTH,
+    description:
+      'Stored trimmed; unique in the household without regard to case (field error ACCOUNT_NAME_TAKEN).',
+  })
+  @Transform(trimmed)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(ACCOUNT_NAME_MAX_LENGTH)
+  @Matches(ONE_LINE)
+  name!: string;
+
+  @ApiProperty({ enum: ACCOUNT_TYPES })
+  @IsIn(ACCOUNT_TYPES)
+  type!: AccountType;
+
+  @ApiPropertyOptional({
+    type: String,
+    enum: BANK_KEYS,
+    nullable: true,
+    description: 'Not together with `bankName` (field error BANK_KEY_AND_NAME).',
+  })
+  @IsOptional()
+  @IsIn(BANK_KEYS)
+  bankKey?: BankKey | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    minLength: 1,
+    maxLength: BANK_NAME_MAX_LENGTH,
+    description: 'A bank that is not in the catalogue, stored trimmed.',
+  })
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(BANK_NAME_MAX_LENGTH)
+  @Matches(ONE_LINE)
+  bankName?: string | null;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: MIN_BALANCE_CENTS,
+    maximum: MAX_BALANCE_CENTS,
+    default: 0,
+  })
+  @IfPresent()
+  @IsInt()
+  @Min(MIN_BALANCE_CENTS)
+  @Max(MAX_BALANCE_CENTS)
+  balanceCents?: number;
 }

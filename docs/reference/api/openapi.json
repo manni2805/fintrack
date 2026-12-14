@@ -2831,6 +2831,85 @@
         "tags": [
           "accounts"
         ]
+      },
+      "post": {
+        "operationId": "createAccount",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountCreateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `id: CLIENT_ID_OUT_OF_WINDOW`, `name: ACCOUNT_NAME_TAKEN`, `bankName: BANK_KEY_AND_NAME`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or balances are not shared with them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add an account; the creator becomes its owner",
+        "tags": [
+          "accounts"
+        ]
       }
     }
   },
@@ -4011,6 +4090,73 @@
           "attentionIgnoredAt",
           "ownedByMe",
           "createdAt"
+        ]
+      },
+      "AccountCreateRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A UUID v7 created on the device, its time at most 24 hours away from the time of the server (field error CLIENT_ID_OUT_OF_WINDOW)."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Stored trimmed; unique in the household without regard to case (field error ACCOUNT_NAME_TAKEN)."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "checking",
+              "savings",
+              "depot",
+              "cash",
+              "other"
+            ]
+          },
+          "bankKey": {
+            "type": "string",
+            "enum": [
+              "sparkasse",
+              "volksbank",
+              "deutsche-bank",
+              "commerzbank",
+              "dkb",
+              "comdirect",
+              "n26",
+              "trade-republic",
+              "postbank",
+              "santander",
+              "ing",
+              "consorsbank",
+              "targobank",
+              "hypovereinsbank",
+              "1822direkt",
+              "scalable-capital"
+            ],
+            "nullable": true,
+            "description": "Not together with `bankName` (field error BANK_KEY_AND_NAME)."
+          },
+          "bankName": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "A bank that is not in the catalogue, stored trimmed."
+          },
+          "balanceCents": {
+            "type": "integer",
+            "minimum": -99999999999,
+            "maximum": 99999999999,
+            "default": 0
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
         ]
       },
       "ProblemDetails": {
