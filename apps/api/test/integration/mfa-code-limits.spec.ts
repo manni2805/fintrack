@@ -5,6 +5,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { MfaCodeLimiter } from '../../src/auth/mfa/mfa-code-limiter.js';
+import { PasswordResetLinks } from '../../src/auth/password/password-reset-links.js';
 import { type Authenticator, enrolAuthenticator } from './mfa-support.js';
 import {
   type BrowserSession,
@@ -184,6 +185,43 @@ describe('limits of the codes of an account (ADR 0024)', () => {
       expect((await change(RENEW, session, body)).status).toBe(200);
       await wrongCodes(person, 1);
       expectLimited(await signInWith(person, authenticator.code()));
+    });
+  });
+
+  describe('a new password', () => {
+    const NEW_PASSWORD = 'a brand new and long passphrase';
+
+    it('does not renew the codes when it comes from a reset link', async () => {
+      const person = await newUser();
+      const { user, authenticator } = person;
+      await wrongCodes(person, 30);
+      const { link } = await app
+        .get(PasswordResetLinks)
+        .create({ userId: user.id, origin: 'self' });
+      const pre = await fetchCsrf(server, { ip: clientIp() });
+      const reset = await request(server)
+        .post('/api/auth/password/reset')
+        .set(withSession(pre))
+        .send({ token: link.split('#token=')[1], password: NEW_PASSWORD });
+      expect(reset.status).toBe(204);
+
+      const withNew = { user: { ...user, password: NEW_PASSWORD }, authenticator };
+      expectLimited(await signInWith(withNew, authenticator.code()));
+      expect((await signInWith(withNew, authenticator.recoveryCodes[0]!)).status).toBe(200);
+    });
+
+    it('does not renew the codes when it is changed in the profile', async () => {
+      const person = await newUser();
+      const { user, authenticator } = person;
+      const session = await signedIn(person, authenticator.recoveryCodes[0]!);
+      await wrongCodes(person, 30);
+      const changed = await request(server)
+        .put('/api/auth/password')
+        .set(withSession(session))
+        .send({ currentPassword: user.password, newPassword: NEW_PASSWORD });
+      expect(changed.status).toBe(204);
+      const withNew = { user: { ...user, password: NEW_PASSWORD }, authenticator };
+      expectLimited(await signInWith(withNew, authenticator.code()));
     });
   });
 
