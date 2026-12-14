@@ -3314,6 +3314,86 @@
         "tags": [
           "goals"
         ]
+      },
+      "post": {
+        "description": "A member who cannot see the accounts cannot choose one and so adds no goal.",
+        "operationId": "createGoal",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalCreateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `id: CLIENT_ID_OUT_OF_WINDOW`, `name: GOAL_NAME_TAKEN`, `accountId: ACCOUNT_UNKNOWN`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or goals are not shared with them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a savings goal",
+        "tags": [
+          "goals"
+        ]
       }
     },
     "/api/goals/{id}": {
@@ -4790,6 +4870,78 @@
           "dueDate",
           "repeatRule",
           "createdAt"
+        ]
+      },
+      "GoalCreateRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A UUID v7 created on the device, its time at most 24 hours away from the time of the server (field error CLIENT_ID_OUT_OF_WINDOW)."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Stored trimmed; unique in the household without regard to case (field error GOAL_NAME_TAKEN)."
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "target",
+              "plane",
+              "car",
+              "bike",
+              "house",
+              "gift",
+              "shield",
+              "umbrella",
+              "graduation-cap",
+              "laptop",
+              "heart",
+              "star",
+              "piggy-bank",
+              "music",
+              "paw",
+              "sofa",
+              "shopping-bag",
+              "heart-pulse",
+              "camera",
+              "globe"
+            ]
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An account of the household that the user can see; any other one is the field error ACCOUNT_UNKNOWN."
+          },
+          "targetCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "From 2000-01-01 to 2199-12-31, also in the past; `null` for no target date."
+          },
+          "repeatRule": {
+            "description": "Default `{ \"type\": \"none\" }`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RepeatRuleDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "accountId",
+          "targetCents"
         ]
       },
       "ProblemDetails": {

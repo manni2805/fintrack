@@ -1,3 +1,4 @@
+import type { Response } from 'supertest';
 import { Goal } from '../../src/goals/goal.entity.js';
 import { AccountsTestApp } from './account-support.js';
 
@@ -10,3 +11,11 @@ export class GoalsTestApp extends AccountsTestApp {
       .find({ where: { householdId }, order: { createdAt: 'ASC', id: 'ASC' } });
   }
 }
+
+/** The field errors of a response as `{ field: code }`. */
+export const fieldCodes = (response: Response): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries((response.body as { errors: Record<string, { code: string }> }).errors).map(
+      ([field, { code }]) => [field, code],
+    ),
+  );

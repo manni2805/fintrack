@@ -1,13 +1,20 @@
-import { Controller, Get } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Post } from '@nestjs/common';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import {
   CurrentHousehold,
   HouseholdAction,
   type HouseholdContext,
 } from '../households/access/household-access.js';
-import { unauthenticated } from '../households/responses.js';
+import { forbiddenResponse, unauthenticated } from '../households/responses.js';
 import { problemResponse } from '../openapi/problem-response.js';
-import { GoalDto } from './dto/goal.dto.js';
+import { GoalCreateRequestDto, GoalDto } from './dto/goal.dto.js';
 import { GoalsService } from './goals.service.js';
 
 const notVisible = problemResponse(
@@ -32,5 +39,28 @@ export class HouseholdGoalsController {
   @ApiResponse({ status: 404, ...notVisible })
   listGoals(@CurrentHousehold() household: HouseholdContext): Promise<GoalDto[]> {
     return this.goals.list(household);
+  }
+
+  @Post()
+  @HouseholdAction('goals.write')
+  @ApiOperation({
+    summary: 'Add a savings goal',
+    description: 'A member who cannot see the accounts cannot choose one and so adds no goal.',
+  })
+  @ApiCreatedResponse({ type: GoalDto })
+  @ApiResponse({
+    status: 400,
+    ...problemResponse(
+      'VALIDATION_FAILED; field errors `id: CLIENT_ID_OUT_OF_WINDOW`, `name: GOAL_NAME_TAKEN`, `accountId: ACCOUNT_UNKNOWN`.',
+    ),
+  })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...forbiddenResponse })
+  @ApiResponse({ status: 404, ...notVisible })
+  createGoal(
+    @CurrentHousehold() household: HouseholdContext,
+    @Body() dto: GoalCreateRequestDto,
+  ): Promise<GoalDto> {
+    return this.goals.create(household, dto);
   }
 }
