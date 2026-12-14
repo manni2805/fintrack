@@ -264,8 +264,10 @@ describe('limits of the codes of an account (ADR 0024)', () => {
       // Both limits, the one of 15 minutes and the one of the day, are used up.
       expectLimited(await signInWith(person, authenticator.code()));
       const session = await signedIn(person, authenticator.recoveryCodes[0]!);
-      // As someone types it from paper: 0 as o, 1 as l.
-      const typed = authenticator.recoveryCodes[1]!.replaceAll('-', ' ')
+      // As someone types it from paper: 0 as o, 1 as l. Nearly always one of the codes has one of them.
+      const spare = authenticator.recoveryCodes.slice(3);
+      const typed = (spare.find((code) => /[01]/.test(code)) ?? spare[0]!)
+        .replaceAll('-', ' ')
         .replaceAll('0', 'o')
         .replaceAll('1', 'l')
         .toLowerCase();
@@ -328,6 +330,24 @@ describe('limits of the codes of an account (ADR 0024)', () => {
       await expect(count(mine, '203.0.113.1')).rejects.toMatchObject({ status: 429 });
       await count(mine, '203.0.113.2');
       await count(other, '203.0.113.1');
+    });
+
+    it.each([
+      '0123-4567-89AB-CDEF',
+      '0123456789abcdef',
+      ' 0123 4567 89ab cdef ',
+      '0123–4567—89AB-CDEF',
+      'OI23-4567-89AB-CDEF',
+      'ol23-4567-89ab-cdef',
+      '1234567890123456',
+    ])('do not count for the account, however they are typed: "%s"', async (text) => {
+      const codes = app.get(MfaCodeLimiter);
+      const userId = randomUUID();
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        await codes.count(userId, text, clientIp(), 'signIn');
+      }
+      const day = (await codes.count(userId, '123456', clientIp(), 'signIn')).day;
+      expect(day).toHaveLength(1);
     });
 
     it.each(['ABCD-EFGH', 'AAAA-AAAA-AAAA-AAAU', '12345', '1234567', 'no code at all'])(
