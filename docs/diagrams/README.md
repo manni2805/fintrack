@@ -8,6 +8,7 @@ Every diagram of FinTrack is a [D2](https://d2lang.com) file in this folder, ren
 | [building-blocks.d2](building-blocks.d2)           | web, api, shared, database                          | [arc42 §5](../architecture/05-building-blocks.md) |
 | [deployment.d2](deployment.d2)                     | Docker Compose stack behind the self-hoster's proxy | [arc42 §7](../architecture/07-deployment.md)      |
 | [runtime-sign-in.d2](runtime-sign-in.d2)           | sign-in with session cookie and CSRF token          | [arc42 §6](../architecture/06-runtime.md)         |
+| [runtime-sign-in-mfa.d2](runtime-sign-in-mfa.d2)   | sign-in with a second factor, the pending sign-in   | [arc42 §6](../architecture/06-runtime.md)         |
 | [runtime-relogin.d2](runtime-relogin.d2)           | E5: session expires while a form is open            | [arc42 §6](../architecture/06-runtime.md)         |
 | [runtime-offline-read.d2](runtime-offline-read.d2) | reading data offline from the per-user cache        | [arc42 §6](../architecture/06-runtime.md)         |
 | [erm.d2](erm.d2)                                   | entity relationship model                           | [data model](../reference/data-model.md)          |

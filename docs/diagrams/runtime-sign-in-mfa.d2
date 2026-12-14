@@ -1,0 +1,24 @@
+# arc42 section 6 - sign-in with a second factor: the pending sign-in between password and code (ADR 0024).
+...@_style
+
+shape: sequence_diagram
+
+user: Person {class: actor}
+web: Web app {class: block}
+api: API {class: focus}
+db: PostgreSQL {class: block}
+
+user -> web: e-mail and password
+web -> api: POST /api/auth/login {class: flow}
+api -> db: verify the password, load the second factor {class: flow}
+api -> db: replace the pre-session with a pending sign-in (no user, purpose verify, 10 minutes) {class: flow}
+api -> web: "200 { status: mfaRequired }, new cookie" {class: flow}
+web -> api: any other endpoint {class: later}
+api -> web: 401, a pending sign-in is not signed in {class: later}
+user -> web: code of the authenticator app or recovery code
+web -> api: POST /api/auth/mfa/verify + new CSRF token {class: flow}
+api -> db: count the code per address and per account, take one of 5 attempts {class: flow}
+api -> api: decrypt the secret, compare the code (one step to either side) {class: flow}
+api -> db: "one transaction: use the code up, end the pending sign-in, start the session" {class: flow}
+api -> web: "200 { status: signedIn }, new cookie" {class: flow}
+web -> user: start page of the last active household

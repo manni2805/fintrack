@@ -25,6 +25,7 @@ Source: [`docs/diagrams/deployment.d2`](../diagrams/deployment.d2)
 | `PEPPER_PREVIOUS_ID`                       | `api`     | id of the previous pepper, required with a previous pepper                                                                                                              |
 | `TRUSTED_PROXIES`                          | `web`     | comma-separated CIDR list of the self-hoster's reverse proxies; `web` takes the client IP from `X-Forwarded-For` only from these; empty = the direct peer is the client |
 | `REGISTRATION_MODE`                        | `api`     | initial registration mode, default `invite` ([ADR 0010](../adr/0010-instance-setup-and-registration-mode.md))                                                           |
+| `AUTH_LOCAL_MFA`                           | `api`     | second factor for the sign-in with a password, `optional` (default) or `required` ([ADR 0024](../adr/0024-mfa-for-local-sign-in.md))                                    |
 | `HOUSEHOLD_INVITE_SIGNUP`                  | `api`     | initial value of `household_invite_signup`, default `false` ([ADR 0010](../adr/0010-instance-setup-and-registration-mode.md))                                           |
 
 The client IP matters for rate limits and the audit log: the API trusts exactly one hop (`web`), and `web` trusts only the addresses in `TRUSTED_PROXIES`.
