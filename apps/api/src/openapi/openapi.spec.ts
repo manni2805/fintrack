@@ -55,6 +55,7 @@ describe('createOpenApiDocument', () => {
             'LAST_ADMIN',
             'ALREADY_MEMBER',
             'MAIL_DELIVERY_FAILED',
+            'MFA_SIGN_IN_EXPIRED',
           ],
         },
       },

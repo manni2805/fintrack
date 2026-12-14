@@ -118,7 +118,8 @@ describe('stored second factor (ADR 0024)', () => {
     expect(await verify(user, first)).toEqual(WRONG);
     clock.advance(30 * SECOND);
     const code = totp(secret, clock.now());
-    expect(await verify(user, code)).toEqual({ ok: true, method: 'totp' });
+    const typed = `${code.slice(0, 3)} ${code.slice(3)}`;
+    expect(await verify(user, typed)).toEqual({ ok: true, method: 'totp' });
     expect(await verify(user, code)).toEqual(WRONG);
   });
 

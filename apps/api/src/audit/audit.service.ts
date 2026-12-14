@@ -10,6 +10,8 @@ export type AuditAction =
   | 'auth.signIn.succeeded'
   | 'auth.signIn.failed'
   | 'auth.signIn.mfaRequired'
+  | 'auth.mfa.recoveryCodeUsed'
+  | 'auth.mfa.failed'
   | 'auth.signOut'
   | 'auth.password.rehashed'
   | 'auth.password.resetRequested'
@@ -46,7 +48,7 @@ export interface AuditEntry {
   householdId?: string | null;
   target?: { type: AuditTargetType; id: string } | null;
   /**
-   * Plain facts only: never a password, hash, token, e-mail address, amount or note (data model:
+   * Plain facts only: never a password, hash, token, one-time or recovery code, e-mail address, amount or note (data model:
    * audit_event). The client address is allowed (ADR 0020).
    */
   meta?: Readonly<Record<string, string | number | boolean | null>>;

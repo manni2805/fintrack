@@ -60,6 +60,11 @@ export const ErrorCode = Object.freeze({
    * logs the cause, the answer carries none (ADR 0001).
    */
   MAIL_DELIVERY_FAILED: 'MAIL_DELIVERY_FAILED',
+  /**
+   * The MFA endpoints found no pending sign-in: it ended after 10 minutes or 5 codes, or there was
+   * none. The user signs in again with the password (ADR 0024).
+   */
+  MFA_SIGN_IN_EXPIRED: 'MFA_SIGN_IN_EXPIRED',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

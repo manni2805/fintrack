@@ -72,6 +72,8 @@ export type {
   PermissionDecision,
   SharedArea,
 } from './household-permissions.js';
+export { MFA_CODE_INVALID } from './mfa.js';
+export type { MfaCodeRequest } from './mfa.js';
 export {
   CURRENT_PASSWORD_INCORRECT,
   PASSWORD_MAX_LENGTH,

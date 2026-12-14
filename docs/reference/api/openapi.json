@@ -219,6 +219,79 @@
         ]
       }
     },
+    "/api/auth/mfa/verify": {
+      "post": {
+        "description": "Public; needs the pending sign-in and its CSRF token (after status `mfaRequired`). Takes a code of the authenticator app or a recovery code and signs in: a new `__Host-fintrack_session` is set, fetch the new CSRF token afterwards. The pending sign-in ends after 10 minutes or 5 codes.",
+        "operationId": "verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field error code MFA_CODE_INVALID for a wrong, used or expired code alike.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "MFA_SIGN_IN_EXPIRED: no pending sign-in; sign in again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Complete a sign-in with a second factor",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/password": {
       "put": {
         "description": "Needs the current password. Ends every other session and replaces this one: a new `__Host-fintrack_session` is set, fetch the new CSRF token afterwards.",
@@ -2238,6 +2311,19 @@
           "activeHouseholdId"
         ]
       },
+      "MfaCodeRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Six digits of the authenticator app, or a recovery code; case, spaces and dashes do not matter."
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
       "PasswordChangeRequestDto": {
         "type": "object",
         "properties": {
@@ -3033,7 +3119,8 @@
               "RESET_TOKEN_INVALID",
               "LAST_ADMIN",
               "ALREADY_MEMBER",
-              "MAIL_DELIVERY_FAILED"
+              "MAIL_DELIVERY_FAILED",
+              "MFA_SIGN_IN_EXPIRED"
             ]
           },
           "params": {

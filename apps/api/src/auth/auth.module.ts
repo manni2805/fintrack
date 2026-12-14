@@ -6,6 +6,8 @@ import { MailModule } from '../mail/mail.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { SessionTokenCheck } from './csrf/session-token.check.js';
+import { MfaSignInController } from './mfa/mfa-sign-in.controller.js';
+import { MfaSignInService } from './mfa/mfa-sign-in.service.js';
 import { SecondFactorService } from './mfa/second-factor.service.js';
 import { TotpSecretCipher } from './mfa/totp-secret-cipher.js';
 import {
@@ -29,7 +31,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
 /** Passwords, reset links (by mail too), sessions, CSRF, sign-in and its rate limits (ADR 0012). */
 @Module({
   imports: [AuditModule, MailModule],
-  controllers: [AuthController, PasswordController],
+  controllers: [AuthController, MfaSignInController, PasswordController],
   providers: [
     {
       provide: PasswordHasher,
@@ -46,6 +48,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
       useFactory: (config: AppConfig) => new TotpSecretCipher(config.pepper),
     },
     SecondFactorService,
+    MfaSignInService,
     PasswordStartupCheck,
     PasswordResetLinks,
     PasswordResetService,

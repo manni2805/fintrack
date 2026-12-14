@@ -95,7 +95,7 @@ export class SecondFactorService {
     }
     const decrypted = this.decryptFactor(row);
     if (decrypted === null) return { ok: false, reason: 'unreadable_secret' };
-    const step = acceptedStep(decrypted.secret, code, now, null);
+    const step = acceptedStep(decrypted.secret, withoutSpaces(code), now, null);
     if (step === null) return { ok: false, reason: 'wrong_code' };
     await manager.query(
       `UPDATE user_totp SET confirmed_at = $2, last_step = $3
@@ -109,8 +109,9 @@ export class SecondFactorService {
   async verify(userId: string, code: string, manager: EntityManager): Promise<VerifyCodeResult> {
     const row = await this.lockRow(userId, manager);
     if (row === null || row.confirmedAt === null) return { ok: false, reason: 'wrong_code' };
-    return looksLikeTotp(code)
-      ? this.useTotp(row, code, manager)
+    const digits = withoutSpaces(code);
+    return looksLikeTotp(digits)
+      ? this.useTotp(row, digits, manager)
       : this.useRecoveryCode(userId, code, manager);
   }
 
@@ -196,6 +197,9 @@ export class SecondFactorService {
     return decrypted;
   }
 }
+
+/** Apps show a code as two groups of three digits. */
+const withoutSpaces = (code: string): string => code.replace(/\s/g, '');
 
 const isStale = (createdAt: Date, now: Date): boolean =>
   now.getTime() - createdAt.getTime() >= UNCONFIRMED_LIFETIME_MS;
