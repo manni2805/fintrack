@@ -107,6 +107,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- Two requests for a reset link at the same moment both get a link, and the newer one replaces the older; before, one of the two could fail without a mail.
 - The instance setup stays closed once it has run, also if the instance should ever be without users; before, whoever came first would have become the instance admin.
 - Changing the active household at the moment an admin removed the member could end in a `500`.
 - Names of people and households with a NUL character, and household names of more than 30 characters with emojis, answer `400 VALIDATION_FAILED` at the field instead of `500`. These names are one line without control characters, like account names.

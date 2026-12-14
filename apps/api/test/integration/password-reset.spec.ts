@@ -8,6 +8,7 @@ import { PasswordHasher } from '../../src/auth/password/password-hasher.js';
 import { PasswordResetLinks } from '../../src/auth/password/password-reset-links.js';
 import { RATE_LIMITS, counterKey, windowStart } from '../../src/auth/rate-limit/rate-limits.js';
 import { SecurityCleanup } from '../../src/auth/session/security-cleanup.js';
+import { whileLocked } from './locks.js';
 import {
   type SeededUser,
   TestClock,
@@ -210,6 +211,24 @@ describe('password reset by link (ADR 0001, ADR 0012)', () => {
     expect(responses.map((response) => response.status).sort()).toEqual([204, 404]);
     const winner = responses[0]!.status === 204 ? 'the first' : 'the second';
     expect(await canSignIn(user.email, `${winner} long passphrase`)).toBe(true);
+  });
+
+  it('makes one link after the other for requests at the same time', async () => {
+    const user = await seedUser(app, { email: 'parallel-links@example.org' });
+    const create = () => app.get(PasswordResetLinks).create({ userId: user.id, origin: 'self' });
+    const created = await whileLocked(
+      dataSource,
+      ['SELECT 1 FROM app_user WHERE id = $1 FOR UPDATE', [user.id]],
+      [create, create, create],
+    );
+    // Every request gets its link, and the last one replaced the others.
+    const tokens = created.map(({ link }) => link.split('#token=')[1]!);
+    expect(new Set(tokens).size).toBe(3);
+    const statuses: number[] = [];
+    for (const token of tokens) {
+      statuses.push((await reset({ token, password: NEW_PASSWORD })).status);
+    }
+    expect(statuses.sort()).toEqual([204, 404, 404]);
   });
 
   it('allows 10 resets per 15 minutes from one address', async () => {
