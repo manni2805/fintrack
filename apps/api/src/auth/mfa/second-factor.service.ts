@@ -20,13 +20,13 @@ export interface TotpEnrolment {
   otpauthUri: string;
 }
 
-export type CodeMethod = 'totp' | 'recoveryCode';
-
 /** Why a code was refused; only in the audit log, the answer is always the same. */
 export type CodeFailure = 'wrong_code' | 'unreadable_secret';
 
 export type VerifyCodeResult =
-  { ok: true; method: CodeMethod } | { ok: false; reason: CodeFailure };
+  | { ok: true; method: 'totp' }
+  | { ok: true; method: 'recoveryCode'; recoveryCodesLeft: number }
+  | { ok: false; reason: CodeFailure };
 
 export type ConfirmEnrolmentResult =
   { ok: true; recoveryCodes: string[] } | { ok: false; reason: CodeFailure | 'expired' };
@@ -158,7 +158,9 @@ export class SecondFactorService {
         WHERE user_id = $1 AND code_hash = $2 AND used_at IS NULL`,
       [userId, hash, this.clock.now()],
     )) as [unknown, number];
-    return used === 1 ? { ok: true, method: 'recoveryCode' } : { ok: false, reason: 'wrong_code' };
+    if (used !== 1) return { ok: false, reason: 'wrong_code' };
+    const recoveryCodesLeft = await manager.countBy(UserRecoveryCode, { userId, usedAt: IsNull() });
+    return { ok: true, method: 'recoveryCode', recoveryCodesLeft };
   }
 
   private async replaceRecoveryCodes(userId: string, manager: EntityManager): Promise<string[]> {

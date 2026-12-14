@@ -1,10 +1,8 @@
-import { CURRENT_PASSWORD_INCORRECT, ErrorCode } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { DataSource, type EntityManager } from 'typeorm';
 import { AuditService } from '../../audit/audit.service.js';
 import { CLOCK, type Clock } from '../../common/clock.js';
-import { ApiException } from '../../http/api-exception.js';
 import { clientAddress } from '../../http/client-address.js';
 import { CurrentPasswordService } from '../password/current-password.service.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.js';
@@ -16,7 +14,14 @@ import {
   SignInCompletionService,
   type SignInResult,
 } from '../sign-in/sign-in-completion.service.js';
-import { alreadyEnabled, codeInvalid, enrolmentExpired, signInExpired } from './mfa-errors.js';
+import { mfaChanged, mfaFailed } from './mfa-audit.js';
+import {
+  alreadyEnabled,
+  codeInvalid,
+  enrolmentExpired,
+  passwordIncorrect,
+  signInExpired,
+} from './mfa-errors.js';
 import { SecondFactorService, type TotpEnrolment } from './second-factor.service.js';
 
 /** An enrolment whose first code was right. */
@@ -53,9 +58,8 @@ export class MfaEnrolmentService {
     const ip = clientAddress(request);
     const { user, valid } = await this.currentPassword.check(session.userId, password, ip);
     if (!valid) {
-      await this.recordFailure(user.id, ip, 'wrong_password');
-      const error = { code: CURRENT_PASSWORD_INCORRECT, params: {} };
-      throw new ApiException(400, ErrorCode.VALIDATION_FAILED, {}, { currentPassword: error });
+      await this.audit.record(mfaFailed(user.id, ip, 'wrong_password', 'enrolment'));
+      throw passwordIncorrect();
     }
     await this.currentPassword.clear(user.id);
     return this.begin(user.id, ip);
@@ -121,32 +125,17 @@ export class MfaEnrolmentService {
       if (!confirmed.ok) return confirmed.reason;
       const { next, sessionId } = await startSession(user, manager);
       const endedSessions = await this.sessions.endAllOfUser(user.id, manager, sessionId);
-      await this.audit.record(
-        {
-          action: 'auth.mfa.enrolled',
-          actorUserId: user.id,
-          target: { type: 'app_user', id: user.id },
-          meta: { ip, endedSessions },
-        },
-        manager,
-      );
+      const entry = mfaChanged('auth.mfa.enrolled', user.id, { ip, endedSessions });
+      await this.audit.record(entry, manager);
       return { next, recoveryCodes: confirmed.recoveryCodes };
     });
     if (outcome === 'expired') throw enrolmentExpired();
     if (typeof outcome !== 'string') return outcome;
-    await this.recordFailure(userId, ip, outcome);
+    await this.audit.record(mfaFailed(userId, ip, outcome, 'enrolment'));
     throw codeInvalid();
   }
 
   private limit(userId: string, ip: string): Promise<void> {
     return this.limiter.consume([{ limit: RATE_LIMITS.mfaEnrolmentAccount, subject: userId }], ip);
-  }
-
-  private recordFailure(userId: string, ip: string, reason: string): Promise<void> {
-    return this.audit.record({
-      action: 'auth.mfa.failed',
-      target: { type: 'app_user', id: userId },
-      meta: { ip, reason, step: 'enrolment' },
-    });
   }
 }

@@ -11,6 +11,7 @@ import {
   SignInCompletionService,
   type SignInResult,
 } from '../sign-in/sign-in-completion.service.js';
+import { mfaChanged, mfaFailed } from './mfa-audit.js';
 import { codeInvalid, signInExpired } from './mfa-errors.js';
 import { mfaAccountCheck } from './mfa-limits.js';
 import { type CodeFailure, SecondFactorService } from './second-factor.service.js';
@@ -46,11 +47,7 @@ export class MfaSignInService {
       this.useCode(pending, code, request, manager),
     );
     if (typeof outcome !== 'string') return outcome;
-    await this.audit.record({
-      action: 'auth.mfa.failed',
-      target: { type: 'app_user', id: pending.userId },
-      meta: { ip, reason: outcome, step: 'signIn' },
-    });
+    await this.audit.record(mfaFailed(pending.userId, ip, outcome, 'signIn'));
     if (attemptsLeft === 0) await this.sessions.end(pending.sessionId);
     throw codeInvalid();
   }
@@ -68,19 +65,8 @@ export class MfaSignInService {
     if (!checked.ok) return checked.reason;
     await this.limiter.reset([mfaAccountCheck(user.id)], manager);
     if (checked.method === 'recoveryCode') {
-      const status = await this.factors.status(user.id, manager);
-      await this.audit.record(
-        {
-          action: 'auth.mfa.recoveryCodeUsed',
-          actorUserId: user.id,
-          target: { type: 'app_user', id: user.id },
-          meta: {
-            ip: clientAddress(request),
-            recoveryCodesLeft: status?.recoveryCodesLeft ?? 0,
-          },
-        },
-        manager,
-      );
+      const meta = { ip: clientAddress(request), recoveryCodesLeft: checked.recoveryCodesLeft };
+      await this.audit.record(mfaChanged('auth.mfa.recoveryCodeUsed', user.id, meta), manager);
     }
     const pendingUser = { sessionId: pending.sessionId, user };
     const signedIn = await this.completion.completePending(pendingUser, request, manager);

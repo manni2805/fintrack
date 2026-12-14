@@ -136,7 +136,11 @@ describe('stored second factor (ADR 0024)', () => {
     const user = await newUser();
     const { recoveryCodes } = await enrol(user);
     const typed = recoveryCodes[3]!.toLowerCase().replaceAll('-', ' ');
-    expect(await verify(user, typed)).toEqual({ ok: true, method: 'recoveryCode' });
+    expect(await verify(user, typed)).toEqual({
+      ok: true,
+      method: 'recoveryCode',
+      recoveryCodesLeft: 9,
+    });
     expect(await verify(user, recoveryCodes[3]!)).toEqual(WRONG);
     expect(await factors.status(user.id)).toMatchObject({ recoveryCodesLeft: 9 });
   });
