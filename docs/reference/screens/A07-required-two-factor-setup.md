@@ -28,7 +28,7 @@ An instance that requires a second factor: an account without one sets it up bef
 - The sign-in waits for 10 minutes. Afterwards (`401 MFA_SIGN_IN_EXPIRED`) A03 opens and says so. The next sign-in leads here again with a new key.
 - `409 MFA_ALREADY_ENABLED` (set up elsewhere meanwhile): A03 opens with “The second factor is already set up. Sign in again with a code.”
 - A key that was not confirmed in time (`409 MFA_ENROLMENT_EXPIRED`): the text of the error and “Start again”, which asks for a new key.
-- Offline: the note of A03, the primary action is disabled.
+- Offline: the offline line above the primary action, which is disabled.
 
 ## Data
 
@@ -44,3 +44,7 @@ Loading (skeleton of the QR code), offline and error as in `states.md`.
 ## Pane components
 
 As [B29](B29-set-up-two-factor-sign-in.md), on a page instead of a sheet.
+
+## Implementation status (two-factor sign-in, 2026-12-14)
+
+- Built in `features/auth/required-mfa-page.ts` with the steps in `features/mfa/`. `mayLeaveGuard` asks before the codes are lost, `beforeunload` covers reloading and closing the tab.

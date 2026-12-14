@@ -11,7 +11,7 @@ Turn on two-factor sign-in: connect an authenticator app and keep the recovery c
 ## Content
 
 1. **Password** – one sentence on what happens, field “Current password”, “Show password”.
-2. **Authenticator app** – “Scan the QR code with your authenticator app.”, the QR code, “Or enter this key by hand” with the key in groups of four and “Copy”, then the field “Code” (6 digits).
+2. **Authenticator app** – “Scan the QR code with your authenticator app.”, the QR code, “Or enter this key by hand” with the key in groups of four and “Copy”, then the field “6-digit code”.
 3. **Recovery codes** – the ten codes, shown once, with “Copy” and “Download”, and the note “Keep these codes outside your phone, for example on paper or in a password manager. Without them you cannot sign in if you lose the phone. Each code works once, and FinTrack shows them only now.”
 
 ## Action
@@ -26,7 +26,7 @@ Primary action (`filled lg block`): “Continue” → “Turn on” → “I ha
 - Key, QR code content and recovery codes live in this sheet only: never in storage, the service-worker cache, the address or a log. They are dropped when the step ends or the sheet closes.
 - QR code: computed in the browser (library `qr`, loaded when the step opens) and drawn as SVG, black on a white quiet zone in light **and** dark mode, because apps read dark on light. It has an accessible name; the key as text is the alternative. If the library cannot be loaded, the key stays and a note says so.
 - “Download” saves a text file (`fintrack-recovery-codes.txt`) made in the browser. “Copy” says so with a toast; if copying is not possible a toast asks to select the text.
-- Focus: each step moves it to its first field; the recovery codes to their heading.
+- Focus: the password step moves it to the field; the authenticator app and the recovery codes to their heading, so that a screen reader starts with what to do.
 - Errors: wrong password or code at the field; `429` with the waiting time; `409 MFA_ENROLMENT_EXPIRED` (the key was not confirmed within an hour) back to the password with the text of the error; `409 MFA_ALREADY_ENABLED` (set up in another tab) the text of the error, S15 reads the state again.
 - Offline: the primary actions are disabled, with the offline line above the buttons; session expired: [D02](D02-dialog-sign-in-again.md) (E5).
 
@@ -44,3 +44,9 @@ Pane 0.2.1: `pn-sheet` (declarative), `.pn-sheet-actions`, `PnSheetOffline`, `pn
 FinTrack-own: the QR code (`ft-qr-code`, an SVG of the module matrix) and the steps in `features/mfa/`, shared with [A07](A07-required-two-factor-setup.md) and [B30](B30-two-factor-sign-in.md).
 
 **Pane candidates:** a one-time code field; `PnSheet.open()` with a way to ask before closing.
+
+## Implementation status (two-factor sign-in, 2026-12-14)
+
+- Built in `features/mfa/set-up-sheet.ts`; `StepSheet` (`step-sheet.ts`) holds what B29 and B30 share: asking before it closes, forgetting key and codes after the exit motion, closing when the session ends.
+- If the sheet is closed while the first code is being checked, it opens again with the recovery codes: two-factor sign-in is on then, and the codes exist only in this answer.
+- There is no link that opens the authenticator app on the same phone, because the key would be part of an address; “Copy key” is the way there.

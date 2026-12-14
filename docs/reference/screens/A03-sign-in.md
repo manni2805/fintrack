@@ -52,6 +52,7 @@ Pane 0.2.1: `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-banner`.
 
 - Built in `features/auth/sign-in-page.ts`, route `/login`. Wrong credentials give one message in a banner, not at a field; `429` says how long to wait (`Retry-After`).
 - "Create new account" only in registration mode `open`. After sign-in the CSRF token is fetched again and `GET /api/auth/me` loads the user, then the app opens S14 (the start page until S01 exists).
+- `mfaRequired` opens A06, `mfaEnrolmentRequired` A07 (`core/auth/sign-in-flow.ts`). When one of them leads back here, an info banner says why.
 - Deferred: passkeys.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)

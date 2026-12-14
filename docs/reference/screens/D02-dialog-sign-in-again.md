@@ -45,3 +45,7 @@ Pane 0.2.1: `pn-dialog` with `actions` (`kind` `primary` / `default`), `pn-text-
 - A user change in another tab (sign-out and sign-in as someone else) is caught too: after `403 CSRF_INVALID` a signed-in request is sent again only if `GET /api/auth/me` still names the same user (or no session, which then opens D02); a different user takes over as above and the request is dropped.
 - Deviation for the owner to confirm: a `401` on a read is sent again after re-login too (the page then shows its data instead of an error); the "same client id" replay waits for the first create endpoint, as no request of this slice creates anything.
 - Escape does not close the dialog (it would lose the input silently). Pane describes `pn-dialog` as not meant for forms; ADR 0005 asks for this dialog, so the difference is reported to the owner.
+
+## Implementation status (two-factor sign-in, 2026-12-14)
+
+- The second step is `features/auth/relogin-code-step.ts`, loaded when it is needed, because the dialog belongs to the initial bundle.
