@@ -14,6 +14,7 @@ import {
 } from '../../identity/user-session.entity.js';
 import { MfaPolicyService } from '../mfa/mfa-policy.service.js';
 import { lacksSecondFactor } from '../sign-in/next-sign-in-step.js';
+import { endSessionsOfUser } from './end-sessions.js';
 import { SESSION_COOKIE, readSessionCookie, sessionCookieOptions } from './session-cookie.js';
 import { type SessionTimes, isExpired, newSessionTimes, touchedTimes } from './session-lifetime.js';
 import { deriveCsrfToken, newSessionToken, sha256 } from './tokens.js';
@@ -203,18 +204,12 @@ export class SessionService {
    * (sign out everywhere else), and every pending sign-in. Returns how many signed-in sessions
    * ended.
    */
-  async endAllOfUser(
+  endAllOfUser(
     userId: string,
     manager?: EntityManager,
     keepSessionId: string | null = null,
   ): Promise<number> {
-    const [rows] = (await (manager ?? this.dataSource.manager).query(
-      `DELETE FROM user_session
-        WHERE pending_user_id = $1 OR (user_id = $1 AND ($2::uuid IS NULL OR id <> $2::uuid))
-        RETURNING user_id`,
-      [userId, keepSessionId],
-    )) as [{ user_id: string | null }[], number];
-    return rows.filter((row) => row.user_id !== null).length;
+    return endSessionsOfUser(userId, manager ?? this.dataSource.manager, keepSessionId);
   }
 
   /** Makes `session` the current one of `request` (after a sign-in replaced the old one). */

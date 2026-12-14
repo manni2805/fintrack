@@ -15,6 +15,7 @@ export type AuditAction =
   | 'auth.mfa.recoveryCodesRegenerated'
   | 'auth.mfa.authenticatorReplaced'
   | 'auth.mfa.turnedOff'
+  | 'auth.mfa.reset'
   | 'auth.mfa.failed'
   | 'auth.signOut'
   | 'auth.password.rehashed'

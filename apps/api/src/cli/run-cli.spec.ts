@@ -21,6 +21,13 @@ describe('parseCommand', () => {
     });
   });
 
+  it('reads mfa-reset with one address', () => {
+    expect(parseCommand(['mfa-reset', ' erika@example.org '])).toEqual({
+      name: 'mfa-reset',
+      email: 'erika@example.org',
+    });
+  });
+
   it('reads help', () => {
     expect(parseCommand(['help'])).toEqual({ name: 'help' });
     expect(parseCommand(['--help'])).toEqual({ name: 'help' });
@@ -38,6 +45,9 @@ describe('parseCommand', () => {
     [['reset-link', 'a@example.org', 'b@example.org'], 'reset-link needs one e-mail address.'],
     [['reset-link', '--email', 'a@example.org'], 'reset-link takes no options.'],
     [['reset-link', '   '], 'Not a valid e-mail address.'],
+    [['mfa-reset'], 'mfa-reset needs one e-mail address.'],
+    [['mfa-reset', '--email', 'a@example.org'], 'mfa-reset takes no options.'],
+    [['mfa-reset', 'not-an-address'], 'Not a valid e-mail address.'],
   ])('rejects %j: %s', (argv, message) => {
     expect(() => parseCommand(argv)).toThrow(new CliUsageError(message));
   });

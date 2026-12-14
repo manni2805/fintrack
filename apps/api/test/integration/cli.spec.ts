@@ -7,6 +7,7 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type CliContext, runCli } from '../../src/cli/run-cli.js';
 import { ConfigError, type DatabaseConfig } from '../../src/config/app-config.js';
+import { enrolAuthenticator } from './mfa-support.js';
 import {
   APP_ORIGIN,
   type SeededUser,
@@ -16,6 +17,7 @@ import {
   createTestDatabase,
   fetchCsrf,
   seedUser,
+  signIn,
   testConfig,
   withSession,
 } from './support.js';
@@ -220,6 +222,73 @@ describe('CLI in the api image (ADR 0001, ADR 0010)', () => {
       const { code, out } = await cli(['reset-link']);
       expect(code).toBe(2);
       expect(out).toEqual([]);
+    });
+  });
+
+  describe('mfa-reset', () => {
+    const rowsOf = (userId: string) =>
+      dataSource.query(
+        `SELECT 'totp' AS kind FROM user_totp WHERE user_id = $1
+         UNION ALL SELECT 'code' FROM user_recovery_code WHERE user_id = $1
+         UNION ALL SELECT 'session' FROM user_session WHERE user_id = $1 OR pending_user_id = $1`,
+        [userId],
+      );
+
+    it('removes the second factor and ends every session and pending sign-in', async () => {
+      const max = await seedUser(app, { email: 'max@example.org' });
+      const other = await seedUser(app, { email: 'other@example.org' });
+      await signIn(server, max, '203.0.113.30');
+      await enrolAuthenticator(app, clock, max);
+      await enrolAuthenticator(app, clock, other);
+      const pre = await fetchCsrf(server, { ip: '203.0.113.31' });
+      const login = () =>
+        request(server)
+          .post('/api/auth/login')
+          .set(withSession(pre))
+          .send({ email: max.email, password: max.password });
+      expect((await login()).body).toEqual({ status: 'mfaRequired' });
+
+      const { code, out, err, logs } = await cli(['mfa-reset', 'MAX@example.org']);
+      expect(code).toBe(0);
+      expect(out).toEqual([]);
+      expect(err).toEqual([
+        'Second factor and recovery codes removed; 1 session ended. The password is unchanged.',
+      ]);
+      expect(logs).toBe('');
+      expect(await rowsOf(max.id)).toEqual([]);
+      expect(await rowsOf(other.id)).toHaveLength(11);
+      expect(await auditRowsFor('auth.mfa.reset', max.id)).toEqual([
+        {
+          actor_user_id: null,
+          target_type: 'app_user',
+          target_id: max.id,
+          meta: { origin: 'cli', endedSessions: 1 },
+        },
+      ]);
+
+      const again = await fetchCsrf(server, { ip: '203.0.113.32' });
+      const signedIn = await request(server)
+        .post('/api/auth/login')
+        .set(withSession(again))
+        .send({ email: max.email, password: max.password });
+      expect(signedIn.body).toEqual({ status: 'signedIn' });
+    });
+
+    it('changes nothing for an account without a second factor', async () => {
+      const plain = await seedUser(app, { email: 'plain@example.org' });
+      await signIn(server, plain, '203.0.113.33');
+      const { code, out, err } = await cli(['mfa-reset', plain.email]);
+      expect(code).toBe(1);
+      expect(out).toEqual([]);
+      expect(err).toEqual(['This account has no second factor. Nothing was changed.']);
+      expect(await rowsOf(plain.id)).toEqual([{ kind: 'session' }]);
+      expect(await auditRowsFor('auth.mfa.reset', plain.id)).toEqual([]);
+    });
+
+    it('answers an unknown address with exit code 1', async () => {
+      const { code, err } = await cli(['mfa-reset', 'nobody@example.org']);
+      expect(code).toBe(1);
+      expect(err).toEqual(['No account has this e-mail address.']);
     });
   });
 
