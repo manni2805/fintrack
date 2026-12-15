@@ -32,7 +32,7 @@ Chosen option: "re-login dialog over the form", because it keeps the input witho
 
 ### Exception: requests that cannot be undone
 
-Added on 2026-12-15 (the owner's security decision) for deleting the user account ([B26](../reference/screens/B26-delete-account.md)).
+Added on 2026-12-15 for deleting the user account ([B26](../reference/screens/B26-delete-account.md)).
 
 Signing in again proves who sits there, not that they still want to delete the account: the dialog asks for a password to keep an input, it does not name the deletion, and time may have passed. So D02 opens as for every other request, but afterwards the request is not repeated. The sheet is still open and says in one sentence that the user is signed in again and that the account is not deleted yet; the user presses the button again. The password stays in the memory of the form as before. A one-time code is cleared, because the sign-in may have used it up.
 
