@@ -63,10 +63,12 @@ export {
   BOOKING_FILTER_MAX_VALUES,
   BOOKING_NOTE_MAX_LENGTH,
   BOOKING_RESTORE_MINUTES,
+  BOOKING_SOURCES,
   BOOKING_TYPES,
   CYCLE_NEEDS_GOAL,
   DATE_IN_FUTURE,
   GOAL_UNKNOWN,
+  RATE_DATE_TAKEN,
   MAX_BOOKING_CENTS,
   MAX_SAVED_CENTS,
   MIN_BOOKING_CENTS,
@@ -77,6 +79,7 @@ export type {
   BookingDeleteResponse,
   BookingInfo,
   BookingPage,
+  BookingSource,
   BookingType,
   BookingUpdateRequest,
   BookingWriteResponse,
@@ -84,7 +87,12 @@ export type {
   GoalEvent,
   GoalEventType,
 } from './bookings.js';
-export { MAX_CALENDAR_DATE, MIN_CALENDAR_DATE, isCalendarDate } from './calendar-date.js';
+export {
+  MAX_CALENDAR_DATE,
+  MIN_CALENDAR_DATE,
+  calendarDateIn,
+  isCalendarDate,
+} from './calendar-date.js';
 export { CLIENT_ID_OUT_OF_WINDOW } from './client-id.js';
 export { ErrorCode, isErrorCode } from './error-code.js';
 export { GOAL_ICONS } from './goal-icons.js';
@@ -166,6 +174,31 @@ export type {
   MailTemplate,
   PasswordResetMailParams,
 } from './mail.js';
+export {
+  COUNT_BELOW_EXECUTED,
+  DATE_IN_PAST,
+  END_BEFORE_START,
+  MAX_RATE_CENTS,
+  MAX_RATE_END_COUNT,
+  MIN_RATE_CENTS,
+  RATES_PER_GOAL,
+  RATES_TIME_ZONE,
+  RATE_END_TYPES,
+  RATE_RHYTHM_TYPES,
+  RATE_STATUSES,
+  rateToday,
+} from './rates.js';
+export type {
+  GoalRatesSummary,
+  RateCreateRequest,
+  RateEndRule,
+  RateEndType,
+  RateInfo,
+  RateRhythm,
+  RateStatus,
+  RateUpdateRequest,
+  RateWriteResponse,
+} from './rates.js';
 export { nextRepeatDate } from './repeat-dates.js';
 export { MAX_REPEAT_EVERY, REPEAT_TYPES, REPEAT_UNITS } from './repeat-rule.js';
 export type { RepeatRule, RepeatType, RepeatUnit } from './repeat-rule.js';

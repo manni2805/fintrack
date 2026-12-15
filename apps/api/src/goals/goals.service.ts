@@ -25,14 +25,17 @@ import { ApiException, fieldError } from '../http/api-exception.js';
 import type { GoalDto } from './dto/goal.dto.js';
 import { plainRepeatRule } from './dto/repeat-rule.dto.js';
 import { Goal } from './goal.entity.js';
-import { type SavedGoal, readSavedGoal, readSavedGoals } from './saved-goals.js';
+import { NO_RATES, type SavedGoal, readSavedGoal, readSavedGoals } from './saved-goals.js';
 
 /** Which account holds the money is part of the balances, not of the goals (ADR 0011). */
 const seesAccounts = (membership: HouseholdMembership) => canPerform(membership, 'accounts.read');
 
-/** The response for one member: without the account if they may not read the accounts. */
+/**
+ * The response for one member: without the account if they may not read the accounts, without the
+ * rates if they may not read the rates.
+ */
 export const goalDto = (
-  { goal, savedCents }: SavedGoal,
+  { goal, savedCents, rates }: SavedGoal,
   membership: HouseholdMembership,
 ): GoalDto => ({
   id: goal.id,
@@ -45,6 +48,7 @@ export const goalDto = (
   repeatRule: goal.repeatRule,
   cycleNo: goal.cycleNo,
   savedCents,
+  rates: canPerform(membership, 'rates.read') ? rates : null,
   createdAt: goal.createdAt.toISOString(),
 });
 
@@ -184,7 +188,10 @@ export class GoalsService {
           createdAt: this.clock.now(),
         };
         await manager.insert(Goal, goal);
-        return { goal: goalDto({ goal, savedCents: 0 }, household.membership), created: true };
+        return {
+          goal: goalDto({ goal, savedCents: 0, rates: NO_RATES }, household.membership),
+          created: true,
+        };
       });
     } catch (error) {
       throw goalWriteError(error);

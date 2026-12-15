@@ -426,7 +426,9 @@
       "DEPOSIT_ALREADY_WITHDRAWN": "Von dieser Einzahlung ist schon etwas ausgezahlt. Lösche oder verringere zuerst die Auszahlung.",
       "SAVED_TOO_HIGH": "Danach wäre mehr angespart, als in ein Sparziel passt.",
       "RESTORE_NOT_POSSIBLE": "Das lässt sich nicht mehr rückgängig machen, weil sich das Sparziel inzwischen geändert hat.",
-      "RESTORE_WINDOW_ENDED": "Löschen lässt sich nur {minutes} Minuten lang rückgängig machen."
+      "RESTORE_WINDOW_ENDED": "Löschen lässt sich nur {minutes} Minuten lang rückgängig machen.",
+      "RATE_LIMIT_REACHED": "Ein Sparziel kann höchstens {limit} aktive Sparraten haben.",
+      "RATE_ENDED": "Diese Sparrate ist beendet und lässt sich nicht mehr ändern."
     },
     "field": {
       "IS_NOT_EMPTY": "Fülle dieses Feld aus.",
@@ -451,7 +453,11 @@
       "DEPOSIT_ALREADY_WITHDRAWN": "Von dieser Einzahlung müssen mindestens {minCents} bleiben. Das Geld ist schon ausgezahlt.",
       "SAVED_TOO_HIGH": "Danach wäre mehr angespart, als in ein Sparziel passt.",
       "DATE_IN_FUTURE": "Wähle ein Datum, das nicht in der Zukunft liegt.",
-      "CYCLE_NEEDS_GOAL": "Wähle genau ein Sparziel, um einen Durchlauf zu sehen."
+      "CYCLE_NEEDS_GOAL": "Wähle genau ein Sparziel, um einen Durchlauf zu sehen.",
+      "DATE_IN_PAST": "Wähle heute oder einen späteren Tag.",
+      "END_BEFORE_START": "Wähle ein Ende, das nicht vor der ersten Einzahlung liegt.",
+      "COUNT_BELOW_EXECUTED": "Es sind schon {executedCount, plural, one {# Einzahlung} other {# Einzahlungen}} gebucht. Wähle mindestens so viele.",
+      "RATE_DATE_TAKEN": "Die Sparrate hat an diesem Tag schon eine Buchung. Wähle einen anderen Tag."
     }
   },
   "notification": {

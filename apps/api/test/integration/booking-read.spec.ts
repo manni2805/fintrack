@@ -73,6 +73,8 @@ describe('reading bookings (S04, S05, S08)', () => {
         createdByName: 'Max Mustermann',
         createdAt: t.clock.now().toISOString(),
         editedAt: null,
+        source: 'manual',
+        rateId: null,
       });
     });
 
@@ -202,7 +204,7 @@ describe('reading bookings (S04, S05, S08)', () => {
       ['two types', '?type=in&type=out', { type: 'IS_IN' }],
       ['a cycle without a goal', '?cycleNo=1', { cycleNo: 'CYCLE_NEEDS_GOAL' }],
       ['the cycle 0', '?cycleNo=0', { cycleNo: 'MIN' }],
-      ['an unknown filter', '?rateId=1', { rateId: 'UNKNOWN_FIELD' }],
+      ['an unknown filter', '?rateIds=1', { rateIds: 'UNKNOWN_FIELD' }],
       [
         '101 values',
         `?${Array.from({ length: 101 }, () => 'month=1').join('&')}`,

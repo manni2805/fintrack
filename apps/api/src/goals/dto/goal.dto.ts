@@ -25,6 +25,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { CalendarDate, IfPresent, MaxCodePoints, OneLine, trimmed } from '../../http/dto-fields.js';
+import { GoalRatesSummaryDto } from './goal-rates.dto.js';
 import { RepeatRuleDto } from './repeat-rule.dto.js';
 
 export class GoalDto implements GoalInfo {
@@ -82,6 +83,14 @@ export class GoalDto implements GoalInfo {
       'The deposits minus the withdrawals of the current cycle. Whether the goal is reached is `savedCents >= targetCents` (`goalProgress()` in the shared package).',
   })
   savedCents!: number;
+
+  @ApiProperty({
+    type: GoalRatesSummaryDto,
+    nullable: true,
+    description:
+      'The savings rates of the goal; `null` for a member who cannot see the rates (`shareRates` is off).',
+  })
+  rates!: GoalRatesSummaryDto | null;
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;

@@ -62,6 +62,7 @@ describe('POST /api/households/:hid/goals (B01)', () => {
       ...expected,
       cycleNo: 1,
       savedCents: 0,
+      rates: { activeCount: 0, single: null },
       createdAt: now.toISOString(),
     });
     expect(await t.storedGoals(hid)).toEqual([

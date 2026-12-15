@@ -36,6 +36,8 @@ describe('ErrorCode', () => {
       'SAVED_TOO_HIGH',
       'RESTORE_NOT_POSSIBLE',
       'RESTORE_WINDOW_ENDED',
+      'RATE_LIMIT_REACHED',
+      'RATE_ENDED',
     ]);
   });
 

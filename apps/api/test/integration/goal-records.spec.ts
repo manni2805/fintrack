@@ -111,6 +111,7 @@ describe('changing a savings goal (B02, S03)', () => {
         repeatRule: before.repeatRule,
         cycleNo: 1,
         savedCents: 0,
+        rates: { activeCount: 0, single: null },
         createdAt: before.createdAt.toISOString(),
       });
       expect(await read()).toEqual({ ...before, name: 'Sommerurlaub' });

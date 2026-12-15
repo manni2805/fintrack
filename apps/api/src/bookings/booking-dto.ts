@@ -1,3 +1,4 @@
+import { type HouseholdMembership, canPerform } from '@fintrack/shared';
 import type { Booking } from './booking.entity.js';
 import type { BookingDto } from './dto/booking.dto.js';
 
@@ -7,8 +8,14 @@ export interface NamedBooking {
   createdByName: string | null;
 }
 
-/** The response: never the id of the user who made the booking, only the name. */
-export const bookingDto = ({ booking, createdByName }: NamedBooking): BookingDto => ({
+/**
+ * The response for one member: never the id of the user who made the booking, only the name, and the
+ * rate only for a member who can see the rates (ADR 0011).
+ */
+export const bookingDto = (
+  { booking, createdByName }: NamedBooking,
+  membership: HouseholdMembership,
+): BookingDto => ({
   id: booking.id,
   householdId: booking.householdId,
   goalId: booking.goalId,
@@ -20,4 +27,6 @@ export const bookingDto = ({ booking, createdByName }: NamedBooking): BookingDto
   createdByName,
   createdAt: booking.createdAt.toISOString(),
   editedAt: booking.editedAt?.toISOString() ?? null,
+  source: booking.source,
+  rateId: canPerform(membership, 'rates.read') ? booking.rateId : null,
 });

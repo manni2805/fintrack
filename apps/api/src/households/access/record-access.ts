@@ -25,11 +25,12 @@ import {
  * table has `household_id`.
  */
 const RECORDS: Record<
-  'account' | 'goal' | 'booking' | 'restorableBooking',
+  'account' | 'goal' | 'rate' | 'booking' | 'restorableBooking',
   { table: string; ownerColumn?: string; condition?: string }
 > = {
   account: { table: 'account', ownerColumn: 'owner_id' },
   goal: { table: 'goal' },
+  rate: { table: 'rate' },
   booking: { table: 'booking', condition: 'r.deleted_at IS NULL' },
   restorableBooking: { table: 'booking' },
 };
@@ -121,18 +122,20 @@ export class RecordAccess {
 
   /**
    * The same check inside the transaction of a write: first the lock of the household, then the
-   * record and the membership as they are now. 404 if the record was deleted during the wait.
+   * record and the membership as they are now, for one action or all of a list. 404 if the record
+   * was deleted during the wait.
    */
   async requireLocked(
     context: RecordContext,
-    action: HouseholdAction,
+    action: HouseholdAction | RecordRule['actions'],
     manager: EntityManager,
   ): Promise<RecordContext> {
     await lockHousehold(manager, context.householdId);
+    const actions: RecordRule['actions'] = typeof action === 'string' ? [action] : action;
     return this.require(
       context.userId,
       context.recordId,
-      { record: context.record, actions: [action] },
+      { record: context.record, actions },
       manager,
     );
   }

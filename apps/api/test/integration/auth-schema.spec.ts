@@ -63,7 +63,7 @@ describe('authentication schema', () => {
     return id;
   };
 
-  it('creates the tables of the authentication and household slices, of the accounts, the savings goals and their bookings, and nothing for later slices', async () => {
+  it('creates the tables of the authentication and household slices, of the accounts, the savings goals, their bookings and savings rates, and nothing for later slices', async () => {
     const rows: { table_name: string }[] = await dataSource.query(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`,
     );
@@ -80,6 +80,7 @@ describe('authentication schema', () => {
       'household_member',
       'instance_settings',
       'password_reset_token',
+      'rate',
       'rate_limit_counter',
       'typeorm_migrations',
       'user_preferences',

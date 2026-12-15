@@ -363,31 +363,42 @@ One row per completed cycle of a repeating goal.
 | created_at   | timestamptz          |                                                                       |
 | edited_at    | timestamptz null     | set when an edit changes a value                                      |
 | deleted_at   | timestamptz null     | soft delete for Undo (see [Rules](#rules))                            |
+| source       | text                 | `manual` (default) / `rate`; stays after every edit                   |
+| rate_id      | uuid null            | FK (`household_id`, `rate_id`) → rate; only with `source = rate`      |
 
 Constraints and indexes (migration `Bookings1797280000000`): unique (`household_id`, `id`); FK (`household_id`, `goal_id`) → goal, `ON DELETE CASCADE`; checks for `type`, the ranges and the note; (`household_id`, `booking_date` desc, `created_at` desc, `id` desc) where not deleted, for the list; (`household_id`, `goal_id`, `cycle_no`); `created_by`; `deleted_at` where deleted, for the purge.
 
 - **Saved amount:** the deposits minus the withdrawals of the current cycle that are not deleted. Every write – create, edit, move, delete, restore – keeps it between 0 and 99,999,999,999 for every goal it touches, under the lock of the household row. Only the total counts, not the order of the booking dates.
 - A booking of a completed cycle keeps its goal, type and amount; its date and note can change (the date of the payout moves `goal_cycle.ended_on` with it). It cannot be deleted, except the payout that reopens a cycle (see [goal_cycle](#goal_cycle)).
 - Restoring is possible for 10 minutes after the delete and only while the booking's cycle is still the current one and the saved amount stays in its range.
-- `source` and `rate_id` come with the savings rates. Bookings are not in the audit log.
+- `source` and `rate_id` (migration `Rates1797290000000`): a booking that a savings rate made has `source = rate` and its rate. It can be edited, moved, deleted and restored like any other and keeps both. Deleting the rate (with its goal) clears only `rate_id` (`ON DELETE SET NULL (rate_id)`); `source` stays. Unique (`rate_id`, `booking_date`) where `rate_id` is not null, deleted bookings included: each date of a rate is booked once, and a date whose booking the user deleted is not booked again.
+- Bookings are not in the audit log.
 
 ### rate (savings rate)
 
-| Column         | Type                 | Note                                            |
-| -------------- | -------------------- | ----------------------------------------------- |
-| id             | uuid PK              | unique (`household_id`, `id`)                   |
-| household_id   | uuid → household     |                                                 |
-| goal_id        | uuid                 | FK (`household_id`, `goal_id`) → goal           |
-| amount_cents   | bigint               | > 0                                             |
-| rhythm         | jsonb                | like `goal.repeat_rule`                         |
-| start_date     | date                 | first deposit; determines all dates             |
-| end_rule       | jsonb                | `{type: never, goal, date, count; date; count}` |
-| executed_count | int                  | number of executed dates; server-owned          |
-| last_run_on    | date null            |                                                 |
-| status         | text                 | `active` / `ended`                              |
-| ended_at       | date null            |                                                 |
-| created_by     | uuid null → app_user | `ON DELETE SET NULL`                            |
-| created_at     | timestamptz          |                                                 |
+| Column         | Type                 | Note                                                                                             |
+| -------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
+| id             | uuid PK              | from the device; unique (`household_id`, `id`)                                                   |
+| household_id   | uuid → household     |                                                                                                  |
+| goal_id        | uuid                 | FK (`household_id`, `goal_id`) → goal, `ON DELETE CASCADE`                                       |
+| amount_cents   | bigint               | 1 to 99,999,999,999                                                                              |
+| rhythm         | jsonb                | like `goal.repeat_rule`, without `none`                                                          |
+| start_date     | date                 | first deposit; every date is `start_date` + k × rhythm                                           |
+| end_rule       | jsonb                | `{ type: never }`, `{ type: goal }`, `{ type: date, date }`, `{ type: count, count }` (1–999)    |
+| executed_count | int                  | number of booked dates; server-owned                                                             |
+| last_run_on    | date null            | the last date that was booked or passed; server-owned                                            |
+| status         | text                 | `active` / `ended`                                                                               |
+| ended_at       | date null            | the day it ended (Europe/Berlin); set exactly when `status = ended`                              |
+| created_by     | uuid null → app_user | `ON DELETE SET NULL`, and null once the user leaves the household; its bookings are in this name |
+| created_at     | timestamptz          |                                                                                                  |
+
+Constraints and indexes (migration `Rates1797290000000`): unique (`household_id`, `id`); FK (`household_id`, `goal_id`) → goal, `ON DELETE CASCADE`; checks for the amount, the date ranges, the shapes of `rhythm` and `end_rule`, `status` and `ended_at`; (`household_id`, `goal_id`); (`household_id`) where active, for the daily run; `created_by`.
+
+- **Today** is the calendar date in Europe/Berlin ([ADR 0025](../adr/0025-savings-rates-run-in-the-api-process.md)). A date d is due when `last_run_on` < d ≤ today. A due date is a deposit (`in`) of `amount_cents` on d, through the same rules as every booking (saved amount, cycles, `goalReached`); then `executed_count` + 1 and `last_run_on` = d. Creating and editing a rate book what is due at once; the daily run books the rest and catches up.
+- **Start date:** today or later when created or changed; an unchanged start date may be in the past. Editing keeps the bookings, `executed_count` and `last_run_on`, so a past date is never booked again.
+- **End rules:** `goal` ends the rate before a date once the goal is reached, and with the deposit that reaches it, also for a repeating goal; `date` books nothing after the date and ends the rate once today has passed it; `count` ends it when `executed_count` reaches it (an edit may not set it lower; equal ends the rate). A deposit the saved amount cannot take (`SAVED_TOO_HIGH`) ends the rate too. An ended rate cannot be edited or started again.
+- **Creator:** a member who leaves or is removed is no longer the creator of rates in the household: `created_by` becomes null in the transaction that ends the membership. The rates keep running, and their later bookings have `created_by` null (“Deleted user”). A changed role or `can_edit` changes nothing ([ADR 0025](../adr/0025-savings-rates-run-in-the-api-process.md)).
+- At most 10 active rates per goal. Rates are not in the audit log.
 
 ## Tax exemption (E2)
 
@@ -549,6 +560,7 @@ The only reference across households is `exemption_share.holder_id`; the guard r
 | `household_member`                                                                                                                            | deleted; the longest-standing other member becomes admin if no other admin remains                                                                                                                                                                                                                                                                                                 |
 | `account` in a shared household                                                                                                               | stays; `owner_id` and `created_by` become null                                                                                                                                                                                                                                                                                                                                     |
 | `goal` in a shared household                                                                                                                  | stays; `created_by` becomes null                                                                                                                                                                                                                                                                                                                                                   |
+| `rate` in a shared household                                                                                                                  | stays and keeps booking; `created_by` becomes null, so its new bookings say “Deleted user”                                                                                                                                                                                                                                                                                         |
 | `household_invitation`, `app_invitation`                                                                                                      | finished ones bound to the user's address or accepted by the user are deleted. Open household invitations the user sent are revoked, as after leaving. What stays has no `created_by` or `accepted_by` and goes 30 days after it ended: one the user sent to somebody else, and one that somebody else sent to the user's address and that is still open (at most 7 days, then 30) |
 | `password_reset_token` the user created for others, `instance_settings`                                                                       | stay; `created_by` and `updated_by` become null                                                                                                                                                                                                                                                                                                                                    |
 | `audit_event`                                                                                                                                 | stays for 180 days. `actor_user_id` becomes null; `target_id` still holds the id of the deleted user where they were the target, and `meta.ip` the client address. No name and no e-mail address                                                                                                                                                                                   |
@@ -567,6 +579,8 @@ Two tests guard this (`account-removal.spec.ts`): one looks for the id, the name
 | Total balance                  | sum of `balance_cents` of the household's accounts                                              |
 | Oldest balance                 | smallest `balance_updated_at` of the accounts                                                   |
 | Next date of a savings rate    | from `start_date`, `rhythm`, `last_run_on`; month ends clamp to the last day (31st → 30th/28th) |
+| Booked sum of a savings rate   | sum of the bookings with its `rate_id` that are not deleted, in every cycle                     |
+| Rates of a goal (S02)          | number of active rates, and amount and rhythm of the only one                                   |
 | Exemption used                 | sum of the usages (not deleted) per order or per year                                           |
 | Allowance of an exemption year | latest `exemption_allowance` row with `tax_year` ≤ the year, by the holder’s assessment         |
 | Invitation status              | from `revoked_at`, `accepted_at`, `expires_at`                                                  |
@@ -584,7 +598,7 @@ Two tests guard this (`account-removal.spec.ts`): one looks for the id, the name
 
 A payout completes its cycle in the transaction of the write, not in a job (see [goal_cycle](#goal_cycle)).
 
-Until pg-boss arrives, `cleanup.deleted` runs as a timer in the API process like `cleanup.security` (`DeletedCleanup`), for bookings. `cleanup.security` runs as a timer in the API process (at start, then hourly) and deletes expired sessions, pre-sessions, expired password reset tokens, rate-limit windows, and invitations and audit events past their retention (rows another transaction has locked wait for the next run); an expired session is also deleted when it is presented.
+Until pg-boss arrives, `rates.run` is a timer in the API process (`RatesRun`, [ADR 0025](../adr/0025-savings-rates-run-in-the-api-process.md)): once at start and then daily at 06:00 Europe/Berlin. The whole run holds a PostgreSQL advisory lock, so a second API process skips it; each rate is booked in its own transaction under the lock of its household, and one that fails is retried by the next run. `cleanup.deleted` runs as a timer in the API process like `cleanup.security` (`DeletedCleanup`), for bookings. `cleanup.security` runs as a timer in the API process (at start, then hourly) and deletes expired sessions, pre-sessions, expired password reset tokens, rate-limit windows, and invitations and audit events past their retention (rows another transaction has locked wait for the next run); an expired session is also deleted when it is presented.
 
 ## From the prototype to the seed
 

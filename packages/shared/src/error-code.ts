@@ -112,6 +112,10 @@ export const ErrorCode = Object.freeze({
   RESTORE_NOT_POSSIBLE: 'RESTORE_NOT_POSSIBLE',
   /** “Undo” came more than `params.minutes` (`BOOKING_RESTORE_MINUTES`) after the delete. */
   RESTORE_WINDOW_ENDED: 'RESTORE_WINDOW_ENDED',
+  /** The savings goal has the largest number of active savings rates already; `params.limit`. */
+  RATE_LIMIT_REACHED: 'RATE_LIMIT_REACHED',
+  /** The savings rate has ended: it stays visible, but cannot be edited any more (B07). */
+  RATE_ENDED: 'RATE_ENDED',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

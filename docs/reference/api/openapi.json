@@ -3817,6 +3817,19 @@
             }
           },
           {
+            "name": "rateId",
+            "required": false,
+            "in": "query",
+            "description": "The savings rate that made the booking. May be repeated, at most 100 times; a booking matches one of the values. A rate that does not exist, is in another household or that the user cannot see answers 404.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
             "name": "type",
             "required": false,
             "in": "query",
@@ -4134,7 +4147,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_FAILED; field errors `goalId: GOAL_UNKNOWN`, `goalId: DEPOSIT_ALREADY_WITHDRAWN` with `minCents` and `goalId: SAVED_TOO_HIGH` for the goal a move leaves, `bookingDate: DATE_IN_FUTURE`, `amountCents: WITHDRAWAL_EXCEEDS_SAVED` with `maxCents`, `amountCents: DEPOSIT_ALREADY_WITHDRAWN` with `minCents`, `amountCents: SAVED_TOO_HIGH`.",
+            "description": "VALIDATION_FAILED; field errors `goalId: GOAL_UNKNOWN`, `goalId: DEPOSIT_ALREADY_WITHDRAWN` with `minCents` and `goalId: SAVED_TOO_HIGH` for the goal a move leaves, `bookingDate: DATE_IN_FUTURE`, `bookingDate: RATE_DATE_TAKEN` for a booking of a rate moved onto another date of the rate that has one, `amountCents: WITHDRAWAL_EXCEEDS_SAVED` with `maxCents`, `amountCents: DEPOSIT_ALREADY_WITHDRAWN` with `minCents`, `amountCents: SAVED_TOO_HIGH`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4384,6 +4397,315 @@
         "summary": "The completed cycles of a goal, newest first",
         "tags": [
           "goals"
+        ]
+      }
+    },
+    "/api/goals/{id}/rates": {
+      "get": {
+        "description": "Each group by when the rate was made. Not paged: a goal has few rates.",
+        "operationId": "listGoalRates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RateDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such goal, or it is in a household whose goals or savings rates the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The savings rates of a goal: the active ones first, then the ended ones",
+        "tags": [
+          "rates"
+        ]
+      },
+      "post": {
+        "description": "A deposit of `amountCents` on every date of the rhythm from `startDate`, booked by the server every morning (ADR 0025). A start date of today is booked at once. The device creates the id, so the same request can be sent again, also on a later day: it answers 200 with the stored rate as long as no value has changed.",
+        "operationId": "createRate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateCreateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same request was received before.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateWriteResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateWriteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `id: CLIENT_ID_OUT_OF_WINDOW`, `startDate: DATE_IN_PAST`, `endRule.date: END_BEFORE_START`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such goal, or it is in a household whose goals or savings rates the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT: the id is taken by another rate; RATE_LIMIT_REACHED with `limit`: the goal has 10 active rates.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a savings rate to a goal (admins and members who can edit)",
+        "tags": [
+          "rates"
+        ]
+      }
+    },
+    "/api/rates/{id}": {
+      "patch": {
+        "description": "Only the fields sent change. The bookings made so far stay, and so does `executedCount`; a past date is never booked again. What is due up to today under the new values is booked at once, and an end rule that is met now ends the rate.",
+        "operationId": "updateRate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateUpdateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateWriteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `startDate: DATE_IN_PAST` (a changed start date only), `endRule.date: END_BEFORE_START`, `endRule.count: COUNT_BELOW_EXECUTED` with `executedCount`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such rate, or it is in a household whose goals or savings rates the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RATE_ENDED: an ended rate cannot be edited.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Edit a savings rate (admins and members who can edit)",
+        "tags": [
+          "rates"
+        ]
+      }
+    },
+    "/api/rates/{id}/end": {
+      "post": {
+        "description": "It books nothing more from today on; its bookings stay. An ended rate is answered as it is and cannot be started again.",
+        "operationId": "endRate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateWriteResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such rate, or it is in a household whose goals or savings rates the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "End a savings rate (admins and members who can edit)",
+        "tags": [
+          "rates"
         ]
       }
     }
@@ -5752,6 +6074,52 @@
           "type"
         ]
       },
+      "GoalSingleRateDto": {
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "rhythm": {
+            "description": "Never of the type `none`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RepeatRuleDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "amountCents",
+          "rhythm"
+        ]
+      },
+      "GoalRatesSummaryDto": {
+        "type": "object",
+        "properties": {
+          "activeCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "single": {
+            "nullable": true,
+            "description": "The only active rate; `null` unless exactly one is active.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GoalSingleRateDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "activeCount",
+          "single"
+        ]
+      },
       "GoalDto": {
         "type": "object",
         "properties": {
@@ -5823,6 +6191,16 @@
             "maximum": 99999999999,
             "description": "The deposits minus the withdrawals of the current cycle. Whether the goal is reached is `savedCents >= targetCents` (`goalProgress()` in the shared package)."
           },
+          "rates": {
+            "nullable": true,
+            "description": "The savings rates of the goal; `null` for a member who cannot see the rates (`shareRates` is off).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GoalRatesSummaryDto"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -5839,6 +6217,7 @@
           "repeatRule",
           "cycleNo",
           "savedCents",
+          "rates",
           "createdAt"
         ]
       },
@@ -6030,6 +6409,20 @@
             "format": "date-time",
             "nullable": true,
             "description": "The last change of a value; `null` if there was none."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "rate"
+            ],
+            "description": "`rate` if a savings rate made it; it stays so after any edit, move or delete."
+          },
+          "rateId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The savings rate that made it; `null` when made by hand, once the rate is deleted, or for a member who cannot see the rates."
           }
         },
         "required": [
@@ -6043,7 +6436,9 @@
           "note",
           "createdByName",
           "createdAt",
-          "editedAt"
+          "editedAt",
+          "source",
+          "rateId"
         ]
       },
       "BookingPageDto": {
@@ -6264,6 +6659,237 @@
           "bookingCount"
         ]
       },
+      "RateRhythmDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "quarterly",
+              "halfyearly",
+              "yearly",
+              "custom"
+            ]
+          },
+          "every": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "Only with the type `custom`, and required there."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "description": "Only with the type `custom`, and required there."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "RateEndRuleDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "never",
+              "goal",
+              "date",
+              "count"
+            ],
+            "description": "`never`; `goal`: once the saved amount of the goal reaches its target; `date`: no deposit after `date`; `count`: after `count` deposits."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Only with the type `date`, and required there; not before the start date (field error END_BEFORE_START)."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "Only with the type `count`, and required there. When editing, not below `executedCount` (field error COUNT_BELOW_EXECUTED); equal to it ends the rate."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "RateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999,
+            "description": "One deposit."
+          },
+          "rhythm": {
+            "$ref": "#/components/schemas/RateRhythmDto"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The first deposit; every date is counted from it."
+          },
+          "endRule": {
+            "$ref": "#/components/schemas/RateEndRuleDto"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "ended"
+            ]
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day the rate ended (Europe/Berlin), `null` while it is active."
+          },
+          "executedCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many dates were booked."
+          },
+          "bookedCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The sum of the bookings of the rate that are not deleted, in every cycle."
+          },
+          "nextDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The next deposit; `null` once the rate ended or no date is left."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "goalId",
+          "amountCents",
+          "rhythm",
+          "startDate",
+          "endRule",
+          "status",
+          "endedAt",
+          "executedCount",
+          "bookedCents",
+          "nextDate",
+          "createdAt"
+        ]
+      },
+      "RateCreateRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A UUID v7 created on the device, its time at most 24 hours away from the time of the server (field error CLIENT_ID_OUT_OF_WINDOW)."
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "rhythm": {
+            "$ref": "#/components/schemas/RateRhythmDto"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Today or later in Europe/Berlin (field error DATE_IN_PAST), up to 2199-12-31. A start date of today is booked at once."
+          },
+          "endRule": {
+            "description": "Default `{ \"type\": \"never\" }`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RateEndRuleDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "amountCents",
+          "rhythm",
+          "startDate"
+        ]
+      },
+      "RateWriteResponseDto": {
+        "type": "object",
+        "properties": {
+          "rate": {
+            "$ref": "#/components/schemas/RateDto"
+          },
+          "goals": {
+            "description": "The goal of the rate as it is now.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalDto"
+            }
+          },
+          "events": {
+            "description": "What the deposits booked by this write did to the goal (`goalReached`).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalEventDto"
+            }
+          }
+        },
+        "required": [
+          "rate",
+          "goals",
+          "events"
+        ]
+      },
+      "RateUpdateRequestDto": {
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "rhythm": {
+            "$ref": "#/components/schemas/RateRhythmDto"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Today or later in Europe/Berlin (field error DATE_IN_PAST), up to 2199-12-31. A start date of today is booked at once."
+          },
+          "endRule": {
+            "description": "Default `{ \"type\": \"never\" }`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RateEndRuleDto"
+              }
+            ]
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "required": [
@@ -6321,7 +6947,9 @@
               "DEPOSIT_ALREADY_WITHDRAWN",
               "SAVED_TOO_HIGH",
               "RESTORE_NOT_POSSIBLE",
-              "RESTORE_WINDOW_ENDED"
+              "RESTORE_WINDOW_ENDED",
+              "RATE_LIMIT_REACHED",
+              "RATE_ENDED"
             ]
           },
           "params": {

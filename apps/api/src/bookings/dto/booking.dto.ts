@@ -1,9 +1,11 @@
 import {
   BOOKING_FILTER_MAX_VALUES,
   BOOKING_NOTE_MAX_LENGTH,
+  BOOKING_SOURCES,
   BOOKING_TYPES,
   type BookingInfo,
   type BookingPage,
+  type BookingSource,
   type BookingType,
   MAX_BOOKING_CENTS,
   MAX_CALENDAR_DATE,
@@ -62,6 +64,21 @@ export class BookingDto implements BookingInfo {
     description: 'The last change of a value; `null` if there was none.',
   })
   editedAt!: string | null;
+
+  @ApiProperty({
+    enum: BOOKING_SOURCES,
+    description: '`rate` if a savings rate made it; it stays so after any edit, move or delete.',
+  })
+  source!: BookingSource;
+
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The savings rate that made it; `null` when made by hand, once the rate is deleted, or for a member who cannot see the rates.',
+  })
+  rateId!: string | null;
 }
 
 export class BookingPageDto implements BookingPage {
@@ -153,6 +170,17 @@ export class BookingListQueryDto {
   @ArrayMaxSize(BOOKING_FILTER_MAX_VALUES)
   @IsUUID(undefined, { each: true })
   goalId?: string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    description: `The savings rate that made the booking. ${repeatable('')} A rate that does not exist, is in another household or that the user cannot see answers 404.`,
+  })
+  @IfPresent()
+  @Transform(list)
+  @ArrayMaxSize(BOOKING_FILTER_MAX_VALUES)
+  @IsUUID(undefined, { each: true })
+  rateId?: string[];
 
   @ApiPropertyOptional({ enum: BOOKING_TYPES })
   @IfPresent()

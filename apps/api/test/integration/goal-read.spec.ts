@@ -143,6 +143,7 @@ describe('reading savings goals (S02, S03)', () => {
         repeatRule: { type: 'custom', every: 2, unit: 'year' },
         cycleNo: 1,
         savedCents: 0,
+        rates: { activeCount: 0, single: null },
         createdAt: t.clock.now().toISOString(),
       });
     });

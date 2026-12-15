@@ -43,6 +43,7 @@ describe('database migrations', () => {
       'Accounts1797260000000',
       'Goals1797270000000',
       'Bookings1797280000000',
+      'Rates1797290000000',
     ]);
   });
 
@@ -217,6 +218,47 @@ describe('database migrations', () => {
     await dataSource.runMigrations({ transaction: 'each' });
   });
 
+  it('keeps the bookings of savings rates when reverted, as made by hand', async () => {
+    await dataSource.runMigrations({ transaction: 'each' });
+    const [household] = (await dataSource.query(
+      `INSERT INTO household (id, name, is_private) VALUES (gen_random_uuid(), 'Wir zwei', false)
+       RETURNING id`,
+    )) as { id: string }[];
+    const [account] = (await dataSource.query(
+      `INSERT INTO account (id, household_id, name, type, balance_cents, balance_updated_at, created_at)
+       VALUES (gen_random_uuid(), $1, 'Tagesgeld', 'savings', 0, now(), now()) RETURNING id`,
+      [household!.id],
+    )) as { id: string }[];
+    const [goal] = (await dataSource.query(
+      `INSERT INTO goal (id, household_id, account_id, name, icon, target_cents, repeat_rule, created_at)
+       VALUES (gen_random_uuid(), $1, $2, 'Rate', 'target', 100, '{"type": "none"}', now())
+       RETURNING id`,
+      [household!.id, account!.id],
+    )) as { id: string }[];
+    const [rate] = (await dataSource.query(
+      `INSERT INTO rate (id, household_id, goal_id, amount_cents, rhythm, start_date, end_rule, created_at)
+       VALUES (gen_random_uuid(), $1, $2, 4500, '{"type": "monthly"}', '2026-12-15', '{"type": "never"}', now())
+       RETURNING id`,
+      [household!.id, goal!.id],
+    )) as { id: string }[];
+    await dataSource.query(
+      `INSERT INTO booking (id, household_id, goal_id, cycle_no, type, amount_cents, booking_date, created_at, source, rate_id)
+       VALUES (gen_random_uuid(), $1, $2, 1, 'in', 4500, '2026-12-15', now(), 'rate', $3)`,
+      [household!.id, goal!.id, rate!.id],
+    );
+    await undoThrough('Rates1797290000000');
+    expect(await publicTables(dataSource)).not.toContain('rate');
+    expect(
+      await dataSource.query('SELECT amount_cents::int AS amount FROM booking WHERE goal_id = $1', [
+        goal!.id,
+      ]),
+    ).toEqual([{ amount: 4500 }]);
+    await dataSource.runMigrations({ transaction: 'each' });
+    expect(
+      await dataSource.query('SELECT source, rate_id FROM booking WHERE goal_id = $1', [goal!.id]),
+    ).toEqual([{ source: 'manual', rate_id: null }]);
+  });
+
   it('never synchronizes the schema from entities', () => {
     expect(dataSource.options.synchronize).toBe(false);
     expect(dataSource.options.migrationsRun).toBe(false);
@@ -246,8 +288,9 @@ describe('migration command', () => {
       'Applied migration Accounts1797260000000',
       'Applied migration Goals1797270000000',
       'Applied migration Bookings1797280000000',
-      'Database schema is up to date (12 migrations applied)',
-      'Reverted migration Bookings1797280000000',
+      'Applied migration Rates1797290000000',
+      'Database schema is up to date (13 migrations applied)',
+      'Reverted migration Rates1797290000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

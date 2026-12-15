@@ -43,7 +43,7 @@ The API answers `application/problem+json` with a code from `@fintrack/shared` a
 
 ## Jobs
 
-pg-boss in PostgreSQL runs the daily savings-rate booking (06:00 Europe/Berlin, catching up missed dates), reminders, the "Check balance" check and clean-up of expired sessions and tokens. Jobs are idempotent (unique keys per rate and date). Until pg-boss arrives, the security clean-up (expired sessions, pre-sessions, rate-limit windows) runs at start and then hourly as a timer in the API process; it is enough for the single API instance.
+pg-boss in PostgreSQL runs the daily savings-rate booking (06:00 Europe/Berlin, catching up missed dates), reminders, the "Check balance" check and clean-up of expired sessions and tokens. Jobs are idempotent (unique keys per rate and date). Until pg-boss arrives, the security clean-up (expired sessions, pre-sessions, rate-limit windows) runs at start and then hourly as a timer in the API process; it is enough for the single API instance. The savings-rate booking runs the same way until then ([ADR 0025](../adr/0025-savings-rates-run-in-the-api-process.md)): at start and daily at 06:00 Europe/Berlin, under a PostgreSQL advisory lock so a second API process skips it, each rate in its own transaction under the lock of its household; the unique key (`rate_id`, `booking_date`) keeps a date from being booked twice.
 
 ## Testing
 
