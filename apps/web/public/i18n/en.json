@@ -380,7 +380,19 @@
   },
   "rate": {
     "name": "Savings rate",
-    "monthly": "{amount} monthly"
+    "amount": {
+      "weekly": "{amount} weekly",
+      "monthly": "{amount} monthly",
+      "quarterly": "{amount} quarterly",
+      "halfyearly": "{amount} half-yearly",
+      "yearly": "{amount} yearly",
+      "custom": {
+        "day": "{n, plural, one {{amount} every day} other {{amount} every # days}}",
+        "week": "{n, plural, one {{amount} every week} other {{amount} every # weeks}}",
+        "month": "{n, plural, one {{amount} every month} other {{amount} every # months}}",
+        "year": "{n, plural, one {{amount} every year} other {{amount} every # years}}"
+      }
+    }
   },
   "exemption": {
     "order": "Tax exemption order",
@@ -651,6 +663,20 @@
       "turnOffAsk": "Turn off two-factor sign-in?",
       "turnOffAskText": "Your authenticator app and the recovery codes stop working for FinTrack.",
       "turnOffDone": "Two-factor sign-in is off"
+    }
+  },
+  "rhythm": {
+    "none": "Doesn’t repeat",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "quarterly": "Quarterly",
+    "halfyearly": "Half-yearly",
+    "yearly": "Yearly",
+    "custom": {
+      "day": "{n, plural, one {Every day} other {Every # days}}",
+      "week": "{n, plural, one {Every week} other {Every # weeks}}",
+      "month": "{n, plural, one {Every month} other {Every # months}}",
+      "year": "{n, plural, one {Every year} other {Every # years}}"
     }
   }
 }
