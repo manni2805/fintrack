@@ -131,7 +131,10 @@ export class Shell {
 
   constructor() {
     effect(() => {
-      if (this.households.activeId()) untracked(() => void this.accounts.load());
+      // Again when the user gets the right to see them.
+      if (this.households.activeId() && this.accounts.allowed()) {
+        untracked(() => void this.accounts.load());
+      }
     });
   }
 

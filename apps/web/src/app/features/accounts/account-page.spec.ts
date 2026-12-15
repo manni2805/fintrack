@@ -16,6 +16,8 @@ import {
 import {
   PRIVATE_ID,
   SHARED_ID,
+  answerRefresh,
+  answerSwitch,
   privateSummary,
   sharedSummary,
   withHouseholds,
@@ -41,6 +43,15 @@ import { SessionService } from '../../core/auth/session.service';
 import { routes } from '../../app.routes';
 
 const URL = `/api/accounts/${SAVINGS_ID}`;
+
+/** The active household is shared; the user is a member who cannot see its goals. */
+const withoutGoals = () =>
+  withHouseholds(
+    me({}, 'en'),
+    [privateSummary(), sharedSummary({ role: 'member', canEdit: false })],
+    SHARED_ID,
+    { shareGoals: false },
+  );
 
 describe('S07 account', () => {
   beforeEach(() =>
@@ -122,8 +133,11 @@ describe('S07 account', () => {
     expect(textOf(section(root, 'Recent transactions'))).toContain('No transactions yet');
   });
 
-  it('leaves out goals and bookings for a member who cannot see the goals (404)', async () => {
-    const { root } = await openAccount(accountInfo(), { goals: null });
+  it('leaves out goals and bookings for a member who cannot see the goals', async () => {
+    const { root } = await openAccount(accountInfo({ householdId: SHARED_ID }), {
+      goals: null,
+      user: withoutGoals(),
+    });
     expect([...root.querySelectorAll('h2')].map(textOf)).toEqual(['Details']);
     expect(textOf(root.querySelector('.pn-stat-value'))).toBe('€8,450.00');
   });
@@ -131,6 +145,7 @@ describe('S07 account', () => {
   it('does not exist when the API answers 404, and leads back to the accounts', async () => {
     const { root, refresh } = await openSignedIn(`/accounts/${SAVINGS_ID}`);
     failWith(URL, 404, ErrorCode.NOT_FOUND);
+    await answerRefresh(me({}, 'en'));
     await refresh();
     const empty = root.querySelector<HTMLElement>('pn-empty-state')!;
     expect(textOf(empty)).toContain('Not found');
@@ -153,18 +168,15 @@ describe('S07 account', () => {
   });
 
   describe('and the active household', () => {
-    const user = () =>
-      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], PRIVATE_ID);
+    const user = (active = PRIVATE_ID) =>
+      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], active);
 
     it('makes the household of the account active first (a link from elsewhere)', async () => {
       const shared = accountInfo({ householdId: SHARED_ID });
       const { root, refresh } = await openSignedIn(`/accounts/${SAVINGS_ID}`, null, user());
       http().expectOne(URL).flush(shared);
       await answerCsrf();
-      const patch = http().expectOne({ method: 'PATCH', url: '/api/me/preferences' });
-      expect(patch.request.body).toEqual({ activeHouseholdId: SHARED_ID });
-      patch.flush({ ...me().preferences, activeHouseholdId: SHARED_ID });
-      await settle();
+      await answerSwitch(user(SHARED_ID));
       answerAccountParts(shared);
       await refresh();
       expect(textOf(root.querySelector(LEVEL_1))).toBe('Tagesgeld Urlaub');
@@ -233,6 +245,7 @@ describe('S07 account', () => {
       click(root, 'Ignore');
       await answerCsrf();
       failWith(IGNORE, 403, ErrorCode.FORBIDDEN);
+      await answerRefresh(me({}, 'en'));
       await refresh();
       expect(toast.mock.calls[0]?.[0]).toContain('You don’t have permission');
       expect(textOf(root.querySelector('pn-banner'))).toContain('Check balance');
@@ -305,10 +318,13 @@ describe('S07 account', () => {
       const DELETE = { method: 'DELETE', url: URL };
       const dialog = () => document.body.querySelector<HTMLElement>('.pn-dialog');
       /** Chooses "Delete account" and answers the question. */
-      const remove = async (confirmed: boolean) => {
+      const remove = async (confirmed: boolean, account = accountInfo(), user?: MeResponse) => {
         const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(confirmed);
         const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
-        const { root, refresh } = await openAccount(accountInfo());
+        const { root, refresh } = await openAccount(account, {
+          goals: user ? null : [],
+          user,
+        });
         (await menu(root, refresh)).find((item) => textOf(item) === 'Delete account')?.click();
         await settle();
         return { root, refresh, confirm, toast };
@@ -365,12 +381,12 @@ describe('S07 account', () => {
         expect(TestBed.inject(Router).url).toBe(`/accounts/${SAVINGS_ID}`);
       });
 
-      it('says whom to ask when the user cannot see the goals (404)', async () => {
-        const { refresh } = await remove(true);
+      it('says whom to ask when the user cannot see the goals', async () => {
+        const own = accountInfo({ householdId: SHARED_ID });
+        const { refresh } = await remove(true, own, withoutGoals());
         await answerCsrf();
         failWith(DELETE, 409, ErrorCode.ACCOUNT_HAS_GOALS);
         await settle();
-        failWith(`${URL}/goals`, 404, ErrorCode.NOT_FOUND);
         await refresh();
         expect(textOf(dialog())).toContain('Ask a manager to move them to another account.');
         expect(dialog()?.querySelector('li')).toBeNull();
@@ -382,6 +398,7 @@ describe('S07 account', () => {
         failWith(DELETE, 404, ErrorCode.NOT_FOUND);
         await settle();
         failWith(URL, 404, ErrorCode.NOT_FOUND);
+        await answerRefresh(me({}, 'en'));
         await refresh();
         expect(textOf(root.querySelector('pn-empty-state'))).toContain('Not found');
         expect(toast.mock.calls[0]?.[0]).toContain('This account no longer exists');

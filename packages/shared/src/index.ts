@@ -28,6 +28,7 @@ export {
 export type {
   Accent,
   AccountDeletionRequest,
+  ActiveMembership,
   ConfigResponse,
   CsrfResponse,
   HouseholdRole,

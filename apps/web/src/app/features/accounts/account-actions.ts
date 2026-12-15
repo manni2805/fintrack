@@ -94,7 +94,7 @@ export class AccountActions {
       if (isGone(error)) return this.gone();
       if (error instanceof ApiError && error.code === ErrorCode.ACCOUNT_HAS_GOALS) {
         try {
-          return { goals: await this.accounts.goals(account.id) };
+          return { goals: await this.accounts.goals(account) };
         } catch {
           // Without the goals the toast below still says why.
         }

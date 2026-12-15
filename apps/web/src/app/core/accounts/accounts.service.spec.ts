@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ErrorCode, type MeResponse } from '@fintrack/shared';
+import { ErrorCode, type HouseholdSharing, type MeResponse } from '@fintrack/shared';
 import {
   CASH_ID,
   GOAL_ID,
@@ -13,6 +13,7 @@ import {
 import {
   PRIVATE_ID,
   SHARED_ID,
+  answerRefresh,
   privateSummary,
   sharedSummary,
   withHouseholds,
@@ -26,15 +27,23 @@ import {
   settle,
   startSession,
 } from '../../../testing/test-app';
+import { ApiError } from '../api/api-error';
 import { SessionService } from '../auth/session.service';
 import { CLOCK } from '../clock';
+import { HouseholdsService } from '../households/households.service';
 import { AccountsService } from './accounts.service';
 
 const LIST = `/api/households/${PRIVATE_ID}/accounts`;
 const SHARED_LIST = `/api/households/${SHARED_ID}/accounts`;
 
-const member = (canEdit = false): MeResponse =>
-  withHouseholds(me(), [privateSummary(), sharedSummary({ role: 'member', canEdit })], SHARED_ID);
+const member = (canEdit = false, sharing: Partial<HouseholdSharing> = {}): MeResponse =>
+  withHouseholds(
+    me(),
+    [privateSummary(), sharedSummary({ role: 'member', canEdit })],
+    SHARED_ID,
+    sharing,
+  );
+const memberList = [privateSummary(), sharedSummary({ role: 'member', canEdit: false })];
 
 describe('AccountsService', () => {
   beforeEach(() =>
@@ -111,18 +120,19 @@ describe('AccountsService', () => {
   });
 
   describe('permissions (ADR 0011)', () => {
-    it('hides the accounts from a member once the API answers 404', async () => {
-      const accounts = await loaded(member(), () =>
-        failWith(SHARED_LIST, 404, ErrorCode.NOT_FOUND),
-      );
-      expect(accounts.hidden()).toBe(true);
-      expect(accounts.visible()).toBe(false);
-      expect(accounts.can('accounts.create')).toBe(false);
+    it('hides them from a member without the balances, and does not ask for the list', async () => {
+      await startSession({}, member(true, { shareBalances: false }));
+      await service().load();
+      expect(service().visible()).toBe(false);
+      expect(service().error()?.status).toBe(404);
+      expect(service().can('accounts.create')).toBe(false);
+      http().expectNone(SHARED_LIST);
     });
 
-    it('does not show them to a member before the API has answered', async () => {
+    it('shows them to a member with the balances before the list is there', async () => {
       await startSession({}, member());
-      expect(service().visible()).toBe(false);
+      expect(service().visible()).toBe(true);
+      expect(service().error()).toBeNull();
     });
 
     it('shows them to an admin at once', async () => {
@@ -148,18 +158,43 @@ describe('AccountsService', () => {
       expect(accounts.can('accounts.update', own)).toBe(true);
     });
 
-    it('reads the households again when an admin gets 404: the role or the household is gone', async () => {
-      await startSession({}, withHouseholds(me(), [privateSummary(), sharedSummary()], SHARED_ID));
-      const loading = service().load();
-      failWith(SHARED_LIST, 404, ErrorCode.NOT_FOUND);
-      await settle();
-      http().expectOne('/api/auth/me').flush(member());
-      await settle();
-      http()
-        .expectOne('/api/households')
-        .flush([privateSummary(), sharedSummary({ role: 'member', canEdit: false })]);
-      await loading;
-      expect(service().visible()).toBe(false);
+    it('hides them when a switch was changed meanwhile (404), and reads the rights again', async () => {
+      const accounts = await loaded(member(), () =>
+        failWith(SHARED_LIST, 404, ErrorCode.NOT_FOUND),
+      );
+      expect(accounts.visible()).toBe(false);
+      await answerRefresh(member(false, { shareBalances: false }), memberList);
+      expect(accounts.visible()).toBe(false);
+      expect(accounts.error()?.status).toBe(404);
+    });
+
+    it('shows nothing of a list the user may no longer see', async () => {
+      const accounts = await loaded(member(), () =>
+        http()
+          .expectOne(SHARED_LIST)
+          .flush([outdatedCash({ householdId: SHARED_ID })]),
+      );
+      expect(accounts.toCheck()).toBe(1);
+      const refreshing = TestBed.inject(HouseholdsService).refresh();
+      await answerRefresh(member(false, { shareBalances: false }), memberList);
+      await refreshing;
+      expect(accounts.list()).toBeNull();
+      expect(accounts.toCheck()).toBe(0);
+      expect(accounts.error()?.status).toBe(404);
+    });
+
+    it('follows a role that was taken away while a balance is saved (403)', async () => {
+      const accounts = await loaded(member(true), () => http().expectOne(SHARED_LIST).flush([]));
+      const saving = accounts.setBalance(CASH_ID, 1).catch((error: unknown) => error);
+      await answerCsrf();
+      failWith(
+        { method: 'PUT', url: `/api/accounts/${CASH_ID}/balance` },
+        403,
+        ErrorCode.FORBIDDEN,
+      );
+      expect(await saving).toBeInstanceOf(ApiError);
+      await answerRefresh(member(), memberList);
+      expect(accounts.can('accounts.create')).toBe(false);
     });
   });
 
@@ -173,7 +208,7 @@ describe('AccountsService', () => {
 
     it('reads the goals and the last five bookings of an account', async () => {
       await startSession({}, me());
-      const goals = service().goals(SAVINGS_ID);
+      const goals = service().goals(accountInfo());
       http().expectOne(`/api/accounts/${SAVINGS_ID}/goals`).flush([goalInfo()]);
       expect((await goals)?.[0]?.id).toBe(GOAL_ID);
       const bookings = service().recentBookings(accountInfo());
@@ -183,18 +218,19 @@ describe('AccountsService', () => {
       expect(await bookings).toHaveLength(1);
     });
 
-    it('answers null for goals and bookings the user cannot see (404)', async () => {
-      await startSession({}, me());
-      const goals = service().goals(SAVINGS_ID);
+    it('answers null for goals and bookings the user cannot see, without a request', async () => {
+      await startSession({}, member(false, { shareGoals: false }));
+      const account = accountInfo({ householdId: SHARED_ID });
+      expect(await service().goals(account)).toBeNull();
+      expect(await service().recentBookings(account)).toBeNull();
+    });
+
+    it('answers null and reads the rights again when the goals were hidden meanwhile (404)', async () => {
+      await startSession({}, member());
+      const goals = service().goals(accountInfo({ householdId: SHARED_ID }));
       failWith(`/api/accounts/${SAVINGS_ID}/goals`, 404, ErrorCode.NOT_FOUND);
       expect(await goals).toBeNull();
-      const bookings = service().recentBookings(accountInfo());
-      failWith(
-        `/api/households/${PRIVATE_ID}/bookings?accountId=${SAVINGS_ID}&pageSize=5`,
-        404,
-        ErrorCode.NOT_FOUND,
-      );
-      expect(await bookings).toBeNull();
+      await answerRefresh(member(false, { shareGoals: false }), memberList);
     });
   });
 

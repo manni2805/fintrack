@@ -11,6 +11,7 @@ import {
   PRIVATE_ID,
   SHARED_ID,
   answerHousehold,
+  answerSwitch,
   detailOf,
   invitationInfo,
   memberInfo,
@@ -151,9 +152,7 @@ describe('S13 household', () => {
     const rows = [...document.querySelectorAll<HTMLElement>('[role="dialog"] pn-list-row')];
     rows[1]?.querySelector('button')?.click();
     await answerCsrf();
-    http()
-      .expectOne({ method: 'PATCH', url: '/api/me/preferences' })
-      .flush({ ...me().preferences, activeHouseholdId: SHARED_ID });
+    await answerSwitch(sharedUser());
     await refresh();
     await answerHousehold(detailOf(sharedSummary()), [memberInfo(), OTHER], []);
     await refresh();

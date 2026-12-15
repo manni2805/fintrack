@@ -2,6 +2,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type {
   ConfigResponse,
+  HouseholdMembership,
   LoginRequest,
   MeResponse,
   MeUser,
@@ -266,10 +267,12 @@ export class SessionService {
   /**
    * Reads `GET /api/auth/me` again after the server changed what it says (B18 and A05 make a
    * household active, leaving or dissolving one falls back to the private household). Unlike the
-   * check at start, an expired session opens the re-login dialog (E5).
+   * check at start, an expired session opens the re-login dialog (E5). An answer that is no longer
+   * `wanted` when it arrives is dropped.
    */
-  async refresh(): Promise<void> {
-    this.signedIn(await firstValueFrom(this.http.get<MeResponse>('/api/auth/me')));
+  async refresh(wanted: () => boolean = () => true): Promise<void> {
+    const me = await firstValueFrom(this.http.get<MeResponse>('/api/auth/me'));
+    if (wanted()) this.signedIn(me);
   }
 
   /** S15: the user after `PATCH /api/me`. */
@@ -291,6 +294,15 @@ export class SessionService {
             language: preferences.language,
           },
         },
+    );
+  }
+
+  /** A newer role or switch of the active household; another household changes nothing here. */
+  updateMembership(householdId: string, changes: Partial<HouseholdMembership>): void {
+    this.meState.update((me) =>
+      me?.activeMembership?.householdId === householdId
+        ? { ...me, activeMembership: { ...me.activeMembership, ...changes } }
+        : me,
     );
   }
 

@@ -5,6 +5,7 @@ import { ErrorCode } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
 import {
   SHARED_ID,
+  answerSwitch,
   privateSummary,
   sharedSummary,
   withHouseholds,
@@ -202,9 +203,9 @@ describe('A05 accept an invitation', () => {
       await refresh();
       click(root, 'Open household');
       await settle();
-      const patch = http().expectOne({ method: 'PATCH', url: '/api/me/preferences' });
-      expect(patch.request.body).toEqual({ activeHouseholdId: SHARED_ID });
-      patch.flush({ ...me().preferences, activeHouseholdId: SHARED_ID });
+      await answerSwitch(
+        withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], SHARED_ID),
+      );
       await refresh();
       expect(TestBed.inject(Router).url).toBe('/household');
       // S13 starts loading the household; this test ends here.

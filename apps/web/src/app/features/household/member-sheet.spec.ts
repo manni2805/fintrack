@@ -5,6 +5,7 @@ import {
   OTHER_ID,
   SHARED_ID,
   USER_ID,
+  answerRefresh,
   detailOf,
   memberInfo,
   openSheet,
@@ -149,6 +150,9 @@ describe('B22 member', () => {
       403,
       ErrorCode.FORBIDDEN,
     );
+    await answerRefresh(
+      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], SHARED_ID),
+    );
     await refresh();
     await refresh();
     expect(canEdit(sheet)?.getAttribute('aria-checked')).toBe('false');
@@ -166,6 +170,9 @@ describe('B22 member', () => {
       { method: 'PATCH', url: `/api/households/${SHARED_ID}/members/${OTHER_ID}` },
       404,
       ErrorCode.NOT_FOUND,
+    );
+    await answerRefresh(
+      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], SHARED_ID),
     );
     expect(await ref.closed).toBe(true);
     expect(toast).toHaveBeenCalledWith('Zweite Person is no longer a member of this household.', {

@@ -6,6 +6,7 @@ import type {
   HouseholdDetail,
   HouseholdInvitationInfo,
   HouseholdMemberInfo,
+  HouseholdSharing,
   HouseholdSummary,
   MeResponse,
 } from '@fintrack/shared';
@@ -74,12 +75,17 @@ export const invitationInfo = (
   ...overrides,
 });
 
-/** `me()` as a member of the given households, with `active` as the active one. */
+/**
+ * `me()` as a member of the given households, with `active` as the active one. It shares
+ * everything, except what `sharing` switches off.
+ */
 export function withHouseholds(
   user: MeResponse,
   households: HouseholdSummary[],
   active = households[0]?.id ?? null,
+  sharing: Partial<HouseholdSharing> = {},
 ): MeResponse {
+  const current = households.find(({ id }) => id === active);
   return {
     ...user,
     households: households.map(({ id, name, isPrivate, role, canEdit }) => ({
@@ -90,7 +96,46 @@ export function withHouseholds(
       canEdit,
     })),
     activeHouseholdId: active,
+    activeMembership: current
+      ? {
+          householdId: current.id,
+          isPrivate: current.isPrivate,
+          role: current.role,
+          canEdit: current.canEdit,
+          shareGoals: true,
+          shareRates: true,
+          shareBalances: true,
+          shareExemption: true,
+          ...sharing,
+        }
+      : null,
   };
+}
+
+/**
+ * Answers a switch to the household that is active for `after`: the change of the preferences, then
+ * the session, which brings the rights in the new household.
+ */
+export async function answerSwitch(after: MeResponse): Promise<void> {
+  const patch = http().expectOne({ method: 'PATCH', url: '/api/me/preferences' });
+  const activeHouseholdId = after.activeHouseholdId;
+  expect(patch.request.body).toEqual({ activeHouseholdId });
+  patch.flush({ ...after.preferences, activeHouseholdId });
+  await settle();
+  http().expectOne('/api/auth/me').flush(after);
+  await settle();
+}
+
+/** Answers what the app reads again after a refusal (403, 404): the session and the households. */
+export async function answerRefresh(
+  after: MeResponse,
+  summaries: HouseholdSummary[] = [privateSummary(), sharedSummary()],
+): Promise<void> {
+  await settle();
+  http().expectOne('/api/auth/me').flush(after);
+  await settle();
+  http().expectOne('/api/households').flush(summaries);
+  await settle();
 }
 
 /** Opens a sheet with `PnSheet.open()` as a page would; `refresh` runs change detection. */

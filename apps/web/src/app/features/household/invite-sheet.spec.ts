@@ -3,6 +3,7 @@ import { ErrorCode, MAIL_DISABLED } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
 import {
   SHARED_ID,
+  answerRefresh,
   detailOf,
   invitationInfo,
   openSheet,
@@ -166,6 +167,9 @@ describe('B20 invite person', () => {
       { method: 'POST', url: `/api/households/${SHARED_ID}/invitations` },
       403,
       ErrorCode.FORBIDDEN,
+    );
+    await answerRefresh(
+      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], SHARED_ID),
     );
     await refresh();
     expect(textOf(sheet.querySelector('pn-banner'))).toContain(

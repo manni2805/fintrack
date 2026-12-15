@@ -178,6 +178,16 @@ export function me(
       },
     ],
     activeHouseholdId: '22222222-2222-4222-8222-222222222222',
+    activeMembership: {
+      householdId: '22222222-2222-4222-8222-222222222222',
+      isPrivate: true,
+      role: 'admin',
+      canEdit: true,
+      shareGoals: true,
+      shareRates: true,
+      shareBalances: true,
+      shareExemption: true,
+    },
   };
 }
 

@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { ErrorCode } from '@fintrack/shared';
+import { ErrorCode, type HouseholdSharing, type MeResponse } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
 import { accountInfo, outdatedCash } from '../../../testing/accounts';
 import {
   PRIVATE_ID,
   SHARED_ID,
+  answerRefresh,
+  answerSwitch,
   privateSummary,
   sharedSummary,
   withHouseholds,
@@ -23,6 +25,7 @@ import {
 import { CLOCK } from '../../core/clock';
 import { FakeWideQuery } from '../../../testing/wide-layout';
 import { WIDE_LAYOUT_QUERY } from '../../core/layout/wide-layout';
+import { HouseholdsService } from '../../core/households/households.service';
 import { OfflineCache } from '../../core/offline/offline-cache';
 import { routes } from '../../app.routes';
 
@@ -137,9 +140,9 @@ describe('shell and S14 More', () => {
       await openSwitcher(root, refresh);
       sheetRows()[1]?.querySelector('button')?.click();
       await answerCsrf();
-      const patch = http().expectOne({ method: 'PATCH', url: '/api/me/preferences' });
-      expect(patch.request.body).toEqual({ activeHouseholdId: SHARED_ID });
-      patch.flush({ ...me().preferences, activeHouseholdId: SHARED_ID });
+      await answerSwitch(
+        withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], SHARED_ID),
+      );
       await refresh();
       expect(clear).toHaveBeenCalled();
       expect(textOf(trigger(root))).toBe('Wir zwei');
@@ -181,8 +184,14 @@ describe('shell and S14 More', () => {
 
 describe('the Accounts tab of the shell', () => {
   const accountsOf = (id: string) => `/api/households/${id}/accounts`;
-  const households = (role: 'admin' | 'member') =>
-    withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary({ role })], SHARED_ID);
+  const households = (sharing: Partial<HouseholdSharing> = {}) =>
+    withHouseholds(
+      me({}, 'en'),
+      [privateSummary(), sharedSummary({ role: 'member', canEdit: false })],
+      SHARED_ID,
+      sharing,
+    );
+  const summaries = [privateSummary(), sharedSummary({ role: 'member', canEdit: false })];
   /** The entry in the tab bar and in the sidebar: label and badge. */
   const entries = (root: HTMLElement) =>
     ['.pn-tabbar button', '.pn-sidebar button']
@@ -227,19 +236,74 @@ describe('the Accounts tab of the shell', () => {
     expect(textOf(root.querySelector('h1'))).toBe('Accounts');
   });
 
-  it('is missing for a member who cannot see the accounts (404)', async () => {
-    const { root, refresh } = await openSignedIn('/more', null, households('member'));
+  it('is missing for a member who cannot see the accounts, without asking for them', async () => {
+    const { root } = await openSignedIn('/more', null, households({ shareBalances: false }));
     expect(entries(root)).toEqual([null, null]);
-    failWith(accountsOf(SHARED_ID), 404, ErrorCode.NOT_FOUND);
-    await refresh();
-    expect(entries(root)).toEqual([null, null]);
+    http().expectNone(accountsOf(SHARED_ID));
   });
 
-  it('appears for a member once the list shows that the balances are shared', async () => {
-    const { root, refresh } = await openSignedIn('/more', null, households('member'));
+  it('is there for a member at once, before the list has arrived', async () => {
+    const { root, refresh } = await openSignedIn('/more', null, households());
+    expect(entries(root)).toEqual(['', '']);
     http()
       .expectOne(accountsOf(SHARED_ID))
       .flush([outdatedCash({ householdId: SHARED_ID })]);
+    await refresh();
+    expect(entries(root)).toEqual(['1', '1']);
+  });
+
+  it('goes when the balances were hidden meanwhile, and asks no second time (404)', async () => {
+    const { root, refresh } = await openSignedIn('/more', null, households());
+    failWith(accountsOf(SHARED_ID), 404, ErrorCode.NOT_FOUND);
+    await answerRefresh(households({ shareBalances: false }), summaries);
+    await refresh();
+    expect(entries(root)).toEqual([null, null]);
+    http().expectNone(accountsOf(SHARED_ID));
+  });
+
+  it('does not ask in a circle when the API refuses what the rights allow', async () => {
+    const { root, refresh } = await openSignedIn('/more', null, households());
+    failWith(accountsOf(SHARED_ID), 404, ErrorCode.NOT_FOUND);
+    await answerRefresh(households(), summaries);
+    await refresh();
+    expect(entries(root)).toEqual([null, null]);
+    http().expectNone(accountsOf(SHARED_ID));
+  });
+
+  it('comes with the list when the user gets the right', async () => {
+    const { root, refresh } = await openSignedIn(
+      '/more',
+      null,
+      households({ shareBalances: false }),
+    );
+    const refreshing = TestBed.inject(HouseholdsService).refresh();
+    await answerRefresh(households(), summaries);
+    await refreshing;
+    await refresh();
+    http()
+      .expectOne(accountsOf(SHARED_ID))
+      .flush([outdatedCash({ householdId: SHARED_ID })]);
+    await refresh();
+    expect(entries(root)).toEqual(['1', '1']);
+  });
+
+  it('follows a switch to a household without the balances and back', async () => {
+    const { root, refresh } = await openSignedIn('/more');
+    http().expectOne(accountsOf(PRIVATE_ID)).flush([outdatedCash()]);
+    const switchTo = async (id: string, after: MeResponse) => {
+      const switching = TestBed.inject(HouseholdsService).switchTo(id);
+      // The CSRF token is fetched for the first change only.
+      await settle();
+      for (const request of http().match('/api/auth/csrf')) request.flush({ csrfToken: 'csrf-1' });
+      await settle();
+      await answerSwitch(after);
+      await switching;
+      await refresh();
+    };
+    await switchTo(SHARED_ID, households({ shareBalances: false }));
+    expect(entries(root)).toEqual([null, null]);
+    await switchTo(PRIVATE_ID, withHouseholds(me({}, 'en'), summaries, PRIVATE_ID));
+    http().expectOne(accountsOf(PRIVATE_ID)).flush([outdatedCash()]);
     await refresh();
     expect(entries(root)).toEqual(['1', '1']);
   });

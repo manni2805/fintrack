@@ -115,6 +115,16 @@ describe('sign-up and app invitations (ADR 0010)', () => {
           { id: expect.any(String), name: null, isPrivate: true, role: 'admin', canEdit: true },
         ],
         activeHouseholdId: body.households[0]?.id,
+        activeMembership: {
+          householdId: body.households[0]?.id,
+          isPrivate: true,
+          role: 'admin',
+          canEdit: true,
+          shareGoals: true,
+          shareRates: true,
+          shareBalances: true,
+          shareExemption: true,
+        },
       });
       expect(body.user.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
 
