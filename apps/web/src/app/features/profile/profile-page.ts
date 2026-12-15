@@ -146,7 +146,14 @@ interface SessionRow {
           }
         </pn-list>
         @if (hasOthers()) {
-          <button pnButton variant="plain" block [disabled]="!online()" (click)="endOthers()">
+          <button
+            pnButton
+            variant="plain"
+            size="lg"
+            block
+            [disabled]="!online()"
+            (click)="endOthers()"
+          >
             {{ t('profile.endOthers') }}
           </button>
         }
