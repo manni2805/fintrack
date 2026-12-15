@@ -497,8 +497,8 @@
     "title": "Transaktionen",
     "show": {
       "all": "Alle",
-      "in": "Eingänge",
-      "out": "Ausgänge"
+      "in": "Eingang",
+      "out": "Ausgang"
     },
     "several": "Transaktionen",
     "all": "Alle Transaktionen"
