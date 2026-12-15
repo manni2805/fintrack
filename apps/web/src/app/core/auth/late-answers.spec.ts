@@ -3,8 +3,16 @@ import type { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode, type MeResponse } from '@fintrack/shared';
 import { firstValueFrom } from 'rxjs';
-import { CASH_ID, SAVINGS_ID, accountInfo } from '../../../testing/accounts';
 import {
+  CASH_ID,
+  GOAL_ID,
+  SAVINGS_ID,
+  accountInfo,
+  bookingInfo,
+  goalInfo,
+} from '../../../testing/accounts';
+import {
+  PRIVATE_ID,
   SHARED_ID,
   privateSummary,
   sharedSummary,
@@ -22,12 +30,15 @@ import {
 } from '../../../testing/test-app';
 import { AccountsService } from '../accounts/accounts.service';
 import { RunningWrites } from '../api/running-writes';
+import { BookingsService } from '../bookings/bookings.service';
+import { GoalsService } from '../goals/goals.service';
 import { HouseholdsService } from '../households/households.service';
 import { ReloginService } from './relogin.service';
 import { SessionService } from './session.service';
 
 const ME = '/api/auth/me';
 const ACCOUNTS = `/api/households/${SHARED_ID}/accounts`;
+const GOALS = `/api/households/${SHARED_ID}/goals`;
 const B_PRIVATE = '55555555-5555-4555-8555-555555555555';
 
 /** Two users of the same shared household, which is the active one of both. */
@@ -183,6 +194,60 @@ describe('an answer that arrives after its session has ended', () => {
     await arrive(late, A);
     expect(session().user()?.name).toBe('B');
     expect(households().activeId()).toBe(B_PRIVATE);
+  });
+
+  describe('a booking (B03, B04)', () => {
+    const goals = () => TestBed.inject(GoalsService);
+    const shared = (name: string) => goalInfo({ householdId: SHARED_ID, name });
+
+    async function load(url: string, answer: object[]): Promise<void> {
+      const loading = goals().load();
+      http().expectOne(url).flush(answer);
+      await loading;
+    }
+
+    /** A books into a goal of the shared household; the answer is still on its way. */
+    async function book(): Promise<TestRequest> {
+      await load(GOALS, [shared('Before')]);
+      const body = {
+        id: 'b1',
+        goalId: GOAL_ID,
+        type: 'in' as const,
+        amountCents: 1_000,
+        bookingDate: '2026-12-15',
+        note: null,
+      };
+      quietly(() => TestBed.inject(BookingsService).create(SHARED_ID, body, shared('Before')));
+      await answerCsrf();
+      return http().expectOne(`/api/households/${SHARED_ID}/bookings`);
+    }
+    const answer = { booking: bookingInfo(), goals: [shared('After')], events: [] };
+    const names = () =>
+      goals()
+        .list()
+        ?.map(({ name }) => name);
+
+    it('does not reach the goals of the user who signed in since', async () => {
+      const late = await book();
+      session().endLocally();
+      await signIn(B);
+      await load(GOALS, []);
+      await arrive(late, answer);
+      expect(names()).toEqual([]);
+    });
+
+    it('does not reach the goals of the household that is active since', async () => {
+      const late = await book();
+      quietly(() => session().refresh());
+      http()
+        .expectOne(ME)
+        .flush(withHouseholds(me(), [privateSummary(), sharedSummary()], PRIVATE_ID));
+      await settle();
+      await load(`/api/households/${PRIVATE_ID}/goals`, [goalInfo({ id: 'own', name: 'Own' })]);
+      expect(late.cancelled).toBe(false);
+      await arrive(late, answer);
+      expect(names()).toEqual(['Own']);
+    });
   });
 
   it('the check after 403 CSRF_INVALID signs nobody in, and the change is not sent again', async () => {
