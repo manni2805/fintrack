@@ -482,7 +482,7 @@
       "undoHint": "You can undo this right afterwards.",
       "doneIn": "Deposit deleted",
       "doneOut": "Withdrawal deleted",
-      "doneReopened": "Withdrawal deleted – cycle {n} of “{name}” goes on",
+      "doneReopened": "Withdrawal deleted – cycle {n} goes on",
       "refused": "Not deleted",
       "cycleCompleted": "This cycle is completed, so its transactions stay. You can only delete the withdrawal that completed it, as long as the next cycle has no transactions yet."
     },

@@ -482,7 +482,7 @@
       "undoHint": "Direkt danach kannst du das rückgängig machen.",
       "doneIn": "Einzahlung gelöscht",
       "doneOut": "Auszahlung gelöscht",
-      "doneReopened": "Auszahlung gelöscht – Durchlauf {n} von „{name}“ geht weiter",
+      "doneReopened": "Auszahlung gelöscht – Durchlauf {n} geht weiter",
       "refused": "Nicht gelöscht",
       "cycleCompleted": "Dieser Durchlauf ist abgeschlossen, deshalb bleiben seine Transaktionen. Löschen lässt sich nur die Auszahlung, die ihn abgeschlossen hat, solange der nächste Durchlauf noch keine Transaktionen hat."
     },

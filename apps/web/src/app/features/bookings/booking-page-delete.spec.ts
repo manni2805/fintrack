@@ -207,10 +207,7 @@ describe('S05 deleting a transaction', () => {
       deleted(reopened, [{ type: 'cycleReopened', goalId: GOAL_ID, cycleNo: 1 }]);
       await page.refresh();
       await answerGoal(reopened);
-      expect(toast.mock.calls[0]).toEqual([
-        'Withdrawal deleted – cycle 1 of “Urlaub Portugal” goes on',
-        withUndo,
-      ]);
+      expect(toast.mock.calls[0]).toEqual(['Withdrawal deleted – cycle 1 goes on', withUndo]);
     });
 
     // The API does not say which payout completed a cycle, so only a single one is certain.

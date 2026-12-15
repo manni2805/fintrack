@@ -173,7 +173,7 @@ interface BookingParts {
                 [subtitle]="format.moment(current.createdAt)"
               >
                 @if (isShared()) {
-                  <span pnValue>{{
+                  <span pnValue class="ft-long-name">{{
                     current.createdByName === null
                       ? t('household.invitation.deletedUser')
                       : t('transaction.createdBy', { name: current.createdByName })

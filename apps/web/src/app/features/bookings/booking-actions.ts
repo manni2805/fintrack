@@ -71,7 +71,7 @@ export class BookingActions {
       const { events } = await this.bookings.remove(booking.id);
       const reopened = events.find(({ type }) => type === 'cycleReopened');
       if (reopened) {
-        this.undo.offer(booking, t('doneReopened', { n: reopened.cycleNo, name: goal.name }));
+        this.undo.offer(booking, t('doneReopened', { n: reopened.cycleNo }));
       } else this.offerUndo(booking);
       return 'deleted';
     } catch (error) {
