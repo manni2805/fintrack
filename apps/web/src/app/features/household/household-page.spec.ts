@@ -51,11 +51,12 @@ describe('S13 household', () => {
   async function openShared(
     role: 'admin' | 'member',
     invitations: HouseholdInvitationInfo[] | null,
+    others = [OTHER],
   ) {
     const page = await openSignedIn('/household', null, sharedUser(role));
     const summary = sharedSummary({ role, canEdit: role === 'admin' });
     const self = memberInfo({ role, canEdit: role === 'admin', email: null });
-    await answerHousehold(detailOf(summary), [self, OTHER], invitations);
+    await answerHousehold(detailOf(summary), [self, ...others], invitations);
     await page.refresh();
     return page;
   }
@@ -335,6 +336,15 @@ describe('S13 household', () => {
       await afterwards(refresh);
       expect(toast).toHaveBeenCalledWith('You left “Wir zwei”', { tone: 'success' });
       expect(TestBed.inject(Router).url).toBe('/more');
+    });
+
+    it('says that everything is deleted when the last member leaves', async () => {
+      const { root, refresh } = await openShared('admin', [], []);
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
+      await choose(root, refresh, 'Leave household');
+      const text = confirm.mock.calls[0]?.[0].text;
+      expect(text).toContain('The household and all its data are deleted for good.');
+      expect(text).not.toMatch(/invitation|without an owner/);
     });
 
     it('says so when the last manager wants to leave (409 LAST_ADMIN)', async () => {

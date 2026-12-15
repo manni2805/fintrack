@@ -228,7 +228,8 @@
       "action": "Haushalt verlassen",
       "title": "„{name}“ verlassen?",
       "text": "Du siehst diesen Haushalt dann nicht mehr. Um zurückzukommen, brauchst du eine neue Einladung. Deine Konten bleiben ohne Besitzer im Haushalt.",
-      "done": "Du hast „{name}“ verlassen"
+      "done": "Du hast „{name}“ verlassen",
+      "lastText": "Du bist das letzte Mitglied. Der Haushalt und alle seine Daten werden endgültig gelöscht."
     },
     "dissolve": {
       "action": "Haushalt auflösen",

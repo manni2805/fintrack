@@ -331,11 +331,13 @@ export class HouseholdPage {
     const detail = this.data()?.detail;
     if (!detail?.name) return;
     const kind = dissolve ? 'household.dissolve' : 'household.leave';
+    // The household goes with its last member: nothing stays, and no invitation leads back.
+    const last = !dissolve && this.data()?.members.length === 1;
     const t = (key: string, params?: Record<string, unknown>) =>
       this.transloco.translate(key, params);
     const confirmed = await this.dialog.confirm({
       title: t(`${kind}.title`, { name: detail.name }),
-      text: t(`${kind}.text`),
+      text: t(last ? 'household.leave.lastText' : `${kind}.text`),
       confirmLabel: t(`${kind}.action`),
       cancelLabel: t('common.cancel'),
       kind: 'destructive',
