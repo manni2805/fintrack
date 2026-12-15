@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { ApiException } from '../http/api-exception.js';
 import { householdNotFound } from './access/household-access.js';
 import type { HouseholdMemberDto } from './dto/member.dto.js';
+import { InvitationRevocation, type RevocationReason } from './invitation-revocation.service.js';
 
 type Role = HouseholdMemberDto['role'];
 
@@ -12,7 +13,7 @@ type Role = HouseholdMemberDto['role'];
 export const lastAdmin = () => new ApiException(409, ErrorCode.LAST_ADMIN);
 
 /** `meta.reason` of the household events that the deletion of an account causes. */
-const ACCOUNT_DELETED = 'accountDeleted';
+const ACCOUNT_DELETED = 'accountDeleted' satisfies RevocationReason;
 
 /** The role of a member of this household, or 404 (a user of another household included). */
 export async function memberRole(
@@ -47,7 +48,10 @@ export async function memberCounts(
  */
 @Injectable()
 export class MembershipEnding {
-  constructor(private readonly audit: AuditService) {}
+  constructor(
+    private readonly invitations: InvitationRevocation,
+    private readonly audit: AuditService,
+  ) {}
 
   /**
    * Leaving (`actorId` is the member) or being removed. The last member's departure deletes the
@@ -62,8 +66,10 @@ export class MembershipEnding {
     const role = await memberRole(manager, householdId, memberId);
     const { total, admins } = await memberCounts(manager, householdId);
     if (role === 'admin' && admins <= 1 && total > 1) throw lastAdmin();
-    const householdDeleted = await this.remove(manager, householdId, memberId, total);
     const self = memberId === actorId;
+    const reason = self ? 'memberLeft' : 'memberRemoved';
+    await this.invitations.revokeOf(manager, householdId, memberId, actorId, reason);
+    const householdDeleted = await this.remove(manager, householdId, memberId, total);
     await this.audit.record(
       {
         action: self ? 'household.member.left' : 'household.member.removed',
@@ -91,6 +97,7 @@ export class MembershipEnding {
     if (role === 'admin' && admins <= 1 && total > 1) {
       await this.handOver(manager, householdId, userId);
     }
+    await this.invitations.revokeOf(manager, householdId, userId, null, ACCOUNT_DELETED);
     const householdDeleted = await this.remove(manager, householdId, userId, total);
     await this.audit.record(
       {

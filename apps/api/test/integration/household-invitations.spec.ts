@@ -359,6 +359,22 @@ describe('household link invitations (B20, B21)', () => {
       ]);
     });
 
+    it('takes over an invitation of another admin, whose link it replaces', async () => {
+      const second = await seedUser(app, { email: 'second@example.org', name: 'Zoe Zweite' });
+      session[second.id] = await signIn(server, second);
+      await dataSource.query(
+        `INSERT INTO household_member (household_id, user_id, role, can_edit, joined_at)
+         VALUES ($1, $2, 'admin', false, now())`,
+        [shared, second.id],
+      );
+      const created = (await create(shared, admin)).body as InvitationBody;
+      const response = await renew(shared, created.id, second);
+      expect(response.body).toMatchObject({ id: created.id, invitedByName: 'Zoe Zweite' });
+      expect(await invitationRows(shared)).toEqual([
+        expect.objectContaining({ id: created.id, created_by: second.id }),
+      ]);
+    });
+
     it('renews an expired invitation', async () => {
       const created = (await create(shared, admin)).body as InvitationBody;
       clock.advance(8 * DAY);

@@ -7,6 +7,7 @@ import { HouseholdInvitationsController } from './household-invitations.controll
 import { HouseholdInvitationsService } from './household-invitations.service.js';
 import { HouseholdsController } from './households.controller.js';
 import { HouseholdsService } from './households.service.js';
+import { InvitationRevocation } from './invitation-revocation.service.js';
 import { MembersController } from './members.controller.js';
 import { MembersService } from './members.service.js';
 import { MembershipEnding } from './membership-ending.service.js';
@@ -15,7 +16,13 @@ import { MembershipEnding } from './membership-ending.service.js';
 @Module({
   imports: [AuditModule, AuthModule, HouseholdAccessModule, MailModule],
   controllers: [HouseholdsController, MembersController, HouseholdInvitationsController],
-  providers: [HouseholdsService, MembersService, MembershipEnding, HouseholdInvitationsService],
+  providers: [
+    HouseholdsService,
+    MembersService,
+    MembershipEnding,
+    InvitationRevocation,
+    HouseholdInvitationsService,
+  ],
   exports: [HouseholdsService, MembershipEnding, HouseholdInvitationsService],
 })
 export class HouseholdsModule {}

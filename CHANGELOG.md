@@ -10,6 +10,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Open household invitations of people who were no longer admin before this update** stay valid until they expire, at most 7 days. If somebody was removed shortly before, look through the open invitations of the household and revoke what you do not know.
 - **Users can delete their own account** (API; the page follows). It cannot be undone, and only a backup brings the data back; backups made before still contain the deleted account. The only instance admin cannot delete the account. No migration, no new environment variables.
 - **Savings goals API, database migration `Goals1797270000000`:** the table `goal`. Fast on any instance: the table is new and empty. Reverting it deletes all savings goals. No new environment variables.
 - **Accounts API, database migration `Accounts1797260000000`:** the table `account`. Fast on any instance: the table is new and empty. Reverting it deletes all accounts. No new environment variables.
@@ -93,6 +94,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- Accepted, revoked and expired invitations are deleted 30 days after they ended, by the hourly clean-up, and those of a deleted account at once; they held the invited address without a limit. An invitation that expired more than 30 days ago can no longer be renewed: invite again.
+- Household invitations end when the admin who sent them leaves, is removed, becomes a member or deletes the account (ADR 0011); before, a removed admin could come back in with a link they still had. An invitation belongs to the admin who renewed it last.
 - The API waits at most 10 seconds for a database connection from its pool of 10 (before: forever); a request that cannot get one answers `500` instead of hanging, and connecting to PostgreSQL gives up after 10 seconds too.
 - The web app's password rules use the limits and the character count (NFC code points) of `packages/shared`, as the API does.
 - Commits are small and focused: one concern each, about 400 changed lines at most without translation files, the lockfile and generated files (`CLAUDE.md` rule 2, `CONTRIBUTING.md`); the `prepare-commit` and `delegate-task` skills and the PR reviewer check it.
@@ -107,6 +110,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- Two requests for a reset link at the same moment both get a link, and the newer one replaces the older; before, one of the two could fail without a mail.
 - The instance setup stays closed once it has run, also if the instance should ever be without users; before, whoever came first would have become the instance admin.
 - Changing the active household at the moment an admin removed the member could end in a `500`.
 - Names of people and households with a NUL character, and household names of more than 30 characters with emojis, answer `400 VALIDATION_FAILED` at the field instead of `500`. These names are one line without control characters, like account names.

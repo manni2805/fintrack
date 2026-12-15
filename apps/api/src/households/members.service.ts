@@ -8,6 +8,7 @@ import {
   householdNotFound,
 } from './access/household-access.js';
 import type { HouseholdMemberDto } from './dto/member.dto.js';
+import { InvitationRevocation } from './invitation-revocation.service.js';
 import {
   MembershipEnding,
   lastAdmin,
@@ -35,6 +36,7 @@ export class MembersService {
     private readonly dataSource: DataSource,
     private readonly access: HouseholdAccess,
     private readonly ending: MembershipEnding,
+    private readonly invitations: InvitationRevocation,
     private readonly audit: AuditService,
   ) {}
 
@@ -61,7 +63,10 @@ export class MembersService {
     }));
   }
 
-  /** Changes role and permission of a member (B22); the last admin cannot be demoted. */
+  /**
+   * Changes role and permission of a member (B22); the last admin cannot be demoted. The open
+   * invitations of a demoted admin end, because only admins invite.
+   */
   async update(
     userId: string,
     householdId: string,
@@ -97,6 +102,9 @@ export class MembersService {
           },
           manager,
         );
+        if (changes.role === 'member') {
+          await this.invitations.revokeOf(manager, householdId, memberId, userId, 'memberDemoted');
+        }
       }
       const members = await this.list(actor, manager);
       const updated = members.find((member) => member.userId === memberId);
