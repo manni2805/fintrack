@@ -18,6 +18,7 @@ import {
   createTestDatabase,
   publicTables,
   seedAccount,
+  seedBooking,
   seedGoal,
   seedHousehold,
   seedUser,
@@ -113,6 +114,13 @@ describe('removing an account', () => {
       name: 'Urlaub',
       createdBy: user.id,
     });
+    const privateBooking = await seedBooking(app, user.householdId, privateGoal, {
+      createdBy: user.id,
+    });
+    const sharedBooking = await seedBooking(app, shared, sharedGoal, {
+      amountCents: 700,
+      createdBy: user.id,
+    });
     await signIn(server, user, '192.0.2.10');
     await enrolAuthenticator(app, clock, user);
     // This sign-in waits for a code.
@@ -128,6 +136,7 @@ describe('removing an account', () => {
       expect.arrayContaining([
         'account',
         'app_invitation',
+        'booking',
         'goal',
         'household',
         'household_invitation',
@@ -147,6 +156,7 @@ describe('removing an account', () => {
     expect(await tablesWith(`Name goes-${counter}`)).toEqual([]);
     expect(await tablesWith(privateAccount)).toEqual([]);
     expect(await tablesWith(privateGoal)).toEqual([]);
+    expect(await tablesWith(privateBooking)).toEqual([]);
     expect(await exists('household', user.householdId)).toBe(false);
     // What belongs to the shared household stays, without a name.
     expect(
@@ -160,6 +170,12 @@ describe('removing an account', () => {
         sharedGoal,
       ]),
     ).toEqual([{ name: 'Urlaub', account_id: sharedAccount, created_by: null }]);
+    expect(
+      await dataSource.query(
+        'SELECT goal_id, amount_cents::int AS amount, created_by FROM booking WHERE id = $1',
+        [sharedBooking],
+      ),
+    ).toEqual([{ goal_id: sharedGoal, amount: 700, created_by: null }]);
     expect(await members(shared)).toEqual([[other.id, 'admin']]);
     expect(await members(former)).toEqual([[other.id, 'admin']]);
     expect(await exists('household', other.householdId)).toBe(true);
