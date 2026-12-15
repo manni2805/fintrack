@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "FinTrack"
+    "name": "FinTrack",
+    "toastAction": "{message}. „{action}“ steht am Ende der Seite."
   },
   "nav": {
     "overview": "Übersicht",
