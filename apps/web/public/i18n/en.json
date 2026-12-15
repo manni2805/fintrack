@@ -275,11 +275,19 @@
       "checking": "Checking account",
       "savings": "Savings account",
       "depot": "Depot",
-      "cash": "Cash"
+      "cash": "Cash",
+      "other": "Other"
     },
     "checkBalance": "Check balance",
     "add": "Add account",
-    "totalBalance": "Total balance"
+    "totalBalance": "Total balance",
+    "all": "All accounts",
+    "oldestBalance": "Oldest balance from {date}",
+    "banks": "{n, plural, =0 {No bank} one {# bank} other {# banks}}",
+    "upToDate": "Up to date",
+    "upToDateOf": "{n} of {total}",
+    "upToDateHint": "Changed in the last {days} days",
+    "manualNote": "All accounts are maintained by hand. There is no connection to online banking in this version."
   },
   "goal": {
     "create": "Create savings goal",
@@ -369,14 +377,22 @@
   "offline": {
     "title": "You are offline",
     "asOf": "As of: {when}. You can make changes again once you are online.",
-    "sheetHint": "You are offline. You can make changes again once you are online."
+    "sheetHint": "You are offline. You can make changes again once you are online.",
+    "notAvailable": {
+      "title": "Not available offline",
+      "body": "This page hasn’t been opened yet."
+    }
   },
   "error": {
     "notSaved": {
       "title": "Not saved",
       "body": "Saving didn’t work. Your entries are kept."
     },
-    "forbidden": "You don’t have permission for this in this household."
+    "forbidden": "You don’t have permission for this in this household.",
+    "notFound": {
+      "title": "Not found",
+      "body": "This doesn’t exist, or you can’t see it."
+    }
   },
   "errors": {
     "withdrawal": {
@@ -488,7 +504,8 @@
       "title": "No savings goals yet"
     },
     "accounts": {
-      "title": "No accounts yet"
+      "title": "No accounts yet",
+      "body": "Add your accounts and enter the balances yourself – for example a checking account, a savings account or a piggy bank."
     },
     "transactions": {
       "title": "No transactions yet"

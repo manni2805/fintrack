@@ -275,11 +275,19 @@
       "checking": "Girokonto",
       "savings": "Tagesgeld",
       "depot": "Depot",
-      "cash": "Bargeld"
+      "cash": "Bargeld",
+      "other": "Sonstiges"
     },
     "checkBalance": "Kontostand prüfen",
     "add": "Konto anlegen",
-    "totalBalance": "Gesamtsaldo"
+    "totalBalance": "Gesamtsaldo",
+    "all": "Alle Konten",
+    "oldestBalance": "Ältester Stand vom {date}",
+    "banks": "{n, plural, =0 {Ohne Bank} one {# Bank} other {# Banken}}",
+    "upToDate": "Aktuell",
+    "upToDateOf": "{n} von {total}",
+    "upToDateHint": "In den letzten {days} Tagen geändert",
+    "manualNote": "Alle Konten werden von Hand gepflegt. Eine Verbindung zum Online-Banking gibt es in dieser Version nicht."
   },
   "goal": {
     "create": "Sparziel anlegen",
@@ -369,14 +377,22 @@
   "offline": {
     "title": "Du bist offline",
     "asOf": "Stand: {when}. Ändern geht wieder, sobald du online bist.",
-    "sheetHint": "Du bist offline. Ändern geht wieder, sobald du online bist."
+    "sheetHint": "Du bist offline. Ändern geht wieder, sobald du online bist.",
+    "notAvailable": {
+      "title": "Offline nicht verfügbar",
+      "body": "Diese Seite wurde noch nicht geöffnet."
+    }
   },
   "error": {
     "notSaved": {
       "title": "Nicht gespeichert",
       "body": "Speichern hat nicht geklappt. Deine Eingaben bleiben erhalten."
     },
-    "forbidden": "Dafür fehlt dir das Recht in diesem Haushalt."
+    "forbidden": "Dafür fehlt dir das Recht in diesem Haushalt.",
+    "notFound": {
+      "title": "Nicht gefunden",
+      "body": "Das gibt es nicht, oder du kannst es nicht sehen."
+    }
   },
   "errors": {
     "withdrawal": {
@@ -488,7 +504,8 @@
       "title": "Noch keine Sparziele"
     },
     "accounts": {
-      "title": "Noch keine Konten"
+      "title": "Noch keine Konten",
+      "body": "Lege deine Konten an und trage die Kontostände selbst ein – zum Beispiel ein Girokonto, ein Tagesgeldkonto oder ein Sparschwein."
     },
     "transactions": {
       "title": "Noch keine Transaktionen"

@@ -490,6 +490,13 @@ ft-page-header {
   padding-bottom: var(--space-6);
 }
 
+/* S06: the tiles next to the total, only next to the sidebar. */
+@media (max-width: 839.98px) {
+  .ft-wide-only {
+    display: none;
+  }
+}
+
 /* The user's name next to the profile button at the bottom of the sidebar (shell). */
 /* App logo (building-blocks/app-mark): FinTrack's piggy bank on an accent tile, as in the
    reference prototype. */
