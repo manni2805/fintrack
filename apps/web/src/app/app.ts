@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterOutlet } from '@angular/router';
 import { PnToaster } from '@manni2805/pane/toaster';
 import { ToastAnnouncer } from './building-blocks/toast-announcer/toast-announcer';
+import { ForegroundRefresh } from './core/auth/foreground-refresh';
 import { ReloginService } from './core/auth/relogin.service';
 import { SessionService } from './core/auth/session.service';
 import { WideLayout } from './core/layout/wide-layout';
@@ -32,6 +33,11 @@ export class App {
   private readonly session = inject(SessionService);
   protected readonly relogin = inject(ReloginService);
   private readonly wide = inject(WideLayout).wide;
+
+  constructor() {
+    // Listens for the app coming back to the foreground.
+    inject(ForegroundRefresh);
+  }
 
   protected readonly toasterBottom = computed(() =>
     this.session.user() && !this.wide() ? 'calc(var(--size-tabbar) + var(--space-6))' : undefined,
