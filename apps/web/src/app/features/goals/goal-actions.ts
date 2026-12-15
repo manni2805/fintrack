@@ -30,7 +30,7 @@ export class GoalActions {
   private readonly transloco = inject(TranslocoService);
   private readonly online = inject(Connectivity).online;
 
-  /** B01 for the active household. A goal needs an account, so without one it offers B09. */
+  /** B01 for the active household. A goal needs an account, so without one B09 comes first. */
   async add(): Promise<void> {
     const householdId = this.households.activeId();
     if (householdId === null) return;
@@ -39,7 +39,10 @@ export class GoalActions {
     if (householdId !== this.households.activeId()) return;
     const accounts = this.accounts.list();
     if (accounts === null) return this.feedback.failed(this.accounts.error());
-    if (accounts.length === 0) return this.needsAccount();
+    if (accounts.length === 0) {
+      const added = await this.needsAccount();
+      if (!added || householdId !== this.households.activeId()) return;
+    }
     const data: GoalSheetData = { householdId };
     const result = await this.sheet.open<GoalInfo | 'gone'>(GoalSheet, data, {
       title: this.transloco.translate('goal.create'),
@@ -93,8 +96,11 @@ export class GoalActions {
     return 'gone';
   }
 
-  /** Who may create goals and see the accounts may also create accounts (ADR 0011). */
-  private async needsAccount(): Promise<void> {
+  /**
+   * Explains it and opens B09; whether there is an account now. Who may create goals and see the
+   * accounts may also create accounts (ADR 0011).
+   */
+  private async needsAccount(): Promise<boolean> {
     const t = (key: string) => this.transloco.translate<string>(key);
     const confirmed = await this.dialog.confirm({
       title: t('goal.needsAccount.title'),
@@ -102,6 +108,8 @@ export class GoalActions {
       confirmLabel: t('account.add'),
       cancelLabel: t('common.cancel'),
     });
-    if (confirmed) await this.accountActions.add();
+    if (!confirmed) return false;
+    const result = await this.accountActions.add();
+    return result !== undefined && result !== 'gone';
   }
 }

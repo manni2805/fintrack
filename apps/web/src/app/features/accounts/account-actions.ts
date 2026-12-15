@@ -33,16 +33,17 @@ export class AccountActions {
   private readonly transloco = inject(TranslocoService);
   private readonly online = inject(Connectivity).online;
 
-  /** B09 for the active household. */
-  async add(): Promise<void> {
+  /** B09 for the active household; ends with the new account, if there is one. */
+  async add(): Promise<AccountResult> {
     const householdId = this.households.activeId();
-    if (householdId === null) return;
+    if (householdId === null) return undefined;
     const data: AccountSheetData = { householdId };
     const result = await this.sheet.open<AccountInfo | 'gone'>(AccountSheet, data, {
       title: this.transloco.translate('account.add'),
     }).closed;
-    if (result === 'gone') this.gone('account.listGone');
-    else if (result) this.feedback.done('account.added');
+    if (result === 'gone') return this.gone('account.listGone');
+    if (result) this.feedback.done('account.added');
+    return result;
   }
 
   /** B09 in edit mode. */

@@ -33,7 +33,7 @@ All savings goals of the household, split into active and reached.
 
 - Built in `features/goals/goals-page.ts`. `GoalsService` (`core/goals/`) holds the goals of the active household; the page reads them when it opens or the household changes. Creating, editing and deleting change the list without reading it again, in the order of the API.
 - A member who cannot see the goals has no tab “Savings goals”, and the page shows “Not found” with a way back, as on [S06](S06-accounts.md).
-- “+” and “Create savings goal” in the empty state exist only with the rights to write goals and to see the accounts ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)). If the household has no account yet, they explain that a goal needs one and offer “Add account” ([B09](B09-add-account.md)); afterwards the goal is created with “+”.
+- “+” and “Create savings goal” in the empty state exist only with the rights to write goals and to see the accounts ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)). If the household has no account yet, they explain that a goal needs one and offer “Add account” ([B09](B09-add-account.md)); once it is saved, B01 opens with this account, unless the household was switched meanwhile.
 - An empty segment says “No active savings goals” or “No savings goal reached yet”; without any goal the segments are missing. The page opens with the active goals, also after switching the household. The segment is part of the address (`/goals?show=reached`, nothing for the active goals), so a reload and “Back” from S03 return to it; changing it adds no step to the history.
 - On desktop the grid has two columns inside the content column (640 px).
 - Not built yet: the bell (notifications).

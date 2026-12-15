@@ -326,6 +326,47 @@ describe('S02 savings goals', () => {
       expect(sheet()?.querySelector('ft-account-sheet')).not.toBeNull();
     });
 
+    describe('once the account is added', () => {
+      const account = accountInfo({ householdId: SHARED_ID });
+      const owner = (activeId: string) =>
+        withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], activeId);
+      const addAccount = async (between: () => Promise<void> = () => Promise.resolve()) => {
+        withAccounts([]);
+        const page = await open([], owner(SHARED_ID));
+        vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+        add(page.root)?.click();
+        await page.refresh();
+        typeInto(sheet()!, 'name', account.name);
+        click(sheet()!, 'Add account');
+        await answerCsrf();
+        await between();
+        http()
+          .expectOne({ method: 'POST', url: `/api/households/${SHARED_ID}/accounts` })
+          .flush(account);
+        await page.refresh();
+      };
+
+      it('goes on with the goal, for which the account is chosen already', async () => {
+        await addAccount();
+        const select = document.body.querySelector<HTMLSelectElement>(
+          'ft-goal-sheet select[name="account"]',
+        );
+        expect(textOf(select?.selectedOptions[0])).toBe(account.name);
+      });
+
+      it('stops when the household was switched meanwhile', async () => {
+        await addAccount(async () => {
+          TestBed.inject(SessionService).updatePreferences({
+            ...me().preferences,
+            activeHouseholdId: PRIVATE_ID,
+          });
+          await settle();
+          http().expectOne(listOf(PRIVATE_ID)).flush([]);
+        });
+        expect(document.body.querySelector('ft-goal-sheet')).toBeNull();
+      });
+    });
+
     it('opens nothing when the user does not want to add an account', async () => {
       withAccounts([]);
       const { root, refresh } = await open([]);
