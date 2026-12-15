@@ -457,7 +457,14 @@
     "depositSavedFor": "Deposit into “{name}” saved",
     "withdrawalSavedFor": "Withdrawal from “{name}” saved",
     "restarted": "Paid out – “{name}” starts again at {zero}",
-    "amount": "Amount"
+    "amount": "Amount",
+    "one": "Transaction",
+    "noteTitle": "Note",
+    "source": "Source",
+    "manual": "Manual",
+    "created": "Created",
+    "createdBy": "by {name}",
+    "changed": "Changed"
   },
   "rate": {
     "name": "Savings rate",

@@ -457,7 +457,14 @@
     "depositSavedFor": "Einzahlung in „{name}“ gespeichert",
     "withdrawalSavedFor": "Auszahlung aus „{name}“ gespeichert",
     "restarted": "Ausgezahlt – „{name}“ beginnt wieder bei {zero}",
-    "amount": "Betrag"
+    "amount": "Betrag",
+    "one": "Transaktion",
+    "noteTitle": "Notiz",
+    "source": "Quelle",
+    "manual": "Von Hand",
+    "created": "Erstellt",
+    "createdBy": "von {name}",
+    "changed": "Geändert"
   },
   "rate": {
     "name": "Sparrate",

@@ -132,17 +132,27 @@
   gap: var(--space-3);
 }
 
-/* B08: the trophy, the name and the amount of a reached goal, centred. */
-.ft-goal-reached {
+/* B08: the trophy, the name and the amount of a reached goal, centred. S05: the direction, the
+   amount and the type of a booking. */
+.ft-goal-reached,
+.ft-booking-head {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   align-items: center;
   text-align: center;
 }
-.ft-goal-reached > p {
+.ft-goal-reached > p,
+.ft-booking-head > p {
   max-width: 100%;
   margin: 0;
+}
+
+/* S05: a note as it was typed, with its line breaks; a long word breaks instead of leaving the card. */
+.ft-note {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 /* Goal rows (building-blocks/goal/goal-list): the progress bar sits in the subtitle of a
