@@ -3817,6 +3817,106 @@
         "tags": [
           "bookings"
         ]
+      },
+      "post": {
+        "description": "The booking goes into the current cycle of the goal. The device creates the id, so the same request can be sent again: it answers 200 with the stored booking, the goal as it is now and no events, as long as no value has changed.",
+        "operationId": "createBooking",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingCreateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same request was received before.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingWriteResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingWriteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `id: CLIENT_ID_OUT_OF_WINDOW`, `goalId: GOAL_UNKNOWN`, `bookingDate: DATE_IN_FUTURE`, `amountCents: WITHDRAWAL_EXCEEDS_SAVED` with `maxCents`, `amountCents: SAVED_TOO_HIGH`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or goals are not shared with them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT: the id is taken by another booking, also a deleted one.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Deposit into or withdraw from a savings goal",
+        "tags": [
+          "bookings"
+        ]
       }
     },
     "/api/households/{hid}/bookings/years": {
@@ -5590,6 +5690,105 @@
           "total",
           "page",
           "pageSize"
+        ]
+      },
+      "BookingCreateRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A UUID v7 created on the device, its time at most 24 hours away from the time of the server (field error CLIENT_ID_OUT_OF_WINDOW)."
+          },
+          "goalId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A goal of the household; any other one is the field error GOAL_UNKNOWN."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ],
+            "description": "`in` a deposit, `out` a withdrawal."
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date",
+            "description": "From 2000-01-01 up to tomorrow in UTC, which is today somewhere (field error DATE_IN_FUTURE)."
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 140,
+            "description": "Up to 140 characters over several lines; no other control characters. Stored trimmed with `\\n` line breaks; empty is `null`."
+          }
+        },
+        "required": [
+          "id",
+          "goalId",
+          "type",
+          "amountCents",
+          "bookingDate"
+        ]
+      },
+      "GoalEventDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "goalReached",
+              "cycleRestarted",
+              "cycleReopened"
+            ],
+            "description": "`goalReached`: the write took the saved amount from below the target to it or above. `cycleRestarted`: a payout completed the cycle; `cycleNo` is the new one. `cycleReopened`: deleting the payout opened the cycle `cycleNo` again."
+          },
+          "goalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cycleNo": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type",
+          "goalId",
+          "cycleNo"
+        ]
+      },
+      "BookingWriteResponseDto": {
+        "type": "object",
+        "properties": {
+          "goals": {
+            "description": "The goals that the write changed, as they are now; the goal of the booking first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalDto"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalEventDto"
+            }
+          },
+          "booking": {
+            "$ref": "#/components/schemas/BookingDto"
+          }
+        },
+        "required": [
+          "goals",
+          "events",
+          "booking"
         ]
       },
       "ProblemDetails": {

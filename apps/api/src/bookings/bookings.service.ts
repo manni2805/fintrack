@@ -1,25 +1,76 @@
-import { CYCLE_NEEDS_GOAL, canPerform } from '@fintrack/shared';
-import { Injectable } from '@nestjs/common';
-import { DataSource, In } from 'typeorm';
+import {
+  type BookingCreateRequest,
+  CYCLE_NEEDS_GOAL,
+  ErrorCode,
+  type HouseholdMembership,
+  canPerform,
+} from '@fintrack/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import { DataSource, type EntityManager, In } from 'typeorm';
 import { Account } from '../accounts/account.entity.js';
+import { assertClientId } from '../common/client-id.js';
+import { CLOCK, type Clock } from '../common/clock.js';
+import { violatedUniqueConstraint } from '../database/unique-violation.js';
 import { Goal } from '../goals/goal.entity.js';
-import { type HouseholdContext, householdNotFound } from '../households/access/household-access.js';
+import { goalDto } from '../goals/goals.service.js';
+import { readSavedGoal } from '../goals/saved-goals.js';
+import {
+  HouseholdAccess,
+  type HouseholdContext,
+  householdNotFound,
+} from '../households/access/household-access.js';
 import type { RecordContext } from '../households/access/record-access.js';
-import { fieldError } from '../http/api-exception.js';
+import { ApiException, fieldError } from '../http/api-exception.js';
 import { bookingDto } from './booking-dto.js';
+import {
+  BookingLedger,
+  type BookingValues,
+  type LedgerResult,
+  assertNotInFuture,
+} from './booking-ledger.js';
 import { bookingQuery, namedBookings, readNamedBooking } from './booking-query.js';
+import { Booking } from './booking.entity.js';
 import type { BookingDto, BookingListQueryDto, BookingPageDto } from './dto/booking.dto.js';
+import type { BookingWriteResponseDto } from './dto/booking-write.dto.js';
+
+const idConflict = () => new ApiException(409, ErrorCode.ID_CONFLICT);
+
+/** What a write that broke a unique rule means. */
+function bookingWriteError(error: unknown): unknown {
+  // The id exists in another household; inside this one the service has looked already.
+  return violatedUniqueConstraint(error) === 'pk_booking' ? idConflict() : error;
+}
+
+/**
+ * Whether a request repeats the one that created the booking: the same user sends the values that
+ * are stored (ADR 0017). A deleted booking is not repeated: its id is taken.
+ */
+function isRepeated(stored: Booking, values: BookingValues, userId: string): boolean {
+  const { goalId, type, amountCents, bookingDate, note } = stored;
+  const same: BookingValues = { goalId, type, amountCents, bookingDate, note };
+  return (
+    stored.deletedAt === null &&
+    stored.createdBy === userId &&
+    (Object.keys(same) as (keyof BookingValues)[]).every((field) => same[field] === values[field])
+  );
+}
 
 /** The values once each, in lower case as stored. */
 const distinct = (ids: readonly string[] = []) => [...new Set(ids.map((id) => id.toLowerCase()))];
 
 /**
- * Reading the bookings of a household (S04, S05, S08). Deleted bookings are invisible here, also
- * before they are purged.
+ * The deposits and withdrawals of the savings goals (S04, S05, S08, B03, B04, B05). Deleted bookings
+ * are invisible, also before they are purged. Every write checks the membership again under the
+ * lock of the household row (ADR 0011) and leaves the rules of the saved amount and the cycles to
+ * the ledger. Bookings are not in the audit log, which is for security events.
  */
 @Injectable()
 export class BookingsService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly access: HouseholdAccess,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
 
   /**
    * One page of bookings, newest booking date first, then the newest booking. The filters combine
@@ -99,5 +150,82 @@ export class BookingsService {
     const booking = await readNamedBooking(this.dataSource.manager, householdId, recordId);
     if (booking === undefined) throw householdNotFound();
     return bookingDto(booking);
+  }
+
+  /**
+   * Creates a booking in the current cycle of its goal (B03, B04). A repeated request finds its
+   * booking and changes nothing (`created: false`); any other use of a known id is refused, also the
+   * id of a deleted booking (ADR 0017).
+   */
+  async create(
+    { householdId, userId }: HouseholdContext,
+    request: BookingCreateRequest,
+  ): Promise<{ response: BookingWriteResponseDto; created: boolean }> {
+    const now = this.clock.now();
+    assertClientId(request.id, now);
+    assertNotInFuture(request.bookingDate, now);
+    const id = request.id.toLowerCase();
+    const values: BookingValues = {
+      goalId: request.goalId.toLowerCase(),
+      type: request.type,
+      amountCents: request.amountCents,
+      bookingDate: request.bookingDate,
+      note: request.note ?? null,
+    };
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const household = await this.access.require(userId, householdId, 'goals.write', manager, {
+          lock: true,
+        });
+        const stored = await manager.findOneBy(Booking, { householdId, id });
+        if (stored !== null) {
+          if (!isRepeated(stored, values, userId)) throw idConflict();
+          const goal = await readSavedGoal(manager, householdId, stored.goalId);
+          const booking = await this.named(manager, stored);
+          return {
+            response: { booking, goals: [goalDto(goal, household.membership)], events: [] },
+            created: false,
+          };
+        }
+        const result = await BookingLedger.apply(manager, {
+          kind: 'create',
+          booking: {
+            ...values,
+            id,
+            householdId,
+            createdBy: userId,
+            createdAt: now,
+            editedAt: null,
+            deletedAt: null,
+          },
+        });
+        return {
+          response: await this.response(manager, result, household.membership),
+          created: true,
+        };
+      });
+    } catch (error) {
+      throw bookingWriteError(error);
+    }
+  }
+
+  /** The answer to a write: the booking with the name of who made it, the goals and the events. */
+  private async response(
+    manager: EntityManager,
+    { booking, goals, events }: LedgerResult,
+    membership: HouseholdMembership,
+  ): Promise<BookingWriteResponseDto> {
+    return {
+      booking: await this.named(manager, booking),
+      goals: goals.map((goal) => goalDto(goal, membership)),
+      events,
+    };
+  }
+
+  private async named(manager: EntityManager, booking: Booking): Promise<BookingDto> {
+    const [user] = (await manager.query('SELECT name FROM app_user WHERE id = $1', [
+      booking.createdBy,
+    ])) as { name: string }[];
+    return bookingDto({ booking, createdByName: user?.name ?? null });
   }
 }
