@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  type ElementRef,
   ViewContainerRef,
   computed,
   effect,
@@ -23,11 +24,15 @@ import type { ReloginCodeStep } from './relogin-code-step';
 
 /**
  * D02 · Sign in again (E5, ADR 0005): a `pn-dialog` over the page or sheet whose request answered
- * `401`. E-mail pre-filled and read-only, password, "Show password"; "Sign in" and "Discard".
+ * `401`. E-mail pre-filled and read-only, password, "Show password"; "Discard input" and "Sign in".
  * For an account with a second factor the dialog then shows `ReloginCodeStep` (ADR 0024). Escape
- * does not close it: closing would lose the input, so only "Discard" does that. The
+ * does not close it: closing would lose the input, so only "Discard input" does that. The
  * password lives in this component only and is cleared once it was right and when the
  * dialog closes.
+ *
+ * The fields of either step are in one native `<form>` (Pane 3.20.0). Pane renders the actions
+ * outside the content and as plain buttons, so "Sign in" and Enter in a field both ask the form to
+ * submit (`requestSubmit()`), and its `submit` event is the only way in.
  */
 @Component({
   selector: 'ft-relogin-dialog',
@@ -42,9 +47,14 @@ import type { ReloginCodeStep } from './relogin-code-step';
         [actions]="actions()"
         *transloco="let t"
       >
-        <ng-container #codeHost />
-        @if (!relogin.needsCode()) {
-          <div class="ft-form ft-relogin-form">
+        <form
+          #form
+          class="ft-form ft-relogin-form"
+          (submit)="onSubmit($event)"
+          (keydown.enter)="submitOnEnter($event)"
+        >
+          <ng-container #codeHost />
+          @if (!relogin.needsCode()) {
             <p class="t-body">{{ t('auth.relogin.body') }}</p>
             <pn-text-field
               name="email"
@@ -62,13 +72,12 @@ import type { ReloginCodeStep } from './relogin-code-step';
               [label]="t('auth.field.password')"
               [error]="passwordError() ? t('errors.code.INVALID_CREDENTIALS') : undefined"
               [(value)]="password"
-              (keydown.enter)="signIn()"
             />
             <pn-checkbox name="showPassword" [(checked)]="showPassword">{{
               t('auth.field.showPassword')
             }}</pn-checkbox>
-          </div>
-        }
+          }
+        </form>
         @if (formError(); as error) {
           <pn-banner tone="danger">{{ t(error.key, error.params) }}</pn-banner>
         }
@@ -85,13 +94,15 @@ export class ReloginDialog {
   protected readonly showPassword = signal(false);
   protected readonly passwordError = signal(false);
   protected readonly formError = signal<Message | null>(null);
+  private readonly form = viewChild<ElementRef<HTMLFormElement>>('form');
   private readonly codeHost = viewChild('codeHost', { read: ViewContainerRef });
   private readonly passwordField = viewChildren(PnTextField);
   private codeStep: ReloginCodeStep | null = null;
   private busy = false;
 
   constructor() {
-    // The password, whenever its step appears. One task later: the dialog first focuses "Sign in".
+    // The password, whenever its step appears. One task later: the dialog first focuses its first
+    // action.
     effect(() => {
       const password = this.passwordField().at(-1);
       if (password) setTimeout(() => password.focus());
@@ -106,25 +117,42 @@ export class ReloginDialog {
   protected readonly actions = computed<PnDialogAction[]>(() => {
     this.language.lang();
     return [
-      {
-        label: this.transloco.translate('auth.signIn'),
-        kind: 'primary',
-        onClick: () => void this.submit(),
-      },
+      // The safe one first (Pane Dialog).
       {
         label: this.transloco.translate('auth.relogin.discard'),
         kind: 'default',
         onClick: () => this.discard(),
       },
+      {
+        label: this.transloco.translate('auth.signIn'),
+        kind: 'primary',
+        onClick: () => this.requestSubmit(),
+      },
     ];
   });
 
-  /** "Sign in" of the step that is shown. */
-  protected submit(): Promise<void> {
-    return this.codeStep ? this.codeStep.submit() : this.signIn();
+  /** The form was submitted: "Sign in" of the step that is shown. */
+  protected onSubmit(event: Event): void {
+    event.preventDefault();
+    void (this.codeStep ? this.codeStep.submit() : this.signIn());
   }
 
-  protected async signIn(): Promise<void> {
+  /**
+   * Enter in a text field submits. The browser does that by itself only with a submit button in the
+   * form or a single text field, so this does it for both steps and stops the browser's own.
+   */
+  protected submitOnEnter(event: Event): void {
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement) || field.type === 'checkbox') return;
+    event.preventDefault();
+    this.requestSubmit();
+  }
+
+  private requestSubmit(): void {
+    this.form()?.nativeElement.requestSubmit();
+  }
+
+  private async signIn(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     this.passwordError.set(false);

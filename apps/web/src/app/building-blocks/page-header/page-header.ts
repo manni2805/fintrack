@@ -14,6 +14,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { PnIconButton } from '@manni2805/pane/icon-button';
 import { PnNavBar } from '@manni2805/pane/nav-bar';
 import { PnTooltip } from '@manni2805/pane/tooltip';
+import { WideLayout } from '../../core/layout/wide-layout';
 
 /** Scroll distance after which a tab root shows its compact bar (the large title is gone by then). */
 const LARGE_THRESHOLD = 44;
@@ -33,6 +34,10 @@ const SUB_THRESHOLD = 24;
  *   at the top without a bar surface, the glass surface comes after 24 px of scrolling. Content
  *   marked `pnTrailing` (the page's `pn-icon-group`) goes to the right of the bar.
  *
+ * A page that the sidebar opens directly (`inSidebar`: S13, S15, S16) is both: from 840 px, where
+ * the sidebar is, the start of the navigation and therefore a tab root without Back; below, where
+ * "More" opens it, a sub-page.
+ *
  * Below 840 px the bars reach the screen edges; from 840 px Pane draws the compact bar as a
  * floating capsule over the content column. The host is `display: contents`, so the sticky bars
  * stay at the top for the whole page.
@@ -44,7 +49,7 @@ const SUB_THRESHOLD = 24;
   template: `
     <!-- Once: the two bars below cannot each have the slot, content is projected into one place. -->
     <ng-template #trailing><ng-content select="[pnTrailing]" /></ng-template>
-    @if (large()) {
+    @if (root()) {
       <div
         class="ft-bar ft-bar-overlay"
         [class.ft-bar-hidden]="!scrolled()"
@@ -84,13 +89,17 @@ export class PageHeader {
   readonly title = input.required<string>();
   /** A tab root with the large title; otherwise a sub-page with the compact bar. */
   readonly large = input(false, { transform: booleanAttribute });
+  /** An entry of the sidebar: from 840 px like `large`, below a sub-page. */
+  readonly inSidebar = input(false, { transform: booleanAttribute });
   /** Shows the Back button on a sub-page. */
   readonly back = input(true, { transform: booleanAttribute });
   readonly navigate = output();
 
+  private readonly wide = inject(WideLayout).wide;
+  protected readonly root = computed(() => this.large() || (this.inSidebar() && this.wide()));
   private readonly scrollY = signal(0);
   protected readonly scrolled = computed(
-    () => this.scrollY() > (this.large() ? LARGE_THRESHOLD : SUB_THRESHOLD),
+    () => this.scrollY() > (this.root() ? LARGE_THRESHOLD : SUB_THRESHOLD),
   );
 
   constructor() {

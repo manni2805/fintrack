@@ -1,6 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LEVEL_1, provideTestApp, settle, textOf } from '../../../testing/test-app';
+import { FakeWideQuery } from '../../../testing/wide-layout';
+import { WIDE_LAYOUT_QUERY } from '../../core/layout/wide-layout';
 import { PageHeader } from './page-header';
 
 @Component({
@@ -34,6 +36,14 @@ class WithActions {}
   </ft-page-header>`,
 })
 class TabRoot {}
+
+@Component({
+  imports: [PageHeader],
+  template: `<ft-page-header inSidebar title="Household"
+    ><span pnTrailing data-action>Menu</span></ft-page-header
+  >`,
+})
+class SidebarPage {}
 
 describe('PageHeader', () => {
   let scrollY = 0;
@@ -111,6 +121,34 @@ describe('PageHeader', () => {
       expect(shown).toHaveLength(1);
       expect(shown[0]?.closest('.ft-bar-large')).not.toBeNull();
     }
+  });
+
+  describe('page of the sidebar (inSidebar)', () => {
+    it('is a tab root with its actions from 840 px and a sub-page below, also after a resize', async () => {
+      const wide = new FakeWideQuery(true);
+      TestBed.overrideProvider(WIDE_LAYOUT_QUERY, { useValue: wide });
+      const fixture = TestBed.createComponent(SidebarPage);
+      const root = fixture.nativeElement as HTMLElement;
+      const back = () => root.querySelector('button[aria-label="Back"]');
+      const action = () => [...root.querySelectorAll('[data-action]')];
+      await fixture.whenStable();
+      for (let round = 0; round < 2; round++) {
+        expect(textOf(root.querySelector('.ft-bar-large h1'))).toBe('Household');
+        expect(back()).toBeNull();
+        expect(action()).toHaveLength(1);
+        expect(action()[0]?.closest('.ft-bar-large')).not.toBeNull();
+
+        wide.resize(false);
+        await fixture.whenStable();
+        expect(root.querySelector('.ft-bar-large')).toBeNull();
+        expect(back()).not.toBeNull();
+        expect(action()).toHaveLength(1);
+        expect(action()[0]?.closest('.ft-bar')).not.toBeNull();
+
+        wide.resize(true);
+        await fixture.whenStable();
+      }
+    });
   });
 
   describe('sub-page', () => {

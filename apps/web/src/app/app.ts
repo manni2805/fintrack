@@ -1,16 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PnToaster } from '@manni2805/pane/toaster';
 import { ReloginService } from './core/auth/relogin.service';
 import { SessionService } from './core/auth/session.service';
-import { WIDE_LAYOUT_QUERY } from './core/layout/wide-layout';
+import { WideLayout } from './core/layout/wide-layout';
 import { ReloginDialog } from './features/auth/relogin-dialog';
 
 /**
@@ -36,16 +29,9 @@ import { ReloginDialog } from './features/auth/relogin-dialog';
 export class App {
   private readonly session = inject(SessionService);
   protected readonly relogin = inject(ReloginService);
-  private readonly wideQuery = inject(WIDE_LAYOUT_QUERY);
-  private readonly wide = signal(this.wideQuery?.matches ?? false);
+  private readonly wide = inject(WideLayout).wide;
 
   protected readonly toasterBottom = computed(() =>
     this.session.user() && !this.wide() ? 'calc(var(--size-tabbar) + var(--space-6))' : undefined,
   );
-
-  constructor() {
-    const onChange = () => this.wide.set(this.wideQuery?.matches ?? false);
-    this.wideQuery?.addEventListener('change', onChange);
-    inject(DestroyRef).onDestroy(() => this.wideQuery?.removeEventListener('change', onChange));
-  }
 }

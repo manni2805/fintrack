@@ -2,10 +2,10 @@
 
 Source: screen catalogue → S15 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
 
-|                  |                                                                       |
-| ---------------- | --------------------------------------------------------------------- |
-| Route (proposal) | `/profile`                                                            |
-| Navigation       | Phone: More → Profile. Desktop: profile at the bottom of the sidebar. |
+|                  |                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Route (proposal) | `/profile`                                                                                                                     |
+| Navigation       | Phone: More → Profile. Desktop: profile at the bottom of the sidebar, the start of the navigation there: large title, no Back. |
 
 ## Purpose
 

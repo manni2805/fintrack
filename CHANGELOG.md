@@ -99,6 +99,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- Household, Profile and Settings (S13, S15, S16) have a large title and no Back button from 840 px, where the sidebar opens them directly. On the phone, opened from “More”, they keep Back.
+- The dialog for signing in again after the session expired (D02) follows Pane 3.20.0 and 3.21.0: its fields are a native form, Enter in a field and “Sign in” submit it, and the safe action comes first and says what it does – “Discard input” / “Eingaben verwerfen” instead of “Discard” / “Verwerfen”.
 - Pane 0.3.0 instead of 0.2.1, and FinTrack's stopgaps replaced by the new Pane parts. The six digits of the authenticator app (A06, A07, B29, B30, D02) are entered in Pane's code field: only digits stay, also of a pasted “123 456”, leading zeros are kept, and an error is announced while the field has the focus; recovery codes keep a text field, and nothing is sent by itself. S13 and S16 use Pane's section header, whose level-2 titles are a step larger than FinTrack's own ones were. Offline, the households in B17 are disabled rows. The bank logo is Pane's square avatar. Pane's sheet keeps a focused field above its buttons by itself, and long labels of full-width buttons wrap to two lines. The re-login dialog D02 is loaded when the browser is idle instead of with the app, and Pane components are imported from their own entry points: the initial bundle is 497 kB instead of 555 kB, under the 500 kB budget.
 - Accepted, revoked and expired invitations are deleted 30 days after they ended, by the hourly clean-up, and those of a deleted account at once; they held the invited address without a limit. An invitation that expired more than 30 days ago can no longer be renewed: invite again.
 - Household invitations end when the admin who sent them leaves, is removed, becomes a member or deletes the account (ADR 0011); before, a removed admin could come back in with a link they still had. An invitation belongs to the admin who renewed it last.
@@ -117,6 +119,9 @@ Every release section starts with **Notes for self-hosters**: database migration
 ### Fixed
 
 - The questions before leaving a household and before removing a member say that the person's accounts stay in the household without an owner.
+- “Enter the code.” is announced to screen readers every time an empty code is sent (A06, A07, B29, B30, D02), not only the first time.
+- Long words no longer leave the screen or break at a random letter at 320 px: long German words in titles break at their joints (“Wiederherstellungs-codes”), and a long household name on S13 or member name and e-mail address in B22 wrap inside their card or sheet.
+- Signing in again after the session expired (D02) keeps a choice whose save was waiting – an accent, the theme or the language on Settings – instead of showing the old value of the account again although the replayed save had stored the new one.
 - Two requests for a reset link at the same moment both get a link, and the newer one replaces the older; before, one of the two could fail without a mail.
 - The instance setup stays closed once it has run, also if the instance should ever be without users; before, whoever came first would have become the instance admin.
 - Changing the active household at the moment an admin removed the member could end in a `500`.
