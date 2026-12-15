@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnList, PnListRow, PnProgressBar } from '@manni2805/pane';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { PnProgressBar } from '@manni2805/pane/progress-bar';
 import { GoalFormat, type GoalView } from './goal-view';
 
 /**

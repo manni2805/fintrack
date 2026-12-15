@@ -7,14 +7,11 @@ import {
   output,
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import {
-  PnButton,
-  PnIcon,
-  PnList,
-  PnListRow,
-  PnSheetComponent,
-  PnSheetOffline,
-} from '@manni2805/pane';
+import { PnButton } from '@manni2805/pane/button';
+import { PnIcon } from '@manni2805/pane/icon';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { PnSheetComponent, PnSheetOffline } from '@manni2805/pane/sheet';
 
 /** `household_member.role`: admins are shown as "Manager" / "Verwalter". */
 export type HouseholdRole = 'admin' | 'member';
@@ -38,9 +35,9 @@ let nextId = 0;
  * list and a language switch while it is open. It lists the households (`pn-list-row` with "Only
  * for you" or "3 members · Manager", the active one `selected` with a tick) and "Create household"
  * (`tinted lg block`). Presentational: it emits `choose` with the id of another household and
- * `create`; choosing the active household again only closes it. Offline the rows stay visible but
- * do not switch (Pane's list row has no disabled state), "Create household" is disabled and the
- * offline line names the reason. Used by the household switcher and by S13's "Switch household".
+ * `create`; choosing the active household again only closes it. Offline the rows are disabled
+ * (`pn-list-row disabled`: faded, no click or focus, still readable), "Create household" is disabled
+ * and the offline line names the reason. Used by the household switcher and by S13's "Switch household".
  */
 @Component({
   selector: 'ft-household-switch-sheet',
@@ -77,24 +74,17 @@ let nextId = 0;
                     })
                   : t('household.members', { n: household.memberCount });
           @let selected = household.id === activeId();
-          @if (offline()) {
-            <pn-list-row [title]="name" [subtitle]="summary" [selected]="selected">
-              @if (selected) {
-                <pn-icon pnTrailing name="check" [size]="20" />
-              }
-            </pn-list-row>
-          } @else {
-            <pn-list-row
-              [title]="name"
-              [subtitle]="summary"
-              [selected]="selected"
-              (click)="pick(household.id)"
-            >
-              @if (selected) {
-                <pn-icon pnTrailing name="check" [size]="20" />
-              }
-            </pn-list-row>
-          }
+          <pn-list-row
+            [title]="name"
+            [subtitle]="summary"
+            [selected]="selected"
+            [disabled]="offline()"
+            (click)="pick(household.id)"
+          >
+            @if (selected) {
+              <pn-icon pnTrailing name="check" [size]="20" />
+            }
+          </pn-list-row>
         }
       </pn-list>
       @if (offline()) {
@@ -137,6 +127,7 @@ export class HouseholdSwitchSheet {
   protected readonly offlineId = `ft-household-offline-${++nextId}`;
 
   protected pick(id: string): void {
+    if (this.offline()) return;
     this.open.set(false);
     if (id !== this.activeId()) this.choose.emit(id);
   }

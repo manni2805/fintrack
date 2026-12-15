@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnButton } from '@manni2805/pane';
+import { PnButton } from '@manni2805/pane/button';
 
 let nextId = 0;
 

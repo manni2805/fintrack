@@ -14,6 +14,7 @@ import {
   http,
   me,
   openPage,
+  pasteInto,
   provideTestApp,
   respond,
   settle,
@@ -86,6 +87,26 @@ describe('A06 enter code', () => {
     expect(url()).toBe('/more');
   });
 
+  it.each([
+    ['a pasted “123 456” as six digits', '123 456', '123456'],
+    ['a leading zero', '012 345', '012345'],
+  ])('signs in with %s', async (_, pasted, sent) => {
+    const { root, input, refresh } = await openCodePage();
+    pasteInto(root(), 'code', pasted);
+    await refresh();
+    expect(input().value).toBe(sent);
+    click(root(), 'Sign in');
+    await respond(refresh, VERIFY, (path) => {
+      const request = http().expectOne(path);
+      expect(request.request.body).toEqual({ code: sent });
+      request.flush({ status: 'signedIn' });
+    });
+    await answerCsrf('signed-in');
+    http().expectOne('/api/auth/me').flush(me());
+    await refresh();
+    expect(url()).toBe('/more');
+  });
+
   it('never sends by itself, however many digits there are', async () => {
     const { root, refresh } = await openCodePage();
     typeInto(root(), 'code', '123456');
@@ -138,6 +159,30 @@ describe('A06 enter code', () => {
     expect(textOf(root().querySelector('[role="alert"]'))).toContain('The code is wrong');
     expect(document.activeElement).toBe(input());
     expect(url()).toBe('/login/code');
+  });
+
+  it('takes the error away on a new try and keeps the field usable while it is checked', async () => {
+    const { root, input, refresh, send } = await openCodePage();
+    await send('000000', (path) =>
+      failWith(path, 400, ErrorCode.VALIDATION_FAILED, {
+        errors: { code: field('MFA_CODE_INVALID') },
+      }),
+    );
+    const invalid = () => fieldOf(root(), 'code').querySelector('[aria-invalid="true"]');
+    expect(invalid()).not.toBeNull();
+    typeInto(root(), 'code', '123456');
+    click(root(), 'Sign in');
+    await refresh();
+    expect(invalid()).toBeNull();
+    expect(input().disabled).toBe(false);
+    // A second "Sign in" while the code is checked sends nothing.
+    click(root(), 'Sign in');
+    await settle();
+    http().expectOne(VERIFY).flush({ status: 'signedIn' });
+    await answerCsrf('signed-in');
+    http().expectOne('/api/auth/me').flush(me());
+    await refresh();
+    expect(url()).toBe('/more');
   });
 
   it('after a 429 says how long to wait and that a recovery code still works', async () => {

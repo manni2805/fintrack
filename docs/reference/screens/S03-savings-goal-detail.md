@@ -16,7 +16,7 @@ One savings goal in detail: progress, key data, savings rates and bookings of th
 - Header card (FinTrack-own goal header card): icon tile, “Cycle n” (when repeating), `pn-progress-ring shape="half"` (with a `label`) with the percent in its centre, “€0.00” and the target under the ends of the arc (part of the card, not of the ring), below “Saved” and the amount, “Still missing”.
 - Buttons “Deposit” (`filled`) and “Withdraw” (`tinted`) side by side, stacked when space is short.
 - List: Due (date, “n days left”), Rhythm (“Restarts after the payout”), Account, when repeating “Previous cycles” (“Last paid out €520.00”, count).
-- Section “Savings rates” (only when `share_rates` or admin) with “Add savings rate” (`tinted sm`, in the FinTrack-own section header): per rate the amount and rhythm, “Next: …”, “Until the goal”, “€495.00 booked in 11 deposits”; ended rates with the badge “Ended” (`pn-badge tone="neutral"`).
+- Section “Savings rates” (only when `share_rates` or admin) with “Add savings rate” (`tinted sm`, in the `pnAction` slot of `pn-section-header`): per rate the amount and rhythm, “Next: …”, “Until the goal”, “€495.00 booked in 11 deposits”; ended rates with the badge “Ended” (`pn-badge tone="neutral"`).
 - Section “Transactions” with “Show all”: bookings of the current cycle.
 
 ## Actions
@@ -47,9 +47,9 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-progress-ring shape="half"` (with `label`), `button[pnButton]`, `pn-list` / `pn-list-row`, `pn-badge`, `pn-menu`, `PnDialog.confirm()`.
+Pane 0.3.0: `pn-section-header` (heading level 2–6; “Show all” with `showAll` / `(showAllClick)`, or “Add …” `tinted sm` in the `pnAction` slot), `pn-nav-bar mode="inline"`, `pn-progress-ring shape="half"` (with `label`), `button[pnButton]`, `pn-list` / `pn-list-row`, `pn-badge`, `pn-menu`, `PnDialog.confirm()`.
 
-FinTrack-own: goal header card `ft-goal-header-card` (icon tile, cycle, `pn-progress-ring shape="half"` with the percent, zero and target below the ring ends, “Saved” and “Still missing” as a description list; “Still missing” never below zero), section header `ft-section-header` (heading level 2–6, title + “Show all” `plain sm` with the screen-reader label “Show all {what}” (German “Alle anzeigen: {what}”) or “Add …” `tinted sm`; Pane candidate `pn-section-header`, FinTrack-own until then).
+FinTrack-own: goal header card `ft-goal-header-card` (icon tile, cycle, `pn-progress-ring shape="half"` with the percent, zero and target below the ring ends, “Saved” and “Still missing” as a description list; “Still missing” never below zero).
 
 ## Open points / notes
 

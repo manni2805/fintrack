@@ -9,7 +9,9 @@ import {
 import { Router } from '@angular/router';
 import { ErrorCode, type MfaEnrolmentResponse } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBanner, PnButton, PnSkeleton } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { ApiError } from '../../core/api/api-error';

@@ -2,7 +2,7 @@
 import { type Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { MfaEnrolmentResponse, MfaStatusResponse } from '@fintrack/shared';
-import { PnToast } from '@manni2805/pane';
+import { PnToast } from '@manni2805/pane/toast';
 import { Connectivity } from '../app/core/network/connectivity';
 import { LanguageService } from '../app/i18n/language.service';
 import { provideTestApp, settle } from './test-app';

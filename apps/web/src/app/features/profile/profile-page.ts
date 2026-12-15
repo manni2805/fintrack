@@ -10,16 +10,14 @@ import {
 import { Router } from '@angular/router';
 import type { MeUser, ProfileUpdateRequest, SessionInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import {
-  PnBanner,
-  PnButton,
-  PnDialog,
-  PnList,
-  PnListRow,
-  PnSkeleton,
-  PnTextField,
-  PnToast,
-} from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnDialog } from '@manni2805/pane/dialog';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { PnSkeleton } from '@manni2805/pane/skeleton';
+import { PnTextField } from '@manni2805/pane/text-field';
+import { PnToast } from '@manni2805/pane/toast';
 import { firstValueFrom } from 'rxjs';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';

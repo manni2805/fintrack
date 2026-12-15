@@ -10,7 +10,11 @@ import {
 } from '@angular/core';
 import type { MfaProofRequest } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBanner, PnButton, PnCheckbox, PnSheetOffline, PnTextField } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnCheckbox } from '@manni2805/pane/checkbox';
+import { PnSheetOffline } from '@manni2805/pane/sheet';
+import { PnTextField } from '@manni2805/pane/text-field';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import type { Message } from '../../core/api/error-message';
 import { Connectivity } from '../../core/network/connectivity';

@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBanner, PnButton } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
 import { type AccountInput, SessionService } from '../../core/auth/session.service';
 import { SignInFlow } from '../../core/auth/sign-in-flow';
 import { Connectivity } from '../../core/network/connectivity';

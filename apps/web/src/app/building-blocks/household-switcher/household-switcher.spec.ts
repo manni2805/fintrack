@@ -360,12 +360,31 @@ describe('HouseholdSwitcher', () => {
       expect(createButton()?.getAttribute('aria-describedby')).toBe(line.id);
     });
 
-    it('shows the rows without letting them switch (Pane ListRow has no disabled state)', async () => {
-      const { rows, row, open, host } = await render('en', (h) => h.offline.set(true));
+    it('shows the rows as disabled rows that do not switch (Pane ListRow `disabled`)', async () => {
+      const { rows, row, open, host, stable } = await render('en', (h) => h.offline.set(true));
       await open();
-      expect(rows().every((item) => item.querySelector('button') === null)).toBe(true);
+      expect(rows()).toHaveLength(3);
+      for (const item of rows()) {
+        expect(item.classList).toContain('pn-row-item-disabled');
+        const button = item.querySelector<HTMLButtonElement>('button.pn-row')!;
+        expect(button.disabled).toBe(true);
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+      }
       expect(row('Private').querySelector('.pn-row')?.classList).toContain('pn-row-selected');
+      row('Wir zwei').querySelector<HTMLButtonElement>('button')!.click();
+      await stable();
       expect(host.events).toEqual(['opened']);
+    });
+
+    it('lets the rows switch again once online', async () => {
+      const { rows, row, open, host, stable } = await render('en', (h) => h.offline.set(true));
+      await open();
+      host.offline.set(false);
+      await stable();
+      expect(rows().some((item) => item.classList.contains('pn-row-item-disabled'))).toBe(false);
+      row('Wir zwei').querySelector<HTMLButtonElement>('button')!.click();
+      await stable();
+      expect(host.events).toEqual(['opened', 'choose:h-shared']);
     });
   });
 });

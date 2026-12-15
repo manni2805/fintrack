@@ -9,7 +9,7 @@ import type {
   HouseholdSummary,
   MeResponse,
 } from '@fintrack/shared';
-import { PnSheet, type PnSheetRef } from '@manni2805/pane';
+import { PnSheet, type PnSheetRef } from '@manni2805/pane/sheet';
 import { http, settle } from './test-app';
 
 export const PRIVATE_ID = '22222222-2222-4222-8222-222222222222';

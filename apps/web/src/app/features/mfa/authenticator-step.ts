@@ -10,7 +10,9 @@ import {
 } from '@angular/core';
 import type { MfaEnrolmentResponse } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBanner, PnButton, PnSheetOffline } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnSheetOffline } from '@manni2805/pane/sheet';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { QrCode } from '../../building-blocks/qr-code/qr-code';
 import { Connectivity } from '../../core/network/connectivity';

@@ -8,14 +8,10 @@ import {
 } from '@angular/core';
 import { HOUSEHOLD_NAME_MAX_LENGTH, type HouseholdDetail } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import {
-  PN_SHEET_DATA,
-  PnBanner,
-  PnButton,
-  PnSheetOffline,
-  PnSheetRef,
-  PnTextField,
-} from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PN_SHEET_DATA, PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
+import { PnTextField } from '@manni2805/pane/text-field';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import {
   type Message,

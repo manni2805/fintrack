@@ -1,6 +1,6 @@
 import { DOCUMENT, Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { PnI18n, type PnLang } from '@manni2805/pane';
+import { PnI18n, type PnLang } from '@manni2805/pane/core';
 import { firstValueFrom } from 'rxjs';
 
 /** The languages of FinTrack; the same as Pane's. */

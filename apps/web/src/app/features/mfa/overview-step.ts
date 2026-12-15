@@ -9,7 +9,11 @@ import {
 } from '@angular/core';
 import type { MfaStatusResponse } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBanner, PnButton, PnList, PnListRow, PnSheetOffline } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { PnSheetOffline } from '@manni2805/pane/sheet';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { focusStep } from './focus-step';

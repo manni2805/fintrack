@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBanner, PnButton, PnList, PnListRow } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
 import { LanguageSwitch } from '../../building-blocks/language-switch/language-switch';
 import { SessionService } from '../../core/auth/session.service';
 import { Connectivity } from '../../core/network/connectivity';

@@ -21,7 +21,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnI18n, PnTextField } from '@manni2805/pane';
+import { PnI18n } from '@manni2805/pane/core';
+import { PnTextField } from '@manni2805/pane/text-field';
 import type { Subscription } from 'rxjs';
 import { FormatService } from '../../core/format/format.service';
 import { parseAmountToCents } from '../../core/format/parse-amount';

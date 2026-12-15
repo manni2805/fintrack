@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { PnToast } from '@manni2805/pane';
+import { PnToast } from '@manni2805/pane/toast';
 import { ApiError } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { HouseholdsService } from '../../core/households/households.service';

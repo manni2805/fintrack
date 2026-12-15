@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { PnToast } from '@manni2805/pane';
+import { PnToast } from '@manni2805/pane/toast';
 
 /** "Copy" of the key and the recovery codes: a toast says whether it worked, never what it was. */
 @Injectable({ providedIn: 'root' })

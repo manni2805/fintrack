@@ -8,7 +8,8 @@ import {
 } from '@angular/core';
 import { ErrorCode } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBanner, PnButton } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
 import { ApiError } from '../../core/api/api-error';
 import { ReloginService } from '../../core/auth/relogin.service';
 import { MfaCodeField } from '../mfa/code-field';
@@ -18,7 +19,7 @@ import { StepErrors } from '../mfa/step-errors';
 /**
  * The second step of D02 for an account with a second factor (ADR 0024): the code of the
  * authenticator app or a recovery code. The dialog's "Sign in" calls `submit()`. Loaded only when a
- * code is asked for, because the dialog belongs to the initial bundle. The code lives in this step
+ * code is asked for, so the dialog's own chunk stays small. The code lives in this step
  * only and is gone with it.
  */
 @Component({

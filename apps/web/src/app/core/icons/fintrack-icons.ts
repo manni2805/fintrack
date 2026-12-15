@@ -21,7 +21,7 @@
 //   PERFORMANCE OF THIS SOFTWARE.
 
 import { type EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
-import { PN_ICONS } from '@manni2805/pane';
+import { PN_ICONS } from '@manni2805/pane/icon';
 
 /**
  * Icon name → SVG path data. Names must not collide with Pane's icons (`PN_ICON_PATHS`): an app

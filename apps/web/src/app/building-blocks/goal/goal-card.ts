@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBadge, PnCard, PnIcon, PnProgressBar } from '@manni2805/pane';
-import type { SectionLevel } from '../section-header/section-header';
+import { PnBadge } from '@manni2805/pane/badge';
+import { PnCard } from '@manni2805/pane/card';
+import { PnIcon } from '@manni2805/pane/icon';
+import { PnProgressBar } from '@manni2805/pane/progress-bar';
+import { type PnSectionLevel } from '@manni2805/pane/section-header';
 import { GoalFormat, type GoalView } from './goal-view';
 
 /**
@@ -65,7 +68,7 @@ export class GoalCard {
    * rates ("€45.00 monthly", "2 savings rates"). */
   readonly tags = input<readonly string[]>([]);
   /** Heading level of the goal name; 2 on S02. */
-  readonly level = input<SectionLevel>(2);
+  readonly level = input<PnSectionLevel>(2);
   /** Emits the id of the goal when the card is activated. */
   readonly open = output<string>();
 

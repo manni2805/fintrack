@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnButton } from '@manni2805/pane';
+import { PnButton } from '@manni2805/pane/button';
 import { type AppLang, LanguageService } from '../../i18n/language.service';
 
 /**

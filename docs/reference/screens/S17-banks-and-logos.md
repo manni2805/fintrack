@@ -13,7 +13,7 @@ Sources and licences of the bank logos; upload your own logos.
 
 ## Layout
 
-- List of all banks: logo or initials (FinTrack-own `BankLogo`), name, source (“Own logo” or “Initials”).
+- List of all banks: logo or initials (`pn-avatar shape="square"`), name, source (“Own logo” or “Initials”).
 
 ## Actions
 
@@ -35,9 +35,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-list` / `pn-list-row`.
-
-FinTrack-own: `BankLogo`.
+Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-list` / `pn-list-row`, `pn-avatar shape="square"` for the bank logo (own logo or initials; decorative in `[pnIcon]` with `[initials]`, see [foundations](_foundations.md)).
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

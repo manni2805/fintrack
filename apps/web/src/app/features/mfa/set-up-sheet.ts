@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, model, output } from '@angular/core';
 import { ErrorCode, type MfaEnrolmentResponse, type MfaProofRequest } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnSheetComponent, PnToast } from '@manni2805/pane';
+import { PnSheetComponent } from '@manni2805/pane/sheet';
+import { PnToast } from '@manni2805/pane/toast';
 import { hasErrorCode } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { MfaService } from '../../core/auth/mfa.service';

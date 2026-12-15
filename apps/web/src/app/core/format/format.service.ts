@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { PnI18n } from '@manni2805/pane';
+import { PnI18n } from '@manni2805/pane/core';
 import { CLOCK } from '../clock';
 
 /** A calendar day as `YYYY-MM-DD` (as the API sends dates), an ISO timestamp or a `Date`. */

@@ -1,14 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import {
-  PnBanner,
-  PnButton,
-  PnCheckbox,
-  PnSheetOffline,
-  PnSheetRef,
-  PnTextField,
-  PnToast,
-} from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnCheckbox } from '@manni2805/pane/checkbox';
+import { PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
+import { PnTextField } from '@manni2805/pane/text-field';
+import { PnToast } from '@manni2805/pane/toast';
 import { PasswordRules } from '../../building-blocks/password-rules/password-rules';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import {

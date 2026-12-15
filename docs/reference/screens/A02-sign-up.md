@@ -44,7 +44,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.2.1: `pn-text-field`, `pn-checkbox` (“Show password”), `button[pnButton]`.
+Pane 0.3.0: `pn-text-field`, `pn-checkbox` (“Show password”), `button[pnButton]`.
 
 FinTrack-own: password rules checklist `ft-password-rules` (a list; a met rule shows the `check` icon, an open rule the `minus` icon, and each rule says “(met)” or “(not met)” to screen readers). It is meant to be linked from the password field with `aria-describedby`; `pn-text-field` cannot add an extra described-by id yet (Pane candidate), so the link is still open.
 

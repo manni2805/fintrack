@@ -36,7 +36,7 @@ Primary action: “Create savings goal” (`filled lg block`).
 
 ## Pane components
 
-Pane 0.2.1: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-text-field`, `pn-chip` (single choice kept by FinTrack), `pn-field-group`, `pn-date-field`, `pn-select`.
+Pane 0.3.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-text-field`, `pn-chip` (single choice kept by FinTrack), `pn-field-group`, `pn-date-field`, `pn-select`.
 
 FinTrack-own: amount field `ft-amount-field` (a form control around `pn-text-field` with `inputmode="decimal"` and “€” as `prefix` in English or `suffix` in German; the value is whole cents parsed by `parseAmountToCents()`; required, minimum and maximum are Angular validators in cents on the control, and the field shows their messages once touched; live hint in `hint`). FinTrack-own: icon picker `ft-icon-picker` (a radio group of icon buttons with arrow keys, Home and End, inside a `pn-field-group` like `pn-radio-group`).
 

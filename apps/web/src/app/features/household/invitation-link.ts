@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnButton, PnTextField, PnToast } from '@manni2805/pane';
+import { PnButton } from '@manni2805/pane/button';
+import { PnTextField } from '@manni2805/pane/text-field';
+import { PnToast } from '@manni2805/pane/toast';
 
 /**
  * The link of a created or renewed invitation (B20, B21), shown once: only its hash is stored

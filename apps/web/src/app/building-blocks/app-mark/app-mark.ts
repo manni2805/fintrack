@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { PnIcon } from '@manni2805/pane';
+import { PnIcon } from '@manni2805/pane/icon';
 
 /**
  * FinTrack's logo in the sidebar head: the piggy bank (a FinTrack icon) in `on-accent` on a tile in

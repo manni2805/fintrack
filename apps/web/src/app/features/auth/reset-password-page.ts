@@ -2,7 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 import { ErrorCode } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBanner, PnButton, PnCheckbox, PnEmptyState, PnTextField } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnCheckbox } from '@manni2805/pane/checkbox';
+import { PnEmptyState } from '@manni2805/pane/empty-state';
+import { PnTextField } from '@manni2805/pane/text-field';
 import { PasswordRules } from '../../building-blocks/password-rules/password-rules';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { ApiError } from '../../core/api/api-error';

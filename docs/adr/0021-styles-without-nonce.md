@@ -26,6 +26,7 @@ Chosen option 1, because the spike shows it works and it keeps the service worke
 
 **Pane 0.2.0/0.2.1 (2026-12-08)** – Pane took up the candidate ([Pane ADR 0013](https://github.com/manni2805/pane/blob/v0.2.1/docs/adr/0013-no-runtime-component-styles.md)): no Pane component or directive declares `styles`, `styleUrl` or `styleUrls` or a static `style` any more; the rules for hosts, empty slots and icons are the last section of `components.css`, which FinTrack already loads through `angular.json`. Pane's own CSP check opens every component story with `style-src 'self'` and passes for every component story (95 of 95 in the run for the 0.2.0 release). 0.2.0 never reached npm; FinTrack uses 0.2.1, the same package.
 
+- Checked again with 0.3.0 (2026-12-15): no component of the package declares `styles` or `styleUrl`, and the production `main-*.js` contains no `styles` array.
 - Checked in FinTrack with 0.2.1: the 73 components of the package declare no `styles` and no static `style` attribute; the production `main-*.js` contains no `styles` array (local build and the `web` image); the image's header policy is unchanged (`style-src 'self'`, no `'unsafe-inline'`).
 - The web unit tests load `tokens.css` and `components.css` in `apps/web/src/test-setup.ts`, as the app does; `pane-styles.spec.ts` renders Pane components that carried styles up to 0.1 and fails if one adds a `<style>` element or a static `style` on its host, or if a host loses its layout rule.
 

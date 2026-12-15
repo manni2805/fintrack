@@ -4,22 +4,6 @@
 /* Styles of FinTrack components live here, not in component `styles` / `styleUrl`: Angular would
    inject those as <style> elements, which the CSP (style-src 'self', ADR 0021) blocks. */
 
-/* Section header (building-blocks/section-header): title on the left, at most one action on the
-   right. Spacing above the section belongs to the page. */
-.ft-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-
-.ft-section-title {
-  margin: 0;
-  min-width: 0;
-  color: var(--ink);
-}
-
 /* Goal card (building-blocks/goal/goal-card): a pn-card that opens the goal. The name is the only
    button; its ::after covers the card, so the whole card is the click area. */
 .ft-goal-card {
@@ -299,41 +283,6 @@
 .ft-household-switcher-sidebar {
   flex: 1 0 100%;
   margin-inline-start: calc(-1 * var(--space-3));
-}
-
-/* Bank logo (building-blocks/bank-logo): a square tile with the household's own logo or the bank's
-   initials. Neutral tokens, not the accent (S06): surface-2 with ink, which also holds on the
-   accent-tint of a selected row. By default it fills Pane's [pnIcon] tile of a list row. */
-.ft-bank-logo {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border-radius: var(--radius-xs);
-  background: var(--surface-2);
-  color: var(--ink);
-  user-select: none;
-}
-
-.ft-bank-logo-lg {
-  width: var(--size-avatar-lg);
-  height: var(--size-avatar-lg);
-}
-
-.ft-bank-logo-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.ft-bank-logo-initials {
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 /* Filter bar (building-blocks/filter-bar, S08): layout of projected Pane filters. Below 840 px the
@@ -694,27 +643,6 @@ ft-page-header {
    moved to the end of the page, so the class is on the form and not only on the dialog. */
 .ft-relogin-form pn-text-field {
   text-align: start;
-}
-
-/* Pane's sheet keeps its actions at the bottom edge, above the content. The browser takes a field
-   behind them for visible and does not scroll to it (WCAG 2.4.11), so fields and buttons of the
-   content keep the height of one action away from that edge, and fields also that of their label and
-   a two-line error. On a phone the sheet also reaches 48px below the screen. Until pn-sheet sets a
-   scroll-padding itself (Pane candidate, B29). */
-.pn-sheet {
-  --ft-sheet-covered: calc(
-    var(--size-control-lg) + var(--space-3) + var(--space-6) + 48px +
-      env(safe-area-inset-bottom, 0px)
-  );
-}
-
-.pn-sheet .ft-form > button,
-.pn-sheet .ft-mfa-codes-actions > button {
-  scroll-margin-block: var(--space-4) calc(var(--ft-sheet-covered) + var(--space-4));
-}
-
-.pn-sheet :is(input, textarea, select) {
-  scroll-margin-block: var(--space-8) calc(var(--ft-sheet-covered) + 4rem);
 }
 
 /* Headings and summaries that get the focus by script when a step opens (focusStep): nobody can

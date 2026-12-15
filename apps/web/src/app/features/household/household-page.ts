@@ -16,27 +16,23 @@ import {
   canPerform,
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import {
-  type PnMenuItem,
-  PnBadge,
-  PnBanner,
-  PnButton,
-  PnCard,
-  PnDialog,
-  PnIconButton,
-  PnIconGroup,
-  PnList,
-  PnListRow,
-  PnMenu,
-  PnMenuTrigger,
-  PnSheet,
-  PnSkeleton,
-  PnTooltip,
-} from '@manni2805/pane';
+import { PnBadge } from '@manni2805/pane/badge';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnCard } from '@manni2805/pane/card';
+import { PnDialog } from '@manni2805/pane/dialog';
+import { PnIconButton } from '@manni2805/pane/icon-button';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { type PnMenuItem, PnMenu, PnMenuTrigger } from '@manni2805/pane/menu';
+import { PnSectionHeader } from '@manni2805/pane/section-header';
+import { PnSheet } from '@manni2805/pane/sheet';
+import { PnSkeleton } from '@manni2805/pane/skeleton';
+import { PnTooltip } from '@manni2805/pane/tooltip';
 import { HouseholdSwitchSheet } from '../../building-blocks/household-switcher/household-switch-sheet';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
-import { SectionHeader } from '../../building-blocks/section-header/section-header';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { HOME_URL, SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
@@ -84,9 +80,9 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
     PnListRow,
     PnMenu,
     PnMenuTrigger,
+    PnSectionHeader,
     PnSkeleton,
     PnTooltip,
-    SectionHeader,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -153,7 +149,7 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
           />
 
           <section>
-            <ft-section-header [title]="t('household.membersTitle')" />
+            <pn-section-header [title]="t('household.membersTitle')" />
             <pn-list class="ft-members">
               @for (member of current.members; track member.userId) {
                 @let title =
@@ -177,7 +173,7 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
 
           @if (canInvite()) {
             <section>
-              <ft-section-header [title]="t('household.invitationsTitle')" />
+              <pn-section-header [title]="t('household.invitationsTitle')" />
               <pn-list
                 class="ft-invitations"
                 [footer]="current.invitations.length ? undefined : t('household.noInvitations')"
@@ -211,12 +207,12 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
 
           @if (detail.isPrivate) {
             <section>
-              <ft-section-header [title]="t('household.sharingTitle')" />
+              <pn-section-header [title]="t('household.sharingTitle')" />
               <p class="ft-section-hint t-footnote">{{ t('household.privateSharing') }}</p>
             </section>
           } @else if (canChangeSharing()) {
             <section>
-              <ft-section-header [title]="t('household.sharingTitle')" />
+              <pn-section-header [title]="t('household.sharingTitle')" />
               <ft-household-sharing [household]="detail" (changed)="updated($event)" />
             </section>
           }

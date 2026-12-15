@@ -1,3 +1,5 @@
 <router-outlet />
-<ft-relogin-dialog />
+@defer (when relogin.open(); prefetch on idle) {
+  <ft-relogin-dialog />
+}
 <pn-toaster [bottom]="toasterBottom()" />

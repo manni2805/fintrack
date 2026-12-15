@@ -7,7 +7,12 @@ import {
   type InvitationPreviewResponse,
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnBanner, PnButton, PnCard, PnEmptyState, PnSkeleton, PnToast } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnCard } from '@manni2805/pane/card';
+import { PnEmptyState } from '@manni2805/pane/empty-state';
+import { PnSkeleton } from '@manni2805/pane/skeleton';
+import { PnToast } from '@manni2805/pane/toast';
 import { firstValueFrom } from 'rxjs';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { HouseholdsService } from '../../core/households/households.service';
