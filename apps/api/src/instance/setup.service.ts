@@ -39,7 +39,7 @@ export class SetupService {
    * Creates the instance admin with its private household, membership and preferences, records
    * the setup and signs the admin in with a new session – all in one transaction that holds a lock
    * on `instance_settings`, so of two concurrent requests exactly one succeeds. Answers 409
-   * SETUP_ALREADY_COMPLETED as soon as any user exists. Rate-limited per client address.
+   * SETUP_ALREADY_COMPLETED as soon as any user exists, and ever after. Rate-limited per client address.
    */
   async setUp(dto: SetupRequestDto, request: Request): Promise<SignInResult> {
     const ip = clientAddress(request);

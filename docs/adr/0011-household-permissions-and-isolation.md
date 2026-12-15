@@ -86,6 +86,12 @@ Tax exemption data (E2, [ADR 0002](0002-tax-exemption-per-person.md)) is the one
 - **An account with goals is not deleted** (`409 ACCOUNT_HAS_GOALS`). Its owner may not be allowed to see the goals, so the answer has neither names nor a number. That goals exist is revealed on purpose; without it the owner could not understand the refusal.
 - Creating or moving a goal and deleting an account take the lock of the same household row first. The foreign key `(household_id, account_id)` without an action is the second layer.
 
+### Implementation (account deletion, 2026-12-14)
+
+- **The household outlives its admin.** When the account of the only admin is deleted while others remain, the longest-standing other member becomes admin (`joined_at`, then the user id) instead of the answer `409 LAST_ADMIN` that leaving gives. `can_edit` stays as it was, as when an admin makes someone admin. The last member's deletion deletes the household. Everything else is the same code as leaving.
+- **Locks in one order.** The deletion locks all households of the user by id, then the user, and then reads the memberships again in a new statement. From then on no membership can begin, because it would have to refer to the locked user. If one began during the wait, the transaction starts again, since locking that household now would break the order.
+- Requests that write rows of the user (sessions, preferences, accepting an invitation) lock the user first and answer `401` if the account is gone.
+
 ### Consequences
 
 - Good: two independent layers (guard and database) against cross-household access; one policy for API and UI.

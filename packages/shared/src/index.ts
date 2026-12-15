@@ -26,6 +26,7 @@ export {
 } from './auth.js';
 export type {
   Accent,
+  AccountDeletionRequest,
   ConfigResponse,
   CsrfResponse,
   HouseholdRole,

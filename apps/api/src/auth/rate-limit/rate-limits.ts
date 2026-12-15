@@ -53,7 +53,8 @@ export const RATE_LIMITS = {
    */
   mfaVerifyAccountDay: { name: 'mfaVerify.account.1d', limit: 30, windowMs: DAY },
   /**
-   * Recovery codes for changes of the second factor, per account and client address. A second layer:
+   * Recovery codes for changes of the second factor and the deletion of the account, per account and
+   * client address. A second layer:
    * `passwordChangeIp`, counted before, allows the same number.
    */
   mfaRecoveryAccountIp: { name: 'mfaRecovery.accountIp', limit: 20, windowMs: 15 * MINUTE },
@@ -88,8 +89,8 @@ export const RATE_LIMITS = {
    */
   passwordForgotAccount: { name: 'passwordForgot.account', limit: 3, windowMs: 60 * MINUTE },
   /**
-   * Giving the current password again (`PUT /api/auth/password` and the changes of the second factor)
-   * per client address, counted before the account.
+   * Giving the current password again (`PUT /api/auth/password`, the changes of the second factor and
+   * the deletion of the account) per client address, counted before the account.
    */
   passwordChangeIp: { name: 'passwordChange.ip', limit: 20, windowMs: 15 * MINUTE },
   /**

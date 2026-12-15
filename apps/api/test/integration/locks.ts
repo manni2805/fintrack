@@ -1,5 +1,4 @@
 import type { DataSource, QueryRunner } from 'typeorm';
-import type { Response } from 'supertest';
 
 /** A row to lock: the statement and its parameters. */
 export type RowLock = [string, unknown[]];
@@ -24,15 +23,15 @@ async function lockWaitStarted(dataSource: DataSource, count: number): Promise<v
 }
 
 /**
- * Takes the row lock on a second connection, starts the requests, runs `change` on that connection
+ * Takes the row lock on a second connection, starts the requests (or calls of a service), runs `change` on that connection
  * while all of them wait and then commits, which releases them.
  */
-export async function whileLocked(
+export async function whileLocked<T>(
   dataSource: DataSource,
   lock: RowLock,
-  requests: (() => PromiseLike<Response>)[],
+  requests: (() => PromiseLike<T>)[],
   change: (runner: QueryRunner) => Promise<unknown> = async () => undefined,
-): Promise<Response[]> {
+): Promise<T[]> {
   const runner = dataSource.createQueryRunner();
   await runner.connect();
   try {

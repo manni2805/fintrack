@@ -163,6 +163,11 @@ export class SessionService {
     return result.affected === 1;
   }
 
+  /** Whether a session has not been ended since the guard looked it up. */
+  isSignedIn(session: { id: string; userId: string }, manager: EntityManager): Promise<boolean> {
+    return manager.existsBy(UserSession, { id: session.id, userId: session.userId });
+  }
+
   /**
    * Replaces a signed-in session with a new one for the same user (password change, set-up of the
    * second factor): new token and lifetime, the same sign-in method. What `changes` does not name

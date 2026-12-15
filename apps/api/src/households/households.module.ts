@@ -9,12 +9,13 @@ import { HouseholdsController } from './households.controller.js';
 import { HouseholdsService } from './households.service.js';
 import { MembersController } from './members.controller.js';
 import { MembersService } from './members.service.js';
+import { MembershipEnding } from './membership-ending.service.js';
 
 /** Shared households, their members and invitations (ADR 0011, ADR 0010). */
 @Module({
   imports: [AuditModule, AuthModule, HouseholdAccessModule, MailModule],
   controllers: [HouseholdsController, MembersController, HouseholdInvitationsController],
-  providers: [HouseholdsService, MembersService, HouseholdInvitationsService],
-  exports: [HouseholdsService, HouseholdInvitationsService],
+  providers: [HouseholdsService, MembersService, MembershipEnding, HouseholdInvitationsService],
+  exports: [HouseholdsService, MembershipEnding, HouseholdInvitationsService],
 })
 export class HouseholdsModule {}

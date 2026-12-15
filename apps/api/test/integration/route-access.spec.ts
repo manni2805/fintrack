@@ -10,6 +10,7 @@ import { createTestApp, createTestDatabase, testConfig } from './support.js';
  * household needs `@HouseholdAction()` or `@RecordAction()` (ADR 0011).
  */
 const USER_LEVEL_ROUTES: readonly string[] = [
+  'POST /api/auth/account/deletion',
   'POST /api/auth/logout',
   'GET /api/auth/me',
   'PUT /api/auth/password',
