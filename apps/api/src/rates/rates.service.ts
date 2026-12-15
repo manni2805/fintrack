@@ -170,6 +170,28 @@ export class RatesService {
     });
   }
 
+  /**
+   * Ends a rate (B07) today in Europe/Berlin: it books nothing more, its bookings stay. An ended rate
+   * is answered as it is.
+   */
+  async end(record: RecordContext): Promise<RateWriteResponseDto> {
+    const now = this.clock.now();
+    return this.dataSource.transaction(async (manager) => {
+      const household = await this.records.requireLocked(record, WRITE, manager);
+      const { householdId, recordId: id } = household;
+      const rate = await manager.findOneByOrFail(Rate, { householdId, id });
+      if (rate.status === 'active') {
+        Object.assign(rate, { status: 'ended', endedAt: rateToday(now) });
+        await manager.update(
+          Rate,
+          { householdId, id },
+          { status: rate.status, endedAt: rate.endedAt },
+        );
+      }
+      return this.answer(manager, household, rate, []);
+    });
+  }
+
   /** The answer of a write: the rate and its goal as they are now, and what the deposits did. */
   private async answer(
     manager: EntityManager,

@@ -4633,6 +4633,68 @@
           "rates"
         ]
       }
+    },
+    "/api/rates/{id}/end": {
+      "post": {
+        "description": "It books nothing more from today on; its bookings stay. An ended rate is answered as it is and cannot be started again.",
+        "operationId": "endRate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateWriteResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such rate, or it is in a household whose goals or savings rates the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "End a savings rate (admins and members who can edit)",
+        "tags": [
+          "rates"
+        ]
+      }
     }
   },
   "info": {

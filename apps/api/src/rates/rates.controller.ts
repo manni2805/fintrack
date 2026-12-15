@@ -1,4 +1,4 @@
-import { Body, Controller, Patch } from '@nestjs/common';
+import { Body, Controller, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   CurrentRecord,
@@ -44,5 +44,21 @@ export class RatesController {
     @Body() dto: RateUpdateRequestDto,
   ): Promise<RateWriteResponseDto> {
     return this.rates.update(rate, dto);
+  }
+
+  @Post('end')
+  @HttpCode(200)
+  @RecordAction('rate', 'goals.read', 'rates.write')
+  @ApiOperation({
+    summary: 'End a savings rate (admins and members who can edit)',
+    description:
+      'It books nothing more from today on; its bookings stay. An ended rate is answered as it is and cannot be started again.',
+  })
+  @ApiOkResponse({ type: RateWriteResponseDto })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...forbiddenResponse })
+  @ApiResponse({ status: 404, ...notFound })
+  endRate(@CurrentRecord() rate: RecordContext): Promise<RateWriteResponseDto> {
+    return this.rates.end(rate);
   }
 }
