@@ -415,6 +415,11 @@
   }
 }
 
+/* Rows of bookings (building-blocks/booking-rows): a list as wide as its page or section. */
+.ft-booking-rows {
+  display: block;
+}
+
 /* Text for screen readers only. */
 .ft-visually-hidden {
   position: absolute;
