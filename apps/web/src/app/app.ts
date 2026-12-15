@@ -19,6 +19,8 @@ import { ReloginDialog } from './features/auth/relogin-dialog';
  *
  * D02 is deferred, so it stays out of the initial bundle: its chunk is fetched when the browser is
  * idle (the service worker keeps it with the app) and the dialog is rendered once a session expires.
+ * The toaster is deferred until the browser is idle for the same reason; a toast shown before that
+ * waits in Pane's `PnToast` service.
  *
  * Pane's Toast doc lifts the toaster by `size-tabbar` + `space-6` only while a `TabBar` lies
  * underneath: the shell's tab bar, shown while signed in and below 840 px. From 840 px the sidebar

@@ -2,4 +2,6 @@
 @defer (when relogin.open(); prefetch on idle) {
   <ft-relogin-dialog />
 }
-<pn-toaster [bottom]="toasterBottom()" />
+@defer (on idle) {
+  <pn-toaster [bottom]="toasterBottom()" />
+}

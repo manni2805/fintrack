@@ -1,6 +1,6 @@
-import { TestBed } from '@angular/core/testing';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { PnToaster } from '@manni2805/pane';
+import { PnToast, PnToaster } from '@manni2805/pane';
 import { http, me, provideTestApp, startSession, textOf } from '../testing/test-app';
 import { App } from './app';
 import { ReloginService } from './core/auth/relogin.service';
@@ -32,9 +32,16 @@ describe('App', () => {
     });
   });
 
+  /** The toaster comes when the browser is idle. */
+  const idle = (fixture: ComponentFixture<App>) =>
+    vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect((fixture.nativeElement as HTMLElement).querySelector('pn-toaster')).not.toBeNull();
+    });
+
   const render = async () => {
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
+    await idle(fixture);
     const toasterBottom = async () => {
       fixture.detectChanges();
       await fixture.whenStable();
@@ -50,6 +57,17 @@ describe('App', () => {
     expect(element.querySelector('router-outlet')).not.toBeNull();
     expect(element.querySelectorAll('pn-toaster')).toHaveLength(1);
     http().verify();
+  });
+
+  it('loads the toaster when idle (not in the initial bundle) and keeps an earlier toast', async () => {
+    TestBed.inject(PnToast).show('Saved early', { tone: 'success' });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('pn-toaster')).toBeNull();
+    await idle(fixture);
+    await vi.waitFor(() =>
+      expect(textOf(document.body.querySelector('.pn-toaster'))).toContain('Saved early'),
+    );
   });
 
   it('loads the re-login dialog only when a session expires (not in the initial bundle)', async () => {
