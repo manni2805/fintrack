@@ -38,11 +38,15 @@ One savings goal in detail: progress, key data, savings rates and bookings of th
 
 - Built in `features/goals/goal-page.ts`; `GoalActions` opens the sheets and says in a toast how an action ended. A goal of another household makes that household active first (online only); switching the household while the page is open leads to [S02](S02-savings-goals.md). Both come from `HouseholdRecordPage`, shared with [S07](S07-account-detail.md).
 - The key data has the heading “Details”. “Account” opens S07. “Previous cycles” shows the last payout and the number and opens a sheet with one row per cycle; it stays when the goal no longer repeats. “Cycle n” in the header card shows only while the goal repeats.
+- “Deposit” and “Withdraw” stand below the header card and open the sheet of [B04](B04-withdraw-from-goal.md) with their type; only with `goals.write`. Both are disabled offline, “Withdraw” also while nothing is saved.
+- After a booking the progress, the cycle and the last transactions change at once from the answer. The page is read again only when the goal was reached or no longer is, or a new cycle began (rates, previous cycles), when a reading was still under way, and when the sheet closes after a failed try. A booking for another goal changes nothing on the page.
+- A rate that runs “Until the goal” is ended by the API at its next due date, not by the deposit that reaches the goal, so it can still show as active until then.
+- After the payout of the last cent “Withdraw” is disabled, so the focus goes to “Deposit”.
 - Savings rates are read-only. The section is missing without the right to see them and when there are none. Dates are short, so that a rate fits two lines; on phones below 390 px a rate whose next and last date are both in another year ends in “…”.
 - Transactions are read-only: the last five of the current cycle.
 - “Back” and deleting the goal lead to S02 with the segment the goal was opened from.
 - “More actions” is missing for a member who may only view. The question before deleting says that transactions, savings rates and previous cycles go with the goal and that this cannot be undone.
-- Not built yet: the bell, “Deposit” and “Withdraw” (B04), “Show all” (S04) and opening a transaction (S05), “Add savings rate” (B06) and opening a rate (B07), the sheet “Goal reached” (B08).
+- Not built yet: the bell, the notification “Goal reached”, “Show all” (S04) and opening a transaction (S05), “Add savings rate” (B06) and opening a rate (B07).
 
 ## Data
 

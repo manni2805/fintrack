@@ -14,7 +14,7 @@ import { HouseholdList, visibleOrNull } from '../households/household-list';
 import { HouseholdsService } from '../households/households.service';
 
 /** S03 shows this many bookings. */
-const RECENT_BOOKINGS = 5;
+export const RECENT_BOOKINGS = 5;
 
 /** As the API sorts: by due date, goals without one last, then by name without regard to case. */
 function byDueDate(a: GoalInfo, b: GoalInfo): number {
@@ -103,6 +103,11 @@ export class GoalsService {
   /** B02: only the fields to change. */
   update(id: string, body: GoalUpdateRequest): Promise<GoalInfo> {
     return this.records.save(this.http.patch<GoalInfo>(`/api/goals/${id}`, body));
+  }
+
+  /** The goals as a booking has left them (B03, B04). */
+  follow(goals: readonly GoalInfo[]): void {
+    for (const goal of goals) this.records.put(goal);
   }
 
   /** Deletes a goal for good, with its bookings, savings rates and cycles. */

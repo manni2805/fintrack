@@ -24,6 +24,12 @@ Primary action: “Pay out now” (`filled lg block`).
 - “Pay out now” opens B04 with type withdrawal and the full amount; for a repeating goal that payout completes the cycle.
 - Offline: the sheet shows; “Pay out now” is disabled with the offline line.
 
+## Implementation status
+
+- Built in `features/bookings/goal-reached-sheet.ts`. `BookingSheet` opens it once its own sheet has left the screen, without a success toast. The amount is what is saved, which can be more than the target.
+- “Pay out later”, X, swipe and a tap outside only close it; the goal stays reached.
+- It also closes when the user leaves S03 or the session ends.
+
 ## Data
 
 - –

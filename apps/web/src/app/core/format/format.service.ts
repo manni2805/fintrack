@@ -3,6 +3,7 @@ import type { RepeatRule } from '@fintrack/shared';
 import { TranslocoService } from '@jsverse/transloco';
 import { PnI18n } from '@manni2805/pane/core';
 import { CLOCK } from '../clock';
+import { MINUS, formatMoney } from './money';
 
 /** A calendar day as `YYYY-MM-DD` (as the API sends dates), an ISO timestamp or a `Date`. */
 export type DateInput = Date | string;
@@ -12,8 +13,6 @@ export type BookingType = 'in' | 'out';
 
 /** Narrow no-break space between the sign and a signed amount (i18n.md → Formats). */
 const NARROW_NBSP = ' ';
-/** Typographic minus sign; `Intl` uses the hyphen-minus. */
-const MINUS = '−';
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -44,16 +43,7 @@ export class FormatService {
 
   /** `1.234,56 €` / `€1,234.56`; negative amounts with a typographic minus. */
   money(cents: number): string {
-    if (!Number.isSafeInteger(cents)) {
-      throw new RangeError(`money() needs whole cents, got ${cents}`);
-    }
-    // Display only, no arithmetic: `cents / 100` is the double nearest to the exact amount, and Intl
-    // rounds it to two decimals, which gives the exact text up to about €35 trillion.
-    const text = new Intl.NumberFormat(this.pane.locale(), {
-      style: 'currency',
-      currency: 'EUR',
-    }).format(cents / 100);
-    return text.replace('-', MINUS);
+    return formatMoney(cents, this.pane.locale());
   }
 
   /**
@@ -65,7 +55,7 @@ export class FormatService {
     if (!Number.isSafeInteger(cents)) {
       throw new RangeError(`amountText() needs whole cents, got ${cents}`);
     }
-    // Display only, as in money().
+    // Display only, as in formatMoney().
     return new Intl.NumberFormat(this.pane.locale(), {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
