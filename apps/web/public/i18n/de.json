@@ -677,6 +677,7 @@
       "records": "Was du in gemeinsamen Haushalten eingetragen hast, bleibt dort. Deine Buchungen zeigen „Gelöschte Person“ statt deines Namens.",
       "last": "Ein gemeinsamer Haushalt ohne weiteres Mitglied wird gelöscht.",
       "lastNames": "Zurzeit: {names}.",
+      "quotedName": "„{name}“",
       "proof": "Gib zum Löschen dein aktuelles Passwort ein.",
       "proofWithCode": "Gib zum Löschen dein aktuelles Passwort und einen Code ein.",
       "keep": "Benutzerkonto behalten",

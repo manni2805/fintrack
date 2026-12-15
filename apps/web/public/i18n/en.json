@@ -677,6 +677,7 @@
       "records": "What you entered in shared households stays there. Your bookings show “Deleted user” instead of your name.",
       "last": "A shared household with no other member is deleted.",
       "lastNames": "At the moment: {names}.",
+      "quotedName": "“{name}”",
       "proof": "Enter your current password to delete your account.",
       "proofWithCode": "Enter your current password and a code to delete your account.",
       "keep": "Keep account",

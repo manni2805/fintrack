@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import type { MfaProofRequest } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnButton } from '@manni2805/pane/button';
@@ -59,8 +52,8 @@ export interface DeleteAccountData {
           <li>{{ t('profile.deletion.records') }}</li>
           <li>
             {{ t('profile.deletion.last') }}
-            @if (lastMemberOf(); as names) {
-              {{ t('profile.deletion.lastNames', { names }) }}
+            @if (households().length > 0) {
+              {{ t('profile.deletion.lastNames', { names: quotedNames(t) }) }}
             }
           </li>
         </ul>
@@ -90,10 +83,7 @@ export class DeleteAccountSheet {
   protected readonly sheet = inject(PnSheetRef);
 
   protected readonly needsCode = signal((inject(PN_SHEET_DATA) as DeleteAccountData).needsCode);
-  private readonly households = signal<string[]>([]);
-  protected readonly lastMemberOf = computed(() =>
-    new Intl.ListFormat(this.i18n.locale(), { type: 'conjunction' }).format(this.households()),
-  );
+  protected readonly households = signal<string[]>([]);
 
   constructor() {
     const subscription = inject(SessionService).ended.subscribe(() => this.sheet.close());
@@ -106,6 +96,12 @@ export class DeleteAccountSheet {
       (names) => this.households.set(names),
       () => undefined,
     );
+  }
+
+  /** A name can read like a sentence, so each one is in the quotation marks of the language. */
+  protected quotedNames(t: (key: string, params: { name: string }) => string): string {
+    const names = this.households().map((name) => t('profile.deletion.quotedName', { name }));
+    return new Intl.ListFormat(this.i18n.locale(), { type: 'conjunction' }).format(names);
   }
 
   protected readonly remove = async (proof: MfaProofRequest): Promise<void> => {

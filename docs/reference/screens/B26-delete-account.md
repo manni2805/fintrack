@@ -10,7 +10,7 @@ Delete your own account.
 
 ## Content
 
-- Text “This can’t be undone. If you delete your account, this happens:” with a list: your private household is deleted with everything in it; if you are the only manager of a shared household, its longest-standing member takes over; what you entered in shared households stays there, and your bookings show “Deleted user” (German “Gelöschte Person”); a shared household with no other member is deleted – the ones that concerns now are named
+- Text “This can’t be undone. If you delete your account, this happens:” with a list: your private household is deleted with everything in it; if you are the only manager of a shared household, its longest-standing member takes over; what you entered in shared households stays there, and your bookings show “Deleted user” (German “Gelöschte Person”); a shared household with no other member is deleted – the ones that concerns now are named, each in the quotation marks of the language, because a name can read like a sentence
 - “Enter your current password to delete your account.” and the password
 - With a second factor also a code of the authenticator app or a recovery code, as in [B30](B30-two-factor-sign-in.md)
 

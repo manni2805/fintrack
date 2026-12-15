@@ -21,6 +21,7 @@ import {
 import { routes } from '../../app.routes';
 import { ReloginService } from '../../core/auth/relogin.service';
 import { SessionService } from '../../core/auth/session.service';
+import { LanguageService } from '../../i18n/language.service';
 
 const URL = '/api/auth/account/deletion';
 const OFF = mfaStatus({ enabled: false, enabledAt: null, recoveryCodesLeft: 0 });
@@ -104,7 +105,20 @@ describe('B26 delete account', () => {
     ];
     await openSheet({ households });
     expect(textOf([...sheet().querySelectorAll('li')].at(-1))).toBe(
-      'A shared household with no other member is deleted. At the moment: Holiday flat and Boat.',
+      'A shared household with no other member is deleted. At the moment: “Holiday flat” and “Boat”.',
+    );
+  });
+
+  it('puts a name in quotation marks of the language, as it can read like a sentence', async () => {
+    const households = [
+      privateSummary(),
+      sharedSummary({ name: 'Nur ich allein', memberCount: 1 }),
+    ];
+    const { refresh } = await openSheet({ households });
+    TestBed.inject(LanguageService).use('de');
+    await refresh();
+    expect(textOf([...sheet().querySelectorAll('li')].at(-1))).toContain(
+      'Zurzeit: „Nur ich allein“.',
     );
   });
 
