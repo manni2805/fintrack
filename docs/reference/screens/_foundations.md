@@ -61,7 +61,8 @@ Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (pro
 ## Accessibility
 
 - Exactly one level-1 heading per page (`pn-nav-bar` `heading`, default true).
-- Icon buttons (`button[pnIconButton]`) with `label` and `pn-tooltip`; “Show all” with a unique screen-reader label.
+- Icon buttons (`button[pnIconButton]`) with `label` and `pn-tooltip`. At the edge of the window its `side` points into the window (Pane Tooltip): `start` for the icons on the right of a page header, `bottom` for Back. The hidden label takes room in the layout, so with another side the page can be pushed sideways on a phone (Pane candidate: no room while hidden).
+- “Show all” with a unique screen-reader label.
 - `pn-progress-bar`, `pn-progress-ring`, `pn-switch`, `pn-radio-group` and charts need a `label`.
 - Touch targets 44 px (`--size-touch`).
 - English texts are usually shorter, German ones longer: test layouts at 320 px in German.

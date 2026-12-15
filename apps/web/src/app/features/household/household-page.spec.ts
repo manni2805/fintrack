@@ -82,6 +82,11 @@ describe('S13 household', () => {
     http().expectNone(`/api/households/${PRIVATE_ID}/invitations?page=1&pageSize=100`);
   });
 
+  it('opens the tooltip of “More actions” into the window', async () => {
+    const { root } = await openShared('member', null);
+    expect(root.querySelector('ft-page-header pn-icon-group .pn-tip-start')).not.toBeNull();
+  });
+
   it('shows members with role and permission, and open invitations to admins', async () => {
     const { root } = await openShared('admin', [
       invitationInfo(),

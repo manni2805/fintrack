@@ -90,7 +90,7 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
     <ng-container *transloco="let t">
       <ft-page-header inSidebar [title]="t('nav.household')" (navigate)="go(homeUrl)">
         <pn-icon-group pnTrailing [label]="t('common.moreActions')">
-          <pn-tooltip [label]="t('common.moreActions')">
+          <pn-tooltip side="start" [label]="t('common.moreActions')">
             <button
               pnIconButton
               icon="more"
