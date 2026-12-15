@@ -3,6 +3,12 @@ import { ErrorCode } from '@fintrack/shared';
 import { ApiError } from '../../core/api/api-error';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 
+/**
+ * How long a repeated "Enter the code." stays away before it comes back: long enough for a browser
+ * to tell a screen reader that the live region was empty in between.
+ */
+const REPEAT_MS = 100;
+
 /** What a failed step shows: errors at the fields, or one message above the buttons. */
 export class StepErrors {
   readonly fields = signal<Record<string, Message>>({});
@@ -12,18 +18,30 @@ export class StepErrors {
    * say which limit it was, and the one of the password or the address stops recovery codes too.
    */
   readonly limited = signal(false);
+  private missingShown = false;
+  private repeat: ReturnType<typeof setTimeout> | undefined;
 
   clear(): void {
+    clearTimeout(this.repeat);
     this.fields.set({});
     this.form.set(null);
     this.limited.set(false);
   }
 
-  /** An empty code is not sent: the API would count it as a wrong one. `true`: nothing to send. */
+  /**
+   * An empty code is not sent: the API would count it as a wrong one. `true`: nothing to send.
+   * Call `clear()` before. The same error a second time is nothing new to a live region, so it
+   * disappears for a moment and is announced again.
+   */
   codeMissing(code: string): boolean {
-    if (code.trim() !== '') return false;
-    this.fields.set({ code: { key: 'mfa.code.missing', params: {} } });
-    return true;
+    const missing = code.trim() === '';
+    if (missing) {
+      const show = () => this.fields.set({ code: { key: 'mfa.code.missing', params: {} } });
+      if (this.missingShown) this.repeat = setTimeout(show, REPEAT_MS);
+      else show();
+    }
+    this.missingShown = missing;
+    return missing;
   }
 
   show(error: unknown): void {

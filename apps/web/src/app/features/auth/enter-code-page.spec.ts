@@ -256,6 +256,33 @@ describe('A06 enter code', () => {
     expect(url()).toBe('/more');
   });
 
+  it.each([
+    ['a code of the app', false],
+    ['a recovery code', true],
+  ])('announces the missing code every time "Sign in" is pressed: %s', async (_, recovery) => {
+    const { root, input, refresh } = await openCodePage();
+    if (recovery) {
+      click(root(), 'Use a recovery code');
+      await refresh();
+    }
+    const alert = root().querySelector('ft-mfa-code-field [role="alert"]')!;
+    /** What a screen reader gets: the texts of the live region, one per task. */
+    const announced: string[] = [];
+    const observer = new MutationObserver(() => announced.push(textOf(alert)));
+    observer.observe(alert, { childList: true, characterData: true, subtree: true });
+
+    for (let press = 1; press <= 3; press++) {
+      click(root(), 'Sign in');
+      await vi.waitFor(() =>
+        expect(announced.filter((text) => text === 'Enter the code.')).toHaveLength(press),
+      );
+      expect(document.activeElement).toBe(input());
+    }
+    observer.disconnect();
+    // Emptied in between, otherwise nothing would be new to announce.
+    expect(announced.filter((text) => text === '')).toHaveLength(2);
+  });
+
   it('does not send an empty code, which would count as a wrong one', async () => {
     const { root, input, refresh } = await openCodePage();
     click(root(), 'Sign in');
