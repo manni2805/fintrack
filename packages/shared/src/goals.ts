@@ -1,4 +1,5 @@
 import type { GoalIcon } from './goal-icons.js';
+import type { GoalRatesSummary } from './rates.js';
 import type { RepeatRule } from './repeat-rule.js';
 
 /** At most 60 characters, for the name of a savings goal. */
@@ -45,6 +46,11 @@ export interface GoalInfo {
    * `goalProgress()` derives whether the goal is reached.
    */
   savedCents: number;
+  /**
+   * The savings rates of the goal (S02): how many are active, and the amount and rhythm of the only
+   * one. `null` for a member who cannot see the rates.
+   */
+  rates: GoalRatesSummary | null;
   /** ISO 8601. */
   createdAt: string;
 }

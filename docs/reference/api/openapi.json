@@ -6074,6 +6074,52 @@
           "type"
         ]
       },
+      "GoalSingleRateDto": {
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "rhythm": {
+            "description": "Never of the type `none`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RepeatRuleDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "amountCents",
+          "rhythm"
+        ]
+      },
+      "GoalRatesSummaryDto": {
+        "type": "object",
+        "properties": {
+          "activeCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "single": {
+            "nullable": true,
+            "description": "The only active rate; `null` unless exactly one is active.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GoalSingleRateDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "activeCount",
+          "single"
+        ]
+      },
       "GoalDto": {
         "type": "object",
         "properties": {
@@ -6145,6 +6191,16 @@
             "maximum": 99999999999,
             "description": "The deposits minus the withdrawals of the current cycle. Whether the goal is reached is `savedCents >= targetCents` (`goalProgress()` in the shared package)."
           },
+          "rates": {
+            "nullable": true,
+            "description": "The savings rates of the goal; `null` for a member who cannot see the rates (`shareRates` is off).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GoalRatesSummaryDto"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -6161,6 +6217,7 @@
           "repeatRule",
           "cycleNo",
           "savedCents",
+          "rates",
           "createdAt"
         ]
       },
