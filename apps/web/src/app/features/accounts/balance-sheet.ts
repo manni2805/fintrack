@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { AccountInfo } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -13,6 +6,7 @@ import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PN_SHEET_DATA, PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
 import { AmountField } from '../../building-blocks/amount-field/amount-field';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { type Message, fieldMessages } from '../../core/api/error-message';
@@ -45,7 +39,7 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="ft-form" novalidate (submit)="save($event)" *transloco="let t">
-      <p class="t-body">
+      <p class="ft-long-name t-body">
         {{
           t('account.currently', { amount: format.money(account.balanceCents), name: account.name })
         }}
@@ -93,13 +87,13 @@ export class BalanceSheet {
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
   protected readonly offlineId = `ft-balance-offline-${++nextId}`;
-  private readonly field = viewChild.required(AmountField);
 
   protected readonly balance = new FormControl<number | null>(null, Validators.required);
   protected readonly fieldError = signal<Message | undefined>(undefined);
   protected readonly formError = signal<Message | null>(null);
   protected readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
+  private readonly focusError = errorFocus();
 
   constructor() {
     const subscription = inject(SessionService).ended.subscribe(() => this.ref.close());
@@ -113,7 +107,7 @@ export class BalanceSheet {
     this.formError.set(null);
     this.balance.markAsTouched();
     const cents = this.balance.value;
-    if (cents === null || this.balance.invalid) return this.field().focus();
+    if (cents === null || this.balance.invalid) return this.focusError();
     this.busy.set(true);
     try {
       this.ref.close(await this.accounts.setBalance(this.account.id, cents));
@@ -122,6 +116,7 @@ export class BalanceSheet {
       const message = fieldMessages(error)['balanceCents'];
       if (message) this.fieldError.set(message);
       else this.formError.set(sheetError(error));
+      this.focusError();
     } finally {
       this.busy.set(false);
     }

@@ -24,6 +24,10 @@ Primary action: “Save changes” (`filled lg block`).
 - Target below the saved amount → the goal counts as reached immediately.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status
+
+- Built in `features/goals/goal-sheet.ts`, the sheet of [B01](B01-create-savings-goal.md). “Save changes” is disabled until something differs. A goal with a target date opens with “Choose date” and that date.
+
 ## Data
 
 - `PATCH /api/goals/:id`

@@ -318,6 +318,29 @@ export function click(root: ParentNode, text: string): void {
   target.click();
 }
 
+/** Takes the focus away, as a browser does when the focused button is disabled. */
+export function blur(): void {
+  (document.activeElement as HTMLElement | null)?.blur();
+}
+
+/** What has the focus: the `name` of a field, otherwise the name or the text of a button. */
+export function focused(): string {
+  const element = document.activeElement;
+  if (!element || element === document.body) return 'nothing';
+  return element.getAttribute('name') ?? element.getAttribute('aria-label') ?? textOf(element);
+}
+
+/** Chooses an option of the select labelled `label` as a user would. */
+export function choose(root: ParentNode, label: string, option: string): void {
+  const select = [...root.querySelectorAll('pn-select')]
+    .find((s) => textOf(s.querySelector('label')) === label)
+    ?.querySelector('select');
+  const index = [...(select?.options ?? [])].findIndex((o) => textOf(o) === option);
+  if (!select || index < 0) throw new Error(`no option "${option}" in "${label}"`);
+  select.selectedIndex = index;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 /** The `pn-text-field` around the input named `name`. */
 export function fieldOf(root: ParentNode, name: string): HTMLElement {
   const input = root.querySelector<HTMLInputElement>(`input[name="${name}"]`);

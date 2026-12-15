@@ -35,6 +35,7 @@ Primary action: “Add account” (`filled lg block`).
 - The bank select offers “No bank”, the catalogue and “Other bank”, which shows the field “Name of the bank”. `pn-select` is the native select of the device and shows names only, without logos or initials (Pane candidate).
 - The current balance can be negative with “Overdrawn”, as in B10.
 - `CLIENT_ID_OUT_OF_WINDOW` (the clock of the device is wrong) shows its text above the button; the next try takes a new id. `ID_CONFLICT` shows its text and reads the list again.
+- After a failed submit the focus goes to the first field with an error, otherwise back to the button ([error focus](_foundations.md)).
 - A failed save has no “Retry” in the banner: the primary action directly below it does the same, as in the household sheets.
 
 ## Data

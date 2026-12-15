@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import type { RepeatRule } from '@fintrack/shared';
 import { TranslocoService } from '@jsverse/transloco';
 import { PnI18n } from '@manni2805/pane/core';
 import { CLOCK } from '../clock';
@@ -132,6 +133,22 @@ export class FormatService {
   relativeDay(value: DateInput): string {
     const key = RELATIVE_DAYS.get(daysBetween(this.now(), toDate(value)));
     return key ? this.text(key) : this.date(value);
+  }
+
+  /** How often a savings goal repeats: `Jährlich` / `Yearly`, `Alle 2 Wochen` / `Every 2 weeks`. */
+  rhythm(rule: RepeatRule): string {
+    return this.repeated('rhythm', rule);
+  }
+
+  /** A savings rate with its rhythm: `45,00 € monatlich` / `€45.00 monthly`. */
+  rate({ amountCents, rhythm }: { amountCents: number; rhythm: RepeatRule }): string {
+    return this.repeated('rate.amount', rhythm, { amount: this.money(amountCents) });
+  }
+
+  private repeated(key: string, rule: RepeatRule, params: Record<string, unknown> = {}): string {
+    return rule.type === 'custom'
+      ? this.text(`${key}.custom.${rule.unit}`, { ...params, n: rule.every })
+      : this.text(`${key}.${rule.type}`, params);
   }
 
   /**

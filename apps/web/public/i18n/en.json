@@ -369,6 +369,62 @@
       "heart-pulse": "Health",
       "camera": "Camera",
       "globe": "Globe"
+    },
+    "show": "Show",
+    "segment": {
+      "active": "Active ({n})",
+      "reached": "Reached ({n})"
+    },
+    "details": "Details",
+    "field": {
+      "due": "Due",
+      "rhythm": "Rhythm",
+      "account": "Account",
+      "targetDate": "Target date",
+      "dueOn": "Due on",
+      "repeat": "Repeat",
+      "every": "Every",
+      "unit": "Unit",
+      "name": "Name",
+      "namePlaceholder": "e.g. Holiday Portugal",
+      "target": "Target amount",
+      "accountPlaceholder": "Choose an account",
+      "accountHint": "This is where the money for this goal is kept."
+    },
+    "restarts": "Restarts after the payout",
+    "cycles": "Previous cycles",
+    "lastPaidOut": "Last paid out: {amount}",
+    "cycleLine": "{n, plural, one {Paid out on {date} · # transaction} other {Paid out on {date} · # transactions}}",
+    "rates": "Savings rates",
+    "transactions": "Transactions",
+    "inMonths": "{n, plural, one {# month} other {# months}}",
+    "chooseDate": "Choose date",
+    "dontRepeat": "Don’t repeat",
+    "custom": "Custom",
+    "unit": {
+      "day": "Days",
+      "week": "Weeks",
+      "month": "Months",
+      "year": "Years"
+    },
+    "dateMissing": "Choose a date between 2000 and 2199.",
+    "everyInvalid": "Enter a whole number from 1 to {max}.",
+    "edit": "Edit savings goal",
+    "depositsKept": "Previous deposits are kept.",
+    "restartsHint": "After the payout, the goal automatically restarts at {zero}.",
+    "created": "Savings goal created",
+    "listGone": "You can no longer see the savings goals of this household.",
+    "needsAccount": {
+      "title": "Add an account first",
+      "text": "A savings goal belongs to the account that holds the money. This household has none yet."
+    },
+    "updated": "Savings goal saved",
+    "gone": "This savings goal no longer exists, or you can no longer see it.",
+    "delete": {
+      "action": "Delete savings goal",
+      "title": "Delete “{name}”?",
+      "text": "The goal is deleted for good, with its transactions, savings rates and previous cycles. This can’t be undone.",
+      "done": "“{name}” deleted"
     }
   },
   "transaction": {
@@ -383,7 +439,28 @@
   },
   "rate": {
     "name": "Savings rate",
-    "monthly": "{amount} monthly"
+    "amount": {
+      "weekly": "{amount} weekly",
+      "monthly": "{amount} monthly",
+      "quarterly": "{amount} quarterly",
+      "halfyearly": "{amount} half-yearly",
+      "yearly": "{amount} yearly",
+      "custom": {
+        "day": "{n, plural, one {{amount} every day} other {{amount} every # days}}",
+        "week": "{n, plural, one {{amount} every week} other {{amount} every # weeks}}",
+        "month": "{n, plural, one {{amount} every month} other {{amount} every # months}}",
+        "year": "{n, plural, one {{amount} every year} other {{amount} every # years}}"
+      }
+    },
+    "count": "{n, plural, one {# savings rate} other {# savings rates}}",
+    "next": "Next: {date}",
+    "until": {
+      "goal": "Until the goal",
+      "date": "Until {date}",
+      "count": "{n, plural, one {# deposit} other {# deposits}}"
+    },
+    "booked": "{n, plural, one {{amount} booked in # deposit} other {{amount} booked in # deposits}}",
+    "ended": "Ended"
   },
   "exemption": {
     "order": "Tax exemption order",
@@ -551,7 +628,10 @@
       "title": "Welcome to FinTrack"
     },
     "goals": {
-      "title": "No savings goals yet"
+      "title": "No savings goals yet",
+      "active": "No active savings goals",
+      "reached": "No savings goal reached yet",
+      "body": "Create a goal and watch your savings grow."
     },
     "accounts": {
       "title": "No accounts yet",
@@ -669,6 +749,20 @@
       "turnOffAsk": "Turn off two-factor sign-in?",
       "turnOffAskText": "Your authenticator app and the recovery codes stop working for FinTrack.",
       "turnOffDone": "Two-factor sign-in is off"
+    }
+  },
+  "rhythm": {
+    "none": "Doesn’t repeat",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "quarterly": "Quarterly",
+    "halfyearly": "Half-yearly",
+    "yearly": "Yearly",
+    "custom": {
+      "day": "{n, plural, one {Every day} other {Every # days}}",
+      "week": "{n, plural, one {Every week} other {Every # weeks}}",
+      "month": "{n, plural, one {Every month} other {Every # months}}",
+      "year": "{n, plural, one {Every year} other {Every # years}}"
     }
   }
 }

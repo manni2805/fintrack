@@ -18,6 +18,7 @@ import { AppMark } from '../../building-blocks/app-mark/app-mark';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { SessionService } from '../../core/auth/session.service';
+import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { HouseholdActions } from '../household/household-actions';
@@ -26,8 +27,8 @@ import { LanguageService } from '../../i18n/language.service';
 /**
  * The signed-in frame (`_foundations.md` → Navigation): `pn-app-shell` with a tab bar below
  * 840 px and the sidebar from there. Only entries whose pages exist are listed; each later slice
- * adds its own (Overview, Savings goals, Tax exemption). "Accounts" is missing for a member who cannot
- * see them; its badge counts the accounts with “Check balance”. "More" is phone only,
+ * adds its own (Overview, Tax exemption). "Savings goals" and "Accounts" are missing for a member
+ * who cannot see them; the badge of the accounts counts those with “Check balance”. "More" is phone only,
  * "Household" and "Settings" desktop only, in the groups "Manage" and "App"; the profile sits at
  * the bottom of the sidebar. From 1200 px the household switcher (B17) follows the app name in
  * the sidebar head; the narrow rail shows only the app mark.
@@ -84,6 +85,7 @@ export class Shell {
   private readonly language = inject(LanguageService);
   private readonly session = inject(SessionService);
   private readonly accounts = inject(AccountsService);
+  private readonly goals = inject(GoalsService);
   protected readonly households = inject(HouseholdsService);
   protected readonly actions = inject(HouseholdActions);
   protected readonly online = inject(Connectivity).online;
@@ -104,6 +106,7 @@ export class Shell {
   protected readonly sections = computed<PnNavSection[]>(() => {
     this.language.lang();
     const t = (key: string) => this.transloco.translate(key);
+    const goals: PnNavItem = { value: 'goals', label: t('nav.goals'), icon: 'target' };
     const accounts: PnNavItem = {
       value: 'accounts',
       label: t('nav.accounts'),
@@ -116,8 +119,12 @@ export class Shell {
       icon: 'home',
       mobile: false,
     };
+    const areas = [
+      ...(this.goals.visible() ? [goals] : []),
+      ...(this.accounts.visible() ? [accounts] : []),
+    ];
     return [
-      ...(this.accounts.visible() ? [{ items: [accounts] }] : []),
+      ...(areas.length ? [{ items: areas }] : []),
       { title: t('more.manage'), items: [household] },
       {
         title: t('more.app'),

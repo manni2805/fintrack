@@ -369,6 +369,62 @@
       "heart-pulse": "Gesundheit",
       "camera": "Kamera",
       "globe": "Globus"
+    },
+    "show": "Anzeigen",
+    "segment": {
+      "active": "Aktiv ({n})",
+      "reached": "Erreicht ({n})"
+    },
+    "details": "Details",
+    "field": {
+      "due": "Fällig",
+      "rhythm": "Rhythmus",
+      "account": "Konto",
+      "targetDate": "Zieldatum",
+      "dueOn": "Fällig am",
+      "repeat": "Wiederholen",
+      "every": "Alle",
+      "unit": "Einheit",
+      "name": "Name",
+      "namePlaceholder": "z. B. Urlaub Portugal",
+      "target": "Zielbetrag",
+      "accountPlaceholder": "Konto wählen",
+      "accountHint": "Hier liegt das Geld für dieses Ziel."
+    },
+    "restarts": "Beginnt nach der Auszahlung neu",
+    "cycles": "Frühere Durchläufe",
+    "lastPaidOut": "Zuletzt ausgezahlt: {amount}",
+    "cycleLine": "{n, plural, one {Ausgezahlt am {date} · # Transaktion} other {Ausgezahlt am {date} · # Transaktionen}}",
+    "rates": "Sparraten",
+    "transactions": "Transaktionen",
+    "inMonths": "{n, plural, one {# Monat} other {# Monate}}",
+    "chooseDate": "Datum wählen",
+    "dontRepeat": "Nicht wiederholen",
+    "custom": "Eigener Rhythmus",
+    "unit": {
+      "day": "Tage",
+      "week": "Wochen",
+      "month": "Monate",
+      "year": "Jahre"
+    },
+    "dateMissing": "Wähle ein Datum zwischen 2000 und 2199.",
+    "everyInvalid": "Gib eine ganze Zahl von 1 bis {max} ein.",
+    "edit": "Sparziel bearbeiten",
+    "depositsKept": "Bisherige Einzahlungen bleiben erhalten.",
+    "restartsHint": "Nach der Auszahlung beginnt das Ziel automatisch wieder bei {zero}.",
+    "created": "Sparziel angelegt",
+    "listGone": "Du kannst die Sparziele dieses Haushalts nicht mehr sehen.",
+    "needsAccount": {
+      "title": "Lege zuerst ein Konto an",
+      "text": "Ein Sparziel gehört zu dem Konto, auf dem das Geld liegt. Dieser Haushalt hat noch keins."
+    },
+    "updated": "Sparziel gespeichert",
+    "gone": "Dieses Sparziel gibt es nicht mehr, oder du kannst es nicht mehr sehen.",
+    "delete": {
+      "action": "Sparziel löschen",
+      "title": "„{name}“ löschen?",
+      "text": "Das Ziel wird endgültig gelöscht, zusammen mit seinen Transaktionen, Sparraten und früheren Durchläufen. Das lässt sich nicht rückgängig machen.",
+      "done": "„{name}“ gelöscht"
     }
   },
   "transaction": {
@@ -383,7 +439,28 @@
   },
   "rate": {
     "name": "Sparrate",
-    "monthly": "{amount} monatlich"
+    "amount": {
+      "weekly": "{amount} wöchentlich",
+      "monthly": "{amount} monatlich",
+      "quarterly": "{amount} vierteljährlich",
+      "halfyearly": "{amount} halbjährlich",
+      "yearly": "{amount} jährlich",
+      "custom": {
+        "day": "{n, plural, one {{amount} jeden Tag} other {{amount} alle # Tage}}",
+        "week": "{n, plural, one {{amount} jede Woche} other {{amount} alle # Wochen}}",
+        "month": "{n, plural, one {{amount} jeden Monat} other {{amount} alle # Monate}}",
+        "year": "{n, plural, one {{amount} jedes Jahr} other {{amount} alle # Jahre}}"
+      }
+    },
+    "count": "{n, plural, one {# Sparrate} other {# Sparraten}}",
+    "next": "Nächste: {date}",
+    "until": {
+      "goal": "Bis zum Ziel",
+      "date": "Bis {date}",
+      "count": "{n, plural, one {# Einzahlung} other {# Einzahlungen}}"
+    },
+    "booked": "{n, plural, one {{amount} in # Einzahlung gebucht} other {{amount} in # Einzahlungen gebucht}}",
+    "ended": "Beendet"
   },
   "exemption": {
     "order": "Freistellungs­auftrag",
@@ -551,7 +628,10 @@
       "title": "Willkommen bei FinTrack"
     },
     "goals": {
-      "title": "Noch keine Sparziele"
+      "title": "Noch keine Sparziele",
+      "active": "Keine aktiven Sparziele",
+      "reached": "Noch kein Sparziel erreicht",
+      "body": "Lege ein Ziel an und sieh zu, wie dein Erspartes wächst."
     },
     "accounts": {
       "title": "Noch keine Konten",
@@ -669,6 +749,20 @@
       "turnOffAsk": "Zwei-Faktor-Anmeldung ausschalten?",
       "turnOffAskText": "Deine Authenticator-App und die Wiederherstellungscodes gelten dann nicht mehr für FinTrack.",
       "turnOffDone": "Zwei-Faktor-Anmeldung ist aus"
+    }
+  },
+  "rhythm": {
+    "none": "Wiederholt sich nicht",
+    "weekly": "Wöchentlich",
+    "monthly": "Monatlich",
+    "quarterly": "Vierteljährlich",
+    "halfyearly": "Halbjährlich",
+    "yearly": "Jährlich",
+    "custom": {
+      "day": "{n, plural, one {Jeden Tag} other {Alle # Tage}}",
+      "week": "{n, plural, one {Jede Woche} other {Alle # Wochen}}",
+      "month": "{n, plural, one {Jeden Monat} other {Alle # Monate}}",
+      "year": "{n, plural, one {Jedes Jahr} other {Alle # Jahre}}"
     }
   }
 }

@@ -25,10 +25,11 @@ import { type PnSelectOption, PnSelect } from '@manni2805/pane/select';
 import { PN_SHEET_DATA, PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
 import { PnTextField } from '@manni2805/pane/text-field';
 import { AmountField } from '../../building-blocks/amount-field/amount-field';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { ApiError } from '../../core/api/api-error';
-import { type Message, fieldMessage, fieldMessages } from '../../core/api/error-message';
+import { type Message, fieldMessages, nameError } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
 import { clientId } from '../../core/client-id';
 import { CLOCK } from '../../core/clock';
@@ -47,12 +48,6 @@ const OTHER_BANK = 'other';
 const FIELDS = ['name', 'type', 'bankKey', 'bankName', 'balanceCents'];
 
 let nextId = 0;
-
-/** Checks a name as the API does: not empty, at most `max` characters after trimming. */
-function nameError(name: string, max: number): Message | null {
-  if (name === '') return fieldMessage('IS_NOT_EMPTY');
-  return [...name].length > max ? fieldMessage('MAX_LENGTH') : null;
-}
 
 /**
  * B09 · Add account, also used to edit one. Editing sends only what changed and has no balance: that
@@ -218,6 +213,7 @@ export class AccountSheet {
   protected readonly formError = signal<Message | null>(null);
   protected readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
+  private readonly focusError = errorFocus();
 
   constructor() {
     const subscription = inject(SessionService).ended.subscribe(() => this.ref.close());
@@ -236,7 +232,7 @@ export class AccountSheet {
       bankName: (bankName !== null && nameError(bankName, this.bankNameMax)) || undefined,
     };
     this.errors.set(errors);
-    if (errors.name || errors.bankName || this.balance.invalid) return;
+    if (errors.name || errors.bankName || this.balance.invalid) return this.focusError();
     this.busy.set(true);
     try {
       this.ref.close(
@@ -267,6 +263,7 @@ export class AccountSheet {
     if (!FIELDS.some((field) => fields[field])) {
       this.formError.set(fields['id'] ?? sheetError(error));
     }
+    this.focusError();
   }
 
   private text(key: string): string {

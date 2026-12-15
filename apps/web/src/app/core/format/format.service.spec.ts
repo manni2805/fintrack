@@ -1,5 +1,6 @@
 import { computed } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { RateRhythm, RepeatRule } from '@fintrack/shared';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import de from '../../../../public/i18n/de.json';
 import en from '../../../../public/i18n/en.json';
@@ -312,6 +313,42 @@ describe('FormatService', () => {
       expect(format.relativeDay('2026-12-08')).toBe('Heute');
       TestBed.inject(LanguageService).use('en');
       expect(format.relativeDay('2026-12-08')).toBe('Today');
+    });
+  });
+
+  describe('rhythm of a goal or savings rate', () => {
+    it.each<[RepeatRule, string, string]>([
+      [{ type: 'none' }, 'Wiederholt sich nicht', 'Doesn’t repeat'],
+      [{ type: 'weekly' }, 'Wöchentlich', 'Weekly'],
+      [{ type: 'monthly' }, 'Monatlich', 'Monthly'],
+      [{ type: 'quarterly' }, 'Vierteljährlich', 'Quarterly'],
+      [{ type: 'halfyearly' }, 'Halbjährlich', 'Half-yearly'],
+      [{ type: 'yearly' }, 'Jährlich', 'Yearly'],
+      [{ type: 'custom', every: 1, unit: 'day' }, 'Jeden Tag', 'Every day'],
+      [{ type: 'custom', every: 2, unit: 'week' }, 'Alle 2 Wochen', 'Every 2 weeks'],
+      [{ type: 'custom', every: 1, unit: 'month' }, 'Jeden Monat', 'Every month'],
+      [{ type: 'custom', every: 5, unit: 'year' }, 'Alle 5 Jahre', 'Every 5 years'],
+    ])('%j', (rule, german, english) => {
+      const format = setup('de');
+      expect(format.rhythm(rule)).toBe(german);
+      TestBed.inject(LanguageService).use('en');
+      expect(format.rhythm(rule)).toBe(english);
+    });
+
+    it.each<[RateRhythm, string, string]>([
+      [{ type: 'monthly' }, `45,00${NBSP}€ monatlich`, '€45.00 monthly'],
+      [{ type: 'halfyearly' }, `45,00${NBSP}€ halbjährlich`, '€45.00 half-yearly'],
+      [{ type: 'custom', every: 1, unit: 'week' }, `45,00${NBSP}€ jede Woche`, '€45.00 every week'],
+      [
+        { type: 'custom', every: 3, unit: 'month' },
+        `45,00${NBSP}€ alle 3 Monate`,
+        '€45.00 every 3 months',
+      ],
+    ])('with the amount of a savings rate: %j', (rhythm, german, english) => {
+      const format = setup('de');
+      expect(format.rate({ amountCents: 4500, rhythm })).toBe(german);
+      TestBed.inject(LanguageService).use('en');
+      expect(format.rate({ amountCents: 4500, rhythm })).toBe(english);
     });
   });
 

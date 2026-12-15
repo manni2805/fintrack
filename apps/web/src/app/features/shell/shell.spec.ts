@@ -14,6 +14,7 @@ import {
 import {
   LEVEL_1,
   answerCsrf,
+  click,
   failWith,
   http,
   me,
@@ -42,7 +43,10 @@ describe('shell and S14 More', () => {
     expect(labels.some((l) => l.includes('Accounts'))).toBe(true);
     expect(labels.some((l) => l.includes('Settings'))).toBe(true);
     expect(labels.some((l) => l.includes('Household'))).toBe(true);
-    for (const later of ['Overview', 'Savings goals', 'Tax exemption']) {
+    expect(labels.findIndex((l) => l.includes('Savings goals'))).toBe(
+      labels.findIndex((l) => l.includes('Accounts')) - 1,
+    );
+    for (const later of ['Overview', 'Tax exemption']) {
       expect(labels.some((l) => l.includes(later))).toBe(false);
     }
   });
@@ -229,7 +233,7 @@ describe('the Accounts tab of the shell', () => {
 
   it('opens S06 without asking for the list a second time', async () => {
     const { root, refresh } = await openSignedIn('/more');
-    root.querySelector<HTMLButtonElement>('.pn-tabbar button')?.click();
+    click(root.querySelector<HTMLElement>('.pn-tabbar')!, 'Accounts');
     await refresh();
     http().expectOne(accountsOf(PRIVATE_ID)).flush([accountInfo()]);
     await refresh();
@@ -240,6 +244,13 @@ describe('the Accounts tab of the shell', () => {
     const { root } = await openSignedIn('/more', null, households({ shareBalances: false }));
     expect(entries(root)).toEqual([null, null]);
     http().expectNone(accountsOf(SHARED_ID));
+  });
+
+  it('stays alone for a member who cannot see the savings goals', async () => {
+    const { root } = await openSignedIn('/more', null, households({ shareGoals: false }));
+    http().expectOne(accountsOf(SHARED_ID)).flush([]);
+    expect(textOf(root.querySelector('.pn-tabbar'))).not.toContain('Savings goals');
+    expect(textOf(root.querySelector('.pn-sidebar'))).not.toContain('Savings goals');
   });
 
   it('is there for a member at once, before the list has arrived', async () => {
