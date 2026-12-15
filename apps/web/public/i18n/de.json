@@ -294,7 +294,15 @@
     "details": "Details",
     "field": {
       "type": "Kontoart",
-      "bank": "Bank"
+      "bank": "Bank",
+      "name": "Name",
+      "namePlaceholder": "z. B. Girokonto, Sparschwein",
+      "bankOptional": "Bank (optional)",
+      "noBank": "Keine Bank",
+      "otherBank": "Andere Bank",
+      "bankName": "Name der Bank",
+      "balance": "Aktueller Kontostand",
+      "balanceHint": "Leer lassen für {zero}."
     },
     "goals": "Sparziele mit diesem Konto",
     "noGoals": "Kein Sparziel nutzt dieses Konto.",
@@ -307,7 +315,10 @@
     "balanceSaved": "Kontostand gespeichert",
     "ignore": "Ignorieren",
     "ignored": "Erinnerung für {days} Tage ausgeblendet",
-    "gone": "Dieses Konto gibt es nicht mehr, oder du kannst es nicht mehr sehen."
+    "gone": "Dieses Konto gibt es nicht mehr, oder du kannst es nicht mehr sehen.",
+    "addText": "Du trägst den Kontostand selbst ein und änderst ihn, wann immer du willst.",
+    "added": "Konto angelegt",
+    "listGone": "Du kannst die Konten dieses Haushalts nicht mehr sehen."
   },
   "goal": {
     "create": "Sparziel anlegen",

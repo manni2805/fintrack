@@ -10,6 +10,8 @@ import {
 } from '../../../testing/households';
 import {
   LEVEL_1,
+  answerCsrf,
+  button,
   click,
   failWith,
   http,
@@ -17,6 +19,7 @@ import {
   openSignedIn,
   provideTestApp,
   textOf,
+  typeInto,
 } from '../../../testing/test-app';
 import { CLOCK } from '../../core/clock';
 import { SessionService } from '../../core/auth/session.service';
@@ -119,6 +122,46 @@ describe('S06 accounts', () => {
     expect(textOf(root.querySelector('pn-empty-state'))).toContain('No accounts yet');
     expect(root.querySelector('pn-stat')).toBeNull();
     expect(root.querySelector('pn-list')).toBeNull();
+  });
+
+  describe('adding an account', () => {
+    const asMember = (canEdit: boolean) =>
+      withHouseholds(me({}, 'en'), [sharedSummary({ role: 'member', canEdit })]);
+    const plus = (root: HTMLElement) =>
+      root.querySelector<HTMLButtonElement>('button[aria-label="Add account"]');
+
+    it('opens B09 from the header and shows the new account', async () => {
+      const { root, refresh } = await open([accountInfo()]);
+      plus(root)?.click();
+      await refresh();
+      const sheet = document.body.querySelector<HTMLElement>('.pn-sheet')!;
+      typeInto(sheet, 'name', 'Spardose');
+      click(sheet, 'Add account');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'POST', url: listOf(PRIVATE_ID) })
+        .flush(outdatedCash());
+      await refresh();
+      expect(rows(root)).toHaveLength(2);
+      expect(stat(root, 'All accounts')[0]).toBe('€8,630.00');
+      sheet.remove();
+    });
+
+    it('is the action of the empty state', async () => {
+      const { root } = await open([]);
+      expect(button(root.querySelector('pn-empty-state')!, 'Add account')).toBeDefined();
+    });
+
+    it('is offered to a member who may edit', async () => {
+      const { root } = await open([outdatedCash()], asMember(true));
+      expect(plus(root)).not.toBeNull();
+    });
+
+    it('is missing for a member who may only view', async () => {
+      const { root } = await open([], asMember(false));
+      expect(plus(root)).toBeNull();
+      expect(textOf(root.querySelector('pn-empty-state'))).toBe('No accounts yet');
+    });
   });
 
   it('shows the active household below the title and loads again after a switch', async () => {

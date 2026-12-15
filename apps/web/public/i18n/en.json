@@ -294,7 +294,15 @@
     "details": "Details",
     "field": {
       "type": "Account type",
-      "bank": "Bank"
+      "bank": "Bank",
+      "name": "Name",
+      "namePlaceholder": "e.g. checking account, piggy bank",
+      "bankOptional": "Bank (optional)",
+      "noBank": "No bank",
+      "otherBank": "Other bank",
+      "bankName": "Name of the bank",
+      "balance": "Current balance",
+      "balanceHint": "Leave empty for {zero}."
     },
     "goals": "Savings goals using this account",
     "noGoals": "No savings goal uses this account.",
@@ -307,7 +315,10 @@
     "balanceSaved": "Balance saved",
     "ignore": "Ignore",
     "ignored": "Reminder hidden for {days} days",
-    "gone": "This account no longer exists, or you can no longer see it."
+    "gone": "This account no longer exists, or you can no longer see it.",
+    "addText": "You enter the balance yourself and change it whenever you like.",
+    "added": "Account added",
+    "listGone": "You can no longer see the accounts of this household."
   },
   "goal": {
     "create": "Create savings goal",

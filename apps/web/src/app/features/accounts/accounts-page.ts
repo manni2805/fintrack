@@ -12,13 +12,17 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { PnAvatar } from '@manni2805/pane/avatar';
 import { PnBadge } from '@manni2805/pane/badge';
 import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
+import { PnIconButton } from '@manni2805/pane/icon-button';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnStat } from '@manni2805/pane/stat';
 import { PnStatGroup } from '@manni2805/pane/stat-group';
+import { PnTooltip } from '@manni2805/pane/tooltip';
 import { bankInitials } from '../../building-blocks/bank-logo/bank-logo';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
@@ -29,6 +33,7 @@ import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { HouseholdActions } from '../household/household-actions';
+import { AccountActions } from './account-actions';
 import { ACCOUNT_ICONS, accountBank } from './account-view';
 import { LoadProblem } from './load-problem';
 
@@ -47,13 +52,17 @@ import { LoadProblem } from './load-problem';
     PnAvatar,
     PnBadge,
     PnBanner,
+    PnButton,
     PnEmptyState,
+    PnIconButton,
+    PnIconGroup,
     PnList,
     PnListRow,
     PnSectionHeader,
     PnSkeleton,
     PnStat,
     PnStatGroup,
+    PnTooltip,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +78,19 @@ import { LoadProblem } from './load-problem';
           (choose)="actions.switchTo($event)"
           (create)="actions.create()"
         />
+        @if (mayAdd()) {
+          <pn-icon-group pnTrailing [label]="t('nav.accounts')">
+            <pn-tooltip [label]="t('account.add')">
+              <button
+                pnIconButton
+                icon="plus"
+                aria-haspopup="dialog"
+                [label]="t('account.add')"
+                (click)="accountActions.add()"
+              ></button>
+            </pn-tooltip>
+          </pn-icon-group>
+        }
       </ft-page-header>
       <div class="ft-page">
         @if (accounts.list(); as list) {
@@ -81,7 +103,21 @@ import { LoadProblem } from './load-problem';
           }
           @if (list.length === 0) {
             <pn-empty-state icon="wallet" [title]="t('empty.accounts.title')">
-              {{ t('empty.accounts.body') }}
+              @if (mayAdd()) {
+                {{ t('empty.accounts.body') }}
+              }
+              @if (mayAdd()) {
+                <button
+                  pnButton
+                  pnAction
+                  variant="filled"
+                  type="button"
+                  aria-haspopup="dialog"
+                  (click)="accountActions.add()"
+                >
+                  {{ t('account.add') }}
+                </button>
+              }
             </pn-empty-state>
           } @else {
             <section>
@@ -151,6 +187,7 @@ export class AccountsPage {
   protected readonly accounts = inject(AccountsService);
   protected readonly households = inject(HouseholdsService);
   protected readonly actions = inject(HouseholdActions);
+  protected readonly accountActions = inject(AccountActions);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
   private readonly router = inject(Router);
@@ -161,6 +198,10 @@ export class AccountsPage {
   protected readonly bankOf = accountBank;
   protected readonly initials = bankInitials;
 
+  /** Without the right to create accounts the action is missing (ADR 0011). */
+  protected readonly mayAdd = computed(
+    () => this.accounts.list() !== null && this.accounts.can('accounts.create'),
+  );
   private readonly list = computed<AccountInfo[]>(() => this.accounts.list() ?? []);
   protected readonly total = computed(() =>
     this.list().reduce((sum, account) => sum + account.balanceCents, 0),

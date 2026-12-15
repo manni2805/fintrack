@@ -3,8 +3,10 @@ import { type AccountInfo, BALANCE_CHECK_DAYS } from '@fintrack/shared';
 import { TranslocoService } from '@jsverse/transloco';
 import { PnSheet } from '@manni2805/pane/sheet';
 import { AccountsService } from '../../core/accounts/accounts.service';
+import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { HouseholdFeedback, isGone } from '../household/household-feedback';
+import { AccountSheet, type AccountSheetData } from './account-sheet';
 import { BalanceSheet, type BalanceSheetData } from './balance-sheet';
 
 /**
@@ -17,10 +19,23 @@ export type AccountResult = AccountInfo | 'gone' | undefined;
 @Injectable({ providedIn: 'root' })
 export class AccountActions {
   private readonly accounts = inject(AccountsService);
+  private readonly households = inject(HouseholdsService);
   private readonly feedback = inject(HouseholdFeedback);
   private readonly sheet = inject(PnSheet);
   private readonly transloco = inject(TranslocoService);
   private readonly online = inject(Connectivity).online;
+
+  /** B09 for the active household. */
+  async add(): Promise<void> {
+    const householdId = this.households.activeId();
+    if (householdId === null) return;
+    const data: AccountSheetData = { householdId };
+    const result = await this.sheet.open<AccountInfo | 'gone'>(AccountSheet, data, {
+      title: this.transloco.translate('account.add'),
+    }).closed;
+    if (result === 'gone') this.gone('account.listGone');
+    else if (result) this.feedback.done('account.added');
+  }
 
   /** B10. */
   async changeBalance(account: AccountInfo): Promise<AccountResult> {
@@ -55,8 +70,8 @@ export class AccountActions {
   }
 
   /** Deleted or no longer shared meanwhile: says so and reads the list again. */
-  private gone(): 'gone' {
-    this.feedback.notice('account.gone');
+  private gone(key = 'account.gone'): 'gone' {
+    this.feedback.notice(key);
     void this.accounts.load();
     return 'gone';
   }
