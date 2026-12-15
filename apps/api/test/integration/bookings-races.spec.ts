@@ -82,6 +82,24 @@ describe('bookings under the household lock', () => {
       expect(await saved()).toBe(500);
     });
 
+    it('completes a cycle once for two payouts', async () => {
+      const repeating = await seedGoal(t.app, hid, account, { repeatRule: { type: 'monthly' } });
+      await seedBooking(t.app, hid, repeating, { amountCents: 1_000 });
+      const responses = await whileLocked(t.dataSource, householdLock(hid), [
+        create('editor', body({ goalId: repeating, type: 'out' })),
+        create('admin', body({ goalId: repeating, type: 'out' })),
+      ]);
+      expect(statuses(responses)).toEqual([201, 400]);
+      expect(responses.find(({ status }) => status === 201)!.body).toMatchObject({
+        events: [{ type: 'cycleRestarted', goalId: repeating, cycleNo: 2 }],
+      });
+      // The second one meets the new cycle, which has nothing yet.
+      expect(responses.find(({ status }) => status === 400)!.body).toMatchObject({
+        errors: { amountCents: { code: 'WITHDRAWAL_EXCEEDS_SAVED', params: { maxCents: 0 } } },
+      });
+      expect(await t.storedCycles(hid)).toHaveLength(1);
+    });
+
     it('creates one booking for two identical requests', async () => {
       const sent = body();
       const responses = await whileLocked(t.dataSource, householdLock(hid), [

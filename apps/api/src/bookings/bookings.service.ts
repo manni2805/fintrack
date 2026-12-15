@@ -32,6 +32,7 @@ import { bookingQuery, namedBookings, readNamedBooking } from './booking-query.j
 import { Booking } from './booking.entity.js';
 import type { BookingDto, BookingListQueryDto, BookingPageDto } from './dto/booking.dto.js';
 import type { BookingWriteResponseDto } from './dto/booking-write.dto.js';
+import type { GoalCycleDto } from './dto/goal-cycle.dto.js';
 
 const idConflict = () => new ApiException(409, ErrorCode.ID_CONFLICT);
 
@@ -143,6 +144,33 @@ export class BookingsService {
       .orderBy('year', 'DESC')
       .getRawMany<{ year: number }>();
     return rows.map(({ year }) => year);
+  }
+
+  /** The completed cycles of a goal, newest first, with the number of their bookings. */
+  async cycles({ householdId, recordId }: RecordContext): Promise<GoalCycleDto[]> {
+    const rows = (await this.dataSource.query(
+      `SELECT c.cycle_no, c.due_date::text, c.paid_out_cents::text, c.ended_on::text,
+              (SELECT count(*)::int FROM booking b
+                WHERE b.household_id = c.household_id AND b.goal_id = c.goal_id
+                  AND b.cycle_no = c.cycle_no AND b.deleted_at IS NULL) AS booking_count
+         FROM goal_cycle c
+        WHERE c.household_id = $1 AND c.goal_id = $2
+        ORDER BY c.cycle_no DESC`,
+      [householdId, recordId],
+    )) as {
+      cycle_no: number;
+      due_date: string | null;
+      paid_out_cents: string;
+      ended_on: string;
+      booking_count: number;
+    }[];
+    return rows.map((row) => ({
+      cycleNo: row.cycle_no,
+      dueDate: row.due_date,
+      paidOutCents: Number(row.paid_out_cents),
+      endedOn: row.ended_on,
+      bookingCount: row.booking_count,
+    }));
   }
 
   /** One booking; 404 if it was deleted since the guard found it. */

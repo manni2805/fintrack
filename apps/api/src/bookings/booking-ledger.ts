@@ -1,9 +1,12 @@
-import { DATE_IN_FUTURE, GOAL_UNKNOWN, type GoalEvent } from '@fintrack/shared';
+import { DATE_IN_FUTURE, GOAL_UNKNOWN, type GoalEvent, nextRepeatDate } from '@fintrack/shared';
 import type { EntityManager } from 'typeorm';
+import { centsTransformer } from '../database/cents.transformer.js';
+import { Goal } from '../goals/goal.entity.js';
 import { type SavedGoal, readSavedGoals } from '../goals/saved-goals.js';
 import { type ApiException, fieldError } from '../http/api-exception.js';
 import { type BalanceProblem, rebalance } from './balance.js';
 import { Booking } from './booking.entity.js';
+import { GoalCycle } from './goal-cycle.entity.js';
 
 /** The values of a booking that the user chooses. */
 export type BookingValues = Pick<
@@ -48,6 +51,9 @@ export function assertNotInFuture(bookingDate: string, now: Date): void {
  * - The saved amount of a goal is never below 0 nor above `MAX_SAVED_CENTS`, for every goal that a
  *   write touches; only the total of the current cycle counts, not the order of the dates.
  * - A write that takes the saved amount from below the target to it or above reports `goalReached`.
+ * - A write that leaves a withdrawal in the current cycle of a repeating goal and brings the saved
+ *   amount from above 0 to exactly 0 completes the cycle and starts the next one. Whether the target
+ *   was reached does not matter.
  */
 export class BookingLedger {
   private readonly events: GoalEvent[] = [];
@@ -81,12 +87,54 @@ export class BookingLedger {
       if (savedCents < goal.targetCents && result >= goal.targetCents) {
         this.events.push({ type: 'goalReached', goalId: goal.id, cycleNo: goal.cycleNo });
       }
+      const payout = after.goalId === goal.id && after.type === 'out';
+      if (payout && goal.repeatRule.type !== 'none' && savedCents > 0 && result === 0) {
+        await this.complete(goal, after);
+      }
     }
     return {
       booking: after,
       goals: [...(await this.goals([after.goalId])).values()],
       events: this.events,
     };
+  }
+
+  /**
+   * Completes the current cycle with `payout` and starts the next one. The due date moves on to the
+   * first date of the rhythm, counted from the anchor, after both the old due date and the payout;
+   * past the last date there is none.
+   */
+  private async complete(goal: Goal, payout: Booking): Promise<void> {
+    const [{ paid }] = (await this.manager.query(
+      `SELECT coalesce(sum(amount_cents), 0)::text AS paid FROM booking
+        WHERE household_id = $1 AND goal_id = $2 AND cycle_no = $3 AND type = 'out'
+          AND deleted_at IS NULL`,
+      [this.householdId, goal.id, goal.cycleNo],
+    )) as [{ paid: string }];
+    await this.manager.insert(GoalCycle, {
+      householdId: this.householdId,
+      goalId: goal.id,
+      cycleNo: goal.cycleNo,
+      dueDate: goal.dueDate,
+      paidOutCents: centsTransformer.from(paid) ?? 0,
+      endedOn: payout.bookingDate,
+      payoutBookingId: payout.id,
+    });
+    const dueDate =
+      goal.dueDate === null
+        ? null
+        : nextRepeatDate(
+            goal.dueAnchor ?? goal.dueDate,
+            goal.repeatRule,
+            goal.dueDate > payout.bookingDate ? goal.dueDate : payout.bookingDate,
+          );
+    const cycleNo = goal.cycleNo + 1;
+    await this.manager.update(
+      Goal,
+      { householdId: this.householdId, id: goal.id },
+      { cycleNo, dueDate },
+    );
+    this.events.push({ type: 'cycleRestarted', goalId: goal.id, cycleNo });
   }
 
   /** What the user is told when the saved amount of a goal would leave its range. */
