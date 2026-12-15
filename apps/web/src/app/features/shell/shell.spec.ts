@@ -19,6 +19,8 @@ import {
   settle,
   textOf,
 } from '../../../testing/test-app';
+import { FakeWideQuery } from '../../../testing/wide-layout';
+import { WIDE_LAYOUT_QUERY } from '../../core/layout/wide-layout';
 import { OfflineCache } from '../../core/offline/offline-cache';
 import { routes } from '../../app.routes';
 
@@ -38,6 +40,30 @@ describe('shell and S14 More', () => {
       expect(labels.some((l) => l.includes(later))).toBe(false);
     }
   });
+
+  it.each([
+    ['S13', '/household', 'Household'],
+    ['S15', '/profile', 'Profile'],
+    ['S16', '/settings', 'Settings'],
+  ])(
+    '%s starts the navigation from 840 px (large title, no Back) and is a sub-page below',
+    async (_, url, title) => {
+      const wide = new FakeWideQuery(true);
+      TestBed.overrideProvider(WIDE_LAYOUT_QUERY, { useValue: wide });
+      const { root, refresh } = await openSignedIn(url);
+      const back = () => root.querySelector('ft-page-header button[aria-label="Back"]');
+      expect(textOf(root.querySelector('ft-page-header .pn-nav-largemode h1'))).toBe(title);
+      expect(back()).toBeNull();
+      expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);
+
+      wide.resize(false);
+      await refresh();
+      expect(root.querySelector('ft-page-header .pn-nav-largemode')).toBeNull();
+      expect(back()).not.toBeNull();
+      // What the page reads is not part of this test.
+      http().match(() => true);
+    },
+  );
 
   it('puts the app mark first in the sidebar head, so the narrow rail shows the mark, not the name', async () => {
     const { root } = await openSignedIn('/more');

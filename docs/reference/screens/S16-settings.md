@@ -2,10 +2,10 @@
 
 Source: screen catalogue → S16 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
 
-|                  |                                                                                                                       |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Route (proposal) | `/settings`                                                                                                           |
-| Navigation       | Phone: More → Settings. Desktop: sidebar “App → Settings” (large title there when it is the start of the navigation). |
+|                  |                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Route (proposal) | `/settings`                                                                                                         |
+| Navigation       | Phone: More → Settings. Desktop: sidebar “App → Settings”, the start of the navigation there: large title, no Back. |
 
 ## Purpose
 

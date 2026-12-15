@@ -1,4 +1,4 @@
-import { DOCUMENT, InjectionToken, inject } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
 
 /** The part of a `MediaQueryList` the app needs. */
 export interface LayoutQuery {
@@ -16,3 +16,18 @@ export const WIDE_LAYOUT_QUERY = new InjectionToken<LayoutQuery | undefined>('WI
   providedIn: 'root',
   factory: () => inject(DOCUMENT).defaultView?.matchMedia?.('(min-width: 840px)'),
 });
+
+/** Whether the app shows the sidebar instead of the tab bar; follows the window's width. */
+@Injectable({ providedIn: 'root' })
+export class WideLayout {
+  private readonly query = inject(WIDE_LAYOUT_QUERY);
+  private readonly state = signal(this.query?.matches ?? false);
+
+  readonly wide = this.state.asReadonly();
+
+  constructor() {
+    const onChange = () => this.state.set(this.query?.matches ?? false);
+    this.query?.addEventListener('change', onChange);
+    inject(DestroyRef).onDestroy(() => this.query?.removeEventListener('change', onChange));
+  }
+}

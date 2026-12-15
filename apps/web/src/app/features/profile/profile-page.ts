@@ -59,7 +59,7 @@ interface SessionRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header [title]="t('nav.profile')" (navigate)="go('/more')" />
+      <ft-page-header inSidebar [title]="t('nav.profile')" (navigate)="go('/more')" />
       <div class="ft-page">
         @if (!online()) {
           <pn-banner tone="warning">{{ t('offline.sheetHint') }}</pn-banner>

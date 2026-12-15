@@ -2,25 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { PnToaster } from '@manni2805/pane';
 import { http, me, provideTestApp, startSession, textOf } from '../testing/test-app';
+import { FakeWideQuery } from '../testing/wide-layout';
 import { App } from './app';
 import { ReloginService } from './core/auth/relogin.service';
-import { type LayoutQuery, WIDE_LAYOUT_QUERY } from './core/layout/wide-layout';
-
-/** A `(min-width: 840px)` query whose result a test sets, as the browser reports a resize. */
-class FakeWideQuery implements LayoutQuery {
-  private readonly listeners = new Set<() => void>();
-  constructor(public matches: boolean) {}
-  addEventListener(_: 'change', listener: () => void): void {
-    this.listeners.add(listener);
-  }
-  removeEventListener(_: 'change', listener: () => void): void {
-    this.listeners.delete(listener);
-  }
-  resize(wide: boolean): void {
-    this.matches = wide;
-    for (const listener of this.listeners) listener();
-  }
-}
+import { WIDE_LAYOUT_QUERY } from './core/layout/wide-layout';
 
 describe('App', () => {
   let wide: FakeWideQuery;

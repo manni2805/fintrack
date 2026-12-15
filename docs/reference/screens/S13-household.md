@@ -2,10 +2,10 @@
 
 Source: screen catalogue → S13 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
 
-|                  |                                                                            |
-| ---------------- | -------------------------------------------------------------------------- |
-| Route (proposal) | `/household`                                                               |
-| Navigation       | Desktop: sidebar “Manage → Household”. Phone: More → Household (sub-page). |
+|                  |                                                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Route (proposal) | `/household`                                                                                                                        |
+| Navigation       | Desktop: sidebar “Manage → Household”, the start of the navigation there: large title, no Back. Phone: More → Household (sub-page). |
 
 ## Purpose
 
