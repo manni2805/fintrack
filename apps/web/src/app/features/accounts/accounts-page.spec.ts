@@ -27,7 +27,10 @@ const listOf = (householdId: string) => `/api/households/${householdId}/accounts
 describe('S06 accounts', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
-      providers: [...provideTestApp({ routes }), { provide: CLOCK, useValue: () => NOW }],
+      providers: [
+        ...provideTestApp({ routes, accounts: 'backend' }),
+        { provide: CLOCK, useValue: () => NOW },
+      ],
     }),
   );
   afterEach(() => {

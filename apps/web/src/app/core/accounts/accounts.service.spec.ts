@@ -39,7 +39,10 @@ const member = (canEdit = false): MeResponse =>
 describe('AccountsService', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
-      providers: [...provideTestApp(), { provide: CLOCK, useValue: () => NOW }],
+      providers: [
+        ...provideTestApp({ accounts: 'backend' }),
+        { provide: CLOCK, useValue: () => NOW },
+      ],
     }),
   );
   afterEach(() => http().verify());
