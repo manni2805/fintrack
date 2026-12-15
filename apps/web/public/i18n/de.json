@@ -423,7 +423,10 @@
       "title": "„{name}“ löschen?",
       "text": "Das Ziel wird endgültig gelöscht, zusammen mit seinen Transaktionen, Sparraten und früheren Durchläufen. Das lässt sich nicht rückgängig machen.",
       "done": "„{name}“ gelöscht"
-    }
+    },
+    "reachedText": "Geschafft! Der ganze Betrag ist angespart.",
+    "payOutNow": "Jetzt auszahlen",
+    "payOutLater": "Später auszahlen"
   },
   "transaction": {
     "deposit": "Einzahlung",
