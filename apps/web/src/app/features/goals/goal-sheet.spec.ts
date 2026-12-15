@@ -188,6 +188,25 @@ describe('B01 and B02 savings goal sheet', () => {
       expect(focused()).toBe(target);
     });
 
+    it('shows the whole group, because its error stands below the last chip', async () => {
+      const shown: (string | null)[] = [];
+      // jsdom has no layout and no scrollIntoView.
+      Element.prototype.scrollIntoView = function (this: Element) {
+        shown.push(this.getAttribute('role'));
+      };
+      try {
+        const { sheet, refresh } = await create();
+        fill(sheet);
+        click(sheet, 'Create savings goal');
+        await answerCsrf();
+        failWith(POST, 400, ErrorCode.VALIDATION_FAILED, { errors: { dueDate: field('IS_IN') } });
+        await refresh();
+        expect(shown).toContain('group');
+      } finally {
+        delete (Element.prototype as Partial<Element>).scrollIntoView;
+      }
+    });
+
     it('moves the focus to the first field that is missing or cannot be read', async () => {
       const { sheet, refresh } = await create();
       const submit = async () => {

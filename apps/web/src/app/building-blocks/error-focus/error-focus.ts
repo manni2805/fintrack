@@ -29,6 +29,8 @@ export function errorFocus(): () => void {
           : (problem?.querySelector<HTMLElement>(TAB_STOP) ??
             host.querySelector<HTMLElement>('button[type="submit"]'));
         target?.focus();
+        // The error of a group stands below its last control, so the whole group has to be in view.
+        if (problem && problem !== target) problem.scrollIntoView?.({ block: 'nearest' });
       },
       { injector },
     );
