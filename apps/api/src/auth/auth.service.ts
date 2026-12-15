@@ -3,6 +3,11 @@ import { Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { DataSource } from 'typeorm';
 import { AuditService, type SignInFailure } from '../audit/audit.service.js';
+import {
+  MEMBERSHIP_COLUMNS,
+  type MembershipRow,
+  membershipOf,
+} from '../households/access/household-access.js';
 import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
 import { AppUser, storedPasswordOf } from '../identity/app-user.entity.js';
@@ -141,16 +146,15 @@ export class AuthService {
     )) as MeRow[];
     if (user === undefined) throw new ApiException(401, ErrorCode.UNAUTHENTICATED);
 
-    const households = (
-      (await this.dataSource.query(
-        `SELECT h.id, h.name, h.is_private, m.role, m.can_edit
-           FROM household_member m
-           JOIN household h ON h.id = m.household_id
-          WHERE m.user_id = $1
-          ORDER BY h.is_private DESC, h.created_at, h.id`,
-        [userId],
-      )) as HouseholdRow[]
-    ).map((row): MeHouseholdDto => ({
+    const rows = (await this.dataSource.query(
+      `SELECT h.id, h.name, ${MEMBERSHIP_COLUMNS}
+         FROM household_member m
+         JOIN household h ON h.id = m.household_id
+        WHERE m.user_id = $1
+        ORDER BY h.is_private DESC, h.created_at, h.id`,
+      [userId],
+    )) as HouseholdRow[];
+    const households = rows.map((row): MeHouseholdDto => ({
       id: row.id,
       name: row.name,
       isPrivate: row.is_private,
@@ -160,9 +164,9 @@ export class AuthService {
 
     // The stored choice only while the user is still a member; otherwise the private household.
     const active =
-      households.find((household) => household.id === user.active_household_id) ??
-      households.find((household) => household.isPrivate) ??
-      households[0];
+      rows.find((row) => row.id === user.active_household_id) ??
+      rows.find((row) => row.is_private) ??
+      rows[0];
 
     return {
       user: {
@@ -179,6 +183,7 @@ export class AuthService {
       },
       households,
       activeHouseholdId: active?.id ?? null,
+      activeMembership: active ? { householdId: active.id, ...membershipOf(active) } : null,
     };
   }
   /** A failed sign-in for the audit log: the account if known, never the address typed. */
@@ -203,10 +208,7 @@ interface MeRow {
   active_household_id: string | null;
 }
 
-interface HouseholdRow {
+interface HouseholdRow extends MembershipRow {
   id: string;
   name: string | null;
-  is_private: boolean;
-  role: MeHouseholdDto['role'];
-  can_edit: boolean;
 }

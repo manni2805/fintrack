@@ -1,5 +1,6 @@
 import type {
   Accent,
+  ActiveMembership,
   HouseholdRole,
   Language,
   MeHousehold,
@@ -63,6 +64,32 @@ export class MeHouseholdDto implements MeHousehold {
   canEdit!: boolean;
 }
 
+export class ActiveMembershipDto implements ActiveMembership {
+  @ApiProperty({ format: 'uuid' })
+  householdId!: string;
+
+  @ApiProperty()
+  isPrivate!: boolean;
+
+  @ApiProperty({ enum: ['admin', 'member'] })
+  role!: HouseholdRole;
+
+  @ApiProperty()
+  canEdit!: boolean;
+
+  @ApiProperty()
+  shareGoals!: boolean;
+
+  @ApiProperty()
+  shareRates!: boolean;
+
+  @ApiProperty()
+  shareBalances!: boolean;
+
+  @ApiProperty()
+  shareExemption!: boolean;
+}
+
 export class MeResponseDto implements MeResponse {
   @ApiProperty({ type: MeUserDto })
   user!: MeUserDto;
@@ -75,4 +102,13 @@ export class MeResponseDto implements MeResponse {
 
   @ApiProperty({ format: 'uuid', nullable: true, type: String })
   activeHouseholdId!: string | null;
+
+  @ApiProperty({
+    type: ActiveMembershipDto,
+    nullable: true,
+    description:
+      "The user's membership in the active household with its sharing switches (ADR 0011); " +
+      'null exactly when there is no active household.',
+  })
+  activeMembership!: ActiveMembershipDto | null;
 }

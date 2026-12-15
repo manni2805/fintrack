@@ -4875,6 +4875,50 @@
           "canEdit"
         ]
       },
+      "ActiveMembershipDto": {
+        "type": "object",
+        "properties": {
+          "householdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isPrivate": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "member"
+            ]
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "shareGoals": {
+            "type": "boolean"
+          },
+          "shareRates": {
+            "type": "boolean"
+          },
+          "shareBalances": {
+            "type": "boolean"
+          },
+          "shareExemption": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "householdId",
+          "isPrivate",
+          "role",
+          "canEdit",
+          "shareGoals",
+          "shareRates",
+          "shareBalances",
+          "shareExemption"
+        ]
+      },
       "MeResponseDto": {
         "type": "object",
         "properties": {
@@ -4895,13 +4939,24 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "activeMembership": {
+            "nullable": true,
+            "description": "The user's membership in the active household with its sharing switches (ADR 0011); null exactly when there is no active household.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActiveMembershipDto"
+              }
+            ]
           }
         },
         "required": [
           "user",
           "preferences",
           "households",
-          "activeHouseholdId"
+          "activeHouseholdId",
+          "activeMembership"
         ]
       },
       "MfaStatusResponseDto": {

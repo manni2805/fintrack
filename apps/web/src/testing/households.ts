@@ -6,6 +6,7 @@ import type {
   HouseholdDetail,
   HouseholdInvitationInfo,
   HouseholdMemberInfo,
+  HouseholdSharing,
   HouseholdSummary,
   MeResponse,
 } from '@fintrack/shared';
@@ -74,12 +75,17 @@ export const invitationInfo = (
   ...overrides,
 });
 
-/** `me()` as a member of the given households, with `active` as the active one. */
+/**
+ * `me()` as a member of the given households, with `active` as the active one. It shares
+ * everything, except what `sharing` switches off.
+ */
 export function withHouseholds(
   user: MeResponse,
   households: HouseholdSummary[],
   active = households[0]?.id ?? null,
+  sharing: Partial<HouseholdSharing> = {},
 ): MeResponse {
+  const current = households.find(({ id }) => id === active);
   return {
     ...user,
     households: households.map(({ id, name, isPrivate, role, canEdit }) => ({
@@ -90,6 +96,19 @@ export function withHouseholds(
       canEdit,
     })),
     activeHouseholdId: active,
+    activeMembership: current
+      ? {
+          householdId: current.id,
+          isPrivate: current.isPrivate,
+          role: current.role,
+          canEdit: current.canEdit,
+          shareGoals: true,
+          shareRates: true,
+          shareBalances: true,
+          shareExemption: true,
+          ...sharing,
+        }
+      : null,
   };
 }
 

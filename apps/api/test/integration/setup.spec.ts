@@ -153,6 +153,11 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
           { id: expect.any(String), name: null, isPrivate: true, role: 'admin', canEdit: true },
         ],
         activeHouseholdId: me.households[0]?.id,
+        activeMembership: expect.objectContaining({
+          householdId: me.households[0]?.id,
+          isPrivate: true,
+          role: 'admin',
+        }),
       });
       expect(me.user.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
 

@@ -1,3 +1,5 @@
+import type { HouseholdMembership } from './household-permissions.js';
+
 /** How new accounts may be created (ADR 0010); stored in `instance_settings`. */
 export const REGISTRATION_MODES = ['open', 'invite', 'closed'] as const;
 export type RegistrationMode = (typeof REGISTRATION_MODES)[number];
@@ -147,6 +149,16 @@ export interface MeResponse {
   households: MeHousehold[];
   /** The household the app opens first; `null` only if the user has none. */
   activeHouseholdId: string | null;
+  /** The user's membership in the active household; `null` exactly when there is none. */
+  activeMembership: ActiveMembership | null;
+}
+
+/**
+ * The facts `householdPermission()` decides with, for the active household (ADR 0011). The web app
+ * knows with them at its start which areas and actions the user has.
+ */
+export interface ActiveMembership extends HouseholdMembership {
+  householdId: string;
 }
 
 export interface MeHousehold {
