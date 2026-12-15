@@ -9,12 +9,14 @@ import { NOW, SAVINGS_ID, accountInfo } from '../../../testing/accounts';
 import { answerRefresh, PRIVATE_ID, openSheet } from '../../../testing/households';
 import {
   answerCsrf,
+  blur,
   button,
   choose,
   click,
   failWith,
   field,
   fieldOf,
+  focused,
   http,
   me,
   problem,
@@ -62,6 +64,7 @@ describe('B09 account sheet', () => {
       click(sheet, 'Add account');
       await refresh();
       expect(textOf(fieldOf(sheet, 'name'))).toContain('Fill in this field.');
+      expect(focused()).toBe('name');
       http().expectNone(POST);
     });
 
@@ -125,6 +128,7 @@ describe('B09 account sheet', () => {
       click(sheet, 'Add account');
       await refresh();
       expect(textOf(fieldOf(sheet, 'bankName'))).toContain('Fill in this field.');
+      expect(focused()).toBe('bankName');
       typeInto(sheet, 'bankName', ' Bank am Platz ');
       click(sheet, 'Add account');
       await answerCsrf();
@@ -141,6 +145,7 @@ describe('B09 account sheet', () => {
       click(sheet, 'Add account');
       await refresh();
       expect(textOf(fieldOf(sheet, 'balance'))).toContain('Enter an amount such as 12.50.');
+      expect(focused()).toBe('balance');
       http().expectNone(POST);
     });
 
@@ -149,11 +154,13 @@ describe('B09 account sheet', () => {
       typeInto(sheet, 'name', 'Girokonto');
       click(sheet, 'Add account');
       await answerCsrf();
+      blur();
       failWith(POST, 400, ErrorCode.VALIDATION_FAILED, {
-        errors: { name: field('ACCOUNT_NAME_TAKEN') },
+        errors: { name: field('ACCOUNT_NAME_TAKEN'), balanceCents: field('MAX') },
       });
       await refresh();
       expect(textOf(fieldOf(sheet, 'name'))).toContain('already has an account with this name');
+      expect(focused()).toBe('name');
       expect(sheet.querySelector('pn-banner')).toBeNull();
     });
 
@@ -163,9 +170,11 @@ describe('B09 account sheet', () => {
       click(sheet, 'Add account');
       await answerCsrf();
       const first = sent();
+      blur();
       first.request.error(new ProgressEvent('error'));
       await refresh();
       expect(textOf(sheet.querySelector('pn-banner'))).toContain('Not saved');
+      expect(focused()).toBe('Add account');
       click(sheet, 'Add account');
       await settle();
       const second = sent();

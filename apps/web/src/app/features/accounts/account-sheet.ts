@@ -25,6 +25,7 @@ import { type PnSelectOption, PnSelect } from '@manni2805/pane/select';
 import { PN_SHEET_DATA, PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
 import { PnTextField } from '@manni2805/pane/text-field';
 import { AmountField } from '../../building-blocks/amount-field/amount-field';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { ApiError } from '../../core/api/api-error';
@@ -212,6 +213,7 @@ export class AccountSheet {
   protected readonly formError = signal<Message | null>(null);
   protected readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
+  private readonly focusError = errorFocus();
 
   constructor() {
     const subscription = inject(SessionService).ended.subscribe(() => this.ref.close());
@@ -230,7 +232,7 @@ export class AccountSheet {
       bankName: (bankName !== null && nameError(bankName, this.bankNameMax)) || undefined,
     };
     this.errors.set(errors);
-    if (errors.name || errors.bankName || this.balance.invalid) return;
+    if (errors.name || errors.bankName || this.balance.invalid) return this.focusError();
     this.busy.set(true);
     try {
       this.ref.close(
@@ -261,6 +263,7 @@ export class AccountSheet {
     if (!FIELDS.some((field) => fields[field])) {
       this.formError.set(fields['id'] ?? sheetError(error));
     }
+    this.focusError();
   }
 
   private text(key: string): string {

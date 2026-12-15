@@ -28,6 +28,7 @@ Primary action: “Save balance” (`filled lg block`).
 
 - Built in `features/accounts/balance-sheet.ts`, opened from S07 (button, warning banner, “More actions”). The title is “Change balance”, like the actions that open it.
 - The amount field keeps the decimal keypad, which has no minus on iOS; “Overdrawn” (`signed` of `ft-amount-field`) makes the amount negative. A minus that is typed or pasted ticks it.
+- After a failed submit the focus goes to the amount field, or back to the button when the error is not about the amount ([error focus](_foundations.md)).
 
 ## Data
 

@@ -12,7 +12,6 @@ import {
   model,
   signal,
   untracked,
-  viewChild,
 } from '@angular/core';
 import {
   type AbstractControl,
@@ -118,7 +117,6 @@ export class AmountField implements ControlValueAccessor, Validator {
 
   private readonly pane = inject(PnI18n);
   private readonly format = inject(FormatService);
-  private readonly field = viewChild.required(PnTextField);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly text = signal('');
@@ -149,11 +147,6 @@ export class AmountField implements ControlValueAccessor, Validator {
       shownIn = lang;
       untracked(() => this.reformat());
     });
-  }
-
-  /** Moves the focus to the input. */
-  focus(): void {
-    this.field().focus();
   }
 
   writeValue(cents: number | null | undefined): void {
