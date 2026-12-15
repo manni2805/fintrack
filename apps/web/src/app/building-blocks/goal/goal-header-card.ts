@@ -17,7 +17,7 @@ const RING_SIZE = 200;
  * Pane's `Card`, `Icon`, `ProgressRing` and `Amount`.
  *
  * ```html
- * <ft-goal-header-card [goal]="goal()" [cycle]="goal().repeats ? goal().cycle : null" />
+ * <ft-goal-header-card [goal]="goal()" [cycle]="goal().repeatRule.type === 'none' ? null : goal().cycleNo" />
  * ```
  */
 @Component({
@@ -57,7 +57,7 @@ const RING_SIZE = 200;
         </div>
         <div>
           <dt class="t-subhead">{{ t('goal.stillMissing') }}</dt>
-          <dd class="t-headline">{{ missing() }}</dd>
+          <dd class="t-headline">{{ text.missing }}</dd>
         </div>
       </dl>
     </pn-card>
@@ -74,8 +74,4 @@ export class GoalHeaderCard {
 
   protected readonly texts = computed(() => this.goalFormat.texts(this.goal()));
   protected readonly zero = computed(() => this.format.money(0));
-  protected readonly missing = computed(() => {
-    const { savedCents, targetCents } = this.goal();
-    return this.format.money(Math.max(targetCents - savedCents, 0));
-  });
 }
