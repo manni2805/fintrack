@@ -280,10 +280,12 @@ export async function respond(
   await refresh();
 }
 
-/** Types into the input named `name` as a user would (Pane fields listen to `input`). */
+/** Types into the field named `name` as a user would (Pane fields listen to `input`). */
 export function typeInto(root: ParentNode, name: string, value: string): void {
-  const input = root.querySelector<HTMLInputElement>(`input[name="${name}"]`);
-  if (!input) throw new Error(`no input named ${name}`);
+  const input = root.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+    `:is(input, textarea)[name="${name}"]`,
+  );
+  if (!input) throw new Error(`no field named ${name}`);
   input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
