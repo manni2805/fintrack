@@ -4440,6 +4440,106 @@
         "tags": [
           "rates"
         ]
+      },
+      "post": {
+        "description": "A deposit of `amountCents` on every date of the rhythm from `startDate`, booked by the server every morning (ADR 0025). A start date of today is booked at once. The device creates the id, so the same request can be sent again, also on a later day: it answers 200 with the stored rate as long as no value has changed.",
+        "operationId": "createRate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateCreateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same request was received before.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateWriteResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateWriteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `id: CLIENT_ID_OUT_OF_WINDOW`, `startDate: DATE_IN_PAST`, `endRule.date: END_BEFORE_START`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such goal, or it is in a household whose goals or savings rates the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT: the id is taken by another rate; RATE_LIMIT_REACHED with `limit`: the goal has 10 active rates.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a savings rate to a goal (admins and members who can edit)",
+        "tags": [
+          "rates"
+        ]
       }
     }
   },
@@ -6370,13 +6470,13 @@
           "date": {
             "type": "string",
             "format": "date",
-            "description": "Only with the type `date`, and required there; not before the start date."
+            "description": "Only with the type `date`, and required there; not before the start date (field error END_BEFORE_START)."
           },
           "count": {
             "type": "integer",
             "minimum": 1,
             "maximum": 999,
-            "description": "Only with the type `count`, and required there."
+            "description": "Only with the type `count`, and required there. When editing, not below `executedCount` (field error COUNT_BELOW_EXECUTED); equal to it ends the rate."
           }
         },
         "required": [
@@ -6458,6 +6558,70 @@
           "bookedCents",
           "nextDate",
           "createdAt"
+        ]
+      },
+      "RateCreateRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A UUID v7 created on the device, its time at most 24 hours away from the time of the server (field error CLIENT_ID_OUT_OF_WINDOW)."
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "rhythm": {
+            "$ref": "#/components/schemas/RateRhythmDto"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Today or later in Europe/Berlin (field error DATE_IN_PAST), up to 2199-12-31. A start date of today is booked at once."
+          },
+          "endRule": {
+            "description": "Default `{ \"type\": \"never\" }`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RateEndRuleDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "amountCents",
+          "rhythm",
+          "startDate"
+        ]
+      },
+      "RateWriteResponseDto": {
+        "type": "object",
+        "properties": {
+          "rate": {
+            "$ref": "#/components/schemas/RateDto"
+          },
+          "goals": {
+            "description": "The goal of the rate as it is now.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalDto"
+            }
+          },
+          "events": {
+            "description": "What the deposits booked by this write did to the goal (`goalReached`).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalEventDto"
+            }
+          }
+        },
+        "required": [
+          "rate",
+          "goals",
+          "events"
         ]
       },
       "ProblemDetails": {
