@@ -169,6 +169,26 @@ describe('S02 savings goals', () => {
     expect(textOf(root.querySelector('h1'))).toBe('More');
   });
 
+  it('reads the goals once the member may see them (rights read again in the foreground)', async () => {
+    const shared = (shareGoals: boolean) =>
+      withHouseholds(
+        me({}, 'en'),
+        [privateSummary(), sharedSummary({ role: 'member', canEdit: false })],
+        SHARED_ID,
+        { shareGoals },
+      );
+    const { root, refresh } = await openSignedIn('/goals', null, shared(false));
+    const reading = TestBed.inject(SessionService).refresh();
+    http().expectOne('/api/auth/me').flush(shared(true));
+    await reading;
+    await refresh();
+    http()
+      .expectOne(listOf(SHARED_ID))
+      .flush([goalInfo({ householdId: SHARED_ID })]);
+    await refresh();
+    expect(names(root)).toEqual(['Urlaub Portugal']);
+  });
+
   it('offers to try again when loading fails', async () => {
     const { root, refresh } = await openSignedIn('/goals');
     failWith(listOf(PRIVATE_ID), 500, ErrorCode.INTERNAL_ERROR);

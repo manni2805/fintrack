@@ -39,6 +39,8 @@ export class GoalsService {
     compare: byDueDate,
   });
 
+  /** Whether the rights of the session include the goals. */
+  readonly allowed = this.records.allowed;
   /** The goals by due date, those without one last, then by name; `null` until they are known. */
   readonly list = this.records.list;
   /** Why there is no list, or no newer one. */

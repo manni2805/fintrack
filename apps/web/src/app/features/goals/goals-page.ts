@@ -175,11 +175,12 @@ export class GoalsPage {
 
   constructor() {
     effect(() => {
-      const household = this.households.activeId();
-      untracked(() => {
-        this.segment.set('active');
-        if (household) this.load();
-      });
+      this.households.activeId();
+      untracked(() => this.segment.set('active'));
+    });
+    effect(() => {
+      // Again when the user gets the right to see them.
+      if (this.households.activeId() && this.goals.allowed()) untracked(() => this.load());
     });
   }
 
