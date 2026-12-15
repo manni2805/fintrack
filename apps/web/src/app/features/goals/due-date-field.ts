@@ -11,64 +11,46 @@ import {
 import {
   MAX_CALENDAR_DATE,
   MIN_CALENDAR_DATE,
-  calendarDateIn,
   isCalendarDate,
   nextRepeatDate,
 } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnChip } from '@manni2805/pane/chip';
 import { PnDateField } from '@manni2805/pane/date-field';
-import { PnFieldGroup } from '@manni2805/pane/field-group';
+import { ChoiceChips } from '../../building-blocks/choice-chips/choice-chips';
 import { CLOCK } from '../../core/clock';
+import { deviceDay } from '../../core/device-day';
 import { FormatService } from '../../core/format/format.service';
 
-/** The chips with a number of calendar months from today. */
-const MONTHS = [3, 6, 12] as const;
-type Choice = (typeof MONTHS)[number] | 'date' | 'none';
+/** A number of calendar months from today, a chosen date or none. */
+type Choice = 3 | 6 | 12 | 'date' | 'none';
 
 /**
- * The target date of a savings goal (B01, B02): in 3, 6 or 12 months, a chosen date or none. Pane's
- * chips toggle on their own, so this field keeps exactly one of them selected.
+ * The target date of a savings goal (B01, B02): in 3, 6 or 12 months, a chosen date or none.
  *
  * The value is `YYYY-MM-DD`, `null` for no target date, or `undefined` while a date is to be chosen
  * and there is no valid one yet.
  */
 @Component({
   selector: 'ft-due-date-field',
-  imports: [PnChip, PnDateField, PnFieldGroup, TranslocoDirective],
+  imports: [ChoiceChips, PnDateField, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ft-stack' },
   template: `
     <ng-container *transloco="let t">
-      <pn-field-group
+      <ft-choice-chips
         [label]="t('goal.field.targetDate')"
+        [options]="[
+          { value: 3, label: t('goal.inMonths', { n: 3 }) },
+          { value: 6, label: t('goal.inMonths', { n: 6 }) },
+          { value: 12, label: t('goal.inMonths', { n: 12 }) },
+          { value: 'date', label: t('goal.chooseDate') },
+          { value: 'none', label: t('goal.noTargetDate') },
+        ]"
         [hint]="hint()"
-        [error]="groupError()"
-        [attr.data-invalid]="groupError() ? '' : null"
-      >
-        <div class="ft-chips">
-          @for (months of monthChoices; track months) {
-            <pn-chip
-              #chip
-              [selected]="choice() === months"
-              (selectedChange)="choose(months, chip)"
-              >{{ t('goal.inMonths', { n: months }) }}</pn-chip
-            >
-          }
-          <pn-chip
-            #dateChip
-            [selected]="choice() === 'date'"
-            (selectedChange)="choose('date', dateChip)"
-            >{{ t('goal.chooseDate') }}</pn-chip
-          >
-          <pn-chip
-            #noneChip
-            [selected]="choice() === 'none'"
-            (selectedChange)="choose('none', noneChip)"
-            >{{ t('goal.noTargetDate') }}</pn-chip
-          >
-        </div>
-      </pn-field-group>
+        [error]="choice() === 'date' ? undefined : error()"
+        [value]="choice()"
+        (valueChange)="choose($event)"
+      />
       @if (choice() === 'date') {
         <pn-date-field
           name="dueDate"
@@ -90,7 +72,6 @@ export class DueDateField implements OnInit {
 
   private readonly now = inject(CLOCK);
   private readonly format = inject(FormatService);
-  protected readonly monthChoices = MONTHS;
   protected readonly min = MIN_CALENDAR_DATE;
   protected readonly max = MAX_CALENDAR_DATE;
 
@@ -102,9 +83,6 @@ export class DueDateField implements OnInit {
     const value = this.value();
     return value && this.choice() !== 'date' ? this.format.date(value) : undefined;
   });
-  protected readonly groupError = computed(() =>
-    this.choice() === 'date' ? undefined : this.error(),
-  );
 
   ngOnInit(): void {
     const value = this.value();
@@ -113,8 +91,7 @@ export class DueDateField implements OnInit {
     this.date.set(value);
   }
 
-  protected choose(choice: Choice, chip: PnChip): void {
-    chip.selected.set(true);
+  protected choose(choice: Choice): void {
     this.choice.set(choice);
     if (choice === 'none') this.value.set(null);
     else if (choice === 'date') this.type(this.date());
@@ -128,8 +105,7 @@ export class DueDateField implements OnInit {
 
   /** The same day `months` later, or the last one of a shorter month, on the calendar of the device. */
   private inMonths(months: number): string {
-    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-    const today = calendarDateIn(timeZone, this.now());
+    const today = deviceDay(this.now());
     return nextRepeatDate(today, { type: 'custom', every: months, unit: 'month' }, today) ?? '';
   }
 }

@@ -38,6 +38,7 @@ export class HouseholdRecordPage<T extends HouseholdRecord, P> {
   readonly loading = computed(() => this.record() === null && this.error() === null);
   /** Ignores answers for a record that is no longer the one shown, or after leaving the page. */
   private loads = 0;
+  private reading = 0;
   private household = this.households.activeId();
 
   constructor(private readonly source: RecordSource<T, P>) {
@@ -60,6 +61,7 @@ export class HouseholdRecordPage<T extends HouseholdRecord, P> {
 
   async load(): Promise<void> {
     const load = ++this.loads;
+    this.reading++;
     this.error.set(null);
     try {
       const record = await this.source.get(this.id());
@@ -76,7 +78,14 @@ export class HouseholdRecordPage<T extends HouseholdRecord, P> {
       // Nothing of a record that has disappeared meanwhile stays on the page.
       if (error.status === 404) this.record.set(null);
       this.error.set(error);
+    } finally {
+      this.reading--;
     }
+  }
+
+  /** Whether an answer is on its way that may be older than what the page shows. */
+  isReading(): boolean {
+    return this.reading > 0;
   }
 
   /** Whether the page is still open and shows this record, after an action has ended. */

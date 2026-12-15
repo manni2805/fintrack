@@ -423,7 +423,10 @@
       "title": "„{name}“ löschen?",
       "text": "Das Ziel wird endgültig gelöscht, zusammen mit seinen Transaktionen, Sparraten und früheren Durchläufen. Das lässt sich nicht rückgängig machen.",
       "done": "„{name}“ gelöscht"
-    }
+    },
+    "reachedText": "Geschafft! Der ganze Betrag ist angespart.",
+    "payOutNow": "Jetzt auszahlen",
+    "payOutLater": "Später auszahlen"
   },
   "transaction": {
     "deposit": "Einzahlung",
@@ -433,7 +436,28 @@
     "count": "{n, plural, one {# Transaktion} other {# Transaktionen}}",
     "depositSaved": "Einzahlung gespeichert",
     "line": "{date} · {type}",
-    "lineRate": "{date} · Sparrate · {type}"
+    "lineRate": "{date} · Sparrate · {type}",
+    "type": "Art",
+    "typeIn": "+ Einzahlung",
+    "typeOut": "− Auszahlung",
+    "balanceAfterwards": "{amount} · Stand danach {balance}",
+    "balanceRestarts": "{amount} · Stand danach {balance}. Das Ziel beginnt dann neu.",
+    "date": "Datum",
+    "otherDate": "Anderes Datum",
+    "bookedOn": "Gebucht am",
+    "dateMissing": "Wähle ein Datum von 2000 bis heute.",
+    "goal": "Sparziel",
+    "goalPlaceholder": "Sparziel wählen",
+    "note": "Notiz (optional)",
+    "notePlaceholder": "z. B. Weihnachtsgeld",
+    "noteHint": "Höchstens {max} Zeichen.",
+    "saveDeposit": "Einzahlung speichern",
+    "saveWithdrawal": "Auszahlung speichern",
+    "withdrawalSaved": "Auszahlung gespeichert",
+    "depositSavedFor": "Einzahlung in „{name}“ gespeichert",
+    "withdrawalSavedFor": "Auszahlung aus „{name}“ gespeichert",
+    "restarted": "Ausgezahlt – „{name}“ beginnt wieder bei {zero}",
+    "amount": "Betrag"
   },
   "rate": {
     "name": "Sparrate",
@@ -520,9 +544,6 @@
     }
   },
   "errors": {
-    "withdrawal": {
-      "exceedsSaved": "Höchstens {max} – so viel ist angespart."
-    },
     "required": "Pflichtfeld",
     "amount": {
       "invalid": "Gib einen Betrag ein, z. B. {example}.",
