@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
+import { BOOKING_RESTORE_MINUTES } from '@fintrack/shared';
+import { Body, Controller, Delete, Get, HttpCode, Patch } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   CurrentRecord,
@@ -9,7 +10,11 @@ import { forbiddenResponse, unauthenticated } from '../households/responses.js';
 import { problemResponse } from '../openapi/problem-response.js';
 import { BookingsService } from './bookings.service.js';
 import { BookingDto } from './dto/booking.dto.js';
-import { BookingUpdateRequestDto, BookingWriteResponseDto } from './dto/booking-write.dto.js';
+import {
+  BookingDeleteResponseDto,
+  BookingUpdateRequestDto,
+  BookingWriteResponseDto,
+} from './dto/booking-write.dto.js';
 
 const notFound = problemResponse(
   'NOT_FOUND: no such booking, it was deleted, or it is in a household whose goals the user cannot see (never 403).',
@@ -58,5 +63,26 @@ export class BookingsController {
     @Body() dto: BookingUpdateRequestDto,
   ): Promise<BookingWriteResponseDto> {
     return this.bookings.update(booking, dto);
+  }
+
+  @Delete()
+  @HttpCode(200)
+  @RecordAction('booking', 'goals.write')
+  @ApiOperation({
+    summary: 'Delete a booking',
+    description: `The booking is gone at once; \`POST /api/bookings/{id}/restore\` brings it back for ${BOOKING_RESTORE_MINUTES} minutes. A booking of a completed cycle stays, except the payout that completed the cycle just before the current one while the current one has no bookings: deleting it reopens that cycle (event \`cycleReopened\`).`,
+  })
+  @ApiOkResponse({ type: BookingDeleteResponseDto })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...forbiddenResponse })
+  @ApiResponse({ status: 404, ...notFound })
+  @ApiResponse({
+    status: 409,
+    ...problemResponse(
+      'CYCLE_COMPLETED; DEPOSIT_ALREADY_WITHDRAWN: some of the deposit was withdrawn again; SAVED_TOO_HIGH: without the withdrawal more than the largest amount would be saved.',
+    ),
+  })
+  deleteBooking(@CurrentRecord() booking: RecordContext): Promise<BookingDeleteResponseDto> {
+    return this.bookings.delete(booking);
   }
 }

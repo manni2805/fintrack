@@ -32,7 +32,7 @@ import {
 import { bookingQuery, namedBookings, readNamedBooking } from './booking-query.js';
 import { Booking } from './booking.entity.js';
 import type { BookingDto, BookingListQueryDto, BookingPageDto } from './dto/booking.dto.js';
-import type { BookingWriteResponseDto } from './dto/booking-write.dto.js';
+import type { BookingDeleteResponseDto, BookingWriteResponseDto } from './dto/booking-write.dto.js';
 import type { GoalCycleDto } from './dto/goal-cycle.dto.js';
 
 const idConflict = () => new ApiException(409, ErrorCode.ID_CONFLICT);
@@ -270,6 +270,27 @@ export class BookingsService {
         at: now,
       });
       return this.response(manager, result, household.membership);
+    });
+  }
+
+  /**
+   * Deletes a booking (S05): it is gone at once and can be restored for some minutes. Deleting the
+   * payout of the cycle just before an empty one reopens that cycle.
+   */
+  async delete(record: RecordContext): Promise<BookingDeleteResponseDto> {
+    const at = this.clock.now();
+    return this.dataSource.transaction(async (manager) => {
+      const household = await this.records.requireLocked(record, 'goals.write', manager);
+      const booking = await manager.findOneByOrFail(Booking, {
+        householdId: record.householdId,
+        id: record.recordId,
+      });
+      const { goals, events } = await BookingLedger.apply(manager, {
+        kind: 'delete',
+        booking,
+        at,
+      });
+      return { goals: goals.map((goal) => goalDto(goal, household.membership)), events };
     });
   }
 

@@ -213,4 +213,40 @@ describe('bookings under the household lock', () => {
       },
     );
   });
+
+  describe('DELETE /api/bookings/:id', () => {
+    const remove = (person: Person, id: string) => () =>
+      t.send(person, 'delete', `/bookings/${id}`);
+
+    it('does not let a delete and a withdrawal together take more than is saved', async () => {
+      const deposit = await seedBooking(t.app, hid, goal, { amountCents: 1_000 });
+      await seedBooking(t.app, hid, goal, { amountCents: 500 });
+      const responses = await whileLocked(t.dataSource, householdLock(hid), [
+        create('editor', body({ type: 'out', amountCents: 1_000 })),
+        remove('admin', deposit),
+      ]);
+      // Whichever comes second finds the money gone: 400 for the withdrawal, 409 for the delete.
+      const [withdrawal, deleted] = responses.map(({ status }) => status);
+      expect([
+        [201, 409],
+        [400, 200],
+      ]).toContainEqual([withdrawal, deleted]);
+      expect(await saved()).toBe(500);
+    });
+
+    it.each(CHANGES)(
+      'deletes nothing if the member %s while the request waited',
+      async (_, change, status) => {
+        const id = await seedBooking(t.app, hid, goal);
+        const [response] = await whileLocked(
+          t.dataSource,
+          householdLock(hid),
+          [remove('editor', id)],
+          change,
+        );
+        expect(response!.status).toBe(status);
+        expect((await t.storedBookings(hid))[0]).toMatchObject({ deletedAt: null });
+      },
+    );
+  });
 });
