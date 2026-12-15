@@ -222,13 +222,29 @@ export class BookingList {
     if (filtered) this.announced.set('');
     const result = await this.reader.read(request);
     const shown = this.reader.shown();
-    if (result === 'failed' && this.reader.error()?.status === 404) this.missing.emit();
+    if (result === 'failed') {
+      if (this.reader.error()?.status === 404) this.missing.emit();
+      if (before) this.offerRetry();
+    }
     if (result !== 'shown' || !shown) return;
     this.shownNarrowed.set(narrowed);
     if (filtered) {
       this.announced.set(this.transloco.translate('transaction.count', { n: shown.total }));
     }
     this.placeFocus(before, shown);
+  }
+
+  /** “Load more” is disabled while it reads and loses the focus; then “Retry” is the way on. */
+  private offerRetry(): void {
+    afterNextRender(
+      () => {
+        if (!isFocusLost(this.document)) return;
+        const retry = this.host.querySelector<HTMLElement>('ft-load-problem button');
+        if (retry) retry.focus();
+        else this.focus.keep();
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Runs before the new entries are rendered, while the old ones still have the focus. */

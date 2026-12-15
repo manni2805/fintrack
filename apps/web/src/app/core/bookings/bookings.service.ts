@@ -41,7 +41,7 @@ export class BookingsService {
   private readonly households = inject(HouseholdsService);
   private readonly goals = inject(GoalsService);
   private readonly restoredSubject = new Subject<BookingWriteResponse>();
-  /** A deleted booking is back, on whatever page the user is by then: an open S03 or S07 reads again. */
+  /** A deleted booking is back, on whatever page the user is by then: an open page that shows it reads again. */
   readonly restored: Observable<BookingWriteResponse> = this.restoredSubject.asObservable();
 
   /** One page of the bookings of a household, the newest first. */

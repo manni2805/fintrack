@@ -8,6 +8,7 @@ import { PRIVATE_ID } from '../../../testing/households';
 import {
   LEVEL_1,
   answerCsrf,
+  blur,
   button,
   click,
   failWith,
@@ -159,6 +160,23 @@ describe('ft-booking-list', () => {
       await refresh();
       expect(amounts(root)).toHaveLength(12);
       expect(root.querySelector('ft-load-problem')).toBeNull();
+    });
+
+    it('keeps the focus when the next entries cannot be read, and then goes to the first new one', async () => {
+      const { root, refresh } = await open('/transactions', 'page=1&pageSize=10', some(10), 12);
+      button(root, 'Load more')?.focus();
+      click(root, 'Load more');
+      await refresh();
+      // The browser takes the focus from the button while it is disabled.
+      blur();
+      failWith(`${URL}?page=1&pageSize=20`, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(focused()).toBe('Retry');
+      click(root, 'Retry');
+      await refresh();
+      answer('page=1&pageSize=20', some(12), 12);
+      await refresh();
+      expect(focusedRow()).toContain('11.00');
     });
 
     it('shows after Back from S05 as many entries as before, at the same place', async () => {

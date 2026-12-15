@@ -194,6 +194,25 @@ describe('S08 all transactions', () => {
     expect(textOf(root.querySelector('ft-load-problem'))).toContain('Back');
   });
 
+  it('says that it is offline, and that another filter needs a connection', async () => {
+    const { root, refresh } = await openList('', '', someBookings(1));
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    window.dispatchEvent(new Event('offline'));
+    await refresh();
+    expect(textOf(root.querySelector('pn-banner'))).toContain('You are offline');
+    expect(titles(root)).toHaveLength(1);
+
+    root.querySelectorAll<HTMLElement>('pn-segmented [role="radio"]')[1]?.click();
+    await refresh();
+    http()
+      .expectOne(`/api/households/${PRIVATE_ID}/bookings?type=in&page=1&pageSize=10`)
+      .error(new ProgressEvent('error'));
+    await refresh();
+    expect(titles(root)).toEqual([]);
+    expect(textOf(root.querySelector('ft-load-problem'))).toContain('Not available offline');
+    expect(root.querySelector('pn-segmented')).not.toBeNull();
+  });
+
   it('offers to try again when the goals cannot be read', async () => {
     const { root, refresh } = await openSignedIn('/transactions');
     failWith(GOALS, 500, ErrorCode.INTERNAL_ERROR);
