@@ -371,7 +371,19 @@
     "segment": {
       "active": "Aktiv ({n})",
       "reached": "Erreicht ({n})"
-    }
+    },
+    "details": "Details",
+    "field": {
+      "due": "Fällig",
+      "rhythm": "Rhythmus",
+      "account": "Konto"
+    },
+    "restarts": "Beginnt nach der Auszahlung neu",
+    "cycles": "Frühere Durchläufe",
+    "lastPaidOut": "Zuletzt ausgezahlt: {amount}",
+    "cycleLine": "{n, plural, one {Ausgezahlt am {date} · # Transaktion} other {Ausgezahlt am {date} · # Transaktionen}}",
+    "rates": "Sparraten",
+    "transactions": "Transaktionen"
   },
   "transaction": {
     "deposit": "Einzahlung",
@@ -398,7 +410,15 @@
         "year": "{n, plural, one {{amount} jedes Jahr} other {{amount} alle # Jahre}}"
       }
     },
-    "count": "{n, plural, one {# Sparrate} other {# Sparraten}}"
+    "count": "{n, plural, one {# Sparrate} other {# Sparraten}}",
+    "next": "Nächste: {date}",
+    "until": {
+      "goal": "Bis zum Ziel",
+      "date": "Bis {date}",
+      "count": "{n, plural, one {# Einzahlung} other {# Einzahlungen}}"
+    },
+    "booked": "{n, plural, one {{amount} in # Einzahlung gebucht} other {{amount} in # Einzahlungen gebucht}}",
+    "ended": "Beendet"
   },
   "exemption": {
     "order": "Freistellungs­auftrag",

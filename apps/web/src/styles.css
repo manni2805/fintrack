@@ -84,6 +84,11 @@
   height: 100%;
 }
 
+/* S03: the two facts of a savings rate, each on its own line of the row's subtitle. */
+.ft-line {
+  display: block;
+}
+
 /* The goal tile: the icon of a goal on accent-tint, as Pane's list row tile. */
 .ft-goal-icon {
   display: inline-flex;

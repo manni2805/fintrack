@@ -1,7 +1,8 @@
 // Savings goal fixtures for specs, as the API returns them: the rates and past cycles of the goal
 // of `testing/accounts.ts`. Used by specs only.
-import type { GoalCycleInfo, RateInfo } from '@fintrack/shared';
+import type { BookingInfo, GoalCycleInfo, GoalInfo, MeResponse, RateInfo } from '@fintrack/shared';
 import { GOAL_ID } from './accounts';
+import { http, openSignedIn, settle } from './test-app';
 
 /** €45.00 on the 28th of every month until the goal is reached; 11 deposits so far. */
 export const rateInfo = (overrides: Partial<RateInfo> = {}): RateInfo => ({
@@ -29,3 +30,34 @@ export const cycleInfo = (overrides: Partial<GoalCycleInfo> = {}): GoalCycleInfo
   bookingCount: 13,
   ...overrides,
 });
+
+/** What S03 loads besides the goal; `null` rates when the user cannot see them. */
+export interface GoalParts {
+  cycles?: GoalCycleInfo[];
+  rates?: RateInfo[] | null;
+  bookings?: BookingInfo[];
+}
+
+/** Opens S03 for `goal` and answers what it loads. */
+export async function openGoal(goal: GoalInfo, parts: GoalParts = {}, user?: MeResponse) {
+  const page = await openSignedIn(`/goals/${goal.id}`, null, user);
+  http()
+    .expectOne({ method: 'GET', url: `/api/goals/${goal.id}` })
+    .flush(goal);
+  await settle();
+  answerGoalParts(goal, parts);
+  await page.refresh();
+  return page;
+}
+
+/** Answers the cycles (only asked for from the second one on), the rates and the bookings. */
+export function answerGoalParts(
+  { id, householdId, cycleNo }: GoalInfo,
+  { cycles = [], rates = [], bookings = [] }: GoalParts = {},
+): void {
+  if (cycleNo > 1) http().expectOne(`/api/goals/${id}/cycles`).flush(cycles);
+  if (rates) http().expectOne(`/api/goals/${id}/rates`).flush(rates);
+  http()
+    .expectOne(`/api/households/${householdId}/bookings?goalId=${id}&cycleNo=${cycleNo}&pageSize=5`)
+    .flush({ items: bookings, total: bookings.length, page: 1, pageSize: 5 });
+}

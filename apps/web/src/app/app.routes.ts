@@ -77,6 +77,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/goals/goals-page').then((m) => m.GoalsPage),
       },
       {
+        path: 'goals/:id',
+        loadComponent: () => import('./features/goals/goal-page').then((m) => m.GoalPage),
+      },
+      {
         path: 'accounts',
         loadComponent: () =>
           import('./features/accounts/accounts-page').then((m) => m.AccountsPage),

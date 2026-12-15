@@ -371,7 +371,19 @@
     "segment": {
       "active": "Active ({n})",
       "reached": "Reached ({n})"
-    }
+    },
+    "details": "Details",
+    "field": {
+      "due": "Due",
+      "rhythm": "Rhythm",
+      "account": "Account"
+    },
+    "restarts": "Restarts after the payout",
+    "cycles": "Previous cycles",
+    "lastPaidOut": "Last paid out: {amount}",
+    "cycleLine": "{n, plural, one {Paid out on {date} · # transaction} other {Paid out on {date} · # transactions}}",
+    "rates": "Savings rates",
+    "transactions": "Transactions"
   },
   "transaction": {
     "deposit": "Deposit",
@@ -398,7 +410,15 @@
         "year": "{n, plural, one {{amount} every year} other {{amount} every # years}}"
       }
     },
-    "count": "{n, plural, one {# savings rate} other {# savings rates}}"
+    "count": "{n, plural, one {# savings rate} other {# savings rates}}",
+    "next": "Next: {date}",
+    "until": {
+      "goal": "Until the goal",
+      "date": "Until {date}",
+      "count": "{n, plural, one {# deposit} other {# deposits}}"
+    },
+    "booked": "{n, plural, one {{amount} booked in # deposit} other {{amount} booked in # deposits}}",
+    "ended": "Ended"
   },
   "exemption": {
     "order": "Tax exemption order",
