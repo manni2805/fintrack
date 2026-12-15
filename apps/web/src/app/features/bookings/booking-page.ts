@@ -266,7 +266,7 @@ export class BookingPage {
       },
     ];
   });
-  /** A delete is on its way. */
+  /** A delete is asked about or on its way. */
   private readonly deleting = signal(false);
   /** Why the booking cannot be deleted; kept while the dialog closes. */
   protected readonly refusal = signal<Message | null>(null);
@@ -289,10 +289,11 @@ export class BookingPage {
   private async remove(goal: GoalInfo): Promise<void> {
     const booking = this.booking();
     if (!booking) return;
-    const reopens = await this.actions.reopensCycle(booking, goal);
-    if (!this.page.shows(booking)) return;
     this.deleting.set(true);
-    const result = await this.actions.remove(booking, goal, reopens);
+    const reopens = await this.actions.reopensCycle(booking, goal);
+    const result = this.page.shows(booking)
+      ? await this.actions.remove(booking, goal, reopens)
+      : undefined;
     this.deleting.set(false);
     if (!result || !this.page.shows(booking)) return;
     if (result === 'deleted') {

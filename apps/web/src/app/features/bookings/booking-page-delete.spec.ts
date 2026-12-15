@@ -220,6 +220,14 @@ describe('S05 deleting a transaction', () => {
       expect(text()).toBe('You can undo this right afterwards.');
     });
 
+    it('is asked about only once while that is read', async () => {
+      const page = await openBooking(payout, { goal: next });
+      await remove(page, false);
+      const { confirm } = await remove(page, false);
+      await answerCycle(8_000);
+      expect(confirm).toHaveBeenCalledOnce();
+    });
+
     it('asks all the same when that cannot be read', async () => {
       const { text } = await remove(await openBooking(payout, { goal: next }), false);
       failWith(`/api/goals/${GOAL_ID}/cycles`, 500, ErrorCode.INTERNAL_ERROR);
