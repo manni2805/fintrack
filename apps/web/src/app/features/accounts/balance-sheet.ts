@@ -39,7 +39,7 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="ft-form" novalidate (submit)="save($event)" *transloco="let t">
-      <p class="ft-balance-now t-body">
+      <p class="ft-long-name t-body">
         {{
           t('account.currently', { amount: format.money(account.balanceCents), name: account.name })
         }}

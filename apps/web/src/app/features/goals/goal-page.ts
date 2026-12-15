@@ -112,9 +112,10 @@ interface GoalParts {
                 <pn-list-row
                   chevron
                   [title]="t('goal.field.account')"
-                  [subtitle]="accountText()"
                   (click)="go('/accounts/' + accountId)"
-                />
+                >
+                  <span pnSubtitle class="ft-long-name">{{ accountText() }}</span>
+                </pn-list-row>
               }
               @if (parts()?.cycles; as cycles) {
                 @if (cycles[0]; as last) {

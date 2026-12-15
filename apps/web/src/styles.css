@@ -35,7 +35,7 @@
 /* A name the user typed, where it wraps: a long word is hyphenated, or breaks where the browser
    has no hyphenation for the language. */
 .ft-goal-card-open,
-.ft-balance-now {
+.ft-long-name {
   overflow-wrap: anywhere;
   hyphens: auto;
 }
