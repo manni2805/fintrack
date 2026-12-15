@@ -381,7 +381,12 @@
       "dueOn": "Due on",
       "repeat": "Repeat",
       "every": "Every",
-      "unit": "Unit"
+      "unit": "Unit",
+      "name": "Name",
+      "namePlaceholder": "e.g. Holiday Portugal",
+      "target": "Target amount",
+      "accountPlaceholder": "Choose an account",
+      "accountHint": "This is where the money for this goal is kept."
     },
     "restarts": "Restarts after the payout",
     "cycles": "Previous cycles",
@@ -398,7 +403,9 @@
       "week": "Weeks",
       "month": "Months",
       "year": "Years"
-    }
+    },
+    "dateMissing": "Choose a date between 2000 and 2199.",
+    "everyInvalid": "Enter a whole number from 1 to {max}."
   },
   "transaction": {
     "deposit": "Deposit",

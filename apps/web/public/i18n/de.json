@@ -381,7 +381,12 @@
       "dueOn": "Fällig am",
       "repeat": "Wiederholen",
       "every": "Alle",
-      "unit": "Einheit"
+      "unit": "Einheit",
+      "name": "Name",
+      "namePlaceholder": "z. B. Urlaub Portugal",
+      "target": "Zielbetrag",
+      "accountPlaceholder": "Konto wählen",
+      "accountHint": "Hier liegt das Geld für dieses Ziel."
     },
     "restarts": "Beginnt nach der Auszahlung neu",
     "cycles": "Frühere Durchläufe",
@@ -398,7 +403,9 @@
       "week": "Wochen",
       "month": "Monate",
       "year": "Jahre"
-    }
+    },
+    "dateMissing": "Wähle ein Datum zwischen 2000 und 2199.",
+    "everyInvalid": "Gib eine ganze Zahl von 1 bis {max} ein."
   },
   "transaction": {
     "deposit": "Einzahlung",
