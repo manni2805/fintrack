@@ -490,6 +490,16 @@ ft-page-header {
   padding-bottom: var(--space-6);
 }
 
+/* S07: the savings goals in the dialog, centred like its text; a long list scrolls. */
+.ft-dialog-list {
+  max-height: 40vh;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  color: var(--ink);
+  list-style: none;
+}
+
 /* S06: the tiles next to the total, only next to the sidebar. */
 @media (max-width: 839.98px) {
   .ft-wide-only {

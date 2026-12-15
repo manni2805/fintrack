@@ -320,7 +320,17 @@
     "added": "Konto angelegt",
     "listGone": "Du kannst die Konten dieses Haushalts nicht mehr sehen.",
     "edit": "Konto bearbeiten",
-    "updated": "Konto gespeichert"
+    "updated": "Konto gespeichert",
+    "delete": {
+      "action": "Konto löschen",
+      "title": "„{name}“ löschen?",
+      "text": "Das Konto und sein Kontostand werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+      "done": "„{name}“ gelöscht",
+      "blockedTitle": "„{name}“ wird noch genutzt",
+      "blockedGoals": "Ordne diese Sparziele zuerst einem anderen Konto zu:",
+      "blockedHidden": "Sparziele nutzen dieses Konto, aber du kannst sie nicht sehen. Bitte eine Person mit Verwalterrolle, sie einem anderen Konto zuzuordnen.",
+      "understood": "Verstanden"
+    }
   },
   "goal": {
     "create": "Sparziel anlegen",

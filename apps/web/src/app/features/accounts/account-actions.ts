@@ -1,8 +1,10 @@
 import { Injectable, inject } from '@angular/core';
-import { type AccountInfo, BALANCE_CHECK_DAYS } from '@fintrack/shared';
+import { type AccountInfo, BALANCE_CHECK_DAYS, ErrorCode, type GoalInfo } from '@fintrack/shared';
 import { TranslocoService } from '@jsverse/transloco';
+import { PnDialog } from '@manni2805/pane/dialog';
 import { PnSheet } from '@manni2805/pane/sheet';
 import { AccountsService } from '../../core/accounts/accounts.service';
+import { ApiError } from '../../core/api/api-error';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { HouseholdFeedback, isGone } from '../household/household-feedback';
@@ -15,6 +17,11 @@ import { BalanceSheet, type BalanceSheetData } from './balance-sheet';
  */
 export type AccountResult = AccountInfo | 'gone' | undefined;
 
+/** An account that still has savings goals cannot be deleted; `goals` is `null` if they are hidden. */
+export interface AccountInUse {
+  goals: GoalInfo[] | null;
+}
+
 /** What S06 and S07 do with accounts: open the sheets and say in a toast how it ended. */
 @Injectable({ providedIn: 'root' })
 export class AccountActions {
@@ -22,6 +29,7 @@ export class AccountActions {
   private readonly households = inject(HouseholdsService);
   private readonly feedback = inject(HouseholdFeedback);
   private readonly sheet = inject(PnSheet);
+  private readonly dialog = inject(PnDialog);
   private readonly transloco = inject(TranslocoService);
   private readonly online = inject(Connectivity).online;
 
@@ -57,6 +65,43 @@ export class AccountActions {
     if (result === 'gone') return this.gone();
     if (result) this.feedback.done('account.balanceSaved');
     return result;
+  }
+
+  /**
+   * Asks, then deletes the account for good. If savings goals still use it, the API says so without
+   * naming them, because an owner may not see them; those the user can see are read here.
+   */
+  async remove(account: AccountInfo): Promise<'deleted' | 'gone' | AccountInUse | undefined> {
+    const t = (key: string) =>
+      this.transloco.translate<string>(`account.delete.${key}`, { name: account.name });
+    const confirmed = await this.dialog.confirm({
+      title: t('title'),
+      text: t('text'),
+      confirmLabel: t('action'),
+      cancelLabel: this.transloco.translate('common.cancel'),
+      kind: 'destructive',
+    });
+    if (!confirmed) return undefined;
+    if (!this.online()) {
+      this.feedback.offline();
+      return undefined;
+    }
+    try {
+      await this.accounts.remove(account.id);
+      this.feedback.done('account.delete.done', { name: account.name });
+      return 'deleted';
+    } catch (error) {
+      if (isGone(error)) return this.gone();
+      if (error instanceof ApiError && error.code === ErrorCode.ACCOUNT_HAS_GOALS) {
+        try {
+          return { goals: await this.accounts.goals(account.id) };
+        } catch {
+          // Without the goals the toast below still says why.
+        }
+      }
+      await this.feedback.failed(error);
+      return undefined;
+    }
   }
 
   /** “Ignore” on S07. */

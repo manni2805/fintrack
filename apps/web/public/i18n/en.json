@@ -320,7 +320,17 @@
     "added": "Account added",
     "listGone": "You can no longer see the accounts of this household.",
     "edit": "Edit account",
-    "updated": "Account saved"
+    "updated": "Account saved",
+    "delete": {
+      "action": "Delete account",
+      "title": "Delete “{name}”?",
+      "text": "The account and its balance are deleted for good. This can’t be undone.",
+      "done": "“{name}” deleted",
+      "blockedTitle": "“{name}” is still in use",
+      "blockedGoals": "Move these savings goals to another account first:",
+      "blockedHidden": "Savings goals use this account, but you can’t see them. Ask a manager to move them to another account.",
+      "understood": "Got it"
+    }
   },
   "goal": {
     "create": "Create savings goal",

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { type AccountInfo, ErrorCode, type MeResponse } from '@fintrack/shared';
-import { PnToast } from '@manni2805/pane';
+import { PnDialog, PnToast } from '@manni2805/pane';
 import {
   NOW,
   CASH_ID,
@@ -49,6 +49,7 @@ describe('S07 account', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     http().verify();
+    document.body.querySelectorAll('.pn-dialog').forEach((e) => e.remove());
   });
 
   const section = (root: HTMLElement, title: string) =>
@@ -257,8 +258,18 @@ describe('S07 account', () => {
     };
 
     it.each<[string, Partial<AccountInfo>, MeResponse, string[]]>([
-      ['an admin', { ownedByMe: false }, me({}, 'en'), ['Edit account', 'Change balance']],
-      ['the owner', { householdId: SHARED_ID }, member(false), ['Edit account', 'Change balance']],
+      [
+        'an admin',
+        { ownedByMe: false },
+        me({}, 'en'),
+        ['Edit account', 'Change balance', 'Delete account'],
+      ],
+      [
+        'the owner',
+        { householdId: SHARED_ID },
+        member(false),
+        ['Edit account', 'Change balance', 'Delete account'],
+      ],
       [
         'a member who may edit',
         { householdId: SHARED_ID, ownedByMe: false },
@@ -274,6 +285,90 @@ describe('S07 account', () => {
       const account = accountInfo({ householdId: SHARED_ID, ownedByMe: false });
       const { root } = await openAccount(account, { user: member(false) });
       expect(more(root)).toBeNull();
+    });
+
+    describe('Delete account', () => {
+      const DELETE = { method: 'DELETE', url: URL };
+      const dialog = () => document.body.querySelector<HTMLElement>('.pn-dialog');
+      /** Chooses "Delete account" and answers the question. */
+      const remove = async (confirmed: boolean) => {
+        const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(confirmed);
+        const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+        const { root, refresh } = await openAccount(accountInfo());
+        (await menu(root, refresh)).find((item) => textOf(item) === 'Delete account')?.click();
+        await settle();
+        return { root, refresh, confirm, toast };
+      };
+
+      it('asks first and does nothing on Cancel', async () => {
+        const { confirm } = await remove(false);
+        expect(confirm).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: 'Delete “Tagesgeld Urlaub”?',
+            confirmLabel: 'Delete account',
+            kind: 'destructive',
+          }),
+        );
+        http().expectNone(DELETE);
+      });
+
+      it('deletes the account and goes back to the list', async () => {
+        const { refresh, toast } = await remove(true);
+        await answerCsrf();
+        http().expectOne(DELETE).flush(null, { status: 204, statusText: 'No Content' });
+        await refresh();
+        expect(TestBed.inject(Router).url).toBe('/accounts');
+        expect(toast).toHaveBeenCalledWith('“Tagesgeld Urlaub” deleted', { tone: 'success' });
+      });
+
+      it('lists the goals that still use the account', async () => {
+        const { refresh, toast } = await remove(true);
+        await answerCsrf();
+        failWith(DELETE, 409, ErrorCode.ACCOUNT_HAS_GOALS);
+        await settle();
+        http()
+          .expectOne(`${URL}/goals`)
+          .flush([goalInfo(), goalInfo({ id: 'g2', name: 'Notgroschen' })]);
+        await refresh();
+        expect(textOf(dialog())).toContain('“Tagesgeld Urlaub” is still in use');
+        expect([...(dialog()?.querySelectorAll('li') ?? [])].map(textOf)).toEqual([
+          'Urlaub Portugal',
+          'Notgroschen',
+        ]);
+        expect(toast).not.toHaveBeenCalled();
+        click(dialog()!, 'Got it');
+        await refresh();
+        expect(TestBed.inject(Router).url).toBe(`/accounts/${SAVINGS_ID}`);
+      });
+
+      it('says whom to ask when the user cannot see the goals (404)', async () => {
+        const { refresh } = await remove(true);
+        await answerCsrf();
+        failWith(DELETE, 409, ErrorCode.ACCOUNT_HAS_GOALS);
+        await settle();
+        failWith(`${URL}/goals`, 404, ErrorCode.NOT_FOUND);
+        await refresh();
+        expect(textOf(dialog())).toContain('Ask a manager to move them to another account.');
+        expect(dialog()?.querySelector('li')).toBeNull();
+      });
+
+      it('shows “Not found” when the account was deleted meanwhile', async () => {
+        const { root, refresh, toast } = await remove(true);
+        await answerCsrf();
+        failWith(DELETE, 404, ErrorCode.NOT_FOUND);
+        await settle();
+        failWith(URL, 404, ErrorCode.NOT_FOUND);
+        await refresh();
+        expect(textOf(root.querySelector('pn-empty-state'))).toContain('Not found');
+        expect(toast.mock.calls[0]?.[0]).toContain('This account no longer exists');
+      });
+
+      it('is not sent offline', async () => {
+        vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        const { toast } = await remove(true);
+        http().expectNone(DELETE);
+        expect(toast.mock.calls[0]?.[0]).toContain('You are offline.');
+      });
     });
 
     it('opens B09 and shows the saved account', async () => {

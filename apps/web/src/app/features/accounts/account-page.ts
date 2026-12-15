@@ -19,6 +19,7 @@ import {
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
+import { PnDialogComponent } from '@manni2805/pane/dialog';
 import { PnIconButton } from '@manni2805/pane/icon-button';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
@@ -36,7 +37,7 @@ import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
-import { AccountActions, type AccountResult } from './account-actions';
+import { AccountActions, type AccountInUse, type AccountResult } from './account-actions';
 import { accountBank } from './account-view';
 import { LoadProblem } from './load-problem';
 
@@ -61,6 +62,7 @@ interface AccountGoals {
     PageHeader,
     PnBanner,
     PnButton,
+    PnDialogComponent,
     PnIconButton,
     PnIconGroup,
     PnList,
@@ -91,6 +93,23 @@ interface AccountGoals {
         }
       </ft-page-header>
       <pn-menu #menu [label]="account()?.name ?? t('nav.accounts')" [items]="menuItems()" />
+      <pn-dialog
+        [title]="t('account.delete.blockedTitle', { name: account()?.name ?? '' })"
+        [open]="inUseOpen()"
+        [actions]="[{ label: t('account.delete.understood'), onClick: closeInUse }]"
+        (closed)="closeInUse()"
+      >
+        @if (inUse()?.goals?.length) {
+          {{ t('account.delete.blockedGoals') }}
+          <ul class="ft-dialog-list" role="list">
+            @for (goal of inUse()?.goals; track goal.id) {
+              <li>{{ goal.name }}</li>
+            }
+          </ul>
+        } @else {
+          {{ t('account.delete.blockedHidden') }}
+        }
+      </pn-dialog>
       <div class="ft-page">
         @if (account(); as current) {
           @if (!online()) {
@@ -244,11 +263,22 @@ export class AccountPage {
         onSelect: () => void this.changeBalance(),
       });
     }
+    if (this.accounts.can('accounts.update', account)) {
+      items.push({
+        label: t('account.delete.action'),
+        icon: 'trash',
+        destructive: true,
+        onSelect: () => void this.remove(),
+      });
+    }
     return items;
   });
   protected readonly goalNames = computed(
     () => new Map(this.parts()?.goals.map(({ id, name }) => [id, name])),
   );
+  /** Why the account cannot be deleted; kept while the dialog closes. */
+  protected readonly inUse = signal<AccountInUse | null>(null);
+  protected readonly inUseOpen = signal(false);
   protected readonly skeleton = delayedLoading(
     computed(() => this.account() === null && this.error() === null),
   );
@@ -298,6 +328,19 @@ export class AccountPage {
     }
   }
 
+  private async remove(): Promise<void> {
+    const account = this.account();
+    if (!account) return;
+    const result = await this.actions.remove(account);
+    if (this.id() !== account.id) return;
+    if (result === 'deleted') this.goToList();
+    else if (result === 'gone') await this.load();
+    else if (result) {
+      this.inUse.set(result);
+      this.inUseOpen.set(true);
+    }
+  }
+  protected readonly closeInUse = (): void => this.inUseOpen.set(false);
   private edit(): Promise<void> {
     return this.run((account) => this.actions.edit(account));
   }
