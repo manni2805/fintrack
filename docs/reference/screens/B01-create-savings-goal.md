@@ -37,6 +37,7 @@ Primary action: “Create savings goal” (`filled lg block`).
 - “3 months” counts calendar months from today on the device; a day that the month does not have becomes its last one. The day stands below the chips. “Choose date” starts from the day of the last chip; a date from 2000 to 2199 is accepted.
 - “Custom” starts with every 1 month.
 - “Target date” is a `pn-field-group` around the chips, which wrap so that every choice is in view. “Repeat” and “Due on” bring their own label, so they need no group (Pane `FieldGroup`).
+- After a failed submit the focus goes to the first field with an error, for the icon to the chosen one, for the target date to the first chip or the date field, for “Custom” to the number ([error focus](_foundations.md)).
 - `ACCOUNT_UNKNOWN` also reads the accounts again. `CLIENT_ID_OUT_OF_WINDOW` and `ID_CONFLICT` as in [B09](B09-add-account.md).
 
 ## Data

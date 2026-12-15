@@ -40,7 +40,12 @@ type Choice = (typeof MONTHS)[number] | 'date' | 'none';
   host: { class: 'ft-stack' },
   template: `
     <ng-container *transloco="let t">
-      <pn-field-group [label]="t('goal.field.targetDate')" [hint]="hint()" [error]="groupError()">
+      <pn-field-group
+        [label]="t('goal.field.targetDate')"
+        [hint]="hint()"
+        [error]="groupError()"
+        [attr.data-invalid]="groupError() ? '' : null"
+      >
         <div class="ft-chips">
           @for (months of monthChoices; track months) {
             <pn-chip

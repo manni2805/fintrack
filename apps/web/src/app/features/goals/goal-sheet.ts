@@ -28,6 +28,7 @@ import { type PnSelectOption, PnSelect } from '@manni2805/pane/select';
 import { PN_SHEET_DATA, PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
 import { PnTextField } from '@manni2805/pane/text-field';
 import { AmountField } from '../../building-blocks/amount-field/amount-field';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { IconPicker } from '../../building-blocks/icon-picker/icon-picker';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { AccountsService } from '../../core/accounts/accounts.service';
@@ -103,6 +104,7 @@ function same(a: unknown, b: unknown): boolean {
       <pn-field-group
         [label]="t('goal.icon')"
         [error]="problems.icon && t(problems.icon.key, problems.icon.params)"
+        [attr.data-invalid]="problems.icon ? '' : null"
       >
         <ft-icon-picker [label]="t('goal.icon')" [(value)]="icon" />
       </pn-field-group>
@@ -221,6 +223,7 @@ export class GoalSheet {
   protected readonly formError = signal<Message | null>(null);
   protected readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
+  private readonly focusError = errorFocus();
 
   constructor() {
     const subscription = inject(SessionService).ended.subscribe(() => this.ref.close());
@@ -233,7 +236,9 @@ export class GoalSheet {
     this.formError.set(null);
     this.target.markAsTouched();
     this.errors.set(this.check());
-    if (this.target.invalid || FIELDS.some((field) => this.errors()[field])) return;
+    if (this.target.invalid || FIELDS.some((field) => this.errors()[field])) {
+      return this.focusError();
+    }
     this.busy.set(true);
     try {
       // Checked above: nothing is missing.
@@ -280,5 +285,6 @@ export class GoalSheet {
     if (!FIELDS.some((field) => errors[field])) {
       this.formError.set(fields['id'] ?? sheetError(error));
     }
+    this.focusError();
   }
 }

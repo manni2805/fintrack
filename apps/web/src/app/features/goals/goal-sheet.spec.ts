@@ -17,12 +17,14 @@ import {
 import { PRIVATE_ID, answerRefresh, openSheet } from '../../../testing/households';
 import {
   answerCsrf,
+  blur,
   button,
   choose,
   click,
   failWith,
   field,
   fieldOf,
+  focused,
   http,
   me,
   problem,
@@ -169,11 +171,51 @@ describe('B01 and B02 savings goal sheet', () => {
       expect(sheet.querySelector('pn-banner')).toBeNull();
     });
 
+    it.each([
+      ['an icon', { icon: field('IS_IN'), targetCents: field('MAX') }, 'Target'],
+      ['an amount', { accountId: field('IS_UUID'), targetCents: field('MAX') }, 'target'],
+      ['an account', { accountId: field('IS_UUID'), dueDate: field('IS_IN') }, 'account'],
+      ['a target date', { dueDate: field('IS_IN'), repeatRule: field('IS_IN') }, '3 months'],
+      ['a rhythm', { 'repeatRule.type': field('IS_IN') }, 'repeat'],
+    ])('moves the focus to %s that the API refuses', async (_name, errors, target) => {
+      const { sheet, refresh } = await create();
+      fill(sheet);
+      click(sheet, 'Create savings goal');
+      await answerCsrf();
+      blur();
+      failWith(POST, 400, ErrorCode.VALIDATION_FAILED, { errors });
+      await refresh();
+      expect(focused()).toBe(target);
+    });
+
+    it('moves the focus to the first field that is missing or cannot be read', async () => {
+      const { sheet, refresh } = await create();
+      const submit = async () => {
+        click(sheet, 'Create savings goal');
+        await refresh();
+        return focused();
+      };
+      click(sheet, 'Choose date');
+      choose(sheet, 'Repeat', 'Custom');
+      await refresh();
+      typeInto(sheet, 'every', '0');
+      expect(await submit()).toBe('name');
+      typeInto(sheet, 'name', 'Urlaub');
+      expect(await submit()).toBe('target');
+      typeInto(sheet, 'target', '100');
+      expect(await submit()).toBe('account');
+      choose(sheet, 'Account', 'Tagesgeld Urlaub');
+      expect(await submit()).toBe('dueDate');
+      click(sheet, 'No target date');
+      expect(await submit()).toBe('every');
+    });
+
     it('says when the household has too many goals', async () => {
       const { sheet, refresh } = await create();
       fill(sheet);
       click(sheet, 'Create savings goal');
       await answerCsrf();
+      blur();
       http()
         .expectOne(POST)
         .flush(
@@ -182,6 +224,7 @@ describe('B01 and B02 savings goal sheet', () => {
         );
       await refresh();
       expect(textOf(sheet.querySelector('pn-banner'))).toContain('100');
+      expect(focused()).toBe('Create savings goal');
     });
 
     it('sends the same id again after a failure, so no second goal is created', async () => {
