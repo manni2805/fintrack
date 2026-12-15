@@ -2,10 +2,10 @@
 
 Source: screen catalogue → S07 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
 
-|                  |                                                                                |
-| ---------------- | ------------------------------------------------------------------------------ |
-| Route (proposal) | `/accounts/:id`                                                                |
-| Navigation       | Sub-page in the Accounts tab; title = account name; `pn-icon-group` (bell, …). |
+|            |                                                                                |
+| ---------- | ------------------------------------------------------------------------------ |
+| Route      | `/accounts/:id`                                                                |
+| Navigation | Sub-page in the Accounts tab; title = account name; `pn-icon-group` (bell, …). |
 
 ## Purpose
 
@@ -32,6 +32,15 @@ One account: keep the balance up to date, see its savings goals and bookings.
 - An account can only be deleted when no savings goal points to it; otherwise the API answers `409 ACCOUNT_HAS_GOALS`, without the goals, because the owner may not be allowed to see them. The dialog lists the goals to move from `GET /api/accounts/:id/goals`; on a `404` there it only says that savings goals use the account. Deleting is final, without undo.
 - “Ignore” stores `attention_ignored_at`: no “Check balance” for another 30 days. Setting the balance ends it.
 - Changing the account itself (name, settings) and deleting it only for the account’s owner or an admin; setting the balance and “Ignore” for the owner, an admin or members with `can_edit` while balances are shared; `ownedByMe` says whether the user is the owner, nobody sees who else is ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)).
+
+## Implementation status
+
+- Built in `features/accounts/account-page.ts`; `AccountActions` opens the sheets and says in a toast how an action ended.
+- An account of another household makes that household active first (online only). Switching the household while the page is open leads to S06.
+- “More actions” lists only what the user may do; without any item the button is missing. A member who may only view still sees the warning “Check balance”, without its actions.
+- Goals and bookings are left out when the API answers `404` for them (the goals are not shared).
+- Deleting while savings goals use the account: the dialog lists the goals the user can see; without any it says to ask a manager.
+- Not built yet: the bell, “Show all” and opening a booking (S08, S05), opening a goal (S03), “View” (B23) and “Layout” (B24).
 
 ## Data
 

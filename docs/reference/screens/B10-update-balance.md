@@ -1,4 +1,4 @@
-# B10 · Update balance
+# B10 · Change balance
 
 Source: screen catalogue → B10 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
 
@@ -22,6 +22,11 @@ Primary action: “Save balance” (`filled lg block`).
 - Sets `balance_updated_at`, also when the amount is the same, and ends an “Ignore”; the badge “Check balance” disappears.
 - Negative amounts are allowed (overdrawn account).
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
+
+## Implementation status
+
+- Built in `features/accounts/balance-sheet.ts`, opened from S07 (button, warning banner, “More actions”). The title is “Change balance”, like the actions that open it.
+- The amount field takes a minus sign (`signed`) and therefore opens the full keyboard: the decimal keypad of iOS has no minus.
 
 ## Data
 

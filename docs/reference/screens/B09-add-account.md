@@ -29,6 +29,14 @@ Primary action: “Add account” (`filled lg block`).
 - Creating needs admin or `can_edit` with shared balances; the creator becomes the owner. Editing the account itself (“Save changes”) only for the owner or an admin.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status
+
+- Built in `features/accounts/account-sheet.ts` for adding and editing. “Save changes” is disabled until something differs; only changed fields are sent, a changed bank always as `bankKey` and `bankName` with one of them `null`.
+- The bank select offers “No bank”, the catalogue and “Other bank”, which shows the field “Name of the bank”. `pn-select` is the native select of the device and shows names only, without logos or initials (Pane candidate).
+- The current balance can be negative, as in B10.
+- `CLIENT_ID_OUT_OF_WINDOW` (the clock of the device is wrong) shows its text above the button; the next try takes a new id. `ID_CONFLICT` shows its text and reads the list again.
+- A failed save has no “Retry” in the banner: the primary action directly below it does the same, as in the household sheets.
+
 ## Data
 
 - `POST /api/households/:hid/accounts`
