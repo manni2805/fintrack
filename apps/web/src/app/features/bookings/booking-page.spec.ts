@@ -157,7 +157,10 @@ describe('S05 transaction', () => {
       const { root, refresh } = await openBooking(bookingInfo());
       more(root)?.click();
       await refresh();
-      expect(items().map((item) => [textOf(item), item.disabled])).toEqual([['Edit', true]]);
+      expect(items().map((item) => [textOf(item), item.disabled])).toEqual([
+        ['Edit', true],
+        ['Delete', true],
+      ]);
       expect(textOf(root.querySelector('pn-banner'))).toContain('You can make changes again');
     });
 

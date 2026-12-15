@@ -471,7 +471,18 @@
     "cycleLocked": "Type, amount and savings goal can’t be changed because this cycle is completed.",
     "edit": "Edit transaction",
     "updated": "Transaction saved",
-    "gone": "This transaction no longer exists, or you can no longer see it."
+    "gone": "This transaction no longer exists, or you can no longer see it.",
+    "delete": {
+      "titleIn": "Delete deposit?",
+      "titleOut": "Delete withdrawal?",
+      "balance": "“{name}” then has {balance} saved.",
+      "notReached": "“{name}” then has {balance} saved and is no longer reached.",
+      "undoHint": "You can undo this right afterwards.",
+      "doneIn": "Deposit deleted",
+      "doneOut": "Withdrawal deleted",
+      "refused": "Not deleted",
+      "cycleCompleted": "This cycle is completed, so its transactions stay. You can only delete the withdrawal that completed it, as long as the next cycle has no transactions yet."
+    }
   },
   "rate": {
     "name": "Savings rate",

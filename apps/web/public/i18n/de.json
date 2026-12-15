@@ -471,7 +471,18 @@
     "cycleLocked": "Art, Betrag und Sparziel lassen sich nicht mehr ändern, weil dieser Durchlauf abgeschlossen ist.",
     "edit": "Transaktion bearbeiten",
     "updated": "Transaktion gespeichert",
-    "gone": "Diese Transaktion gibt es nicht mehr, oder du kannst sie nicht mehr sehen."
+    "gone": "Diese Transaktion gibt es nicht mehr, oder du kannst sie nicht mehr sehen.",
+    "delete": {
+      "titleIn": "Einzahlung löschen?",
+      "titleOut": "Auszahlung löschen?",
+      "balance": "„{name}“ steht danach bei {balance}.",
+      "notReached": "„{name}“ steht danach bei {balance} und ist nicht mehr erreicht.",
+      "undoHint": "Direkt danach kannst du das rückgängig machen.",
+      "doneIn": "Einzahlung gelöscht",
+      "doneOut": "Auszahlung gelöscht",
+      "refused": "Nicht gelöscht",
+      "cycleCompleted": "Dieser Durchlauf ist abgeschlossen, deshalb bleiben seine Transaktionen. Löschen lässt sich nur die Auszahlung, die ihn abgeschlossen hat, solange der nächste Durchlauf noch keine Transaktionen hat."
+    }
   },
   "rate": {
     "name": "Sparrate",

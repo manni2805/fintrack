@@ -1,10 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import type { BookingInfo, BookingWriteResponse, GoalInfo, RateInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnAmount } from '@manni2805/pane/amount';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnCard } from '@manni2805/pane/card';
+import { PnDialogComponent } from '@manni2805/pane/dialog';
 import { PnIcon } from '@manni2805/pane/icon';
 import { PnIconButton } from '@manni2805/pane/icon-button';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
@@ -17,13 +25,16 @@ import { PnTooltip } from '@manni2805/pane/tooltip';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { BookingsService } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { HouseholdsService } from '../../core/households/households.service';
+import type { Message } from '../../core/api/error-message';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
+import { BookingActions } from './booking-actions';
 import { BookingLink } from './booking-link';
 import { BookingSheet } from './booking-sheet';
 
@@ -50,6 +61,7 @@ interface BookingParts {
     PnAmount,
     PnBanner,
     PnCard,
+    PnDialogComponent,
     PnIcon,
     PnIconButton,
     PnIconGroup,
@@ -74,7 +86,7 @@ interface BookingParts {
               : 'transaction.withdrawal'
             : 'transaction.one'
         );
-      <ft-page-header [title]="title" (navigate)="goBack()">
+      <ft-page-header [title]="title" (navigate)="leave()">
         @if (menuItems().length > 0) {
           <pn-icon-group pnTrailing [label]="t('common.moreActions')">
             <pn-tooltip side="start" [label]="t('common.moreActions')">
@@ -89,6 +101,16 @@ interface BookingParts {
         }
       </ft-page-header>
       <pn-menu #menu [label]="title" [items]="menuItems()" />
+      <pn-dialog
+        [title]="t('transaction.delete.refused')"
+        [open]="refusalOpen()"
+        [actions]="[{ label: t('account.delete.understood'), onClick: closeRefusal }]"
+        (closed)="closeRefusal()"
+      >
+        @if (refusal(); as reason) {
+          {{ t(reason.key, reason.params) }}
+        }
+      </pn-dialog>
       <div class="ft-page">
         @if (booking(); as current) {
           @if (!online()) {
@@ -173,7 +195,7 @@ interface BookingParts {
           </div>
         }
         @if (error(); as problem) {
-          <ft-load-problem [error]="problem" (retry)="load()" (back)="goBack()" />
+          <ft-load-problem [error]="problem" (retry)="load()" (back)="leave()" />
         }
       </div>
       @if (parts(); as shown) {
@@ -188,6 +210,8 @@ export class BookingPage {
   private readonly households = inject(HouseholdsService);
   private readonly router = inject(Router);
   private readonly link = inject(BookingLink);
+  private readonly actions = inject(BookingActions);
+  private readonly focus = inject(PageFocus);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   protected readonly format = inject(FormatService);
@@ -229,16 +253,49 @@ export class BookingPage {
       {
         label: this.transloco.translate('common.edit'),
         icon: 'edit',
-        disabled: !this.online(),
+        disabled: !this.online() || this.deleting(),
         onSelect: () => this.edit(),
+      },
+      {
+        label: this.transloco.translate('common.delete'),
+        icon: 'trash',
+        destructive: true,
+        disabled: !this.online() || this.deleting(),
+        onSelect: () => void this.remove(goal),
       },
     ];
   });
+  /** A delete is on its way. */
+  private readonly deleting = signal(false);
+  /** Why the booking cannot be deleted; kept while the dialog closes. */
+  protected readonly refusal = signal<Message | null>(null);
+  protected readonly refusalOpen = signal(false);
+  protected readonly closeRefusal = (): void => this.refusalOpen.set(false);
   private readonly bookingSheet = viewChild(BookingSheet);
 
   private edit(): void {
     const booking = this.booking();
     if (booking) this.bookingSheet()?.edit(booking, this.parts()?.rate ?? null);
+  }
+
+  private async remove(goal: GoalInfo): Promise<void> {
+    const booking = this.booking();
+    if (!booking) return;
+    this.deleting.set(true);
+    const result = await this.actions.remove(booking, goal);
+    this.deleting.set(false);
+    if (!result || !this.page.shows(booking)) return;
+    if (result === 'deleted') {
+      await this.leave();
+      this.focus.keep();
+      return;
+    }
+    if (result !== 'gone') {
+      this.refusal.set(result);
+      this.refusalOpen.set(true);
+    }
+    // Something has changed since the page was read.
+    this.load();
   }
 
   /**
@@ -268,8 +325,8 @@ export class BookingPage {
   }
 
   /** Where the user came from; after a direct visit the goal of the booking. */
-  protected goBack(): void {
+  protected leave(): Promise<void> {
     const booking = this.booking();
-    void this.link.leave(booking ? `/goals/${booking.goalId}` : '/goals');
+    return this.link.leave(booking ? `/goals/${booking.goalId}` : '/goals');
   }
 }
