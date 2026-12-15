@@ -48,7 +48,7 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header [title]="t('nav.settings')" (navigate)="back()" />
+      <ft-page-header inSidebar [title]="t('nav.settings')" (navigate)="back()" />
       <div class="ft-page">
         <section>
           <pn-section-header [title]="t('settings.appearance.title')" />

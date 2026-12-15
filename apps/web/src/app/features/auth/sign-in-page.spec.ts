@@ -23,6 +23,21 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
   afterEach(() => http().verify());
 
+  it.each([
+    ['A02', '/register', ['Create account', 'I already have an account']],
+    ['A03', '/login', ['Sign in', 'Forgot password?', 'Create new account']],
+    ['A04', '/forgot-password', ['Send link']],
+  ])('%s stacks its buttons large and full-width, the primary first', async (_, url, labels) => {
+    const { root } = await openPage(url, { registrationMode: 'open', mailEnabled: true });
+    const buttons = [...root.querySelectorAll('.pn-btn')];
+    expect(buttons.map((b) => textOf(b))).toEqual(labels);
+    expect(buttons[0]?.classList).toContain('pn-btn-filled');
+    for (const b of buttons) {
+      expect(b.classList).toContain('pn-btn-lg');
+      expect(b.classList).toContain('pn-btn-block');
+    }
+  });
+
   describe('A03 sign-in', () => {
     const fill = (root: HTMLElement, password = 'my password 123') => {
       typeInto(root, 'email', 'user@example.com');

@@ -1,15 +1,21 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { ErrorCode, type PreferencesResponse } from '@fintrack/shared';
 import {
   LEVEL_1,
   MemoryStorage,
   answerCsrf,
+  failWith,
   http,
+  me,
   openSignedIn,
   provideTestApp,
+  settle,
   textOf,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
+import { ReloginService } from '../../core/auth/relogin.service';
+import { SessionService } from '../../core/auth/session.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { LANGUAGE_STORAGE_KEY, LanguageService } from '../../i18n/language.service';
 
@@ -72,6 +78,60 @@ describe('S16 Settings', () => {
     });
     await refresh();
     expect(TestBed.inject(ThemeService).appearance().theme).toBe('dark');
+  });
+
+  /**
+   * E5: the PATCH of a choice answers 401, D02 opens and the same user signs in again. `GET
+   * /api/auth/me` still has the old value; the replayed PATCH answers with the new one.
+   */
+  async function saveAcrossRelogin(
+    refresh: () => Promise<void>,
+    answer: PreferencesResponse,
+  ): Promise<void> {
+    await answerCsrf('old');
+    failWith({ method: 'PATCH', url: '/api/me/preferences' }, 401, ErrorCode.UNAUTHENTICATED);
+    await settle();
+    const relogin = TestBed.inject(ReloginService);
+    expect(relogin.open()).toBe(true);
+    const signedIn = relogin.signIn('my password 123');
+    await settle();
+    http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
+    await answerCsrf('new');
+    http().expectOne('/api/auth/me').flush(me({}, 'en'));
+    await signedIn;
+    await settle();
+    http().expectOne({ method: 'PATCH', url: '/api/me/preferences' }).flush(answer);
+    await refresh();
+  }
+
+  const preferences = (change: Partial<PreferencesResponse>): PreferencesResponse => ({
+    activeHouseholdId: '22222222-2222-4222-8222-222222222222',
+    theme: 'system',
+    accent: 'petrol',
+    palette: 'standard',
+    language: 'en',
+    ...change,
+  });
+
+  it('keeps an accent chosen when the session had expired after signing in again (E5)', async () => {
+    const { root, refresh } = await openSignedIn('/settings');
+    root.querySelector<HTMLElement>('.pn-accent-opt[aria-label="Blue"]')?.click();
+    await saveAcrossRelogin(refresh, preferences({ accent: 'blue' }));
+
+    expect(TestBed.inject(ThemeService).appearance().accent).toBe('blue');
+    expect(document.documentElement.getAttribute('data-accent')).toBe('blue');
+    expect(TestBed.inject(SessionService).me()?.preferences.accent).toBe('blue');
+    const checked = root.querySelector('.pn-accent-opt[aria-checked="true"]');
+    expect(checked?.getAttribute('aria-label')).toBe('Blue');
+  });
+
+  it('keeps a language chosen when the session had expired after signing in again (E5)', async () => {
+    const { root, refresh } = await openSignedIn('/settings');
+    root.querySelector<HTMLElement>('[role="radio"][lang="de"]')?.click();
+    await saveAcrossRelogin(refresh, preferences({ language: 'de' }));
+
+    expect(TestBed.inject(LanguageService).lang()).toBe('de');
+    expect(TestBed.inject(SessionService).me()?.preferences.language).toBe('de');
   });
 
   it('heads every section with the same section header (level 2), not with labels or list headers', async () => {

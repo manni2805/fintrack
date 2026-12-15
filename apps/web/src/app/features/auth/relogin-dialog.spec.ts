@@ -63,5 +63,63 @@ describe('D02 re-login dialog', () => {
       await fixture.whenStable();
       expect(document.body.querySelector('.ft-relogin')).toBeNull();
     });
+
+    /** Opens D02 for a signed-in user and returns the dialog and the waiting promise. */
+    async function open(lang: 'de' | 'en' = 'en') {
+      await startSession({}, me({}, lang));
+      const fixture = TestBed.createComponent(ReloginDialog);
+      document.body.append(fixture.nativeElement as HTMLElement);
+      const waiting = TestBed.inject(ReloginService).handle();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const dialog = document.body.querySelector<HTMLElement>('.pn-dialog')!;
+      return { dialog, waiting };
+    }
+
+    it('holds e-mail and password in a native form that "Sign in" submits (Pane 3.20.0)', async () => {
+      const { dialog, waiting } = await open();
+      const form = dialog.querySelector('form');
+      expect(form?.querySelector('input[name="email"]')).not.toBeNull();
+      expect(form?.querySelector('input[name="password"]')).not.toBeNull();
+      const submitted = vi.fn();
+      form?.addEventListener('submit', submitted);
+
+      typeInto(dialog, 'password', 'right one 12345');
+      click(dialog, 'Sign in');
+      expect(submitted).toHaveBeenCalledOnce();
+      await answerCsrf();
+      http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
+      await answerCsrf('new');
+      http().expectOne('/api/auth/me').flush(me());
+      await expect(waiting).resolves.toBe(true);
+    });
+
+    it('submits the form once with Enter in the password field', async () => {
+      const { dialog, waiting } = await open();
+      typeInto(dialog, 'password', 'right one 12345');
+      const password = dialog.querySelector<HTMLInputElement>('input[name="password"]')!;
+      password.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await answerCsrf();
+      http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
+      await answerCsrf('new');
+      http().expectOne('/api/auth/me').flush(me());
+      await expect(waiting).resolves.toBe(true);
+    });
+
+    it.each([
+      ['en', ['Discard input', 'Sign in']],
+      ['de', ['Eingaben verwerfen', 'Anmelden']],
+    ] as const)(
+      'names the safe action after its consequence and puts it first (%s)',
+      async (lang, labels) => {
+        const { dialog } = await open(lang);
+        const actions = [...dialog.querySelectorAll('.pn-dialog-action')].map((a) => textOf(a));
+        expect(actions).toEqual(labels);
+        expect(dialog.querySelector('.pn-dialog-action-primary')?.textContent?.trim()).toBe(
+          labels[1],
+        );
+        TestBed.inject(ReloginService).discard();
+      },
+    );
   });
 });

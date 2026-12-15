@@ -145,7 +145,7 @@
     "relogin": {
       "title": "Please sign in again",
       "body": "Your session has expired. Your entries are kept until you sign in.",
-      "discard": "Discard"
+      "discard": "Discard input"
     },
     "signOutDialog": {
       "title": "Sign out?",

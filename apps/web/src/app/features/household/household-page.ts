@@ -88,7 +88,7 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header [title]="t('nav.household')" (navigate)="go(homeUrl)">
+      <ft-page-header inSidebar [title]="t('nav.household')" (navigate)="go(homeUrl)">
         <pn-icon-group pnTrailing [label]="t('common.moreActions')">
           <pn-tooltip [label]="t('common.moreActions')">
             <button

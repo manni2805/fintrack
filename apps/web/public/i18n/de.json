@@ -145,7 +145,7 @@
     "relogin": {
       "title": "Bitte erneut anmelden",
       "body": "Deine Sitzung ist abgelaufen. Deine Eingaben bleiben erhalten, bis du dich anmeldest.",
-      "discard": "Verwerfen"
+      "discard": "Eingaben verwerfen"
     },
     "signOutDialog": {
       "title": "Abmelden?",
@@ -328,12 +328,12 @@
     "monthly": "{amount} monatlich"
   },
   "exemption": {
-    "order": "Freistellungsauftrag",
+    "order": "Freistellungs\u00adauftrag",
     "usage": "Nutzung",
     "almostUsedUp": "Fast ausgeschöpft",
     "mode": {
-      "single": "Einzelveranlagung",
-      "joint": "Zusammenveranlagung"
+      "single": "Einzel\u00adveranlagung",
+      "joint": "Zusammen\u00adveranlagung"
     }
   },
   "settings": {
@@ -556,7 +556,7 @@
     },
     "copyFailed": "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn selbst.",
     "recovery": {
-      "title": "Wiederherstellungscodes sichern",
+      "title": "Wieder\u00adherstellungs\u00adcodes sichern",
       "keep": "Bewahre diese Codes außerhalb deines Handys auf, zum Beispiel auf Papier oder in einem Passwortmanager. Ohne sie kannst du dich nicht anmelden, wenn du das Handy verlierst.",
       "once": "Jeder Code gilt einmal. FinTrack zeigt sie nur jetzt.",
       "copy": "Kopieren",
@@ -575,7 +575,7 @@
       "codesLeft": "{n, plural, one {Noch # Wiederherstellungscode} other {Noch # Wiederherstellungscodes}}",
       "fewCodes": "{n, plural, =0 {Keine Wiederherstellungscodes mehr übrig.} one {Nur noch # Wiederherstellungscode übrig.} other {Nur noch # Wiederherstellungscodes übrig.}} Erstelle neue, bevor du sie brauchst.",
       "required": "Dieses FinTrack verlangt die Zwei-Faktor-Anmeldung, deshalb kannst du sie nicht ausschalten.",
-      "newCodes": "Neue Wiederherstellungscodes",
+      "newCodes": "Neue Wieder\u00adherstellungs\u00adcodes",
       "newCodesText": "Die alten Wiederherstellungscodes gelten dann nicht mehr. Gib zum Fortfahren dein aktuelles Passwort und einen Code ein.",
       "newCodesSubmit": "Neue Codes erstellen",
       "replace": "Authenticator ersetzen",

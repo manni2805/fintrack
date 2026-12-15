@@ -72,7 +72,8 @@ export const APPEARANCE_STORAGE = new InjectionToken<Storage | undefined>('APPEA
  *
  * The choice is cached on the device so the first render already uses it (`provideAppearance()`).
  *
- * After sign-in `SessionService` applies the account setting (`useAccountAppearance()`); S16 saves a
+ * When a session starts `SessionService` applies the account setting (`useAccountAppearance()`);
+ * the same user signing in again in D02 keeps what the screen shows (E5). S16 saves a
  * choice with `PATCH /api/me/preferences` while online (offline: device only, no deferred write –
  * ADR 0014).
  */

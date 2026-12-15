@@ -14,7 +14,7 @@ Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../a
 ## Layout
 
 - Fields E-mail, Password, “Show password”.
-- Primary action “Sign in”; below it “Forgot password?” and “Create new account” (`plain`).
+- Primary action “Sign in” (`filled`); below it “Forgot password?” and “Create new account” (`plain`), all three `lg block` and stacked.
 
 ## Actions
 

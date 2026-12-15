@@ -338,6 +338,13 @@ export class SessionService {
     this.codeAccepted = false;
   }
 
+  /**
+   * Takes the user of `GET /api/auth/me`. The account's appearance and language apply when a
+   * session of this user starts here (start, A03, a different user). The same user carrying on –
+   * D02 after an expired session, a refresh after a household change – keeps what the screen shows:
+   * it already holds the user's latest choices, whose writes the interceptor sends again after D02
+   * and whose answers update `me`; the older values of `/me` would undo them (E5).
+   */
   private signedIn(me: MeResponse): void {
     const before = this.meState()?.user.id;
     if (before !== undefined && before !== me.user.id) {
@@ -346,6 +353,7 @@ export class SessionService {
       this.endedSubject.next();
     }
     this.meState.set(me);
+    if (before === me.user.id) return;
     this.theme.useAccountAppearance(me.preferences);
     this.language.useAccountLanguage(me.preferences.language);
   }
