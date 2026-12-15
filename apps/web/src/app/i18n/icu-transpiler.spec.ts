@@ -46,6 +46,16 @@ describe('IcuTranspiler', () => {
     );
   });
 
+  it.each<['de' | 'en', string]>([
+    ['de', 'Höchstens 1.234,50\u00a0€ – so viel ist angespart.'],
+    ['en', 'At most €1,234.50 – that’s how much is saved.'],
+  ])('%s: shows an amount in cents as money (ADR 0017)', (lang, text) => {
+    const { transloco, language } = setup();
+    language.use(lang);
+    const key = 'errors.field.WITHDRAWAL_EXCEEDS_SAVED';
+    expect(transloco.translate(key, { maxCents: 123_450 })).toBe(text);
+  });
+
   it('returns texts without placeholders unchanged', () => {
     const { transloco, language } = setup();
     language.use('de');

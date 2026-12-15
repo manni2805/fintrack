@@ -1,10 +1,29 @@
-import { Location } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DOCUMENT, Location } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
-import type { BookingInfo, GoalCycleInfo, GoalInfo, RateInfo } from '@fintrack/shared';
+import {
+  type BookingInfo,
+  type BookingType,
+  type BookingWriteResponse,
+  type GoalCycleInfo,
+  type GoalInfo,
+  type RateInfo,
+  goalProgress,
+} from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBadge } from '@manni2805/pane/badge';
 import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
 import { PnIconButton } from '@manni2805/pane/icon-button';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
@@ -19,12 +38,14 @@ import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
+import { newestBookings } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { accountBank } from '../accounts/account-view';
+import { BookingSheet } from '../bookings/booking-sheet';
 import { GoalActions } from './goal-actions';
 import type { GoalsPageState } from './goals-page';
 
@@ -39,18 +60,21 @@ interface GoalParts {
 }
 
 /**
- * S03 · Savings goal: the progress, details, savings rates and last bookings of one goal. A goal
- * the user cannot see does not exist (404, ADR 0011). Rates and bookings are read-only until their
- * sheets exist (B04, B06, B07, S04, S05).
+ * S03 · Savings goal: the progress, details, savings rates and last bookings of one goal, and
+ * depositing and withdrawing (B04). A goal the user cannot see does not exist (404, ADR 0011).
+ * Savings rates cannot be changed, and a booking cannot be opened, until their pages exist (B06,
+ * B07, S04, S05).
  */
 @Component({
   selector: 'ft-goal-page',
   imports: [
+    BookingSheet,
     GoalHeaderCard,
     LoadProblem,
     PageHeader,
     PnBadge,
     PnBanner,
+    PnButton,
     PnIconButton,
     PnIconGroup,
     PnList,
@@ -89,7 +113,38 @@ interface GoalParts {
             </pn-banner>
           }
           @let repeats = current.repeatRule.type !== 'none';
-          <ft-goal-header-card [goal]="current" [cycle]="repeats ? current.cycleNo : null" />
+          <div class="ft-stack">
+            <ft-goal-header-card [goal]="current" [cycle]="repeats ? current.cycleNo : null" />
+            @if (mayChange()) {
+              <div class="ft-goal-actions">
+                <button
+                  #deposit
+                  pnButton
+                  type="button"
+                  variant="filled"
+                  size="lg"
+                  block
+                  aria-haspopup="dialog"
+                  [disabled]="!online()"
+                  (click)="book('in')"
+                >
+                  {{ t('transaction.doDeposit') }}
+                </button>
+                <button
+                  pnButton
+                  type="button"
+                  variant="tinted"
+                  size="lg"
+                  block
+                  aria-haspopup="dialog"
+                  [disabled]="!online() || current.savedCents === 0"
+                  (click)="book('out')"
+                >
+                  {{ t('transaction.doWithdraw') }}
+                </button>
+              </div>
+            }
+          </div>
           <section>
             <pn-section-header [title]="t('goal.details')" />
             <pn-list>
@@ -202,6 +257,9 @@ interface GoalParts {
           }
         </pn-list>
       </pn-sheet>
+      @if (goal(); as current) {
+        <ft-booking-sheet [goal]="current" (booked)="onBooked($event)" (outdated)="load()" />
+      }
     </ng-container>
   `,
 })
@@ -215,6 +273,8 @@ export class GoalPage {
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
   private readonly location = inject(Location);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly page = new HouseholdRecordPage<GoalInfo, GoalParts>({
     get: (id) => this.goals.get(id),
     parts: async (goal) => {
@@ -233,11 +293,17 @@ export class GoalPage {
   protected readonly error = this.page.error;
   protected readonly skeleton = delayedLoading(this.page.loading);
   protected readonly cyclesOpen = signal(false);
-  /** "More actions"; empty without the right to change the goal (ADR 0011). */
+  private readonly bookingSheet = viewChild(BookingSheet);
+  private readonly deposit = viewChild('deposit', { read: ElementRef<HTMLElement> });
+  /** ADR 0011: `goals.write` in the household of the goal. */
+  protected readonly mayChange = computed(() => {
+    const goal = this.goal();
+    return goal !== null && this.goals.mayChange(goal);
+  });
+  /** "More actions"; empty without the right to change the goal. */
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
     this.language.lang();
-    const goal = this.goal();
-    if (!goal || !this.goals.mayChange(goal)) return [];
+    if (!this.mayChange()) return [];
     const t = (key: string) => this.transloco.translate<string>(key);
     return [
       { label: t('goal.edit'), icon: 'edit', onSelect: () => void this.edit() },
@@ -266,6 +332,39 @@ export class GoalPage {
       ...(endRule.type === 'count' && { n: endRule.count }),
     });
     return `${next} · ${end}`;
+  }
+
+  protected book(type: BookingType): void {
+    this.bookingSheet()?.start(type);
+  }
+
+  /** Shows what the booking did; one for another goal changes nothing here. */
+  protected onBooked({ booking, goals }: BookingWriteResponse): void {
+    const before = this.goal();
+    const now = goals.find(({ id }) => id === before?.id);
+    if (!before || !now) return;
+    this.page.record.set(now);
+    this.page.parts.update(
+      (parts) => parts && { ...parts, bookings: newestBookings(parts.bookings, booking, now) },
+    );
+    // A new cycle adds to the previous ones, and rates can end with the goal.
+    const changesMore =
+      now.cycleNo !== before.cycleNo || goalProgress(now).reached !== goalProgress(before).reached;
+    if (changesMore || this.page.isReading()) this.load();
+    if (now.savedCents === 0) this.keepFocus();
+  }
+
+  /** “Withdraw” opened the sheet and is now disabled, so the focus cannot return to it. */
+  private keepFocus(): void {
+    afterNextRender(
+      () => {
+        const focus = this.document.activeElement;
+        const lost =
+          !focus || focus === this.document.body || focus.matches(':disabled, [inert] *');
+        if (lost) this.deposit()?.nativeElement.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   private edit(): Promise<void> {

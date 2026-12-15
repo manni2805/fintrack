@@ -1,0 +1,80 @@
+import { TestBed } from '@angular/core/testing';
+import { click, provideTestApp, textOf, typeInto } from '../../../testing/test-app';
+import { CLOCK } from '../../core/clock';
+import { LanguageService } from '../../i18n/language.service';
+import { BookingDateField } from './booking-date-field';
+
+describe('BookingDateField', () => {
+  /** The field shortly before midnight of the device on 1 January 2027. */
+  async function create() {
+    let now = new Date(2027, 0, 1, 23, 50);
+    TestBed.configureTestingModule({
+      providers: [...provideTestApp(), { provide: CLOCK, useValue: () => now }],
+    });
+    TestBed.inject(LanguageService).useAccountLanguage('en');
+    const fixture = TestBed.createComponent(BookingDateField);
+    fixture.componentRef.setInput('value', '2027-01-01');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    return {
+      root,
+      value: () => fixture.componentInstance.value(),
+      pressed: () => [...root.querySelectorAll('button[aria-pressed="true"]')].map(textOf),
+      later: (date: Date) => (now = date),
+      choose: async (label: string) => {
+        click(root, label);
+        await fixture.whenStable();
+      },
+      type: async (date: string) => {
+        typeInto(root, 'bookingDate', date);
+        await fixture.whenStable();
+      },
+    };
+  }
+
+  it('starts with today and offers the two days before', async () => {
+    const { root, pressed, value, choose } = await create();
+    expect([...root.querySelectorAll('button')].map(textOf)).toEqual([
+      'Today',
+      'Yesterday',
+      '2 days ago',
+      'Other date',
+    ]);
+    expect(pressed()).toEqual(['Today']);
+    expect(root.querySelector('input')).toBeNull();
+    await choose('Yesterday');
+    expect(value()).toBe('2026-12-31');
+    await choose('2 days ago');
+    expect(value()).toBe('2026-12-30');
+    expect(pressed()).toEqual(['2 days ago']);
+  });
+
+  it('keeps the chosen chip when it is tapped again', async () => {
+    const { pressed, value, choose } = await create();
+    await choose('Today');
+    expect(pressed()).toEqual(['Today']);
+    expect(value()).toBe('2027-01-01');
+  });
+
+  it('takes another date from 2000 up to today', async () => {
+    const { root, value, choose, type } = await create();
+    await choose('Other date');
+    expect(value()).toBeUndefined();
+    const input = root.querySelector('input');
+    expect([input?.min, input?.max]).toEqual(['2000-01-01', '2027-01-01']);
+    await type('2026-11-03');
+    expect(value()).toBe('2026-11-03');
+    await type('2027-01-02');
+    expect(value()).toBeUndefined();
+    await type('1999-12-31');
+    expect(value()).toBeUndefined();
+  });
+
+  it('follows the clock past midnight', async () => {
+    const { value, choose, later } = await create();
+    later(new Date(2027, 0, 2, 0, 5));
+    expect(value()).toBe('2027-01-01');
+    await choose('Yesterday');
+    expect(value()).toBe('2027-01-01');
+  });
+});

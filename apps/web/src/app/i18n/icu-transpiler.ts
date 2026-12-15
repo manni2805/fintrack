@@ -5,7 +5,10 @@ import {
   provideTranslocoTranspiler,
 } from '@jsverse/transloco';
 import { IntlMessageFormat } from 'intl-messageformat';
+import { formatMoney } from '../core/format/money';
 import { languageFromLocale } from './language.service';
+
+type Params = Record<string, unknown>;
 
 /**
  * Evaluates the ICU messages of the translation files (`{name}`, `{n, plural, one {…} other {…}}`)
@@ -16,6 +19,9 @@ import { languageFromLocale } from './language.service';
  * Numbers in `#` and plural rules follow Transloco's active language (`de-DE` / `en-GB`), set
  * through `onLangChanged`; the `lang` argument of `translate()` picks the file but not the number
  * and plural locale. `LanguageService` keeps Transloco and Pane on the same language. Tags are text.
+ *
+ * A parameter whose name ends in `Cents` is an amount in whole cents, as the API sends it in its
+ * errors (ADR 0017), and is shown as money: `{maxCents}` → `80,00 €` / `€80.00`.
  */
 @Injectable()
 export class IcuTranspiler implements TranslocoTranspiler {
@@ -26,7 +32,7 @@ export class IcuTranspiler implements TranslocoTranspiler {
   transpile({ value, params }: TranspileParams): unknown {
     if (typeof value !== 'string' || !value.includes('{')) return value;
     try {
-      return this.format(value).format(params ?? {});
+      return this.format(value).format(this.amounts(params ?? {}));
     } catch {
       // A missing parameter or a broken message: show the text rather than break the page. The
       // translation tests make sure every message parses.
@@ -36,6 +42,17 @@ export class IcuTranspiler implements TranslocoTranspiler {
 
   onLangChanged(lang: string): void {
     this.locale = toLocale(lang);
+  }
+
+  private amounts(params: Params): Params {
+    return Object.fromEntries(
+      Object.entries(params).map(([name, value]) => [
+        name,
+        name.endsWith('Cents') && typeof value === 'number'
+          ? formatMoney(value, this.locale)
+          : value,
+      ]),
+    );
   }
 
   private format(message: string): IntlMessageFormat {

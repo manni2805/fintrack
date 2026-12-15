@@ -125,6 +125,26 @@
   color: var(--ink);
 }
 
+/* S03: "Deposit" and "Withdraw" side by side, below each other where they do not fit. */
+.ft-goal-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-3);
+}
+
+/* B08: the trophy, the name and the amount of a reached goal, centred. */
+.ft-goal-reached {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+  text-align: center;
+}
+.ft-goal-reached > p {
+  max-width: 100%;
+  margin: 0;
+}
+
 /* Goal rows (building-blocks/goal/goal-list): the progress bar sits in the subtitle of a
    pn-list-row, between the due line and the amounts. Pane clamps a subtitle to two lines, so each
    text line stays on one line and ends in an ellipsis when it is too long; a wrapped due line

@@ -425,7 +425,10 @@
       "title": "Delete “{name}”?",
       "text": "The goal is deleted for good, with its transactions, savings rates and previous cycles. This can’t be undone.",
       "done": "“{name}” deleted"
-    }
+    },
+    "reachedText": "Well done! You’ve saved the full amount.",
+    "payOutNow": "Pay out now",
+    "payOutLater": "Pay out later"
   },
   "transaction": {
     "deposit": "Deposit",
@@ -435,7 +438,28 @@
     "count": "{n, plural, one {# transaction} other {# transactions}}",
     "depositSaved": "Deposit saved",
     "line": "{date} · {type}",
-    "lineRate": "{date} · Savings rate · {type}"
+    "lineRate": "{date} · Savings rate · {type}",
+    "type": "Type",
+    "typeIn": "+ Deposit",
+    "typeOut": "− Withdrawal",
+    "balanceAfterwards": "{amount} · Balance afterwards {balance}",
+    "balanceRestarts": "{amount} · Balance afterwards {balance}. The goal then starts again.",
+    "date": "Date",
+    "otherDate": "Other date",
+    "bookedOn": "Booked on",
+    "dateMissing": "Choose a date from 2000 up to today.",
+    "goal": "Savings goal",
+    "goalPlaceholder": "Choose a savings goal",
+    "note": "Note (optional)",
+    "notePlaceholder": "e.g. Christmas bonus",
+    "noteHint": "At most {max} characters.",
+    "saveDeposit": "Save deposit",
+    "saveWithdrawal": "Save withdrawal",
+    "withdrawalSaved": "Withdrawal saved",
+    "depositSavedFor": "Deposit into “{name}” saved",
+    "withdrawalSavedFor": "Withdrawal from “{name}” saved",
+    "restarted": "Paid out – “{name}” starts again at {zero}",
+    "amount": "Amount"
   },
   "rate": {
     "name": "Savings rate",
@@ -522,9 +546,6 @@
     }
   },
   "errors": {
-    "withdrawal": {
-      "exceedsSaved": "At most {max} – that’s how much is saved."
-    },
     "required": "Required",
     "amount": {
       "invalid": "Enter an amount such as {example}.",
