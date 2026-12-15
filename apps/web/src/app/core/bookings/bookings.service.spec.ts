@@ -1,0 +1,156 @@
+import { TestBed } from '@angular/core/testing';
+import {
+  type BookingCreateRequest,
+  type BookingInfo,
+  type BookingWriteResponse,
+  type GoalInfo,
+} from '@fintrack/shared';
+import { GOAL_ID, bookingInfo, goalInfo } from '../../../testing/accounts';
+import { PRIVATE_ID } from '../../../testing/households';
+import { answerCsrf, http, me, provideTestApp, startSession } from '../../../testing/test-app';
+import { GoalsService } from '../goals/goals.service';
+import { BookingsService, newestBookings } from './bookings.service';
+
+const POST = { method: 'POST', url: `/api/households/${PRIVATE_ID}/bookings` };
+
+describe('BookingsService', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp() }));
+  afterEach(() => http().verify());
+
+  /** Books `request` for a goal known as `before`; the API answers with the goal as `after`. */
+  async function book(
+    request: Partial<BookingCreateRequest>,
+    before: GoalInfo,
+    after: Partial<GoalInfo>,
+    answer: Partial<BookingWriteResponse> = {},
+  ) {
+    const body: BookingCreateRequest = {
+      id: 'b1',
+      goalId: GOAL_ID,
+      type: 'in',
+      amountCents: 1_000,
+      bookingDate: '2026-12-15',
+      note: null,
+      ...request,
+    };
+    await startSession({}, me());
+    const loading = TestBed.inject(GoalsService).load();
+    http()
+      .expectOne(`/api/households/${PRIVATE_ID}/goals`)
+      .flush([before, goalInfo({ id: 'other', name: 'Auto' })]);
+    await loading;
+    const saved = TestBed.inject(BookingsService).create(PRIVATE_ID, body, before);
+    await answerCsrf();
+    const post = http().expectOne(POST);
+    expect(post.request.body).toEqual(body);
+    post.flush({
+      booking: bookingInfo({ ...body, note: null, cycleNo: before.cycleNo }),
+      goals: [{ ...before, ...after }],
+      events: [],
+      ...answer,
+    });
+    return saved;
+  }
+
+  it('puts the goals of the answer into the list', async () => {
+    const before = goalInfo({ savedCents: 5_000 });
+    const events = [{ type: 'goalReached' as const, goalId: GOAL_ID, cycleNo: 1 }];
+    const answer = await book({}, before, { savedCents: 6_000 }, { events });
+    expect(answer.events).toEqual(events);
+    expect(
+      TestBed.inject(GoalsService)
+        .list()
+        ?.map(({ name, savedCents }) => [name, savedCents]),
+    ).toEqual([
+      ['Auto', 163_000],
+      ['Urlaub Portugal', 6_000],
+    ]);
+  });
+
+  // A repeated request answers without events (ADR 0017), though the first one may have had some.
+  describe('works out what a repeated request does not say', () => {
+    const open = goalInfo({ savedCents: 9_000, targetCents: 10_000 });
+    const yearly = goalInfo({ savedCents: 1_000, repeatRule: { type: 'yearly' }, cycleNo: 2 });
+    const restarted = { savedCents: 0, cycleNo: 3 };
+
+    it.each<
+      [string, GoalInfo, Partial<BookingCreateRequest>, Partial<GoalInfo>, string | undefined]
+    >([
+      ['this deposit reached the goal', open, {}, { savedCents: 10_000 }, 'goalReached'],
+      ['the goal is not reached', open, { amountCents: 999 }, { savedCents: 9_999 }, undefined],
+      [
+        'the goal was reached before',
+        { ...open, savedCents: 10_000 },
+        {},
+        { savedCents: 11_000 },
+        undefined,
+      ],
+      ['others deposited meanwhile', open, {}, { savedCents: 10_500 }, undefined],
+      [
+        'the target was changed meanwhile',
+        open,
+        { amountCents: 500 },
+        { savedCents: 9_500, targetCents: 9_500 },
+        undefined,
+      ],
+      ['this payout ended the cycle', yearly, { type: 'out' }, restarted, 'cycleRestarted'],
+      [
+        'the goal does not repeat',
+        { ...yearly, repeatRule: { type: 'none' } },
+        { type: 'out' },
+        { savedCents: 0 },
+        undefined,
+      ],
+      [
+        'another payout ended the cycle',
+        yearly,
+        { type: 'out', amountCents: 500 },
+        restarted,
+        undefined,
+      ],
+    ])('%s', async (_, before, request, after, event) => {
+      const answer = await book(request, before, after);
+      expect(answer.events.map(({ type }) => type)).toEqual(event ? [event] : []);
+      if (event) {
+        expect(answer.events[0]).toMatchObject({
+          goalId: GOAL_ID,
+          cycleNo: after.cycleNo ?? before.cycleNo,
+        });
+      }
+    });
+  });
+
+  describe('newestBookings', () => {
+    const on = (id: string, bookingDate: string, more: Partial<BookingInfo> = {}) =>
+      bookingInfo({ id, bookingDate, ...more });
+    const ids = (bookings: BookingInfo[]) => bookings.map(({ id }) => id);
+
+    it('puts a booking where its date belongs, a later one of the same day first', () => {
+      const shown = [on('c', '2026-12-10'), on('a', '2026-11-01')];
+      const added = on('b', '2026-12-10', { createdAt: '2026-12-15T10:00:00.000Z' });
+      expect(ids(newestBookings(shown, added, goalInfo()))).toEqual(['b', 'c', 'a']);
+      expect(ids(newestBookings(shown, on('d', '2026-10-01'), goalInfo()))).toEqual([
+        'c',
+        'a',
+        'd',
+      ]);
+    });
+
+    it('keeps five, each once', () => {
+      const shown = ['5', '4', '3', '2', '1'].map((day) => on(day, `2026-12-0${day}`));
+      expect(ids(newestBookings(shown, on('6', '2026-12-06'), goalInfo()))).toEqual([
+        '6',
+        '5',
+        '4',
+        '3',
+        '2',
+      ]);
+      expect(ids(newestBookings(shown, on('3', '2026-12-03'), goalInfo()))).toHaveLength(5);
+    });
+
+    it('has none of a cycle that has ended', () => {
+      const payout = on('b', '2026-12-15', { type: 'out' });
+      expect(newestBookings([on('a', '2026-12-01')], payout, goalInfo({ cycleNo: 2 }))).toEqual([]);
+    });
+  });
+});
