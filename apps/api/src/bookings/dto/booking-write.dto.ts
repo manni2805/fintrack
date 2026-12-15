@@ -123,6 +123,15 @@ export class BookingWriteResponseDto
 }
 
 export class BookingUpdateRequestDto implements BookingUpdateRequest {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Moves the booking into the current cycle of another goal of the household (field error GOAL_UNKNOWN). The rules of the saved amount hold for both goals; those of the goal it leaves are field errors of `goalId`.',
+  })
+  @IfPresent()
+  @IsUUID()
+  goalId?: string;
+
   @ApiPropertyOptional({ enum: BOOKING_TYPES })
   @IfPresent()
   @IsIn(BOOKING_TYPES)

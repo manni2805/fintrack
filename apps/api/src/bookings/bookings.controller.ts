@@ -37,13 +37,13 @@ export class BookingsController {
   @ApiOperation({
     summary: 'Edit a booking',
     description:
-      'Only the fields sent change; `editedAt` only if a value changes. A booking of a completed cycle keeps its amount and type: only the date and the note can change.',
+      'Only the fields sent change; `editedAt` only if a value changes. Another `goalId` moves the booking into the current cycle of that goal; the answer has both goals, the new one first. A booking of a completed cycle keeps its goal, amount and type: only the date and the note can change.',
   })
   @ApiOkResponse({ type: BookingWriteResponseDto })
   @ApiResponse({
     status: 400,
     ...problemResponse(
-      'VALIDATION_FAILED; field errors `bookingDate: DATE_IN_FUTURE`, `amountCents: WITHDRAWAL_EXCEEDS_SAVED` with `maxCents`, `amountCents: DEPOSIT_ALREADY_WITHDRAWN` with `minCents`, `amountCents: SAVED_TOO_HIGH`.',
+      'VALIDATION_FAILED; field errors `goalId: GOAL_UNKNOWN`, `goalId: DEPOSIT_ALREADY_WITHDRAWN` with `minCents` and `goalId: SAVED_TOO_HIGH` for the goal a move leaves, `bookingDate: DATE_IN_FUTURE`, `amountCents: WITHDRAWAL_EXCEEDS_SAVED` with `maxCents`, `amountCents: DEPOSIT_ALREADY_WITHDRAWN` with `minCents`, `amountCents: SAVED_TOO_HIGH`.',
     ),
   })
   @ApiResponse({ status: 401, ...unauthenticated })

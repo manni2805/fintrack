@@ -176,11 +176,13 @@ describe('PATCH /api/bookings/:id (B05)', () => {
     });
 
     it('keeps its amount, type and goal', async () => {
+      const other = await seedGoal(t.app, hid, account);
       for (const [id, values] of [
         [deposit, { amountCents: 801 }],
         [deposit, { type: 'out' }],
         [payout, { amountCents: 1 }],
         [payout, { type: 'in' }],
+        [payout, { goalId: other }],
       ] as const) {
         const response = await update('editor', id, values);
         expect(response.status).toBe(409);

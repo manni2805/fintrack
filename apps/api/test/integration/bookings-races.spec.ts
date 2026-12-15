@@ -172,6 +172,20 @@ describe('bookings under the household lock', () => {
       expect(await saved()).toBe(300);
     });
 
+    it('moves nothing if the other goal was deleted while the request waited', async () => {
+      const id = await seedBooking(t.app, hid, goal);
+      const other = await seedGoal(t.app, hid, account);
+      const [response] = await whileLocked(
+        t.dataSource,
+        householdLock(hid),
+        [update('editor', id, { goalId: other })],
+        (runner) => runner.query('DELETE FROM goal WHERE id = $1', [other]),
+      );
+      expect(response!.status).toBe(400);
+      expect(response!.body).toMatchObject({ errors: { goalId: { code: 'GOAL_UNKNOWN' } } });
+      expect((await t.storedBookings(hid))[0]).toMatchObject({ goalId: goal, editedAt: null });
+    });
+
     it('changes nothing if the booking was deleted while the request waited', async () => {
       const id = await seedBooking(t.app, hid, goal);
       const [response] = await whileLocked(
