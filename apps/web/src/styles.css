@@ -81,7 +81,7 @@
   gap: var(--space-3);
 }
 
-.ft-goal-grid .pn-card {
+.ft-goal-grid > .ft-goal-card > * {
   height: 100%;
 }
 
