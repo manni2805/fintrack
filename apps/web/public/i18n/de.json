@@ -681,7 +681,8 @@
       "proofWithCode": "Gib zum Löschen dein aktuelles Passwort und einen Code ein.",
       "keep": "Konto behalten",
       "unanswered": "Keine Antwort von FinTrack. Dein Konto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal.",
-      "notYet": "Keine Antwort von FinTrack. Dein Konto ist noch nicht gelöscht. Versuche es noch einmal."
+      "notYet": "Keine Antwort von FinTrack. Dein Konto ist noch nicht gelöscht. Versuche es noch einmal.",
+      "signedInAgain": "Du bist wieder angemeldet, aber dein Konto ist noch nicht gelöscht."
     }
   },
   "more": {

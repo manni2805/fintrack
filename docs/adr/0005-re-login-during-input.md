@@ -22,12 +22,21 @@ Chosen option: "re-login dialog over the form", because it keeps the input witho
 - The input stays in component memory only – never in `localStorage`, IndexedDB or the service-worker cache.
 - After sign-in the app fetches a new CSRF token and sends the original request again with the same client-generated ID (idempotent, [ADR 0017](0017-api-conventions.md)).
 - If a **different** user signs in (the user id differs), the input is discarded, all caches are cleared and the app opens S01.
+- A request that cannot be undone is the exception: it is not sent again ([below](#exception-requests-that-cannot-be-undone)).
 - A 401 on a read (navigation) shows the same dialog without a replay. Login rate limits apply; the dialog shows the waiting time on 429.
 
 ### Consequences
 
 - Good: no lost input, no financial data at rest on the device.
 - Bad: a page reload while the dialog is open loses the input (accepted).
+
+### Exception: requests that cannot be undone
+
+Added on 2026-12-15 (the owner's security decision) for deleting the user account ([B26](../reference/screens/B26-delete-account.md)).
+
+Signing in again proves who sits there, not that they still want to delete the account: the dialog asks for a password to keep an input, it does not name the deletion, and time may have passed. So D02 opens as for every other request, but afterwards the request is not repeated. The sheet is still open and says in one sentence that the user is signed in again and that the account is not deleted yet; the user presses the button again. The password stays in the memory of the form as before. A one-time code is cleared, because the sign-in may have used it up.
+
+In the web app the request carries the context token `NO_REPLAY`: the interceptor opens the dialog, and the caller gets the `401` once the same user is signed in. Requests that only save an input keep the rule above.
 
 ## More information
 

@@ -681,7 +681,8 @@
       "proofWithCode": "Enter your current password and a code to delete your account.",
       "keep": "Keep account",
       "unanswered": "No answer from FinTrack. Your account may already be deleted. Check your connection and try again.",
-      "notYet": "No answer from FinTrack. Your account isn’t deleted yet. Try again."
+      "notYet": "No answer from FinTrack. Your account isn’t deleted yet. Try again.",
+      "signedInAgain": "You’re signed in again, but your account isn’t deleted yet."
     }
   },
   "more": {

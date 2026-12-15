@@ -21,7 +21,7 @@ import type { Message } from '../../core/api/error-message';
 import { Connectivity } from '../../core/network/connectivity';
 import { MfaCodeField } from './code-field';
 import { focusStep } from './focus-step';
-import { StepErrors } from './step-errors';
+import { StepErrors, StepFailure } from './step-errors';
 
 let nextId = 0;
 
@@ -161,8 +161,11 @@ export class MfaProofStep {
       await this.prove()({ currentPassword: password, code: this.code() });
     } catch (error) {
       this.errors.show(error);
-      if (this.errors.fields()['currentPassword']) this.passwordField()?.focus();
-      else if (this.errors.fields()['code'] && this.codeField()) this.codeField()?.focus();
+      const codeUsed = error instanceof StepFailure && error.codeUsed;
+      if (codeUsed) this.code.set('');
+      const { currentPassword, code } = this.errors.fields();
+      if (currentPassword) this.passwordField()?.focus();
+      else if ((code || codeUsed) && this.codeField()) this.codeField()?.focus();
       // A code field that the API has just asked for, or the button.
       else this.focusError();
     } finally {

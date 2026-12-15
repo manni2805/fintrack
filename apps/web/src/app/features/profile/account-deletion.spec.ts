@@ -218,12 +218,22 @@ describe('deleting the account (B26)', () => {
       return outcome;
     }
 
-    it('the same user signs in again: the request is sent again, as every other one', async () => {
-      await expire();
+    it('the same user signs in again: the deletion is not sent again, only by the user', async () => {
+      const outcome = await expire();
       await signInAgain();
-      const replay = http().expectOne(URL);
-      expect(replay.request.headers.get('X-CSRF-Token')).toBe('new');
-      replay.flush(null, { status: 204, statusText: 'No Content' });
+      http().expectNone(URL);
+      expect(outcome()).toBeInstanceOf(StepFailure);
+      expect(outcome()).toMatchObject({
+        text: { key: 'profile.deletion.signedInAgain' },
+        codeUsed: true,
+      });
+      expect(TestBed.inject(Router).url).not.toBe('/login');
+
+      const second = start('has a token');
+      await second.ready;
+      const request = http().expectOne(URL);
+      expect(request.request.headers.get('X-CSRF-Token')).toBe('new');
+      request.flush(null, { status: 204, statusText: 'No Content' });
       expect(await signInPage()).toContain('Your account is deleted.');
     });
 

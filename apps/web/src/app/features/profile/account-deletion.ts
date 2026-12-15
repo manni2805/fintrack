@@ -5,7 +5,7 @@ import type { AccountDeletionRequest, HouseholdSummary, MeResponse } from '@fint
 import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
 import { CsrfService } from '../../core/api/csrf.service';
-import { SKIP_RELOGIN } from '../../core/api/skip-relogin';
+import { NO_REPLAY, SKIP_RELOGIN } from '../../core/api/skip-relogin';
 import { ReloginService } from '../../core/auth/relogin.service';
 import { SessionService, type SignInNote } from '../../core/auth/session.service';
 import { StepFailure } from '../mfa/step-errors';
@@ -17,14 +17,14 @@ const isAnswered = (error: unknown): boolean => error instanceof ApiError && err
 
 const isSignedOut = (error: unknown): boolean => error instanceof ApiError && error.status === 401;
 
-const failure = (key: 'unanswered' | 'notYet') =>
-  new StepFailure({ key: `profile.deletion.${key}`, params: {} });
+const failure = (key: 'unanswered' | 'notYet' | 'signedInAgain', codeUsed = false) =>
+  new StepFailure({ key: `profile.deletion.${key}`, params: {} }, codeUsed);
 
 /**
  * B26 · Deletes the own account and ends the session here: nothing of the user stays in memory or
- * in the offline cache, and A03 says what happened. An expired session opens D02 as elsewhere (E5):
- * the request is sent again only for the same user, which the interceptor and `ReloginService` see
- * to.
+ * in the offline cache, and A03 says what happened. An expired session opens D02 as elsewhere (E5),
+ * but the deletion is not sent again afterwards (`NO_REPLAY`, ADR 0005): the user reads that the
+ * account still exists and decides again. The code is gone then, as D02 may have used it up.
  *
  * If the answer gets lost, the account may be gone already. The deletion is never sent again by
  * itself; instead `GET /api/auth/me` tells whether the session, which goes with the account, is
@@ -55,10 +55,15 @@ export class AccountDeletion {
     await this.csrf.get();
     try {
       const url = '/api/auth/account/deletion';
-      await firstValueFrom(this.http.post<null>(url, body, again ? quietly() : {}));
+      const context = new HttpContext().set(NO_REPLAY, true).set(SKIP_RELOGIN, again);
+      await firstValueFrom(this.http.post<null>(url, body, { context }));
     } catch (error) {
       if (again && isSignedOut(error)) return this.leave('maybeDeleted');
       this.unanswered = isAnswered(error) ? null : userId;
+      // D02 ended with the same user; otherwise the app has already moved on.
+      if (isSignedOut(error) && this.session.user()?.id === userId) {
+        throw failure('signedInAgain', true);
+      }
       if (this.unanswered === null) throw error;
       if (await this.isStillThere(userId)) throw failure('notYet');
       return;

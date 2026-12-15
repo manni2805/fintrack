@@ -19,6 +19,7 @@ import {
   typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
+import { ReloginService } from '../../core/auth/relogin.service';
 import { SessionService } from '../../core/auth/session.service';
 
 const URL = '/api/auth/account/deletion';
@@ -185,6 +186,32 @@ describe('B26 delete account', () => {
       'Your account may already be deleted.',
     );
     expect(input('currentPassword')?.value).toBe(PASSWORD);
+  });
+
+  it('after signing in again (E5) the sheet is still there and the user decides again', async () => {
+    const { send, refresh } = await openSheet({ known: mfaStatus() });
+    await send('123456');
+    failWith(URL, 401, ErrorCode.UNAUTHENTICATED);
+    await settle();
+    const signedIn = TestBed.inject(ReloginService).signIn(PASSWORD);
+    await settle();
+    http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
+    await answerCsrf('new');
+    http().expectOne('/api/auth/me').flush(me({}, 'en'));
+    await signedIn;
+    await refresh();
+    http().expectNone(URL);
+    expect(textOf(sheet().querySelector('.pn-banner-danger'))).toBe(
+      'You’re signed in again, but your account isn’t deleted yet.',
+    );
+    expect(input('currentPassword')?.value).toBe(PASSWORD);
+    expect(input('code')?.value).toBe('');
+
+    await send('654321', false);
+    const request = http().expectOne(URL);
+    expect(request.request.body).toEqual({ currentPassword: PASSWORD, code: '654321' });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/login'));
   });
 
   it('offline: can be read, but not sent', async () => {

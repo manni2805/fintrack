@@ -22,7 +22,11 @@ const asksForCode = (error: unknown): boolean =>
 
 /** A failure whose text the parent of a step decides itself. */
 export class StepFailure extends Error {
-  constructor(readonly text: Message) {
+  constructor(
+    readonly text: Message,
+    /** The code may be used up although the step has failed: the next try needs a new one. */
+    readonly codeUsed = false,
+  ) {
     super(text.key);
     this.name = 'StepFailure';
   }

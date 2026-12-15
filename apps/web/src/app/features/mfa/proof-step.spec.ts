@@ -95,6 +95,23 @@ describe('password and code step', () => {
     expect(password?.value).toBe('my password 123');
   });
 
+  it('keeps the password but not a code that is used up', async () => {
+    const { root, refresh, host } = await renderStep(Host);
+    host.askCode.set(true);
+    const text = { key: 'mfa.code.missing', params: {} };
+    host.answer = () => Promise.reject(new StepFailure(text, true));
+    await refresh();
+    typeInto(root, 'code', '123456');
+    await refresh();
+    await sendFrom(root);
+    await refresh();
+    expect(root.querySelector('.pn-banner-danger')).not.toBeNull();
+    const input = (name: string) => root.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+    expect(input('currentPassword')?.value).toBe('my password 123');
+    expect(input('code')?.value).toBe('');
+    expect(document.activeElement).toBe(input('code'));
+  });
+
   describe('an empty password, which would count as a wrong one', () => {
     const input = (root: HTMLElement, name: string) =>
       root.querySelector<HTMLInputElement>(`input[name="${name}"]`);
