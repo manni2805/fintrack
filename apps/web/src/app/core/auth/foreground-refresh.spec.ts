@@ -170,7 +170,7 @@ describe('ForegroundRefresh', () => {
       await answerCsrf();
       http().expectOne('/api/auth/logout').flush(null);
       await out;
-      read.flush(me());
+      expect(read.cancelled).toBe(true);
       await settle();
       expect(session().user()).toBeNull();
     });

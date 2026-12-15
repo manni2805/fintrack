@@ -4,7 +4,6 @@ import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ErrorCode } from '@fintrack/shared';
 import { firstValueFrom } from 'rxjs';
-import { mfaStatus } from '../../../testing/mfa';
 import {
   answerCsrf,
   failWith,
@@ -99,12 +98,9 @@ describe('ReloginService (E5)', () => {
       .flush(me({ id: '33333333-3333-4333-8333-333333333333', email: 'other@example.com' }));
     await signedIn;
     await settle();
-    http()
-      .match('/api/me/sessions')
-      .forEach((r) => r.flush([]));
-    http()
-      .match('/api/me/mfa')
-      .forEach((r) => r.flush(mfaStatus()));
+    // What the profile page was reading for the previous user.
+    const reads = [...http().match('/api/me/sessions'), ...http().match('/api/me/mfa')];
+    expect(reads.map((read) => read.cancelled)).toEqual([true, true]);
 
     await expect(save).rejects.toBeInstanceOf(ApiError);
     http().expectNone('/api/me');

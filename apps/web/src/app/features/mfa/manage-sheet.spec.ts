@@ -363,8 +363,8 @@ describe('B30 two-factor sign-in', () => {
     it('neither answer shows codes after the session ended', async () => {
       const { first, second, host, refresh } = await askTwice();
       TestBed.inject(SessionService).endLocally();
-      first.flush({ recoveryCodes: RECOVERY_CODES });
-      second.flush({ recoveryCodes: NEWER });
+      // The app no longer waits for them.
+      expect([first.cancelled, second.cancelled]).toEqual([true, true]);
       await refresh();
       expect(host.open()).toBe(false);
     });
