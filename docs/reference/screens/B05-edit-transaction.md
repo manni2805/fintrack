@@ -25,6 +25,15 @@ Primary action: “Save changes” (`filled lg block`).
 - An edit can reach the goal (B08) or complete the cycle like a new booking.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status
+
+- The form of [B03](B03-deposit-choose-goal.md) and [B04](B04-withdraw-from-goal.md) in `features/bookings/booking-form.ts`, prefilled; opened by `BookingSheet.edit()` on [S05](S05-transaction.md). Only changed values are sent.
+- “Save changes” is disabled until something differs, as in the other edit sheets, so nothing is sent without a change.
+- The limits and “Balance afterwards” are worked out without the saved booking, also when the goal or the type changes. The API stays the authority; its errors appear at the field they are about, with amounts as money.
+- In a completed cycle type, amount and savings goal are a list instead of fields, with the reason below it; date and note can change.
+- The banner names the amount and rhythm of the savings rate if S05 knows them, otherwise only “From a savings rate”.
+- [B08](B08-goal-reached.md) and “starts again” follow as after a new booking.
+
 ## Data
 
 - `PATCH /api/bookings/:id`
