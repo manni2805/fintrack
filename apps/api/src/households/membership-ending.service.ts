@@ -140,8 +140,8 @@ export class MembershipEnding {
 
   /**
    * Deletes the household with its last member, otherwise the membership: the member's active
-   * household falls back to their private one, and their accounts stay in the household without an
-   * owner (ADR 0011). (Their exemption shares into the household are deleted by the exemption slice
+   * household falls back to their private one, their accounts stay in the household without an
+   * owner (ADR 0011), and their savings rates keep running without a creator (ADR 0025). (Their exemption shares into the household are deleted by the exemption slice
    * once `exemption_share` exists.) Returns whether the household was deleted.
    */
   private async remove(
@@ -160,6 +160,11 @@ export class MembershipEnding {
     ]);
     await manager.query(
       'UPDATE account SET owner_id = NULL WHERE household_id = $1 AND owner_id = $2',
+      [householdId, memberId],
+    );
+    // The rates keep running; their later bookings are in nobody's name (ADR 0025).
+    await manager.query(
+      'UPDATE rate SET created_by = NULL WHERE household_id = $1 AND created_by = $2',
       [householdId, memberId],
     );
     await manager.query(

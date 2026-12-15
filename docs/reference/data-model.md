@@ -376,27 +376,28 @@ Constraints and indexes (migration `Bookings1797280000000`): unique (`household_
 
 ### rate (savings rate)
 
-| Column         | Type                 | Note                                                                                          |
-| -------------- | -------------------- | --------------------------------------------------------------------------------------------- |
-| id             | uuid PK              | from the device; unique (`household_id`, `id`)                                                |
-| household_id   | uuid → household     |                                                                                               |
-| goal_id        | uuid                 | FK (`household_id`, `goal_id`) → goal, `ON DELETE CASCADE`                                    |
-| amount_cents   | bigint               | 1 to 99,999,999,999                                                                           |
-| rhythm         | jsonb                | like `goal.repeat_rule`, without `none`                                                       |
-| start_date     | date                 | first deposit; every date is `start_date` + k × rhythm                                        |
-| end_rule       | jsonb                | `{ type: never }`, `{ type: goal }`, `{ type: date, date }`, `{ type: count, count }` (1–999) |
-| executed_count | int                  | number of booked dates; server-owned                                                          |
-| last_run_on    | date null            | the last date that was booked or passed; server-owned                                         |
-| status         | text                 | `active` / `ended`                                                                            |
-| ended_at       | date null            | the day it ended (Europe/Berlin); set exactly when `status = ended`                           |
-| created_by     | uuid null → app_user | `ON DELETE SET NULL`; the bookings of the rate are made in this name                          |
-| created_at     | timestamptz          |                                                                                               |
+| Column         | Type                 | Note                                                                                             |
+| -------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
+| id             | uuid PK              | from the device; unique (`household_id`, `id`)                                                   |
+| household_id   | uuid → household     |                                                                                                  |
+| goal_id        | uuid                 | FK (`household_id`, `goal_id`) → goal, `ON DELETE CASCADE`                                       |
+| amount_cents   | bigint               | 1 to 99,999,999,999                                                                              |
+| rhythm         | jsonb                | like `goal.repeat_rule`, without `none`                                                          |
+| start_date     | date                 | first deposit; every date is `start_date` + k × rhythm                                           |
+| end_rule       | jsonb                | `{ type: never }`, `{ type: goal }`, `{ type: date, date }`, `{ type: count, count }` (1–999)    |
+| executed_count | int                  | number of booked dates; server-owned                                                             |
+| last_run_on    | date null            | the last date that was booked or passed; server-owned                                            |
+| status         | text                 | `active` / `ended`                                                                               |
+| ended_at       | date null            | the day it ended (Europe/Berlin); set exactly when `status = ended`                              |
+| created_by     | uuid null → app_user | `ON DELETE SET NULL`, and null once the user leaves the household; its bookings are in this name |
+| created_at     | timestamptz          |                                                                                                  |
 
 Constraints and indexes (migration `Rates1797290000000`): unique (`household_id`, `id`); FK (`household_id`, `goal_id`) → goal, `ON DELETE CASCADE`; checks for the amount, the date ranges, the shapes of `rhythm` and `end_rule`, `status` and `ended_at`; (`household_id`, `goal_id`); (`household_id`) where active, for the daily run; `created_by`.
 
 - **Today** is the calendar date in Europe/Berlin ([ADR 0025](../adr/0025-savings-rates-run-in-the-api-process.md)). A date d is due when `last_run_on` < d ≤ today. A due date is a deposit (`in`) of `amount_cents` on d, through the same rules as every booking (saved amount, cycles, `goalReached`); then `executed_count` + 1 and `last_run_on` = d. Creating and editing a rate book what is due at once; the daily run books the rest and catches up.
 - **Start date:** today or later when created or changed; an unchanged start date may be in the past. Editing keeps the bookings, `executed_count` and `last_run_on`, so a past date is never booked again.
 - **End rules:** `goal` ends the rate before a date once the goal is reached, and with the deposit that reaches it, also for a repeating goal; `date` books nothing after the date and ends the rate once today has passed it; `count` ends it when `executed_count` reaches it (an edit may not set it lower; equal ends the rate). A deposit the saved amount cannot take (`SAVED_TOO_HIGH`) ends the rate too. An ended rate cannot be edited or started again.
+- **Creator:** a member who leaves or is removed is no longer the creator of rates in the household: `created_by` becomes null in the transaction that ends the membership. The rates keep running, and their later bookings have `created_by` null (“Deleted user”). A changed role or `can_edit` changes nothing ([ADR 0025](../adr/0025-savings-rates-run-in-the-api-process.md)).
 - At most 10 active rates per goal. Rates are not in the audit log.
 
 ## Tax exemption (E2)

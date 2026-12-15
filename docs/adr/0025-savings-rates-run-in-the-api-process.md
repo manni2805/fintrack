@@ -31,6 +31,8 @@ How and where does the daily run work until pg-boss arrives, and which day is to
 
 **Booking a date** is a deposit through the same ledger as every booking (saved amount, cycles, `goalReached`), with `source = rate`, the rate and its creator. A unique index on (`rate_id`, `booking_date`), deleted bookings included, makes sure that a date is booked once even if two writes meet, and that a date whose booking the user deleted is not booked again.
 
+**The creator of a rate** is the user in whose name its bookings are made. When the creator leaves the household or is removed, `rate.created_by` becomes null in the transaction that ends the membership, under the lock of the household: the rate keeps running, and its later bookings are made in nobody's name (“Deleted user”), like after the deletion of the account. Losing `can_edit` or the admin role changes nothing, and returning does not bring the name back.
+
 ### Consequences
 
 - Good: no new dependency or container; the run uses the locks and the ledger of the user writes, so a run and a user editing the same goal cannot disturb each other; restarts catch up by themselves.
