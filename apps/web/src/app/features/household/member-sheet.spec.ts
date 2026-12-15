@@ -106,7 +106,13 @@ describe('B22 member', () => {
     click(sheet, 'Remove member');
     await settle();
     expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Remove Zweite Person?', kind: 'destructive' }),
+      expect.objectContaining({
+        title: 'Remove Zweite Person?',
+        text: expect.stringContaining(
+          'Their accounts stay in the household without an owner.',
+        ) as string,
+        kind: 'destructive',
+      }),
     );
     await answerCsrf();
     http()

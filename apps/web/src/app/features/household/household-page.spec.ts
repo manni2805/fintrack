@@ -320,7 +320,13 @@ describe('S13 household', () => {
       const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
       await choose(root, refresh, 'Leave household');
       expect(confirm).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Leave “Wir zwei”?', confirmLabel: 'Leave household' }),
+        expect.objectContaining({
+          title: 'Leave “Wir zwei”?',
+          text: expect.stringContaining(
+            'Your accounts stay in the household without an owner.',
+          ) as string,
+          confirmLabel: 'Leave household',
+        }),
       );
       await answerCsrf();
       http()

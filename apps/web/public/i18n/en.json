@@ -227,7 +227,7 @@
     "leave": {
       "action": "Leave household",
       "title": "Leave “{name}”?",
-      "text": "You will no longer see this household. To come back you need a new invitation.",
+      "text": "You will no longer see this household. To come back you need a new invitation. Your accounts stay in the household without an owner.",
       "done": "You left “{name}”"
     },
     "dissolve": {
@@ -244,7 +244,7 @@
       "makeMember": "Make member",
       "remove": "Remove member",
       "removeTitle": "Remove {name}?",
-      "removeText": "{name} will no longer see this household. To come back, they need a new invitation.",
+      "removeText": "{name} will no longer see this household. To come back, they need a new invitation. Their accounts stay in the household without an owner.",
       "removed": "{name} removed",
       "stepDownTitle": "Step down as manager?",
       "stepDownText": "You will no longer manage this household. Another manager can make you a manager again.",
