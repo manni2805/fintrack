@@ -42,6 +42,12 @@ export const DATE_IN_FUTURE = 'DATE_IN_FUTURE';
 /** Field error code on the filter `cycleNo`: cycles belong to a goal, so it needs exactly one. */
 export const CYCLE_NEEDS_GOAL = 'CYCLE_NEEDS_GOAL';
 
+/**
+ * Field error code on `bookingDate`: the booking was made by a savings rate, and another booking of
+ * that rate has this date. Each date of a rate has one booking, also a deleted one.
+ */
+export const RATE_DATE_TAKEN = 'RATE_DATE_TAKEN';
+
 /** A deposit or withdrawal of a savings goal as every endpoint answers it (S04, S05, S08). */
 export interface BookingInfo {
   id: string;
@@ -57,6 +63,13 @@ export interface BookingInfo {
   note: string | null;
   /** `null` once the user who made it has deleted their account (“Deleted user”). */
   createdByName: string | null;
+  /** `rate` if a savings rate made it; it stays so after any edit. */
+  source: BookingSource;
+  /**
+   * The savings rate that made it; `null` when made by hand, once the rate is deleted, or for a member
+   * who cannot see the rates.
+   */
+  rateId: string | null;
   /** ISO 8601. */
   createdAt: string;
   /** The last change of a value (ISO 8601), or `null` if there was none. */

@@ -59,11 +59,13 @@ describe('POST /api/households/:hid/bookings (B03, B04)', () => {
       createdByName: 'Max Mustermann',
       createdAt: now,
       editedAt: null,
+      source: 'manual',
+      rateId: null,
     };
     const goalBody = (await t.send('admin', 'get', `/goals/${goal}`)).body as object;
     expect(response.body).toEqual({ booking, goals: [goalBody], events: [] });
     expect(goalBody).toMatchObject({ cycleNo: 1, savedCents: 10_000 });
-    const { createdByName, ...stored } = booking;
+    const { createdByName, source, rateId, ...stored } = booking;
     expect(createdByName).toBe('Max Mustermann');
     expect(await t.storedBookings(hid)).toEqual([
       {
@@ -71,8 +73,8 @@ describe('POST /api/households/:hid/bookings (B03, B04)', () => {
         createdBy: t.users.editor.id,
         createdAt: t.clock.now(),
         deletedAt: null,
-        source: 'manual',
-        rateId: null,
+        source,
+        rateId,
       },
     ]);
   });

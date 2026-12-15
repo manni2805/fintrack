@@ -456,7 +456,8 @@
       "CYCLE_NEEDS_GOAL": "Choose exactly one savings goal to see a cycle.",
       "DATE_IN_PAST": "Choose today or a later day.",
       "END_BEFORE_START": "Choose an end that isn’t before the first deposit.",
-      "COUNT_BELOW_EXECUTED": "{executedCount, plural, one {# deposit has} other {# deposits have}} already been booked. Choose at least that many."
+      "COUNT_BELOW_EXECUTED": "{executedCount, plural, one {# deposit has} other {# deposits have}} already been booked. Choose at least that many.",
+      "RATE_DATE_TAKEN": "The savings rate already has a booking on this day. Choose another day."
     }
   },
   "notification": {

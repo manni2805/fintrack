@@ -5,6 +5,7 @@ import {
   CYCLE_NEEDS_GOAL,
   ErrorCode,
   type HouseholdMembership,
+  RATE_DATE_TAKEN,
   canPerform,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -23,6 +24,7 @@ import {
 } from '../households/access/household-access.js';
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
+import { Rate } from '../rates/rate.entity.js';
 import { bookingDto } from './booking-dto.js';
 import {
   BookingLedger,
@@ -40,8 +42,16 @@ const idConflict = () => new ApiException(409, ErrorCode.ID_CONFLICT);
 
 /** What a write that broke a unique rule means. */
 function bookingWriteError(error: unknown): unknown {
-  // The id exists in another household; inside this one the service has looked already.
-  return violatedUniqueConstraint(error) === 'pk_booking' ? idConflict() : error;
+  switch (violatedUniqueConstraint(error)) {
+    // The id exists in another household; inside this one the service has looked already.
+    case 'pk_booking':
+      return idConflict();
+    // A booking of a rate moved onto another date of the rate that has one.
+    case 'uq_booking_rate_id_booking_date':
+      return fieldError('bookingDate', RATE_DATE_TAKEN);
+    default:
+      return error;
+  }
 }
 
 /**
@@ -86,6 +96,7 @@ export class BookingsService {
   ): Promise<BookingPageDto> {
     const goalIds = distinct(filter.goalId);
     const accountIds = distinct(filter.accountId);
+    const rateIds = distinct(filter.rateId);
     if (filter.cycleNo !== undefined && goalIds.length !== 1) {
       throw fieldError('cycleNo', CYCLE_NEEDS_GOAL);
     }
@@ -98,6 +109,12 @@ export class BookingsService {
       const known =
         canPerform(membership, 'accounts.read') &&
         (await manager.countBy(Account, { householdId, id: In(accountIds) })) === accountIds.length;
+      if (!known) throw householdNotFound();
+    }
+    if (rateIds.length > 0) {
+      const known =
+        canPerform(membership, 'rates.read') &&
+        (await manager.countBy(Rate, { householdId, id: In(rateIds) })) === rateIds.length;
       if (!known) throw householdNotFound();
     }
 
@@ -120,6 +137,7 @@ export class BookingsService {
         { accountIds },
       );
     }
+    if (rateIds.length > 0) query.andWhere('booking.rateId IN (:...rateIds)', { rateIds });
     if (filter.type !== undefined) query.andWhere('booking.type = :type', { type: filter.type });
     if (filter.cycleNo !== undefined) {
       query.andWhere('booking.cycleNo = :cycleNo', { cycleNo: filter.cycleNo });
@@ -136,7 +154,7 @@ export class BookingsService {
         .offset((page - 1) * pageSize)
         .limit(pageSize),
     );
-    return { items: items.map(bookingDto), total, page, pageSize };
+    return { items: items.map((item) => bookingDto(item, membership)), total, page, pageSize };
   }
 
   /** The years in which the household has bookings, newest first, for the filter of S08. */
@@ -177,10 +195,10 @@ export class BookingsService {
   }
 
   /** One booking; 404 if it was deleted since the guard found it. */
-  async read({ householdId, recordId }: RecordContext): Promise<BookingDto> {
+  async read({ householdId, recordId, membership }: RecordContext): Promise<BookingDto> {
     const booking = await readNamedBooking(this.dataSource.manager, householdId, recordId);
     if (booking === undefined) throw householdNotFound();
-    return bookingDto(booking);
+    return bookingDto(booking, membership);
   }
 
   /**
@@ -212,7 +230,7 @@ export class BookingsService {
         if (stored !== null) {
           if (!isRepeated(stored, values, userId)) throw idConflict();
           const goal = await readSavedGoal(manager, householdId, stored.goalId);
-          const booking = await this.named(manager, stored);
+          const booking = await this.named(manager, stored, household.membership);
           return {
             response: { booking, goals: [goalDto(goal, household.membership)], events: [] },
             created: false,
@@ -252,6 +270,18 @@ export class BookingsService {
   ): Promise<BookingWriteResponseDto> {
     const now = this.clock.now();
     if (request.bookingDate !== undefined) assertNotInFuture(request.bookingDate, now);
+    try {
+      return await this.write(record, request, now);
+    } catch (error) {
+      throw bookingWriteError(error);
+    }
+  }
+
+  private write(
+    record: RecordContext,
+    request: BookingUpdateRequest,
+    now: Date,
+  ): Promise<BookingWriteResponseDto> {
     return this.dataSource.transaction(async (manager) => {
       const household = await this.records.requireLocked(record, 'goals.write', manager);
       const booking = await manager.findOneByOrFail(Booking, {
@@ -330,16 +360,20 @@ export class BookingsService {
     membership: HouseholdMembership,
   ): Promise<BookingWriteResponseDto> {
     return {
-      booking: await this.named(manager, booking),
+      booking: await this.named(manager, booking, membership),
       goals: goals.map((goal) => goalDto(goal, membership)),
       events,
     };
   }
 
-  private async named(manager: EntityManager, booking: Booking): Promise<BookingDto> {
+  private async named(
+    manager: EntityManager,
+    booking: Booking,
+    membership: HouseholdMembership,
+  ): Promise<BookingDto> {
     const [user] = (await manager.query('SELECT name FROM app_user WHERE id = $1', [
       booking.createdBy,
     ])) as { name: string }[];
-    return bookingDto({ booking, createdByName: user?.name ?? null });
+    return bookingDto({ booking, createdByName: user?.name ?? null }, membership);
   }
 }

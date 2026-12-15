@@ -456,7 +456,8 @@
       "CYCLE_NEEDS_GOAL": "Wähle genau ein Sparziel, um einen Durchlauf zu sehen.",
       "DATE_IN_PAST": "Wähle heute oder einen späteren Tag.",
       "END_BEFORE_START": "Wähle ein Ende, das nicht vor der ersten Einzahlung liegt.",
-      "COUNT_BELOW_EXECUTED": "Es sind schon {executedCount, plural, one {# Einzahlung} other {# Einzahlungen}} gebucht. Wähle mindestens so viele."
+      "COUNT_BELOW_EXECUTED": "Es sind schon {executedCount, plural, one {# Einzahlung} other {# Einzahlungen}} gebucht. Wähle mindestens so viele.",
+      "RATE_DATE_TAKEN": "Die Sparrate hat an diesem Tag schon eine Buchung. Wähle einen anderen Tag."
     }
   },
   "notification": {

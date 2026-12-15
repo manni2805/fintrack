@@ -48,7 +48,7 @@ export class BookingsController {
   @ApiResponse({
     status: 400,
     ...problemResponse(
-      'VALIDATION_FAILED; field errors `goalId: GOAL_UNKNOWN`, `goalId: DEPOSIT_ALREADY_WITHDRAWN` with `minCents` and `goalId: SAVED_TOO_HIGH` for the goal a move leaves, `bookingDate: DATE_IN_FUTURE`, `amountCents: WITHDRAWAL_EXCEEDS_SAVED` with `maxCents`, `amountCents: DEPOSIT_ALREADY_WITHDRAWN` with `minCents`, `amountCents: SAVED_TOO_HIGH`.',
+      'VALIDATION_FAILED; field errors `goalId: GOAL_UNKNOWN`, `goalId: DEPOSIT_ALREADY_WITHDRAWN` with `minCents` and `goalId: SAVED_TOO_HIGH` for the goal a move leaves, `bookingDate: DATE_IN_FUTURE`, `bookingDate: RATE_DATE_TAKEN` for a booking of a rate moved onto another date of the rate that has one, `amountCents: WITHDRAWAL_EXCEEDS_SAVED` with `maxCents`, `amountCents: DEPOSIT_ALREADY_WITHDRAWN` with `minCents`, `amountCents: SAVED_TOO_HIGH`.',
     ),
   })
   @ApiResponse({ status: 401, ...unauthenticated })

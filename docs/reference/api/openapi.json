@@ -3817,6 +3817,19 @@
             }
           },
           {
+            "name": "rateId",
+            "required": false,
+            "in": "query",
+            "description": "The savings rate that made the booking. May be repeated, at most 100 times; a booking matches one of the values. A rate that does not exist, is in another household or that the user cannot see answers 404.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
             "name": "type",
             "required": false,
             "in": "query",
@@ -4134,7 +4147,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_FAILED; field errors `goalId: GOAL_UNKNOWN`, `goalId: DEPOSIT_ALREADY_WITHDRAWN` with `minCents` and `goalId: SAVED_TOO_HIGH` for the goal a move leaves, `bookingDate: DATE_IN_FUTURE`, `amountCents: WITHDRAWAL_EXCEEDS_SAVED` with `maxCents`, `amountCents: DEPOSIT_ALREADY_WITHDRAWN` with `minCents`, `amountCents: SAVED_TOO_HIGH`.",
+            "description": "VALIDATION_FAILED; field errors `goalId: GOAL_UNKNOWN`, `goalId: DEPOSIT_ALREADY_WITHDRAWN` with `minCents` and `goalId: SAVED_TOO_HIGH` for the goal a move leaves, `bookingDate: DATE_IN_FUTURE`, `bookingDate: RATE_DATE_TAKEN` for a booking of a rate moved onto another date of the rate that has one, `amountCents: WITHDRAWAL_EXCEEDS_SAVED` with `maxCents`, `amountCents: DEPOSIT_ALREADY_WITHDRAWN` with `minCents`, `amountCents: SAVED_TOO_HIGH`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6339,6 +6352,20 @@
             "format": "date-time",
             "nullable": true,
             "description": "The last change of a value; `null` if there was none."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "rate"
+            ],
+            "description": "`rate` if a savings rate made it; it stays so after any edit, move or delete."
+          },
+          "rateId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The savings rate that made it; `null` when made by hand, once the rate is deleted, or for a member who cannot see the rates."
           }
         },
         "required": [
@@ -6352,7 +6379,9 @@
           "note",
           "createdByName",
           "createdAt",
-          "editedAt"
+          "editedAt",
+          "source",
+          "rateId"
         ]
       },
       "BookingPageDto": {
