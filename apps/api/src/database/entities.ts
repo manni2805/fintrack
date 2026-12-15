@@ -14,6 +14,7 @@ import { UserSession } from '../identity/user-session.entity.js';
 import { UserTotp } from '../identity/user-totp.entity.js';
 import { InstanceSettings } from '../instance/instance-settings.entity.js';
 import { AppInvitation } from '../invitations/app-invitation.entity.js';
+import { Rate } from '../rates/rate.entity.js';
 
 /**
  * Every TypeORM entity of the API. Listed explicitly (like the migrations) so the API, the CLI and
@@ -32,6 +33,7 @@ export const entities = [
   HouseholdMember,
   InstanceSettings,
   PasswordResetToken,
+  Rate,
   UserPreferences,
   UserRecoveryCode,
   UserSession,

@@ -23,6 +23,7 @@ import type { AppConfig, DatabaseConfig } from '../../src/config/app-config.js';
 import { createDataSourceOptions } from '../../src/database/data-source-options.js';
 import { Booking } from '../../src/bookings/booking.entity.js';
 import { Goal } from '../../src/goals/goal.entity.js';
+import { Rate } from '../../src/rates/rate.entity.js';
 import { AppInvitationService } from '../../src/invitations/app-invitation.service.js';
 import { createLogger } from '../../src/logging/logger.js';
 
@@ -431,6 +432,39 @@ export async function seedBooking(
       createdAt: now,
       editedAt: null,
       deletedAt: null,
+      source: 'manual',
+      rateId: null,
+      ...values,
+    });
+  return id;
+}
+
+/** A savings rate of a goal, written directly to the database: monthly from today, never ending. */
+export async function seedRate(
+  app: NestExpressApplication,
+  householdId: string,
+  goalId: string,
+  values: Partial<Rate> = {},
+): Promise<string> {
+  const now = app.get<Clock>(CLOCK).now();
+  const id = values.id ?? uuidv7(now);
+  await app
+    .get(DataSource)
+    .getRepository(Rate)
+    .insert({
+      id,
+      householdId,
+      goalId,
+      amountCents: 4_500,
+      rhythm: { type: 'monthly' },
+      startDate: '2026-12-14',
+      endRule: { type: 'never' },
+      executedCount: 0,
+      lastRunOn: null,
+      status: 'active',
+      endedAt: null,
+      createdBy: null,
+      createdAt: now,
       ...values,
     });
   return id;

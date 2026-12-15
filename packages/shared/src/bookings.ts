@@ -4,6 +4,10 @@ import type { GoalInfo } from './goals.js';
 export const BOOKING_TYPES = ['in', 'out'] as const;
 export type BookingType = (typeof BOOKING_TYPES)[number];
 
+/** Who made a booking: the user, or a savings rate on its due date. Stored, so never rename one. */
+export const BOOKING_SOURCES = ['manual', 'rate'] as const;
+export type BookingSource = (typeof BOOKING_SOURCES)[number];
+
 /** One booking is between €0.01 and €999,999,999.99; the direction is in its type. */
 export const MIN_BOOKING_CENTS = 1;
 export const MAX_BOOKING_CENTS = 99_999_999_999;

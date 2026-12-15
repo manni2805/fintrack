@@ -123,6 +123,8 @@ describe('booking schema', () => {
       'created_at timestamp with time zone',
       'edited_at timestamp with time zone null',
       'deleted_at timestamp with time zone null',
+      'source text',
+      'rate_id uuid null',
     ]);
     expect(await columnsOf('goal_cycle')).toEqual([
       'goal_id uuid',
@@ -141,16 +143,20 @@ describe('booking schema', () => {
       'ck_booking_booking_date_range',
       'ck_booking_cycle_no',
       'ck_booking_note_length',
+      'ck_booking_rate_id_source',
+      'ck_booking_source',
       'ck_booking_type',
       'fk_booking_created_by',
       'fk_booking_goal_id',
       'fk_booking_household_id',
+      'fk_booking_rate_id',
       'ix_booking_created_by',
       'ix_booking_deleted_at',
       'ix_booking_household_id_booking_date',
       'ix_booking_household_id_goal_id_cycle_no',
       'pk_booking',
       'uq_booking_household_id_id',
+      'uq_booking_rate_id_booking_date',
     ]);
     expect(await namesOf('goal_cycle')).toEqual([
       'ck_goal_cycle_cycle_no',
@@ -235,6 +241,8 @@ describe('booking schema', () => {
       cycleNo: 1,
       createdBy: null,
       createdAt: now,
+      source: 'manual',
+      rateId: null,
       ...values,
     });
   });

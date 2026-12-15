@@ -228,6 +228,8 @@ export class BookingsService {
             createdAt: now,
             editedAt: null,
             deletedAt: null,
+            source: 'manual',
+            rateId: null,
           },
         });
         return {

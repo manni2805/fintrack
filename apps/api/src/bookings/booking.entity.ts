@@ -1,4 +1,4 @@
-import type { BookingType } from '@fintrack/shared';
+import type { BookingSource, BookingType } from '@fintrack/shared';
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 import { centsTransformer } from '../database/cents.transformer.js';
 
@@ -50,4 +50,12 @@ export class Booking {
   /** Deleted, but “Undo” may still restore it. Every other read and sum ignores such a booking. */
   @Column('timestamptz', { nullable: true })
   deletedAt!: Date | null;
+
+  /** `rate` for a deposit that a savings rate made; it stays so after any edit. */
+  @Column('text', { default: 'manual' })
+  source!: BookingSource;
+
+  /** The savings rate that made it; null when made by hand or once the rate is deleted. */
+  @Column('uuid', { nullable: true })
+  rateId!: string | null;
 }

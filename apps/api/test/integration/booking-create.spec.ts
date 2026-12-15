@@ -66,7 +66,14 @@ describe('POST /api/households/:hid/bookings (B03, B04)', () => {
     const { createdByName, ...stored } = booking;
     expect(createdByName).toBe('Max Mustermann');
     expect(await t.storedBookings(hid)).toEqual([
-      { ...stored, createdBy: t.users.editor.id, createdAt: t.clock.now(), deletedAt: null },
+      {
+        ...stored,
+        createdBy: t.users.editor.id,
+        createdAt: t.clock.now(),
+        deletedAt: null,
+        source: 'manual',
+        rateId: null,
+      },
     ]);
   });
 
