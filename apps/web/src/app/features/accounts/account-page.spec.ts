@@ -321,6 +321,16 @@ describe('S07 account', () => {
         expect(toast).toHaveBeenCalledWith('“Tagesgeld Urlaub” deleted', { tone: 'success' });
       });
 
+      it('stays where the user has gone while the account was being deleted', async () => {
+        const { refresh } = await remove(true);
+        await answerCsrf();
+        const request = http().expectOne(DELETE);
+        await TestBed.inject(Router).navigateByUrl('/more');
+        request.flush(null, { status: 204, statusText: 'No Content' });
+        await refresh();
+        expect(TestBed.inject(Router).url).toBe('/more');
+      });
+
       it('lists the goals that still use the account', async () => {
         const { refresh, toast } = await remove(true);
         await answerCsrf();

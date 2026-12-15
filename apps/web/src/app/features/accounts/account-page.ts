@@ -230,6 +230,7 @@ export class AccountPage {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
@@ -287,7 +288,7 @@ export class AccountPage {
   private household = this.households.activeId();
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.loads++);
+    this.destroyRef.onDestroy(() => this.loads++);
     effect(() => {
       this.id();
       untracked(() => {
@@ -332,7 +333,7 @@ export class AccountPage {
     const account = this.account();
     if (!account) return;
     const result = await this.actions.remove(account);
-    if (this.id() !== account.id) return;
+    if (!this.shows(account)) return;
     if (result === 'deleted') this.goToList();
     else if (result === 'gone') await this.load();
     else if (result) {
@@ -349,12 +350,17 @@ export class AccountPage {
   protected readonly ignore = (): Promise<void> =>
     this.run((account) => this.actions.ignoreCheck(account));
 
+  /** Whether the page is still open and shows this account, after an action has ended. */
+  private shows(account: AccountInfo): boolean {
+    return !this.destroyRef.destroyed && this.id() === account.id;
+  }
+
   /** Shows the account as the action left it. */
   private async run(action: (account: AccountInfo) => Promise<AccountResult>): Promise<void> {
     const account = this.account();
     if (!account) return;
     const result = await action(account);
-    if (this.id() !== account.id) return;
+    if (!this.shows(account)) return;
     if (result === 'gone') await this.load();
     else if (result) this.account.set(result);
   }
