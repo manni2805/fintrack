@@ -258,4 +258,45 @@ describe('reading bookings (S04, S05, S08)', () => {
       expect((await request(t.server).get(`/api/households/${hid}/bookings`)).status).toBe(401);
     });
   });
+
+  describe('GET /api/households/:hid/bookings/years', () => {
+    const years = (person: Person, householdId = hid) =>
+      t.send(person, 'get', `/households/${householdId}/bookings/years`);
+
+    it('answers the years with bookings, newest first', async () => {
+      expect((await years('viewer')).body).toEqual([]);
+      for (const bookingDate of [
+        '2024-12-31',
+        '2026-01-01',
+        '2024-01-01',
+        '2026-12-15',
+        '2003-06-01',
+      ]) {
+        await seed({ bookingDate });
+      }
+      // Neither deleted bookings nor those of other households count.
+      await seed({ bookingDate: '2025-05-05', deletedAt: t.clock.now() });
+      const other = await t.household();
+      await seedBooking(
+        t.app,
+        other,
+        await seedGoal(t.app, other, await seedAccount(t.app, other)),
+        {
+          bookingDate: '2021-01-01',
+        },
+      );
+      const response = await years('viewer');
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual([2026, 2024, 2003]);
+    });
+
+    it.each(READERS)('answers %s with shared goals %s: %i', async (person, goals, status) => {
+      expect((await years(person, await t.household({ goals }))).status).toBe(status);
+    });
+
+    it('needs a session', async () => {
+      const path = `/api/households/${hid}/bookings/years`;
+      expect((await request(t.server).get(path)).status).toBe(401);
+    });
+  });
 });

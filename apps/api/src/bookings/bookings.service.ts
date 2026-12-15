@@ -84,6 +84,16 @@ export class BookingsService {
     return { items: items.map(bookingDto), total, page, pageSize };
   }
 
+  /** The years in which the household has bookings, newest first, for the filter of S08. */
+  async years({ householdId }: HouseholdContext): Promise<number[]> {
+    const rows = await bookingQuery(this.dataSource.manager, householdId)
+      .select('extract(year FROM booking.bookingDate)::int', 'year')
+      .distinct(true)
+      .orderBy('year', 'DESC')
+      .getRawMany<{ year: number }>();
+    return rows.map(({ year }) => year);
+  }
+
   /** One booking; 404 if it was deleted since the guard found it. */
   async read({ householdId, recordId }: RecordContext): Promise<BookingDto> {
     const booking = await readNamedBooking(this.dataSource.manager, householdId, recordId);

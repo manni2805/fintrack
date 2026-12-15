@@ -46,6 +46,14 @@ export class HouseholdBookingsController {
   ): Promise<BookingPageDto> {
     return this.bookings.list(household, query);
   }
-}
 
-export { notVisible };
+  @Get('years')
+  @HouseholdAction('goals.read')
+  @ApiOperation({ summary: 'The years with bookings, newest first' })
+  @ApiOkResponse({ schema: { type: 'array', items: { type: 'integer' } } })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 404, ...notVisible })
+  listBookingYears(@CurrentHousehold() household: HouseholdContext): Promise<number[]> {
+    return this.bookings.years(household);
+  }
+}
