@@ -7,6 +7,8 @@ import {
   type HouseholdAction,
   RATES_PER_GOAL,
   type RateCreateRequest,
+  type RateUpdateRequest,
+  COUNT_BELOW_EXECUTED,
   rateToday,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -47,11 +49,11 @@ function isRepeated(stored: Rate, goalId: string, values: RateValues, userId: st
 }
 
 /**
- * The dates of a rate (ADR 0025): the start date is today or later in Europe/Berlin, and an end date
- * is not before it.
+ * The dates of a rate (ADR 0025): a new start date is today or later in Europe/Berlin, and an end
+ * date is not before the start date. An edit may keep a start date in the past.
  */
-function assertDates({ startDate, endRule }: RateValues, today: string): void {
-  if (startDate < today) throw fieldError('startDate', DATE_IN_PAST);
+function assertDates({ startDate, endRule }: RateValues, today: string, newStart = true): void {
+  if (newStart && startDate < today) throw fieldError('startDate', DATE_IN_PAST);
   if (endRule.type === 'date' && endRule.date < startDate) {
     throw fieldError('endRule.date', END_BEFORE_START);
   }
@@ -133,6 +135,39 @@ export class RatesService {
       // The id exists in another household; inside this one the service has looked already.
       throw violatedUniqueConstraint(error) === 'pk_rate' ? idConflict() : error;
     }
+  }
+
+  /**
+   * Edits a rate (B07): amount, rhythm, start date and end rule. The bookings made so far stay, also
+   * their amount, and so do `executedCount` and the last run: a past date is never booked again.
+   * What is due up to today under the new values is booked at once; an end rule that is met now
+   * ends the rate. An ended rate cannot be edited.
+   */
+  async update(record: RecordContext, request: RateUpdateRequest): Promise<RateWriteResponseDto> {
+    const now = this.clock.now();
+    return this.dataSource.transaction(async (manager) => {
+      const household = await this.records.requireLocked(record, WRITE, manager);
+      const { householdId, recordId: id } = household;
+      const stored = await manager.findOneByOrFail(Rate, { householdId, id });
+      if (stored.status === 'ended') throw new ApiException(409, ErrorCode.RATE_ENDED);
+      const values: RateValues = {
+        amountCents: request.amountCents ?? stored.amountCents,
+        rhythm: request.rhythm === undefined ? stored.rhythm : plainRhythm(request.rhythm),
+        startDate: request.startDate ?? stored.startDate,
+        endRule: request.endRule === undefined ? stored.endRule : plainEndRule(request.endRule),
+      };
+      const today = rateToday(now);
+      assertDates(values, today, values.startDate !== stored.startDate);
+      const { endRule } = values;
+      if (endRule.type === 'count' && endRule.count < stored.executedCount) {
+        throw fieldError('endRule.count', COUNT_BELOW_EXECUTED, {
+          executedCount: stored.executedCount,
+        });
+      }
+      await manager.update(Rate, { householdId, id }, values);
+      const run = await bookDueDates(manager, { ...stored, ...values }, { today, now });
+      return this.answer(manager, household, run.rate, run.events);
+    });
   }
 
   /** The answer of a write: the rate and its goal as they are now, and what the deposits did. */

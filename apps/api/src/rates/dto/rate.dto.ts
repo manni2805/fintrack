@@ -12,9 +12,10 @@ import {
   type RateInfo,
   type RateRhythm,
   type RateStatus,
+  type RateUpdateRequest,
   type RateWriteResponse,
 } from '@fintrack/shared';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsIn,
@@ -221,3 +222,13 @@ export const plainEndRule = (rule: RateEndRule): RateEndRule => {
       return { type: rule.type };
   }
 };
+
+/**
+ * `PATCH /api/rates/:id`: only the fields to change, with the rules of a new rate; `null` is refused.
+ * A start date that is sent and differs from the stored one is today or later.
+ */
+export class RateUpdateRequestDto
+  extends PartialType(OmitType(RateCreateRequestDto, ['id'] as const), {
+    skipNullProperties: false,
+  })
+  implements RateUpdateRequest {}

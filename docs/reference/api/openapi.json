@@ -4541,6 +4541,98 @@
           "rates"
         ]
       }
+    },
+    "/api/rates/{id}": {
+      "patch": {
+        "description": "Only the fields sent change. The bookings made so far stay, and so does `executedCount`; a past date is never booked again. What is due up to today under the new values is booked at once, and an end rule that is met now ends the rate.",
+        "operationId": "updateRate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateUpdateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateWriteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `startDate: DATE_IN_PAST` (a changed start date only), `endRule.date: END_BEFORE_START`, `endRule.count: COUNT_BELOW_EXECUTED` with `executedCount`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such rate, or it is in a household whose goals or savings rates the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RATE_ENDED: an ended rate cannot be edited.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Edit a savings rate (admins and members who can edit)",
+        "tags": [
+          "rates"
+        ]
+      }
     }
   },
   "info": {
@@ -6623,6 +6715,32 @@
           "goals",
           "events"
         ]
+      },
+      "RateUpdateRequestDto": {
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "rhythm": {
+            "$ref": "#/components/schemas/RateRhythmDto"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Today or later in Europe/Berlin (field error DATE_IN_PAST), up to 2199-12-31. A start date of today is booked at once."
+          },
+          "endRule": {
+            "description": "Default `{ \"type\": \"never\" }`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RateEndRuleDto"
+              }
+            ]
+          }
+        }
       },
       "ProblemDetails": {
         "type": "object",
