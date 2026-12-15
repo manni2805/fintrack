@@ -2,7 +2,7 @@
 
 Source: screen catalogue → B03 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
 
-Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; opened with `PnSheet.open()`). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
+Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; a declarative `<pn-sheet>`, because its title follows the type and `PnSheet.open()` cannot change a title). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
 
 ## Purpose
 
@@ -12,9 +12,9 @@ Deposit or withdraw from the overview; the goal is chosen in the sheet.
 
 - Type: `pn-segmented` + Deposit / − Withdrawal in a `pn-field-group`
 - Amount (FinTrack-own amount field without icon; “€” as the field's `prefix` in English, `suffix` in German; live hint “+€0.00 · Balance afterwards …” in the `hint`)
-- Date: chips Today / Yesterday / 2 days ago / Other date in a `pn-field-group` (single choice kept by FinTrack); the `pn-date-field` appears only with “Other date” (it follows the device language)
+- Date: chips Today / Yesterday / 2 days ago / Other date in a `pn-field-group` (single choice: `ft-choice-chips`); the `pn-date-field` appears only with “Other date” (it follows the device language)
 - Savings goal (required, `pn-select`)
-- Note (optional; hint “At most 140 characters.” and `maxlength` – Pane has no counter)
+- Note (optional, `pn-text-area`; hint “At most 140 characters.” and `maxlength` – Pane has no counter)
 
 ## Action
 
@@ -28,13 +28,26 @@ Primary action: “Save deposit / Save withdrawal” (`filled lg block`).
 - Amount > 0, two decimals; stored internally as whole cents.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status
+
+- Built in `features/bookings/`: `booking-sheet.ts` (the sheet, the toasts and B08), `booking-form.ts` and `booking-date-field.ts`, the same for B03 and [B04](B04-withdraw-from-goal.md). Nothing opens B03 without a goal yet; the overview [S01](S01-overview.md) will. The form can already start without one.
+- The title and the primary button follow the type.
+- The hint always shows, with €0.00 before an amount is entered: “+ €25.00 · Balance afterwards €105.00”. Without a goal only the amount. For a withdrawal of the last cent of a repeating goal it adds “The goal then starts again.”
+- Too high a withdrawal shows its message while typing (“At most €80.00 – that’s how much is saved.”) and is not sent; the API's refusal shows the same text. So does a deposit the goal cannot hold. The goals are read when the form opens and after such a refusal.
+- “Today” is the day on the calendar of the device. Another date is accepted from 2000 up to today.
+- An error of the API disappears once a value it is about changes; for the amount that is also the type and the goal.
+- The device creates the id when the form opens ([ADR 0017](../../adr/0017-api-conventions.md)); the same body goes out again after a lost answer, so nothing is booked twice. `CLIENT_ID_OUT_OF_WINDOW` and `ID_CONFLICT` as in [B09](B09-add-account.md).
+- A repeated request answers without events. “Goal reached” and “starts again” are then worked out, but only if this booking alone explains the difference between the goal before and now; otherwise there is a plain success toast.
+- Success is a toast: “Deposit saved”, “Withdrawal saved”, with the name of the goal when it is not the one of the page, or “Paid out – “…” starts again at €0.00”. If the goal was reached, [B08](B08-goal-reached.md) follows instead.
+- Closed while a booking is on its way: the toast still says how it ended, and opening the sheet before that shows the same form.
+
 ## Data
 
 - `POST /api/households/:hid/bookings`
 
 ## Pane components
 
-Pane 0.3.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-segmented`, `pn-chip`, `pn-field-group`, `pn-date-field`, `pn-select`, `pn-text-field`, `pn-banner`.
+Pane 0.3.0: a declarative `pn-sheet` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-segmented`, `pn-chip`, `pn-field-group`, `pn-date-field`, `pn-select`, `pn-text-area`, `pn-banner`.
 
 FinTrack-own: amount field `ft-amount-field` (a form control around `pn-text-field` with `inputmode="decimal"` and “€” as `prefix` in English or `suffix` in German; the value is whole cents parsed by `parseAmountToCents()`; required, minimum and maximum are Angular validators in cents on the control, and the field shows their messages once touched; live hint in `hint`).
 
