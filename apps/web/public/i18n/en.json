@@ -405,7 +405,10 @@
       "year": "Years"
     },
     "dateMissing": "Choose a date between 2000 and 2199.",
-    "everyInvalid": "Enter a whole number from 1 to {max}."
+    "everyInvalid": "Enter a whole number from 1 to {max}.",
+    "edit": "Edit savings goal",
+    "depositsKept": "Previous deposits are kept.",
+    "restartsHint": "After the payout, the goal automatically restarts at {zero}."
   },
   "transaction": {
     "deposit": "Deposit",

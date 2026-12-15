@@ -405,7 +405,10 @@
       "year": "Jahre"
     },
     "dateMissing": "Wähle ein Datum zwischen 2000 und 2199.",
-    "everyInvalid": "Gib eine ganze Zahl von 1 bis {max} ein."
+    "everyInvalid": "Gib eine ganze Zahl von 1 bis {max} ein.",
+    "edit": "Sparziel bearbeiten",
+    "depositsKept": "Bisherige Einzahlungen bleiben erhalten.",
+    "restartsHint": "Nach der Auszahlung beginnt das Ziel automatisch wieder bei {zero}."
   },
   "transaction": {
     "deposit": "Einzahlung",

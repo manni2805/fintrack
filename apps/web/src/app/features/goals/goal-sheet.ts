@@ -6,11 +6,13 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   ACCOUNT_UNKNOWN,
   ErrorCode,
   GOAL_NAME_MAX_LENGTH,
+  type GoalCreateRequest,
   type GoalIcon,
   type GoalInfo,
   MAX_GOAL_TARGET_CENTS,
@@ -41,10 +43,8 @@ import { isGone, sheetError } from '../household/household-feedback';
 import { DueDateField } from './due-date-field';
 import { RepeatField } from './repeat-field';
 
-/** The household that gets the goal. */
-export interface GoalSheetData {
-  householdId: string;
-}
+/** With a goal the sheet edits it, with a household it creates a goal there. */
+export type GoalSheetData = { householdId: string } | { goal: GoalInfo };
 
 /** The fields that can show an error of the API; any other field error goes above the button. */
 const FIELDS = ['name', 'icon', 'targetCents', 'accountId', 'dueDate', 'repeatRule'] as const;
@@ -52,8 +52,16 @@ type Field = (typeof FIELDS)[number];
 
 let nextId = 0;
 
+/** Whether two values of the form are the same; a rhythm has parts. */
+function same(a: unknown, b: unknown): boolean {
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return a === b;
+  const [x, y] = [a, b] as [Record<string, unknown>, Record<string, unknown>];
+  return ['type', 'every', 'unit'].every((part) => x[part] === y[part]);
+}
+
 /**
- * B01 · Create savings goal.
+ * B01 · Create savings goal, also used to edit one (B02). Editing sends only what changed; a member
+ * who cannot see the accounts gets no account field.
  *
  * The id of a new goal is made here when the sheet opens, so sending the form again after a lost
  * answer does not create a second goal (ADR 0017); after the server has refused the time in it,
@@ -79,6 +87,9 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="ft-form" novalidate (submit)="save($event)" *transloco="let t">
+      @if (goal) {
+        <pn-banner tone="info">{{ t('goal.depositsKept') }}</pn-banner>
+      }
       @let problems = errors();
       <pn-text-field
         name="name"
@@ -102,20 +113,23 @@ let nextId = 0;
         [error]="problems.targetCents && t(problems.targetCents.key, problems.targetCents.params)"
         [formControl]="target"
       />
-      <pn-select
-        name="account"
-        [label]="t('goal.field.account')"
-        [placeholder]="t('goal.field.accountPlaceholder')"
-        [hint]="t('goal.field.accountHint')"
-        [options]="accountOptions()"
-        [error]="problems.accountId && t(problems.accountId.key, problems.accountId.params)"
-        [(value)]="accountId"
-      />
+      @if (hasAccount) {
+        <pn-select
+          name="account"
+          [label]="t('goal.field.account')"
+          [placeholder]="t('goal.field.accountPlaceholder')"
+          [hint]="t('goal.field.accountHint')"
+          [options]="accountOptions()"
+          [error]="problems.accountId && t(problems.accountId.key, problems.accountId.params)"
+          [(value)]="accountId"
+        />
+      }
       <ft-due-date-field
         [error]="problems.dueDate && t(problems.dueDate.key, problems.dueDate.params)"
         [(value)]="dueDate"
       />
       <ft-repeat-field
+        [hint]="restarts() ? t('goal.restartsHint', { zero: format.money(0) }) : undefined"
         [error]="problems.repeatRule && t(problems.repeatRule.key, problems.repeatRule.params)"
         [(value)]="repeatRule"
       />
@@ -135,10 +149,10 @@ let nextId = 0;
           size="lg"
           block
           [loading]="showBusy()"
-          [disabled]="busy() || !online()"
+          [disabled]="busy() || !online() || !changed()"
           [attr.aria-describedby]="online() ? null : offlineId"
         >
-          {{ t('goal.create') }}
+          {{ t(goal ? 'common.saveChanges' : 'goal.create') }}
         </button>
       </div>
     </form>
@@ -146,6 +160,10 @@ let nextId = 0;
 })
 export class GoalSheet {
   private readonly data = inject(PN_SHEET_DATA) as GoalSheetData;
+  /** The goal to edit; `null` when creating one. */
+  protected readonly goal = 'goal' in this.data ? this.data.goal : null;
+  /** Every goal has an account; `null` stands for one that the user cannot see. */
+  protected readonly hasAccount = this.goal?.accountId !== null;
   private readonly ref = inject(PnSheetRef<GoalInfo | 'gone'>);
   private readonly goals = inject(GoalsService);
   private readonly accounts = inject(AccountsService);
@@ -157,22 +175,47 @@ export class GoalSheet {
   protected readonly nameMax = GOAL_NAME_MAX_LENGTH;
 
   private id = clientId(this.now());
-  protected readonly name = signal('');
-  protected readonly icon = signal<string | null>('target');
-  protected readonly target = new FormControl<number | null>(null, [
+  protected readonly name = signal(this.goal?.name ?? '');
+  protected readonly icon = signal<string | null>(this.goal?.icon ?? 'target');
+  protected readonly target = new FormControl<number | null>(this.goal?.targetCents ?? null, [
     Validators.required,
     Validators.min(MIN_GOAL_TARGET_CENTS),
     Validators.max(MAX_GOAL_TARGET_CENTS),
   ]);
+  private readonly targetCents = toSignal(this.target.valueChanges, {
+    initialValue: this.target.value,
+  });
   protected readonly accountOptions = computed<PnSelectOption[]>(() =>
     (this.accounts.list() ?? []).map(({ id, name }) => ({ value: id, label: name })),
   );
   /** A single account is the only choice; among several the user decides. */
   protected readonly accountId = signal(
-    this.accountOptions().length === 1 ? this.accountOptions()[0]?.value : undefined,
+    this.goal?.accountId ??
+      (this.accountOptions().length === 1 ? this.accountOptions()[0]?.value : undefined),
   );
-  protected readonly dueDate = signal<string | null | undefined>(null);
-  protected readonly repeatRule = signal<RepeatRule | undefined>({ type: 'none' });
+  protected readonly dueDate = signal<string | null | undefined>(this.goal?.dueDate ?? null);
+  protected readonly repeatRule = signal<RepeatRule | undefined>(
+    this.goal?.repeatRule ?? { type: 'none' },
+  );
+  protected readonly restarts = computed(
+    () => this.goal !== null && (this.repeatRule()?.type ?? 'custom') !== 'none',
+  );
+
+  private readonly form = computed(() => ({
+    name: this.name().trim(),
+    icon: this.icon() as GoalIcon,
+    targetCents: this.targetCents(),
+    ...(this.hasAccount && { accountId: this.accountId() }),
+    dueDate: this.dueDate(),
+    repeatRule: this.repeatRule(),
+  }));
+  /** What differs from the goal; everything when creating one. */
+  private readonly changes = computed(() => {
+    const goal = this.goal;
+    const form = Object.entries(this.form());
+    return goal ? form.filter(([key, value]) => !same(value, goal[key as keyof GoalInfo])) : form;
+  });
+  protected readonly changed = computed(() => this.changes().length > 0);
 
   protected readonly errors = signal<Partial<Record<Field, Message>>>({});
   protected readonly formError = signal<Message | null>(null);
@@ -186,14 +229,20 @@ export class GoalSheet {
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.busy() || !this.online()) return;
+    if (this.busy() || !this.online() || !this.changed()) return;
     this.formError.set(null);
     this.target.markAsTouched();
-    const values = this.values();
-    if (!values || this.target.invalid) return;
+    this.errors.set(this.check());
+    if (this.target.invalid || FIELDS.some((field) => this.errors()[field])) return;
     this.busy.set(true);
     try {
-      this.ref.close(await this.goals.create(this.data.householdId, { id: this.id, ...values }));
+      // Checked above: nothing is missing.
+      const values = Object.fromEntries(this.changes()) as Omit<GoalCreateRequest, 'id'>;
+      this.ref.close(
+        'goal' in this.data
+          ? await this.goals.update(this.data.goal.id, values)
+          : await this.goals.create(this.data.householdId, { id: this.id, ...values }),
+      );
     } catch (error) {
       this.failed(error);
     } finally {
@@ -201,28 +250,16 @@ export class GoalSheet {
     }
   }
 
-  /** The form as the API takes it; `null` with the errors at their fields when something is missing. */
-  private values() {
-    const name = this.name().trim();
-    const accountId = this.accountId();
-    const dueDate = this.dueDate();
-    const repeatRule = this.repeatRule();
-    this.errors.set({
+  /** What is missing; the amount field checks itself. */
+  private check(): Partial<Record<Field, Message>> {
+    const { name, accountId, dueDate, repeatRule } = this.form();
+    return {
       name: nameError(name, this.nameMax) ?? undefined,
-      accountId: accountId ? undefined : fieldMessage('IS_NOT_EMPTY'),
+      accountId: this.hasAccount && !accountId ? fieldMessage('IS_NOT_EMPTY') : undefined,
       dueDate: dueDate === undefined ? { key: 'goal.dateMissing', params: {} } : undefined,
       repeatRule: repeatRule
         ? undefined
         : { key: 'goal.everyInvalid', params: { max: MAX_REPEAT_EVERY } },
-    });
-    if (this.errors().name || !accountId || dueDate === undefined || !repeatRule) return null;
-    return {
-      name,
-      icon: this.icon() as GoalIcon,
-      targetCents: this.target.value ?? 0,
-      accountId,
-      dueDate,
-      repeatRule,
     };
   }
 

@@ -1,14 +1,20 @@
 import { TestBed } from '@angular/core/testing';
-import { ErrorCode, type GoalCreateRequest, type GoalInfo } from '@fintrack/shared';
+import {
+  ErrorCode,
+  type GoalCreateRequest,
+  type GoalInfo,
+  type GoalUpdateRequest,
+} from '@fintrack/shared';
 import {
   CASH_ID,
+  GOAL_ID,
   NOW,
   SAVINGS_ID,
   accountInfo,
   goalInfo,
   outdatedCash,
 } from '../../../testing/accounts';
-import { PRIVATE_ID, openSheet } from '../../../testing/households';
+import { PRIVATE_ID, answerRefresh, openSheet } from '../../../testing/households';
 import {
   answerCsrf,
   button,
@@ -33,7 +39,7 @@ import { GoalSheet, type GoalSheetData } from './goal-sheet';
 const POST = { method: 'POST', url: `/api/households/${PRIVATE_ID}/goals` };
 const LIST = `/api/households/${PRIVATE_ID}/goals`;
 
-describe('B01 savings goal sheet', () => {
+describe('B01 and B02 savings goal sheet', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [
@@ -214,6 +220,102 @@ describe('B01 savings goal sheet', () => {
       expect(submit?.disabled).toBe(true);
       const hint = sheet.querySelector(`#${submit?.getAttribute('aria-describedby')}`);
       expect(textOf(hint)).toContain('You are offline.');
+    });
+  });
+
+  describe('editing a goal', () => {
+    const PATCH = { method: 'PATCH', url: `/api/goals/${GOAL_ID}` };
+    const edit = (goal: Partial<GoalInfo> = {}) => open({ goal: goalInfo(goal) });
+    /** Saves and returns the request that is waiting for an answer. */
+    const save = async (sheet: HTMLElement) => {
+      click(sheet, 'Save changes');
+      await answerCsrf();
+      return http().expectOne(PATCH);
+    };
+
+    it('shows the goal and that its deposits are kept', async () => {
+      const { sheet } = await edit({
+        dueDate: '2027-01-16',
+        repeatRule: { type: 'custom', every: 2, unit: 'year' },
+      });
+      expect(textOf(sheet.querySelector('pn-banner'))).toContain('Previous deposits are kept.');
+      expect(
+        ['name', 'target', 'dueDate', 'every'].map(
+          (name) => sheet.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.value,
+        ),
+      ).toEqual(['Urlaub Portugal', '2,400.00', '2027-01-16', '2']);
+      expect(textOf(selectOf(sheet, 'account').selectedOptions[0])).toBe('Tagesgeld Urlaub');
+      expect(sheet.querySelector('[role="radio"][aria-checked="true"]')?.ariaLabel).toBe('Plane');
+      expect(textOf(sheet)).toContain('automatically restarts at €0.00');
+      expect(button(sheet, 'Save changes')?.disabled).toBe(true);
+    });
+
+    it('speaks of a restart only when the goal repeats', async () => {
+      const { sheet, refresh } = await edit();
+      expect(textOf(sheet)).not.toContain('automatically restarts');
+      choose(sheet, 'Repeat', 'Monthly');
+      await refresh();
+      expect(textOf(sheet)).toContain('automatically restarts at €0.00');
+    });
+
+    it.each<[string, Partial<GoalInfo>, (sheet: HTMLElement) => void, GoalUpdateRequest]>([
+      ['the name', {}, (s) => typeInto(s, 'name', 'Reise '), { name: 'Reise' }],
+      ['the target', {}, (s) => typeInto(s, 'target', '1,000'), { targetCents: 100_000 }],
+      ['the account', {}, (s) => choose(s, 'Account', 'Spardose'), { accountId: CASH_ID }],
+      [
+        'no date any more',
+        { dueDate: '2027-01-16' },
+        (s) => click(s, 'No target date'),
+        { dueDate: null },
+      ],
+      [
+        'the rhythm',
+        { repeatRule: { type: 'yearly' } },
+        (s) => choose(s, 'Repeat', 'Don’t repeat'),
+        { repeatRule: { type: 'none' } },
+      ],
+    ])('sends only what changed: %s', async (_, goal, change, body) => {
+      const { sheet, refresh, ref } = await edit(goal);
+      change(sheet);
+      await refresh();
+      const request = await save(sheet);
+      expect(request.request.body).toEqual(body);
+      request.flush(goalInfo({ name: 'Reise' }));
+      await refresh();
+      expect(await ref.closed).toMatchObject({ name: 'Reise' });
+    });
+
+    it('has nothing to save once a change is taken back', async () => {
+      const { sheet, refresh } = await edit({ repeatRule: { type: 'yearly' } });
+      choose(sheet, 'Repeat', 'Monthly');
+      await refresh();
+      expect(button(sheet, 'Save changes')?.disabled).toBe(false);
+      choose(sheet, 'Repeat', 'Yearly');
+      await refresh();
+      expect(button(sheet, 'Save changes')?.disabled).toBe(true);
+    });
+
+    it('needs no account from a member who cannot see the accounts', async () => {
+      const { sheet, refresh } = await edit({ accountId: null });
+      expect(selectOf(sheet, 'account')).toBeNull();
+      typeInto(sheet, 'name', 'Reise');
+      await refresh();
+      const request = await save(sheet);
+      expect(request.request.body).toEqual({ name: 'Reise' });
+      request.flush(goalInfo({ name: 'Reise', accountId: null }));
+      await refresh();
+    });
+
+    it('closes when the goal has gone meanwhile', async () => {
+      const { sheet, refresh, ref } = await edit();
+      typeInto(sheet, 'name', 'Reise');
+      await refresh();
+      click(sheet, 'Save changes');
+      await answerCsrf();
+      failWith(PATCH, 404, ErrorCode.NOT_FOUND);
+      await answerRefresh(me({}, 'en'));
+      await refresh();
+      expect(await ref.closed).toBe('gone');
     });
   });
 });
