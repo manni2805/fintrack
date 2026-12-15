@@ -80,7 +80,7 @@ import { ACCOUNT_ICONS, accountBank } from './account-view';
         />
         @if (mayAdd()) {
           <pn-icon-group pnTrailing [label]="t('nav.accounts')">
-            <pn-tooltip [label]="t('account.add')">
+            <pn-tooltip side="start" [label]="t('account.add')">
               <button
                 pnIconButton
                 icon="plus"

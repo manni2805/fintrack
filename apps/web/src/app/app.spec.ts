@@ -1,10 +1,11 @@
-import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { type ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { PnToast, PnToaster } from '@manni2805/pane';
 import { http, me, provideTestApp, startSession, textOf } from '../testing/test-app';
 import { FakeWideQuery } from '../testing/wide-layout';
 import { App } from './app';
 import { ReloginService } from './core/auth/relogin.service';
+import { CLOCK } from './core/clock';
 import { WIDE_LAYOUT_QUERY } from './core/layout/wide-layout';
 
 describe('App', () => {
@@ -17,8 +18,8 @@ describe('App', () => {
     });
   });
 
-  /** The toaster comes when the browser is idle. */
-  const idle = (fixture: ComponentFixture<App>) =>
+  /** The toaster is fetched right after the first render. */
+  const toaster = (fixture: ComponentFixture<App>) =>
     vi.waitFor(async () => {
       await fixture.whenStable();
       expect((fixture.nativeElement as HTMLElement).querySelector('pn-toaster')).not.toBeNull();
@@ -26,7 +27,7 @@ describe('App', () => {
 
   const render = async () => {
     const fixture = TestBed.createComponent(App);
-    await idle(fixture);
+    await toaster(fixture);
     const toasterBottom = async () => {
       fixture.detectChanges();
       await fixture.whenStable();
@@ -44,15 +45,36 @@ describe('App', () => {
     http().verify();
   });
 
-  it('loads the toaster when idle (not in the initial bundle) and keeps an earlier toast', async () => {
-    TestBed.inject(PnToast).show('Saved early', { tone: 'success' });
+  it('has the live region for toasts from the first render, before the toaster is loaded', () => {
+    TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('pn-toaster')).toBeNull();
-    await idle(fixture);
-    await vi.waitFor(() =>
-      expect(textOf(document.body.querySelector('.pn-toaster'))).toContain('Saved early'),
-    );
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('pn-toaster')).toBeNull();
+    const region = element.querySelector('.ft-visually-hidden[role="status"]');
+    expect(region?.getAttribute('aria-live')).toBe('polite');
+    expect(region?.textContent.trim()).toBe('');
+  });
+
+  it('shows and announces a toast from before the toaster was loaded', async () => {
+    TestBed.inject(PnToast).show('Saved early', { tone: 'success' });
+    const fixture = TestBed.createComponent(App);
+    await toaster(fixture);
+    const region = (fixture.nativeElement as HTMLElement).querySelector('[role="status"]');
+    await vi.waitFor(() => {
+      expect(textOf(document.body.querySelector('.pn-toaster'))).toContain('Saved early');
+      expect(textOf(region)).toBe('Saved early');
+    });
+  });
+
+  it('reads the rights again when it comes back to the foreground after a while', async () => {
+    let now = Date.now();
+    TestBed.overrideProvider(CLOCK, { useValue: () => new Date(now) });
+    await startSession({}, me({}, 'en'));
+    await render();
+    now += 10 * 60_000;
+    document.dispatchEvent(new Event('visibilitychange'));
+    http().expectOne('/api/auth/me').flush(me({}, 'en'));
   });
 
   it('loads the re-login dialog only when a session expires (not in the initial bundle)', async () => {

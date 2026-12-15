@@ -1,7 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { PnDialog, PnToast } from '@manni2805/pane';
-import { ErrorCode, type HouseholdInvitationInfo } from '@fintrack/shared';
+import {
+  ErrorCode,
+  type HouseholdInvitationInfo,
+  type HouseholdMemberInfo,
+} from '@fintrack/shared';
 import {
   OTHER_ID,
   PRIVATE_ID,
@@ -81,6 +85,11 @@ describe('S13 household', () => {
       'Sharing',
     ]);
     http().expectNone(`/api/households/${PRIVATE_ID}/invitations?page=1&pageSize=100`);
+  });
+
+  it('opens the tooltip of “More actions” into the window', async () => {
+    const { root } = await openShared('member', null);
+    expect(root.querySelector('ft-page-header pn-icon-group .pn-tip-start')).not.toBeNull();
   });
 
   it('shows members with role and permission, and open invitations to admins', async () => {
@@ -304,6 +313,18 @@ describe('S13 household', () => {
       await refresh();
     };
 
+    const MEMBERS = { method: 'GET', url: `/api/households/${SHARED_ID}/members` };
+    /** Before it asks, leaving reads the members again. */
+    const chooseLeave = async (
+      root: HTMLElement,
+      refresh: () => Promise<void>,
+      members: HouseholdMemberInfo[],
+    ) => {
+      await choose(root, refresh, 'Leave household');
+      http().expectOne(MEMBERS).flush(members);
+      await refresh();
+    };
+
     it('offers neither in the private household', async () => {
       const { root, refresh } = await openSignedIn('/household');
       await answerHousehold(detailOf(privateSummary()), [memberInfo()]);
@@ -318,7 +339,7 @@ describe('S13 household', () => {
       expect(await menuLabels(root, refresh)).not.toContain('Dissolve household');
       const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
       const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
-      await choose(root, refresh, 'Leave household');
+      await chooseLeave(root, refresh, [memberInfo(), OTHER]);
       expect(confirm).toHaveBeenCalledWith(
         expect.objectContaining({
           title: 'Leave “Wir zwei”?',
@@ -340,17 +361,50 @@ describe('S13 household', () => {
     it('says that everything is deleted when the last member leaves', async () => {
       const { root, refresh } = await openShared('admin', [], []);
       const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
-      await choose(root, refresh, 'Leave household');
+      await chooseLeave(root, refresh, [memberInfo()]);
       const text = confirm.mock.calls[0]?.[0].text;
       expect(text).toContain('The household and all its data are deleted for good.');
       expect(text).not.toMatch(/invitation|without an owner/);
+    });
+
+    it('counts the members as they are now, not as the page showed them', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
+      await chooseLeave(root, refresh, [memberInfo()]);
+      expect(confirm.mock.calls[0]?.[0].text).toContain('You are the last member.');
+      expect(textOf(root.querySelector('.ft-household-card'))).toContain('1 member');
+
+      await chooseLeave(root, refresh, [memberInfo(), OTHER]);
+      expect(confirm.mock.calls[1]?.[0].text).toContain('without an owner');
+    });
+
+    it('names the deletion as possible when the members cannot be read', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
+      await choose(root, refresh, 'Leave household');
+      http().expectOne(MEMBERS).error(new ProgressEvent('error'));
+      await refresh();
+      const text = confirm.mock.calls[0]?.[0].text;
+      expect(text).toContain('If you are the last member, the household and all its data');
+      expect(text).toContain('deleted for good');
+    });
+
+    it('asks nothing when the page was left while the members were read', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
+      await choose(root, refresh, 'Leave household');
+      const read = http().expectOne(MEMBERS);
+      await TestBed.inject(Router).navigateByUrl('/more');
+      read.flush([memberInfo()]);
+      await refresh();
+      expect(confirm).not.toHaveBeenCalled();
     });
 
     it('says so when the last manager wants to leave (409 LAST_ADMIN)', async () => {
       const { root, refresh } = await openShared('admin', []);
       vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
       const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
-      await choose(root, refresh, 'Leave household');
+      await chooseLeave(root, refresh, [memberInfo(), OTHER]);
       await answerCsrf();
       failWith(
         { method: 'POST', url: `/api/households/${SHARED_ID}/leave` },

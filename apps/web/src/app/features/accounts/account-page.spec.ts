@@ -93,6 +93,11 @@ describe('S07 account', () => {
     expect(root.querySelector('button[aria-label="Back"]')).not.toBeNull();
   });
 
+  it('opens the tooltip of “More actions” into the window', async () => {
+    const { root } = await openAccount(accountInfo());
+    expect(root.querySelector('ft-page-header pn-icon-group .pn-tip-start')).not.toBeNull();
+  });
+
   it('asks to check a balance that was not changed for more than 30 days', async () => {
     const { root } = await openAccount(outdatedCash());
     const banner = root.querySelector('pn-banner');

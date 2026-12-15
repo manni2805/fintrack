@@ -161,6 +161,8 @@ describe('HouseholdSwitcher', () => {
       expect(trigger().type).toBe('button');
       const chevron = trigger().querySelector('svg');
       expect(chevron?.getAttribute('aria-hidden')).toBe('true');
+      // Next to the label, where Pane centres it and a long name does not cut it off.
+      expect(chevron?.closest('.pn-btn-label')).toBeNull();
       expect(chevron?.querySelector('path')?.getAttribute('d')).toBe(PN_ICON_PATHS['chevron-down']);
     });
 

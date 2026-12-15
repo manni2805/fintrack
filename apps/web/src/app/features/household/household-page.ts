@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -90,7 +91,7 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
     <ng-container *transloco="let t">
       <ft-page-header inSidebar [title]="t('nav.household')" (navigate)="go(homeUrl)">
         <pn-icon-group pnTrailing [label]="t('common.moreActions')">
-          <pn-tooltip [label]="t('common.moreActions')">
+          <pn-tooltip side="start" [label]="t('common.moreActions')">
             <button
               pnIconButton
               icon="more"
@@ -248,6 +249,7 @@ export class HouseholdPage {
   private readonly dialog = inject(PnDialog);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
+  private readonly destroyRef = inject(DestroyRef);
   /** What the shared policy allows the user in this household (ADR 0011). */
   private allows(action: HouseholdAction): boolean {
     const detail = this.data()?.detail;
@@ -301,6 +303,8 @@ export class HouseholdPage {
   private loads = 0;
   /** Set when the household is gone and the page is being left. */
   private leaving = false;
+  /** The latest read of {@link leaveText}; an earlier one no longer counts. */
+  private leaveRequest = 0;
 
   constructor() {
     effect(() => {
@@ -331,13 +335,13 @@ export class HouseholdPage {
     const detail = this.data()?.detail;
     if (!detail?.name) return;
     const kind = dissolve ? 'household.dissolve' : 'household.leave';
-    // The household goes with its last member: nothing stays, and no invitation leads back.
-    const last = !dissolve && this.data()?.members.length === 1;
+    const text = dissolve ? 'household.dissolve.text' : await this.leaveText(detail.id);
+    if (!text) return;
     const t = (key: string, params?: Record<string, unknown>) =>
       this.transloco.translate(key, params);
     const confirmed = await this.dialog.confirm({
       title: t(`${kind}.title`, { name: detail.name }),
-      text: t(last ? 'household.leave.lastText' : `${kind}.text`),
+      text: t(text),
       confirmLabel: t(`${kind}.action`),
       cancelLabel: t('common.cancel'),
       kind: 'destructive',
@@ -353,6 +357,22 @@ export class HouseholdPage {
       this.leaving = false;
       await this.feedback.failed(error);
     }
+  }
+
+  /**
+   * What leaving means. The household goes with its last member: nothing stays, and no invitation
+   * leads back. Others may have left since the page was loaded, so the members are read again; if
+   * that fails, the text names the deletion as possible. Null when there is nothing to ask any more:
+   * the page was left, shows another household, or the action was chosen again.
+   */
+  private async leaveText(id: string): Promise<string | null> {
+    const request = ++this.leaveRequest;
+    const members = await this.households.members(id).catch(() => null);
+    const current = request === this.leaveRequest && this.data()?.detail.id === id;
+    if (!current || this.destroyRef.destroyed) return null;
+    if (!members) return 'household.leave.perhapsLastText';
+    this.data.update((data) => data && { ...data, members });
+    return members.length === 1 ? 'household.leave.lastText' : 'household.leave.text';
   }
 
   /** B20; S13 reads the invitations again when it closes. */

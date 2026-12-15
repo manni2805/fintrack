@@ -229,7 +229,8 @@
       "title": "Leave “{name}”?",
       "text": "You will no longer see this household. To come back you need a new invitation. Your accounts stay in the household without an owner.",
       "done": "You left “{name}”",
-      "lastText": "You are the last member. The household and all its data are deleted for good."
+      "lastText": "You are the last member. The household and all its data are deleted for good.",
+      "perhapsLastText": "You will no longer see this household, and your accounts stay in it without an owner. If you are the last member, the household and all its data are deleted for good."
     },
     "dissolve": {
       "action": "Dissolve household",

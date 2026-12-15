@@ -1,10 +1,11 @@
 import type { HttpEvent, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { ErrorCode } from '@fintrack/shared/error-code';
-import { type Observable, catchError, from, switchMap, throwError } from 'rxjs';
+import { type Observable, catchError, finalize, from, switchMap, throwError } from 'rxjs';
 import { ReloginService } from '../auth/relogin.service';
 import { toApiError } from './api-error';
 import { CsrfService } from './csrf.service';
+import { RunningWrites } from './running-writes';
 import { SKIP_RELOGIN } from './skip-relogin';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
@@ -30,6 +31,7 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
   if (!isApi(request.url)) return next(request);
   const csrf = inject(CsrfService);
   const relogin = inject(ReloginService);
+  const writes = inject(RunningWrites);
   const unsafe = !SAFE_METHODS.has(request.method);
   const base = request.clone({ withCredentials: true });
 
@@ -73,5 +75,7 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
       }),
     );
 
-  return attempt({ csrf: false, relogin: false });
+  if (!unsafe) return attempt({ csrf: false, relogin: false });
+  writes.begin();
+  return attempt({ csrf: false, relogin: false }).pipe(finalize(() => writes.end()));
 };
