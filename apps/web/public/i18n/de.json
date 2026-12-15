@@ -489,7 +489,9 @@
     "restored": {
       "in": "Einzahlung wiederhergestellt",
       "out": "Auszahlung wiederhergestellt"
-    }
+    },
+    "loadMore": "Mehr laden",
+    "showAll": "Alle {n} anzeigen"
   },
   "rate": {
     "name": "Sparrate",
@@ -689,7 +691,8 @@
       "body": "Lege deine Konten an und trage die Kontostände selbst ein – zum Beispiel ein Girokonto, ein Tagesgeldkonto oder ein Sparschwein."
     },
     "transactions": {
-      "title": "Noch keine Transaktionen"
+      "title": "Noch keine Transaktionen",
+      "body": "Hier erscheinen Einzahlungen und Auszahlungen deiner Sparziele."
     },
     "notifications": {
       "title": "Keine Mitteilungen"

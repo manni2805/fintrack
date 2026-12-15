@@ -489,7 +489,9 @@
     "restored": {
       "in": "Deposit restored",
       "out": "Withdrawal restored"
-    }
+    },
+    "loadMore": "Load more",
+    "showAll": "Show all {n}"
   },
   "rate": {
     "name": "Savings rate",
@@ -689,7 +691,8 @@
       "body": "Add your accounts and enter the balances yourself – for example a checking account, a savings account or a piggy bank."
     },
     "transactions": {
-      "title": "No transactions yet"
+      "title": "No transactions yet",
+      "body": "Deposits and withdrawals of your savings goals appear here."
     },
     "notifications": {
       "title": "No notifications"

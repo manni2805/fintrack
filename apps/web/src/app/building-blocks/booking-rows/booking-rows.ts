@@ -64,11 +64,11 @@ export class BookingRows {
   protected readonly format = inject(FormatService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  /** Gives the row of a booking the focus, without scrolling; `false` when it is not there. */
+  /** Gives the row of a booking the focus; `false` when it is not there. */
   focus(id: string): boolean {
     const index = this.bookings().findIndex((booking) => booking.id === id);
     const row = this.host.querySelectorAll<HTMLButtonElement>('button.pn-row')[index];
-    row?.focus({ preventScroll: true });
+    row?.focus();
     return row !== undefined;
   }
 }
