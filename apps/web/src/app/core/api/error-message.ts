@@ -3,8 +3,11 @@ import {
   ACCOUNT_UNKNOWN,
   BANK_KEY_AND_NAME,
   CLIENT_ID_OUT_OF_WINDOW,
+  COUNT_BELOW_EXECUTED,
   CYCLE_NEEDS_GOAL,
   DATE_IN_FUTURE,
+  DATE_IN_PAST,
+  END_BEFORE_START,
   ErrorCode,
   GOAL_NAME_TAKEN,
   GOAL_UNKNOWN,
@@ -46,6 +49,9 @@ const FIELD_CODES = new Set([
   ErrorCode.SAVED_TOO_HIGH,
   DATE_IN_FUTURE,
   CYCLE_NEEDS_GOAL,
+  DATE_IN_PAST,
+  END_BEFORE_START,
+  COUNT_BELOW_EXECUTED,
 ]);
 
 /** Above this many minutes the waiting time is given in hours (a daily limit of codes, ADR 0024). */

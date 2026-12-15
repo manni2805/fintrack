@@ -426,7 +426,9 @@
       "DEPOSIT_ALREADY_WITHDRAWN": "Some of this deposit has already been withdrawn. Delete or lower the withdrawal first.",
       "SAVED_TOO_HIGH": "That would be more than a savings goal can hold.",
       "RESTORE_NOT_POSSIBLE": "This can’t be undone anymore because the savings goal has changed.",
-      "RESTORE_WINDOW_ENDED": "You can only undo deleting for {minutes} minutes."
+      "RESTORE_WINDOW_ENDED": "You can only undo deleting for {minutes} minutes.",
+      "RATE_LIMIT_REACHED": "A savings goal can have at most {limit} active savings rates.",
+      "RATE_ENDED": "This savings rate has ended and can’t be changed anymore."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",
@@ -451,7 +453,10 @@
       "DEPOSIT_ALREADY_WITHDRAWN": "At least {minCents} of this deposit must stay. That money has already been withdrawn.",
       "SAVED_TOO_HIGH": "That would be more than a savings goal can hold.",
       "DATE_IN_FUTURE": "Choose a date that isn’t in the future.",
-      "CYCLE_NEEDS_GOAL": "Choose exactly one savings goal to see a cycle."
+      "CYCLE_NEEDS_GOAL": "Choose exactly one savings goal to see a cycle.",
+      "DATE_IN_PAST": "Choose today or a later day.",
+      "END_BEFORE_START": "Choose an end that isn’t before the first deposit.",
+      "COUNT_BELOW_EXECUTED": "{executedCount, plural, one {# deposit has} other {# deposits have}} already been booked. Choose at least that many."
     }
   },
   "notification": {

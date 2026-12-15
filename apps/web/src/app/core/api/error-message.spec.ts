@@ -4,8 +4,11 @@ import {
   ACCOUNT_UNKNOWN,
   BANK_KEY_AND_NAME,
   CLIENT_ID_OUT_OF_WINDOW,
+  COUNT_BELOW_EXECUTED,
   CYCLE_NEEDS_GOAL,
   DATE_IN_FUTURE,
+  DATE_IN_PAST,
+  END_BEFORE_START,
   ErrorCode,
   GOAL_NAME_TAKEN,
   GOAL_UNKNOWN,
@@ -96,12 +99,15 @@ describe('error messages (ADR 0017)', () => {
     ErrorCode.SAVED_TOO_HIGH,
     DATE_IN_FUTURE,
     CYCLE_NEEDS_GOAL,
+    DATE_IN_PAST,
+    END_BEFORE_START,
+    COUNT_BELOW_EXECUTED,
   ])('translates the field error %s in both languages', (code) => {
     const error = new ApiError(
       400,
       ErrorCode.VALIDATION_FAILED,
       {},
-      { name: { code, params: { minCents: 1, maxCents: 1 } } },
+      { name: { code, params: { minCents: 1, maxCents: 1, executedCount: 1 } } },
     );
     const message = fieldMessages(error)['name']!;
     expect(message.key).toBe(`errors.field.${code}`);
