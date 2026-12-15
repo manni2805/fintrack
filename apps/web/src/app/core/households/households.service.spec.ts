@@ -13,6 +13,7 @@ import {
 import {
   PRIVATE_ID,
   SHARED_ID,
+  answerRefresh,
   detailOf,
   privateSummary,
   sharedSummary,
@@ -183,6 +184,41 @@ describe('HouseholdsService', () => {
         .flush(asMember({ shareBalances: false }));
       await refreshing;
       expect(service().can('accounts.read')).toBe(false);
+    });
+
+    it.each([
+      [403, ErrorCode.FORBIDDEN],
+      [404, ErrorCode.NOT_FOUND],
+    ])('reads them again once when requests are refused (%i)', async (status, code) => {
+      await startSession({}, asMember());
+      const refused = Promise.allSettled([
+        service().members(SHARED_ID),
+        service().detail(SHARED_ID),
+      ]);
+      failWith(`/api/households/${SHARED_ID}/members`, status, code);
+      failWith(`/api/households/${SHARED_ID}`, status, code);
+      await answerRefresh(asMember({ shareBalances: false }), [
+        privateSummary(),
+        sharedSummary({ role: 'member', canEdit: false }),
+      ]);
+      expect((await refused).map((result) => result.status)).toEqual(['rejected', 'rejected']);
+      expect(service().can('accounts.read')).toBe(false);
+    });
+
+    it('does not read them again after an error that says nothing about rights', async () => {
+      await startSession({}, asMember());
+      const leaving = service()
+        .leave(SHARED_ID)
+        .catch((error: unknown) => error);
+      await answerCsrf();
+      failWith(
+        { method: 'POST', url: `/api/households/${SHARED_ID}/leave` },
+        409,
+        ErrorCode.LAST_ADMIN,
+      );
+      expect(await leaving).toBeInstanceOf(ApiError);
+      await settle();
+      http().expectNone('/api/auth/me');
     });
 
     it('does not take the answer for another household', async () => {

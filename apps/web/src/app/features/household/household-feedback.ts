@@ -39,11 +39,7 @@ export class HouseholdFeedback {
   /** The household is no longer there for the user: toast, then the households again. */
   async gone(): Promise<void> {
     this.toast.show(this.transloco.translate('household.gone'), { tone: 'warning' });
-    try {
-      await this.households.refresh();
-    } catch {
-      // The next page load tries again; the toast already said what happened.
-    }
+    await this.households.refreshAfterRefusal();
   }
 
   /** A failed action outside a sheet (menu item, switch). */

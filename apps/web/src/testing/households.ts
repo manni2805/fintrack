@@ -126,6 +126,18 @@ export async function answerSwitch(after: MeResponse): Promise<void> {
   await settle();
 }
 
+/** Answers what the app reads again after a refusal (403, 404): the session and the households. */
+export async function answerRefresh(
+  after: MeResponse,
+  summaries: HouseholdSummary[] = [privateSummary(), sharedSummary()],
+): Promise<void> {
+  await settle();
+  http().expectOne('/api/auth/me').flush(after);
+  await settle();
+  http().expectOne('/api/households').flush(summaries);
+  await settle();
+}
+
 /** Opens a sheet with `PnSheet.open()` as a page would; `refresh` runs change detection. */
 export async function openSheet<R = unknown>(
   component: Type<unknown>,

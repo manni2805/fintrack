@@ -18,7 +18,9 @@ import {
   type PreferencesUpdateRequest,
   canPerform,
 } from '@fintrack/shared';
-import { firstValueFrom } from 'rxjs';
+import { ErrorCode } from '@fintrack/shared/error-code';
+import { type Observable, firstValueFrom } from 'rxjs';
+import { ApiError } from '../api/api-error';
 import { SessionService } from '../auth/session.service';
 import { OfflineCache } from '../offline/offline-cache';
 
@@ -29,6 +31,9 @@ import { OfflineCache } from '../offline/offline-cache';
 export type KnownHousehold = Omit<HouseholdSummary, 'memberCount'> & {
   memberCount: number | null;
 };
+
+/** 403 and 404 of the policy (ADR 0011), not of the CSRF check. */
+const REFUSALS: ReadonlySet<string | null> = new Set([ErrorCode.FORBIDDEN, ErrorCode.NOT_FOUND]);
 
 /** While the switches of a household are unknown, a member sees none of its areas. */
 const NOTHING_SHARED: HouseholdSharing = {
@@ -54,6 +59,7 @@ export class HouseholdsService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
   private readonly offlineCache = inject(OfflineCache);
+  private refreshing: Promise<void> | null = null;
   private readonly summaries = signal<HouseholdSummary[] | null>(null);
 
   /** Id of the active household; `null` while signed out. */
@@ -105,6 +111,26 @@ export class HouseholdsService {
     await this.load();
   }
 
+  /**
+   * Sends a request about a household or a record in it. A refusal (403, 404) can mean that the
+   * role or a switch was changed meanwhile, so the rights are read again; the error goes on to the
+   * caller at once.
+   */
+  async send<T>(request: Observable<T>): Promise<T> {
+    try {
+      return await firstValueFrom(request);
+    } catch (error) {
+      if (error instanceof ApiError && REFUSALS.has(error.code)) void this.refreshAfterRefusal();
+      throw error;
+    }
+  }
+
+  /** Reads the session and the list again, once for requests that were refused together. */
+  refreshAfterRefusal(): Promise<void> {
+    this.refreshing ??= this.refreshQuietly().finally(() => (this.refreshing = null));
+    return this.refreshing;
+  }
+
   /** After a change that succeeded: a failed refresh must not look like a failed change. */
   private async refreshQuietly(): Promise<void> {
     try {
@@ -121,7 +147,7 @@ export class HouseholdsService {
    */
   async switchTo(id: string): Promise<void> {
     const body: PreferencesUpdateRequest = { activeHouseholdId: id };
-    const preferences = await firstValueFrom(
+    const preferences = await this.send(
       this.http.patch<PreferencesResponse>('/api/me/preferences', body),
     );
     this.offlineCache.clear();
@@ -143,9 +169,7 @@ export class HouseholdsService {
 
   /** B19 and S13: changes the name or sharing switches of a household (admins). */
   async update(id: string, body: HouseholdUpdateRequest): Promise<HouseholdDetail> {
-    const detail = await firstValueFrom(
-      this.http.patch<HouseholdDetail>(`/api/households/${id}`, body),
-    );
+    const detail = await this.send(this.http.patch<HouseholdDetail>(`/api/households/${id}`, body));
     this.follow(detail);
     if (body.name !== undefined) await this.refreshQuietly();
     return detail;
@@ -156,7 +180,7 @@ export class HouseholdsService {
    * household where this one was active, so the session and the list are read again.
    */
   async leave(id: string, dissolve = false): Promise<void> {
-    await firstValueFrom(
+    await this.send(
       dissolve
         ? this.http.delete<null>(`/api/households/${id}`)
         : this.http.post<null>(`/api/households/${id}/leave`, null),
@@ -171,26 +195,26 @@ export class HouseholdsService {
     userId: string,
     body: MemberUpdateRequest,
   ): Promise<HouseholdMemberInfo> {
-    return firstValueFrom(
+    return this.send(
       this.http.patch<HouseholdMemberInfo>(`/api/households/${id}/members/${userId}`, body),
     );
   }
 
   /** B22: removes a member (admins). */
   async removeMember(id: string, userId: string): Promise<void> {
-    await firstValueFrom(this.http.delete<null>(`/api/households/${id}/members/${userId}`));
+    await this.send(this.http.delete<null>(`/api/households/${id}/members/${userId}`));
   }
 
   /** B20: invites a person (admins); the answer carries the link, once. */
   invite(id: string, body: HouseholdInvitationCreateRequest): Promise<CreatedHouseholdInvitation> {
-    return firstValueFrom(
+    return this.send(
       this.http.post<CreatedHouseholdInvitation>(`/api/households/${id}/invitations`, body),
     );
   }
 
   /** B21: a new link, or the e-mail again; 7 more days either way. */
   renewInvitation(id: string, invitationId: string): Promise<CreatedHouseholdInvitation> {
-    return firstValueFrom(
+    return this.send(
       this.http.post<CreatedHouseholdInvitation>(
         `/api/households/${id}/invitations/${invitationId}/renew`,
         null,
@@ -200,9 +224,7 @@ export class HouseholdsService {
 
   /** B21: revokes an invitation. */
   async revokeInvitation(id: string, invitationId: string): Promise<void> {
-    await firstValueFrom(
-      this.http.delete<null>(`/api/households/${id}/invitations/${invitationId}`),
-    );
+    await this.send(this.http.delete<null>(`/api/households/${id}/invitations/${invitationId}`));
   }
 
   /**
@@ -221,7 +243,7 @@ export class HouseholdsService {
 
   /** S13: the household with its sharing switches. */
   async detail(id: string): Promise<HouseholdDetail> {
-    const detail = await firstValueFrom(this.http.get<HouseholdDetail>(`/api/households/${id}`));
+    const detail = await this.send(this.http.get<HouseholdDetail>(`/api/households/${id}`));
     this.follow(detail);
     return detail;
   }
@@ -235,12 +257,12 @@ export class HouseholdsService {
 
   /** S13: the members in the order they joined; e-mail addresses only for admins. */
   members(id: string): Promise<HouseholdMemberInfo[]> {
-    return firstValueFrom(this.http.get<HouseholdMemberInfo[]>(`/api/households/${id}/members`));
+    return this.send(this.http.get<HouseholdMemberInfo[]>(`/api/households/${id}/members`));
   }
 
   /** S13 (admins): the newest 100 invitations with their derived status. */
   invitations(id: string): Promise<HouseholdInvitationPage> {
-    return firstValueFrom(
+    return this.send(
       this.http.get<HouseholdInvitationPage>(`/api/households/${id}/invitations`, {
         params: { page: 1, pageSize: 100 },
       }),

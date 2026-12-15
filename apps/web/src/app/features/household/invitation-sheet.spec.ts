@@ -3,6 +3,7 @@ import { ErrorCode } from '@fintrack/shared';
 import { PnDialog, PnToast } from '@manni2805/pane';
 import {
   SHARED_ID,
+  answerRefresh,
   detailOf,
   invitationInfo,
   openSheet,
@@ -124,6 +125,9 @@ describe('B21 invitation', () => {
     click(sheet, 'Renew link');
     await answerCsrf();
     failWith({ method: 'POST', url: `${URL}/renew` }, 404, ErrorCode.NOT_FOUND);
+    await answerRefresh(
+      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], SHARED_ID),
+    );
     expect(await ref.closed).toBe(true);
     expect(toast).toHaveBeenCalledWith('This invitation no longer exists.', { tone: 'warning' });
   });
