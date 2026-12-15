@@ -540,7 +540,8 @@ ft-page-header {
 }
 
 /* Forms of the auth slice: fields stacked, the primary action last. */
-.ft-form {
+.ft-form,
+.ft-stack {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);

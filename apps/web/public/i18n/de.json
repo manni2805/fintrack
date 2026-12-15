@@ -298,7 +298,16 @@
     },
     "goals": "Sparziele mit diesem Konto",
     "noGoals": "Kein Sparziel nutzt dieses Konto.",
-    "recent": "Letzte Transaktionen"
+    "recent": "Letzte Transaktionen",
+    "changeBalance": "Kontostand ändern",
+    "currently": "Aktuell {amount} auf „{name}“.",
+    "newBalance": "Neuer Kontostand",
+    "newBalanceHint": "Für ein leeres Konto gib {zero} ein.",
+    "saveBalance": "Kontostand speichern",
+    "balanceSaved": "Kontostand gespeichert",
+    "ignore": "Ignorieren",
+    "ignored": "Erinnerung für {days} Tage ausgeblendet",
+    "gone": "Dieses Konto gibt es nicht mehr, oder du kannst es nicht mehr sehen."
   },
   "goal": {
     "create": "Sparziel anlegen",

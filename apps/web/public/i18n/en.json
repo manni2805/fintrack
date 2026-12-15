@@ -298,7 +298,16 @@
     },
     "goals": "Savings goals using this account",
     "noGoals": "No savings goal uses this account.",
-    "recent": "Recent transactions"
+    "recent": "Recent transactions",
+    "changeBalance": "Change balance",
+    "currently": "Currently {amount} on “{name}”.",
+    "newBalance": "New balance",
+    "newBalanceHint": "For an empty account, enter {zero}.",
+    "saveBalance": "Save balance",
+    "balanceSaved": "Balance saved",
+    "ignore": "Ignore",
+    "ignored": "Reminder hidden for {days} days",
+    "gone": "This account no longer exists, or you can no longer see it."
   },
   "goal": {
     "create": "Create savings goal",

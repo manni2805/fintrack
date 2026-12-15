@@ -18,6 +18,7 @@ import {
 } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
@@ -30,6 +31,7 @@ import { type ApiError, toApiError } from '../../core/api/api-error';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { AccountActions, type AccountResult } from './account-actions';
 import { accountBank } from './account-view';
 import { LoadProblem } from './load-problem';
 
@@ -53,6 +55,7 @@ interface AccountGoals {
     LoadProblem,
     PageHeader,
     PnBanner,
+    PnButton,
     PnList,
     PnListRow,
     PnSectionHeader,
@@ -72,18 +75,44 @@ interface AccountGoals {
             </pn-banner>
           }
           @if (accounts.needsCheck(current)) {
-            <pn-banner tone="warning" [title]="t('account.checkBalance')">
+            <pn-banner
+              tone="warning"
+              [title]="t('account.checkBalance')"
+              [action]="
+                mayChangeBalance()
+                  ? { label: t('account.changeBalance'), onClick: changeBalance }
+                  : undefined
+              "
+              [secondaryAction]="
+                mayChangeBalance() ? { label: t('account.ignore'), onClick: ignore } : undefined
+              "
+            >
               {{ t('account.checkBalanceText', { days: checkDays }) }}
             </pn-banner>
           }
-          <pn-stat
-            [label]="t('account.balance')"
-            [hint]="
-              t('account.lastChanged', { when: format.relativeDay(current.balanceUpdatedAt) })
-            "
-          >
-            <span pnValue>{{ format.money(current.balanceCents) }}</span>
-          </pn-stat>
+          <div class="ft-stack">
+            <pn-stat
+              [label]="t('account.balance')"
+              [hint]="
+                t('account.lastChanged', { when: format.relativeDay(current.balanceUpdatedAt) })
+              "
+            >
+              <span pnValue>{{ format.money(current.balanceCents) }}</span>
+            </pn-stat>
+            @if (mayChangeBalance()) {
+              <button
+                pnButton
+                variant="filled"
+                size="lg"
+                block
+                type="button"
+                aria-haspopup="dialog"
+                (click)="changeBalance()"
+              >
+                {{ t('account.changeBalance') }}
+              </button>
+            }
+          </div>
           <section>
             <pn-section-header [title]="t('account.details')" />
             <pn-list>
@@ -153,6 +182,7 @@ interface AccountGoals {
 })
 export class AccountPage {
   protected readonly accounts = inject(AccountsService);
+  private readonly actions = inject(AccountActions);
   private readonly households = inject(HouseholdsService);
   private readonly router = inject(Router);
   protected readonly format = inject(FormatService);
@@ -166,6 +196,11 @@ export class AccountPage {
   /** `null` until they are loaded, and for a member who cannot see the goals. */
   protected readonly parts = signal<AccountGoals | null>(null);
   protected readonly error = signal<ApiError | null>(null);
+  /** Actions without permission are missing (ADR 0011). */
+  protected readonly mayChangeBalance = computed(() => {
+    const account = this.account();
+    return account !== null && this.accounts.can('balances.set', account);
+  });
   protected readonly goalNames = computed(
     () => new Map(this.parts()?.goals.map(({ id, name }) => [id, name])),
   );
@@ -216,6 +251,21 @@ export class AccountPage {
       if (error.status === 404) this.account.set(null);
       this.error.set(error);
     }
+  }
+
+  protected readonly changeBalance = (): Promise<void> =>
+    this.run((account) => this.actions.changeBalance(account));
+  protected readonly ignore = (): Promise<void> =>
+    this.run((account) => this.actions.ignoreCheck(account));
+
+  /** Shows the account as the action left it. */
+  private async run(action: (account: AccountInfo) => Promise<AccountResult>): Promise<void> {
+    const account = this.account();
+    if (!account) return;
+    const result = await action(account);
+    if (this.id() !== account.id) return;
+    if (result === 'gone') await this.load();
+    else if (result) this.account.set(result);
   }
 
   protected goToList(): void {

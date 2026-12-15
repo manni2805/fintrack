@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode } from '@fintrack/shared';
+import { PnToast } from '@manni2805/pane';
 import {
   NOW,
+  CASH_ID,
   SAVINGS_ID,
   accountInfo,
   answerAccountParts,
@@ -21,6 +23,7 @@ import {
 import {
   LEVEL_1,
   answerCsrf,
+  button,
   click,
   failWith,
   http,
@@ -29,6 +32,7 @@ import {
   provideTestApp,
   settle,
   textOf,
+  typeInto,
 } from '../../../testing/test-app';
 import { CLOCK } from '../../core/clock';
 import { SessionService } from '../../core/auth/session.service';
@@ -168,6 +172,75 @@ describe('S07 account', () => {
       });
       await refresh();
       expect(TestBed.inject(Router).url).toBe('/accounts');
+    });
+  });
+
+  describe('changing the balance', () => {
+    const sheet = () => document.body.querySelector<HTMLElement>('.pn-sheet');
+    const asMember = (canEdit: boolean) =>
+      withHouseholds(me({}, 'en'), [sharedSummary({ role: 'member', canEdit })]);
+    const foreign = () => outdatedCash({ householdId: SHARED_ID, ownedByMe: false });
+    const IGNORE = { method: 'POST', url: `/api/accounts/${CASH_ID}/attention/ignore` };
+    afterEach(() => sheet()?.remove());
+
+    it('opens B10 and shows the new balance; the warning is gone', async () => {
+      const { root, refresh } = await openAccount(outdatedCash());
+      click(root.querySelector('pn-banner')!, 'Change balance');
+      await refresh();
+      typeInto(sheet()!, 'balance', '200');
+      click(sheet()!, 'Save balance');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'PUT', url: `/api/accounts/${CASH_ID}/balance` })
+        .flush(outdatedCash({ balanceCents: 20_000, balanceUpdatedAt: NOW.toISOString() }));
+      await refresh();
+      expect(textOf(root.querySelector('.pn-stat-value'))).toBe('€200.00');
+      expect(textOf(root.querySelector('.pn-stat-hint'))).toBe('Last changed: Today');
+      expect(root.querySelector('pn-banner')).toBeNull();
+    });
+
+    it('“Ignore” hides the warning', async () => {
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      const { root, refresh } = await openAccount(outdatedCash());
+      click(root, 'Ignore');
+      await answerCsrf();
+      http()
+        .expectOne(IGNORE)
+        .flush(outdatedCash({ attentionIgnoredAt: NOW.toISOString() }));
+      await refresh();
+      expect(root.querySelector('pn-banner')).toBeNull();
+      expect(toast).toHaveBeenCalledWith('Reminder hidden for 30 days', { tone: 'success' });
+    });
+
+    it('“Ignore” keeps the warning and says why when it fails', async () => {
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      const { root, refresh } = await openAccount(outdatedCash());
+      click(root, 'Ignore');
+      await answerCsrf();
+      failWith(IGNORE, 403, ErrorCode.FORBIDDEN);
+      await refresh();
+      expect(toast.mock.calls[0]?.[0]).toContain('You don’t have permission');
+      expect(textOf(root.querySelector('pn-banner'))).toContain('Check balance');
+      expect(button(root, 'Ignore')).toBeDefined();
+    });
+
+    it('is offered to a member who may edit', async () => {
+      const { root } = await openAccount(foreign(), { user: asMember(true) });
+      expect(button(root, 'Ignore')).toBeDefined();
+      expect(root.querySelector('pn-stat ~ button')).not.toBeNull();
+    });
+
+    it('is missing for a member who may only view; the warning stays', async () => {
+      const { root } = await openAccount(foreign(), { user: asMember(false) });
+      expect(textOf(root.querySelector('pn-banner'))).toContain('Check balance');
+      expect(button(root, 'Ignore')).toBeUndefined();
+      expect(button(root, 'Change balance')).toBeUndefined();
+    });
+
+    it('is offered to the owner even without the right to edit', async () => {
+      const own = outdatedCash({ householdId: SHARED_ID });
+      const { root } = await openAccount(own, { user: asMember(false) });
+      expect(button(root, 'Change balance')).toBeDefined();
     });
   });
 
