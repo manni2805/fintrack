@@ -20,9 +20,7 @@ import {
   ErrorCode,
   type GoalInfo,
   MAX_BOOKING_CENTS,
-  MAX_SAVED_CENTS,
   MIN_BOOKING_CENTS,
-  WITHDRAWAL_EXCEEDS_SAVED,
 } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
@@ -37,6 +35,7 @@ import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { hasErrorCode } from '../../core/api/api-error';
 import { type Message, fieldMessage, fieldMessages } from '../../core/api/error-message';
+import { rebalance } from '../../core/bookings/balance';
 import { BookingsService } from '../../core/bookings/bookings.service';
 import { clientId } from '../../core/client-id';
 import { CLOCK } from '../../core/clock';
@@ -218,31 +217,28 @@ export class BookingForm implements OnInit {
   );
   private readonly goal = computed(() => this.choices().find(({ id }) => id === this.goalId()));
 
+  /** What the goal has saved afterwards; `null` without a goal. */
+  private readonly balance = computed(() => {
+    const goal = this.goal();
+    const entry = { type: this.type(), amountCents: this.amountCents() ?? 0 };
+    return goal ? rebalance(goal.savedCents, null, entry) : null;
+  });
   /** The saved amount of the goal would leave its range. */
   private readonly outOfRange = computed<Message | undefined>(() => {
-    const goal = this.goal();
-    const amountCents = this.amountCents() ?? 0;
-    if (!goal) return undefined;
-    if (this.type() === 'out') {
-      const maxCents = goal.savedCents;
-      return amountCents > maxCents
-        ? fieldMessage(WITHDRAWAL_EXCEEDS_SAVED, { maxCents })
-        : undefined;
-    }
-    return goal.savedCents + amountCents > MAX_SAVED_CENTS
-      ? fieldMessage(ErrorCode.SAVED_TOO_HIGH)
-      : undefined;
+    const problem = this.balance()?.problem;
+    return problem && fieldMessage(problem.code, problem.params);
   });
   /** “+ €25.00 · Balance afterwards €105.00”, also before an amount is entered. */
   protected readonly preview = computed(() => {
     const type = this.type();
     const goal = this.goal();
-    const cents = this.amountCents() ?? 0;
-    const amount = this.format.signedMoney(cents, type);
-    if (!goal) return { key: null, params: { amount } };
-    const after = goal.savedCents + (type === 'in' ? cents : -cents);
+    const balance = this.balance();
+    const amount = this.format.signedMoney(this.amountCents() ?? 0, type);
+    if (!goal || !balance) return { key: null, params: { amount } };
+    const after = balance.savedCents;
     // The payout of the last cent ends the cycle of a repeating goal, reached or not.
-    const restarts = after === 0 && cents > 0 && goal.repeatRule.type !== 'none';
+    const restarts =
+      type === 'out' && after === 0 && goal.savedCents > 0 && goal.repeatRule.type !== 'none';
     return {
       key: restarts ? 'transaction.balanceRestarts' : 'transaction.balanceAfterwards',
       params: { amount, balance: this.format.money(after) },
