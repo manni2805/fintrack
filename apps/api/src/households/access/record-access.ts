@@ -25,11 +25,12 @@ import {
  * table has `household_id`.
  */
 const RECORDS: Record<
-  'account' | 'goal' | 'booking' | 'restorableBooking',
+  'account' | 'goal' | 'rate' | 'booking' | 'restorableBooking',
   { table: string; ownerColumn?: string; condition?: string }
 > = {
   account: { table: 'account', ownerColumn: 'owner_id' },
   goal: { table: 'goal' },
+  rate: { table: 'rate' },
   booking: { table: 'booking', condition: 'r.deleted_at IS NULL' },
   restorableBooking: { table: 'booking' },
 };

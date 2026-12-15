@@ -4386,6 +4386,61 @@
           "goals"
         ]
       }
+    },
+    "/api/goals/{id}/rates": {
+      "get": {
+        "description": "Each group by when the rate was made. Not paged: a goal has few rates.",
+        "operationId": "listGoalRates",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RateDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such goal, or it is in a household whose goals or savings rates the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The savings rates of a goal: the active ones first, then the ended ones",
+        "tags": [
+          "rates"
+        ]
+      }
     }
   },
   "info": {
@@ -6262,6 +6317,147 @@
           "paidOutCents",
           "endedOn",
           "bookingCount"
+        ]
+      },
+      "RateRhythmDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "quarterly",
+              "halfyearly",
+              "yearly",
+              "custom"
+            ]
+          },
+          "every": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "Only with the type `custom`, and required there."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "description": "Only with the type `custom`, and required there."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "RateEndRuleDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "never",
+              "goal",
+              "date",
+              "count"
+            ],
+            "description": "`never`; `goal`: once the saved amount of the goal reaches its target; `date`: no deposit after `date`; `count`: after `count` deposits."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Only with the type `date`, and required there; not before the start date."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "Only with the type `count`, and required there."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "RateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999,
+            "description": "One deposit."
+          },
+          "rhythm": {
+            "$ref": "#/components/schemas/RateRhythmDto"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The first deposit; every date is counted from it."
+          },
+          "endRule": {
+            "$ref": "#/components/schemas/RateEndRuleDto"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "ended"
+            ]
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day the rate ended (Europe/Berlin), `null` while it is active."
+          },
+          "executedCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many dates were booked."
+          },
+          "bookedCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The sum of the bookings of the rate that are not deleted, in every cycle."
+          },
+          "nextDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The next deposit; `null` once the rate ended or no date is left."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "goalId",
+          "amountCents",
+          "rhythm",
+          "startDate",
+          "endRule",
+          "status",
+          "endedAt",
+          "executedCount",
+          "bookedCents",
+          "nextDate",
+          "createdAt"
         ]
       },
       "ProblemDetails": {

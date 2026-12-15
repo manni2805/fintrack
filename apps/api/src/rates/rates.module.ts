@@ -1,0 +1,12 @@
+import { Module } from '@nestjs/common';
+import { HouseholdAccessModule } from '../households/access/household-access.module.js';
+import { GoalRatesController } from './goal-rates.controller.js';
+import { RatesService } from './rates.service.js';
+
+/** The savings rates of the goals and the run that books their due dates. */
+@Module({
+  imports: [HouseholdAccessModule],
+  controllers: [GoalRatesController],
+  providers: [RatesService],
+})
+export class RatesModule {}
