@@ -568,6 +568,11 @@ ft-page-header {
   margin: 0;
 }
 
+/* A name of one long word breaks instead of leaving the card (320 px). */
+.ft-household-card > h2 {
+  overflow-wrap: anywhere;
+}
+
 /* B20, B21: the invitation link replaces the content of the sheet; its host takes no room. */
 .ft-invitation-link {
   display: contents;
@@ -595,6 +600,7 @@ ft-page-header {
 
 .ft-member-head p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /* About in S16: the source code and licence links. */

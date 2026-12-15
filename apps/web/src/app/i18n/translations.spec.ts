@@ -66,6 +66,26 @@ describe('translation files', () => {
     expect(invalid.map(([path]) => path)).toEqual([]);
   });
 
+  it('let long words of titles break at a soft hyphen: no part is longer than 16 letters', () => {
+    // Titles whose key does not say so: sheet titles of B30 and the words of the tax exemption.
+    const titles = [
+      'mfa.manage.newCodes',
+      'exemption.order',
+      'exemption.mode.single',
+      'exemption.mode.joint',
+    ];
+    const long = [...leaves(de), ...leaves(en)]
+      .filter(([path]) => /\.title$|Title$/.test(path) || titles.includes(path))
+      // Not shown on a page: the first line of the downloaded file of recovery codes.
+      .filter(([path]) => path !== 'mfa.recovery.fileTitle')
+      .filter(([, text]) => text.split(/[\s\u00ad-]+/).some((part) => /\p{L}{17,}/u.test(part)));
+    expect(long.map(([path]) => path)).toEqual([]);
+  });
+
+  it('keep soft hyphens out of the downloaded file of recovery codes', () => {
+    expect(de.mfa.recovery.fileTitle).not.toContain('\u00ad');
+  });
+
   it('use the same placeholders in German and English', () => {
     const placeholders = (tree: Tree) =>
       Object.fromEntries(leaves(tree).map(([path, text]) => [path, argumentsOf(text)]));
