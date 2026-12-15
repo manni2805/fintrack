@@ -5,10 +5,19 @@
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./error-code": {
+      "types": "./dist/error-code.d.ts",
+      "default": "./dist/error-code.js"
+    },
+    "./problem": {
+      "types": "./dist/problem.d.ts",
+      "default": "./dist/problem.js"
     }
   },
   "scripts": {

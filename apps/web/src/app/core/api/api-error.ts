@@ -1,5 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { type ErrorCode, type FieldError, isProblemDetails } from '@fintrack/shared';
+// From their own entry points: the barrel would pull every shared module that any lazy page uses
+// into the initial bundle. The same goes for the other files that start with the app.
+import type { ErrorCode } from '@fintrack/shared/error-code';
+import { type FieldError, isProblemDetails } from '@fintrack/shared/problem';
 
 /**
  * A failed API request as the pages see it (ADR 0017): the HTTP status, the error code of the

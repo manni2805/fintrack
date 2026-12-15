@@ -1,6 +1,6 @@
 import type { HttpEvent, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { ErrorCode } from '@fintrack/shared';
+import { ErrorCode } from '@fintrack/shared/error-code';
 import { type Observable, catchError, from, switchMap, throwError } from 'rxjs';
 import { ReloginService } from '../auth/relogin.service';
 import { toApiError } from './api-error';
