@@ -125,6 +125,13 @@
   color: var(--ink);
 }
 
+/* S03: "Deposit" and "Withdraw" side by side, below each other where they do not fit. */
+.ft-goal-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-3);
+}
+
 /* B08: the trophy, the name and the amount of a reached goal, centred. */
 .ft-goal-reached {
   display: flex;
