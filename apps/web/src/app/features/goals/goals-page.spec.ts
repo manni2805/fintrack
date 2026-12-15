@@ -1,23 +1,35 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { ErrorCode, type GoalInfo, type MeResponse } from '@fintrack/shared';
-import { GOAL_ID, NOW, goalInfo } from '../../../testing/accounts';
+import {
+  type AccountInfo,
+  ErrorCode,
+  type GoalInfo,
+  type HouseholdSharing,
+  type MeResponse,
+} from '@fintrack/shared';
+import { PnDialog } from '@manni2805/pane/dialog';
+import { PnToast } from '@manni2805/pane/toast';
+import { GOAL_ID, NOW, accountInfo, goalInfo } from '../../../testing/accounts';
 import {
   PRIVATE_ID,
   SHARED_ID,
+  answerRefresh,
   privateSummary,
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
 import {
   LEVEL_1,
+  answerCsrf,
   click,
   failWith,
   http,
   me,
   openSignedIn,
   provideTestApp,
+  settle,
   textOf,
+  typeInto,
 } from '../../../testing/test-app';
 import { SessionService } from '../../core/auth/session.service';
 import { CLOCK } from '../../core/clock';
@@ -174,5 +186,123 @@ describe('S02 savings goals', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     click(root, 'Urlaub Portugal');
     expect(navigate).toHaveBeenCalledWith(`/goals/${GOAL_ID}`);
+  });
+
+  describe('creating a goal', () => {
+    const ACCOUNTS = `/api/households/${PRIVATE_ID}/accounts`;
+    const add = (root: HTMLElement) =>
+      root.querySelector<HTMLButtonElement>('button[aria-label="Create savings goal"]');
+    const sheet = () => document.body.querySelector<HTMLElement>('.pn-sheet');
+    const member = (canEdit: boolean, sharing: Partial<HouseholdSharing> = {}) =>
+      withHouseholds(
+        me({}, 'en'),
+        [sharedSummary({ role: 'member', canEdit })],
+        SHARED_ID,
+        sharing,
+      );
+    /** The shell asks for the accounts as well; they are answered here. */
+    const withAccounts = (accounts: AccountInfo[] | 'backend') => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          ...provideTestApp({ routes, accounts }),
+          { provide: CLOCK, useValue: () => NOW },
+        ],
+      });
+    };
+    afterEach(() => document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove()));
+
+    it('adds the goal where the API would list it, without reading the list again', async () => {
+      withAccounts([accountInfo()]);
+      const { root, refresh } = await open([goalInfo()]);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      add(root)?.click();
+      await refresh();
+      typeInto(sheet()!, 'name', 'Auto');
+      typeInto(sheet()!, 'target', '100');
+      click(sheet()!, 'Create savings goal');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'POST', url: listOf(PRIVATE_ID) })
+        .flush(goalInfo({ id: 'b', name: 'Auto', dueDate: '2027-01-01' }));
+      await refresh();
+      expect(names(root)).toEqual(['Auto', 'Urlaub Portugal']);
+      expect(toast).toHaveBeenCalledWith('Savings goal created', { tone: 'success' });
+    });
+
+    it('is the action of the empty state', async () => {
+      withAccounts([accountInfo()]);
+      const { root, refresh } = await open([]);
+      expect(empty(root)).toContain('Create a goal and watch your savings grow.');
+      click(root.querySelector('pn-empty-state')!, 'Create savings goal');
+      await refresh();
+      expect(sheet()).not.toBeNull();
+    });
+
+    it.each([
+      ['may only view', member(false)],
+      ['cannot see the accounts', member(true, { shareBalances: false })],
+    ])('is missing for a member who %s', async (_, user) => {
+      withAccounts([]);
+      const { root } = await open([], user);
+      expect(add(root)).toBeNull();
+      expect(empty(root)).toBe('No savings goals yet');
+    });
+
+    it('explains that a goal needs an account, and offers to add one', async () => {
+      withAccounts([]);
+      const { root, refresh } = await open([]);
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      add(root)?.click();
+      await refresh();
+      expect(confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Add an account first', confirmLabel: 'Add account' }),
+      );
+      expect(sheet()?.querySelector('ft-account-sheet')).not.toBeNull();
+    });
+
+    it('opens nothing when the user does not want to add an account', async () => {
+      withAccounts([]);
+      const { root, refresh } = await open([]);
+      vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
+      add(root)?.click();
+      await refresh();
+      expect(sheet()).toBeNull();
+    });
+
+    it('waits for the accounts, and says so when they cannot be read', async () => {
+      withAccounts('backend');
+      const { root, refresh } = await open([]);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      add(root)?.click();
+      await refresh();
+      expect(sheet()).toBeNull();
+      failWith(ACCOUNTS, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(toast.mock.calls[0]?.[1]).toEqual({ tone: 'danger' });
+      add(root)?.click();
+      await refresh();
+      http().expectOne(ACCOUNTS).flush([accountInfo()]);
+      await refresh();
+      expect(sheet()?.querySelector('ft-goal-sheet')).not.toBeNull();
+    });
+
+    it('reads the goals again when the household no longer shares them', async () => {
+      withAccounts([accountInfo()]);
+      const { root, refresh } = await open([goalInfo()]);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      add(root)?.click();
+      await refresh();
+      typeInto(sheet()!, 'name', 'Auto');
+      typeInto(sheet()!, 'target', '100');
+      click(sheet()!, 'Create savings goal');
+      await answerCsrf();
+      failWith({ method: 'POST', url: listOf(PRIVATE_ID) }, 404, ErrorCode.NOT_FOUND);
+      await answerRefresh(me({}, 'en'));
+      await settle();
+      http().expectOne(listOf(PRIVATE_ID)).flush([goalInfo()]);
+      await refresh();
+      expect(toast.mock.calls[0]?.[0]).toContain('You can no longer see the savings goals');
+    });
   });
 });

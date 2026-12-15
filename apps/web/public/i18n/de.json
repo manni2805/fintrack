@@ -408,7 +408,13 @@
     "everyInvalid": "Gib eine ganze Zahl von 1 bis {max} ein.",
     "edit": "Sparziel bearbeiten",
     "depositsKept": "Bisherige Einzahlungen bleiben erhalten.",
-    "restartsHint": "Nach der Auszahlung beginnt das Ziel automatisch wieder bei {zero}."
+    "restartsHint": "Nach der Auszahlung beginnt das Ziel automatisch wieder bei {zero}.",
+    "created": "Sparziel angelegt",
+    "listGone": "Du kannst die Sparziele dieses Haushalts nicht mehr sehen.",
+    "needsAccount": {
+      "title": "Lege zuerst ein Konto an",
+      "text": "Ein Sparziel gehört zu dem Konto, auf dem das Geld liegt. Dieser Haushalt hat noch keins."
+    }
   },
   "transaction": {
     "deposit": "Einzahlung",
@@ -613,7 +619,8 @@
     "goals": {
       "title": "Noch keine Sparziele",
       "active": "Keine aktiven Sparziele",
-      "reached": "Noch kein Sparziel erreicht"
+      "reached": "Noch kein Sparziel erreicht",
+      "body": "Lege ein Ziel an und sieh zu, wie dein Erspartes wächst."
     },
     "accounts": {
       "title": "Noch keine Konten",

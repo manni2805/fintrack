@@ -408,7 +408,13 @@
     "everyInvalid": "Enter a whole number from 1 to {max}.",
     "edit": "Edit savings goal",
     "depositsKept": "Previous deposits are kept.",
-    "restartsHint": "After the payout, the goal automatically restarts at {zero}."
+    "restartsHint": "After the payout, the goal automatically restarts at {zero}.",
+    "created": "Savings goal created",
+    "listGone": "You can no longer see the savings goals of this household.",
+    "needsAccount": {
+      "title": "Add an account first",
+      "text": "A savings goal belongs to the account that holds the money. This household has none yet."
+    }
   },
   "transaction": {
     "deposit": "Deposit",
@@ -613,7 +619,8 @@
     "goals": {
       "title": "No savings goals yet",
       "active": "No active savings goals",
-      "reached": "No savings goal reached yet"
+      "reached": "No savings goal reached yet",
+      "body": "Create a goal and watch your savings grow."
     },
     "accounts": {
       "title": "No accounts yet",

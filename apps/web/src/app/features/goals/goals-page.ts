@@ -11,9 +11,13 @@ import { Router } from '@angular/router';
 import { type GoalInfo, goalProgress } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
+import { PnIconButton } from '@manni2805/pane/icon-button';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnSegmented } from '@manni2805/pane/segmented';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
+import { PnTooltip } from '@manni2805/pane/tooltip';
 import { GoalCard } from '../../building-blocks/goal/goal-card';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
@@ -26,6 +30,7 @@ import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { HouseholdActions } from '../household/household-actions';
+import { GoalActions } from './goal-actions';
 
 type Segment = 'active' | 'reached';
 
@@ -42,9 +47,13 @@ type Segment = 'active' | 'reached';
     LoadProblem,
     PageHeader,
     PnBanner,
+    PnButton,
     PnEmptyState,
+    PnIconButton,
+    PnIconGroup,
     PnSegmented,
     PnSkeleton,
+    PnTooltip,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +69,19 @@ type Segment = 'active' | 'reached';
           (choose)="actions.switchTo($event)"
           (create)="actions.create()"
         />
+        @if (mayAdd()) {
+          <pn-icon-group pnTrailing [label]="t('nav.goals')">
+            <pn-tooltip [label]="t('goal.create')">
+              <button
+                pnIconButton
+                icon="plus"
+                aria-haspopup="dialog"
+                [label]="t('goal.create')"
+                (click)="goalActions.add()"
+              ></button>
+            </pn-tooltip>
+          </pn-icon-group>
+        }
       </ft-page-header>
       <div class="ft-page">
         @if (goals.list(); as list) {
@@ -71,7 +93,23 @@ type Segment = 'active' | 'reached';
             <ft-load-problem [error]="error" (retry)="load()" />
           }
           @if (list.length === 0) {
-            <pn-empty-state icon="target" [title]="t('empty.goals.title')" />
+            <pn-empty-state icon="target" [title]="t('empty.goals.title')">
+              @if (mayAdd()) {
+                {{ t('empty.goals.body') }}
+              }
+              @if (mayAdd()) {
+                <button
+                  pnButton
+                  pnAction
+                  variant="filled"
+                  type="button"
+                  aria-haspopup="dialog"
+                  (click)="goalActions.add()"
+                >
+                  {{ t('goal.create') }}
+                </button>
+              }
+            </pn-empty-state>
           } @else {
             <pn-segmented [label]="t('goal.show')" [options]="segments()" [(value)]="segment" />
             @if (shown().length) {
@@ -101,6 +139,7 @@ export class GoalsPage {
   protected readonly goals = inject(GoalsService);
   protected readonly households = inject(HouseholdsService);
   protected readonly actions = inject(HouseholdActions);
+  protected readonly goalActions = inject(GoalActions);
   protected readonly online = inject(Connectivity).online;
   private readonly format = inject(FormatService);
   private readonly router = inject(Router);
@@ -109,6 +148,8 @@ export class GoalsPage {
 
   protected readonly homeUrl = HOME_URL;
 
+  /** Without the rights the action is missing (ADR 0011). */
+  protected readonly mayAdd = computed(() => this.goals.list() !== null && this.goals.mayCreate());
   protected readonly segment = signal<string>('active');
   /** Reached: the current cycle is fully saved and, when repeating, not paid out yet. */
   private readonly split = computed(() => {
