@@ -40,13 +40,7 @@ export interface DeleteAccountData {
         [submitLabel]="t('profile.deletion.title')"
         [prove]="remove"
       >
-        <ul
-          ftProofDetails
-          class="t-body"
-          [style.margin]="'0'"
-          [style.padding-inline-start]="'var(--space-5)'"
-          [style.overflow-wrap]="'anywhere'"
-        >
+        <ul ftProofDetails class="ft-consequences t-body">
           <li>{{ t('profile.deletion.private') }}</li>
           <li>{{ t('profile.deletion.manager') }}</li>
           <li>{{ t('profile.deletion.records') }}</li>
