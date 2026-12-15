@@ -318,6 +318,17 @@ export function click(root: ParentNode, text: string): void {
   target.click();
 }
 
+/** Chooses an option of the select labelled `label` as a user would. */
+export function choose(root: ParentNode, label: string, option: string): void {
+  const select = [...root.querySelectorAll('pn-select')]
+    .find((s) => textOf(s.querySelector('label')) === label)
+    ?.querySelector('select');
+  const index = [...(select?.options ?? [])].findIndex((o) => textOf(o) === option);
+  if (!select || index < 0) throw new Error(`no option "${option}" in "${label}"`);
+  select.selectedIndex = index;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 /** The `pn-text-field` around the input named `name`. */
 export function fieldOf(root: ParentNode, name: string): HTMLElement {
   const input = root.querySelector<HTMLInputElement>(`input[name="${name}"]`);

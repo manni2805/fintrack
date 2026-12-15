@@ -10,6 +10,7 @@ import { answerRefresh, PRIVATE_ID, openSheet } from '../../../testing/household
 import {
   answerCsrf,
   button,
+  choose,
   click,
   failWith,
   field,
@@ -28,17 +29,6 @@ import { CLOCK } from '../../core/clock';
 import { AccountSheet, type AccountSheetData } from './account-sheet';
 
 const POST = { method: 'POST', url: `/api/households/${PRIVATE_ID}/accounts` };
-
-/** Chooses an option of the select labelled `label` as a user would. */
-function choose(sheet: HTMLElement, label: string, option: string): void {
-  const select = [...sheet.querySelectorAll('pn-select')]
-    .find((s) => textOf(s.querySelector('label')) === label)
-    ?.querySelector('select');
-  const index = [...(select?.options ?? [])].findIndex((o) => textOf(o) === option);
-  if (!select || index < 0) throw new Error(`no option "${option}" in "${label}"`);
-  select.selectedIndex = index;
-  select.dispatchEvent(new Event('change', { bubbles: true }));
-}
 
 describe('B09 account sheet', () => {
   beforeEach(() =>

@@ -96,6 +96,14 @@
   gap: var(--space-2);
 }
 
+/* B01: the number and the unit of a custom rhythm; a longer error wraps below its own field. */
+.ft-field-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
 /* The goal tile: the icon of a goal on accent-tint, as Pane's list row tile. */
 .ft-goal-icon {
   display: inline-flex;

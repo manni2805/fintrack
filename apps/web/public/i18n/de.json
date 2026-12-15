@@ -378,7 +378,10 @@
       "rhythm": "Rhythmus",
       "account": "Konto",
       "targetDate": "Zieldatum",
-      "dueOn": "Fällig am"
+      "dueOn": "Fällig am",
+      "repeat": "Wiederholen",
+      "every": "Alle",
+      "unit": "Einheit"
     },
     "restarts": "Beginnt nach der Auszahlung neu",
     "cycles": "Frühere Durchläufe",
@@ -387,7 +390,15 @@
     "rates": "Sparraten",
     "transactions": "Transaktionen",
     "inMonths": "{n, plural, one {# Monat} other {# Monate}}",
-    "chooseDate": "Datum wählen"
+    "chooseDate": "Datum wählen",
+    "dontRepeat": "Nicht wiederholen",
+    "custom": "Eigener Rhythmus",
+    "unit": {
+      "day": "Tage",
+      "week": "Wochen",
+      "month": "Monate",
+      "year": "Jahre"
+    }
   },
   "transaction": {
     "deposit": "Einzahlung",

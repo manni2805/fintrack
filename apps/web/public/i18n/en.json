@@ -378,7 +378,10 @@
       "rhythm": "Rhythm",
       "account": "Account",
       "targetDate": "Target date",
-      "dueOn": "Due on"
+      "dueOn": "Due on",
+      "repeat": "Repeat",
+      "every": "Every",
+      "unit": "Unit"
     },
     "restarts": "Restarts after the payout",
     "cycles": "Previous cycles",
@@ -387,7 +390,15 @@
     "rates": "Savings rates",
     "transactions": "Transactions",
     "inMonths": "{n, plural, one {# month} other {# months}}",
-    "chooseDate": "Choose date"
+    "chooseDate": "Choose date",
+    "dontRepeat": "Don’t repeat",
+    "custom": "Custom",
+    "unit": {
+      "day": "Days",
+      "week": "Weeks",
+      "month": "Months",
+      "year": "Years"
+    }
   },
   "transaction": {
     "deposit": "Deposit",
