@@ -520,9 +520,6 @@
     }
   },
   "errors": {
-    "withdrawal": {
-      "exceedsSaved": "Höchstens {max} – so viel ist angespart."
-    },
     "required": "Pflichtfeld",
     "amount": {
       "invalid": "Gib einen Betrag ein, z. B. {example}.",

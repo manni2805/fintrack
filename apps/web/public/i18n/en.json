@@ -520,9 +520,6 @@
     }
   },
   "errors": {
-    "withdrawal": {
-      "exceedsSaved": "At most {max} – that’s how much is saved."
-    },
     "required": "Required",
     "amount": {
       "invalid": "Enter an amount such as {example}.",
