@@ -70,6 +70,22 @@ describe('BookingLink', () => {
     vi.restoreAllMocks();
   });
 
+  it('keeps the filters open through a change and on the way back', async () => {
+    link.openList();
+    await settle();
+    expect(link.filtersOpen()).toBe(false);
+    link.keepFiltersOpen(true);
+    link.changeQuery(route(), { type: 'in' });
+    await settle();
+    link.open('b7');
+    await settle();
+    expect(link.filtersOpen()).toBe(false);
+    await link.leave('/accounts');
+    expect(link.filtersOpen()).toBe(true);
+    expect(link.takeOpened()?.id).toBe('b7');
+    expect(link.filtersOpen()).toBe(true);
+  });
+
   it('goes to the given page after a direct visit', async () => {
     TestBed.inject(Location).replaceState('/transactions');
     await router.navigateByUrl('/transactions', { replaceUrl: true });

@@ -23,6 +23,8 @@ interface BookingPageState {
   /** There is a page of the app to go back to. */
   fromPage?: boolean;
   opened?: OpenedBooking;
+  /** The filters of S08 are open below 840 px. */
+  filtersOpen?: boolean;
 }
 
 const ENDS = [NavigationEnd, NavigationCancel, NavigationError, NavigationSkipped];
@@ -56,13 +58,22 @@ export class BookingLink {
 
   /** Changes the filter or the page of the open list. It is no step of the history: Back leaves it. */
   changeQuery(relativeTo: ActivatedRoute, queryParams: Params): void {
-    const { fromPage } = this.state();
+    const { fromPage = false, filtersOpen = false } = this.state();
     void this.router.navigate([], {
       relativeTo,
       queryParams,
       replaceUrl: true,
-      ...(fromPage && { state: { fromPage } }),
+      state: { fromPage, filtersOpen },
     });
+  }
+
+  /** Whether the filters of S08 were left open, so that after Back everything is at its place. */
+  filtersOpen(): boolean {
+    return this.state().filtersOpen ?? false;
+  }
+
+  keepFiltersOpen(filtersOpen: boolean): void {
+    this.remember({ ...this.state(), filtersOpen });
   }
 
   /** After a way back from S05 the booking that was opened, only once; otherwise `null`. */

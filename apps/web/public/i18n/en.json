@@ -561,7 +561,11 @@
   },
   "filter": {
     "toggle": "{count, plural, =0 {Filters} other {Filters · #}}",
-    "toggleLabel": "{count, plural, =0 {Filters} other {Filters · # active}}"
+    "toggleLabel": "{count, plural, =0 {Filters} other {Filters · # active}}",
+    "year": "Year",
+    "month": "Month",
+    "account": "Account",
+    "goal": "Savings goal"
   },
   "offline": {
     "title": "You are offline",

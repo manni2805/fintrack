@@ -124,6 +124,13 @@ export class FormatService {
     return new Intl.DateTimeFormat(this.pane.locale(), { weekday: 'long' }).format(toDate(value));
   }
 
+  /** A month of any year, from 1 on: `Dezember` / `December`. */
+  month(month: number): string {
+    return new Intl.DateTimeFormat(this.pane.locale(), { month: 'long' }).format(
+      new Date(2026, month - 1, 1),
+    );
+  }
+
   /** A point in time, e.g. when a booking was made: `28. November, 09:07 Uhr`. */
   moment(value: DateInput): string {
     return `${this.date(value)}, ${this.time(value)}`;

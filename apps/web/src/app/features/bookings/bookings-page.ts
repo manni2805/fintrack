@@ -12,21 +12,31 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
+import { PnMultiSelect } from '@manni2805/pane/multi-select';
 import { PnSegmented } from '@manni2805/pane/segmented';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
+import { FilterBar } from '../../building-blocks/filter-bar/filter-bar';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { type BookingFilter, BookingsService } from '../../core/bookings/bookings.service';
+import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
-import { filterParams, fitFilter, readFilter } from './booking-filter';
+import { filterParams, fitFilter, goalsOn, readFilter } from './booking-filter';
 import { BookingLink } from './booking-link';
 import { BookingList } from './booking-list';
 import { typeOf, typeSegments } from './booking-type-filter';
+
+const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+
+/** The values as `pn-multi-select` takes them. */
+const texts = (values: readonly (string | number)[] = []): string[] => values.map(String);
+const options = (records: readonly { id: string; name: string }[]) =>
+  records.map(({ id, name }) => ({ value: id, label: name }));
 
 /**
  * S08 · All transactions: the bookings of the active household, with filters that live in the address
@@ -37,9 +47,11 @@ import { typeOf, typeSegments } from './booking-type-filter';
   selector: 'ft-bookings-page',
   imports: [
     BookingList,
+    FilterBar,
     LoadProblem,
     PageHeader,
     PnBanner,
+    PnMultiSelect,
     PnSegmented,
     PnSkeleton,
     TranslocoDirective,
@@ -56,12 +68,47 @@ import { typeOf, typeSegments } from './booking-type-filter';
             </pn-banner>
           }
           @if (found() !== 0 || narrowed()) {
-            <pn-segmented
-              [label]="t('transaction.type')"
-              [options]="types()"
-              [value]="current.type ?? 'all'"
-              (valueChange)="change({ type: typeOf($event) })"
-            />
+            <div class="ft-stack">
+              <ft-filter-bar
+                [count]="hiddenFilters()"
+                [expanded]="filtersOpen()"
+                (expandedChange)="openFilters($event)"
+              >
+                <pn-multi-select
+                  ftFilterMain
+                  [label]="t('filter.year')"
+                  [options]="yearOptions()"
+                  [value]="texts(current.year)"
+                  (valueChange)="change({ year: numbers($event) })"
+                />
+                <pn-multi-select
+                  [label]="t('filter.month')"
+                  [options]="monthOptions()"
+                  [value]="texts(current.month)"
+                  (valueChange)="change({ month: numbers($event) })"
+                />
+                @if (accountChoices(); as accounts) {
+                  <pn-multi-select
+                    [label]="t('filter.account')"
+                    [options]="options(accounts)"
+                    [value]="texts(current.accountId)"
+                    (valueChange)="change({ accountId: $event })"
+                  />
+                }
+                <pn-multi-select
+                  [label]="t('filter.goal')"
+                  [options]="options(goalChoices())"
+                  [value]="texts(current.goalId)"
+                  (valueChange)="change({ goalId: $event })"
+                />
+              </ft-filter-bar>
+              <pn-segmented
+                [label]="t('transaction.type')"
+                [options]="types()"
+                [value]="current.type ?? 'all'"
+                (valueChange)="change({ type: typeOf($event) })"
+              />
+            </div>
           }
           <ft-booking-list
             [householdId]="households.activeId() ?? ''"
@@ -96,12 +143,17 @@ export class BookingsPage {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
+  private readonly format = inject(FormatService);
   private readonly list = viewChild(BookingList);
 
   /** The years with bookings; `null` until they are known. */
   private readonly years = signal<{ householdId: string; years: readonly number[] } | null>(null);
   private readonly asked = computed(() => readFilter(this.query()));
-  private readonly accountChoices = computed(() =>
+  private readonly knownYears = computed(() => {
+    const known = this.years();
+    return known?.householdId === this.households.activeId() ? known.years : null;
+  });
+  protected readonly accountChoices = computed(() =>
     this.accounts.visible() ? this.accounts.list() : null,
   );
 
@@ -109,14 +161,10 @@ export class BookingsPage {
   protected readonly filter = computed<BookingFilter | null>(
     () => {
       const asked = this.asked();
-      const goals = this.goals.list();
-      const accounts = this.accountChoices();
-      const known = this.years();
-      const years = known?.householdId === this.households.activeId() ? known.years : null;
-      if (goals === null) return null;
-      if (asked.accountId && this.accounts.visible() && accounts === null) return null;
-      if (asked.year && years === null) return null;
-      return fitFilter(asked, { years: years ?? [], accounts, goals });
+      if (this.goals.list() === null) return null;
+      if (asked.accountId && this.accounts.visible() && !this.accountChoices()) return null;
+      if (asked.year && this.knownYears() === null) return null;
+      return this.fit(asked);
     },
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
@@ -133,6 +181,25 @@ export class BookingsPage {
   protected readonly goalNames = computed(
     () => new Map(this.goals.list()?.map(({ id, name }) => [id, name])),
   );
+  /** The goals on the chosen accounts. */
+  protected readonly goalChoices = computed(() =>
+    goalsOn(this.goals.list() ?? [], this.filter()?.accountId),
+  );
+  protected readonly yearOptions = computed(() =>
+    texts(this.knownYears() ?? []).map((value) => ({ value, label: value })),
+  );
+  protected readonly monthOptions = computed(() =>
+    MONTHS.map((month) => ({ value: `${month}`, label: this.format.month(month) })),
+  );
+  /** How many filters “Filters” hides below 840 px. */
+  protected readonly hiddenFilters = computed(() => {
+    const { month, accountId, goalId } = this.filter() ?? {};
+    return [month, accountId, goalId].filter(Boolean).length;
+  });
+  protected readonly filtersOpen = signal(this.link.filtersOpen());
+  protected readonly options = options;
+  protected readonly texts = texts;
+  protected readonly numbers = (values: readonly string[]): number[] => values.map(Number);
   protected readonly typeOf = typeOf;
   protected readonly types = computed(() => {
     this.language.lang();
@@ -175,9 +242,26 @@ export class BookingsPage {
     if (householdId === this.households.activeId()) this.years.set({ householdId, years });
   }
 
-  /** Changes one filter; the list starts with its first page again. */
+  private fit(filter: BookingFilter): BookingFilter {
+    return fitFilter(filter, {
+      years: this.knownYears() ?? [],
+      accounts: this.accountChoices(),
+      goals: this.goals.list() ?? [],
+    });
+  }
+
+  /**
+   * Changes one filter; the list starts with its first page again. What no longer fits, e.g. a goal on
+   * another account, leaves the address too, so that it does not come back later.
+   */
   protected change(change: { [K in keyof BookingFilter]: BookingFilter[K] | undefined }): void {
-    this.link.changeQuery(this.route, filterParams({ ...this.filter(), ...change }));
+    const filter = filterParams({ ...this.filter(), ...change });
+    this.link.changeQuery(this.route, { ...this.fit(filter) });
+  }
+
+  protected openFilters(open: boolean): void {
+    this.filtersOpen.set(open);
+    this.link.keepFiltersOpen(open);
   }
 
   protected reset(): void {
