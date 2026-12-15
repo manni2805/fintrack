@@ -34,7 +34,7 @@ The household’s accounts with their balance; entry point to all bookings.
 ## Implementation status
 
 - Built in `features/accounts/accounts-page.ts`. `AccountsService` (`core/accounts/`) holds the accounts of the active household; the shell reads them for the tab and its badge, the page again when it opens or the household changes.
-- A member who cannot see the accounts (the API answers `404`) has no tab “Accounts”, and the page shows “Not found” with a way back. The app learns this from the list itself, because the sharing switches are not in `GET /api/auth/me`: admins see the tab at once, members when the list has arrived.
+- A member who cannot see the accounts has no tab “Accounts”, and the page shows “Not found” with a way back. The app knows this at its start from `activeMembership` of `GET /api/auth/me` ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)) and does not ask for the list. When the API answers `404` all the same, a switch was changed meanwhile: the tab goes and the rights are read again.
 - “+” and “Add account” in the empty state exist only for users who may create accounts ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)).
 - An account without a bank shows the icon of its type instead of initials, and the type instead of the bank name.
 - “Up to date” counts the balances set within the last 30 days, also when the reminder of an older one is ignored.
