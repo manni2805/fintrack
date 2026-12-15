@@ -1,18 +1,22 @@
 import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import type {
-  CreatedHouseholdInvitation,
-  HouseholdCreateRequest,
-  HouseholdDetail,
-  HouseholdInvitationCreateRequest,
-  HouseholdInvitationPage,
-  HouseholdMemberInfo,
-  HouseholdSummary,
-  HouseholdUpdateRequest,
-  InvitationAcceptRequest,
-  MemberUpdateRequest,
-  PreferencesResponse,
-  PreferencesUpdateRequest,
+import {
+  type CreatedHouseholdInvitation,
+  type HouseholdAction,
+  type HouseholdCreateRequest,
+  type HouseholdDetail,
+  type HouseholdInvitationCreateRequest,
+  type HouseholdInvitationPage,
+  type HouseholdMemberInfo,
+  type HouseholdMembership,
+  type HouseholdSharing,
+  type HouseholdSummary,
+  type HouseholdUpdateRequest,
+  type InvitationAcceptRequest,
+  type MemberUpdateRequest,
+  type PreferencesResponse,
+  type PreferencesUpdateRequest,
+  canPerform,
 } from '@fintrack/shared';
 import { firstValueFrom } from 'rxjs';
 import { SessionService } from '../auth/session.service';
@@ -26,12 +30,24 @@ export type KnownHousehold = Omit<HouseholdSummary, 'memberCount'> & {
   memberCount: number | null;
 };
 
+/** While the switches of a household are unknown, a member sees none of its areas. */
+const NOTHING_SHARED: HouseholdSharing = {
+  shareGoals: false,
+  shareRates: false,
+  shareBalances: false,
+  shareExemption: false,
+};
+
 /**
  * The user's households and the active one (B17, B18, S13). The active household is the
  * session's (`activeHouseholdId` of `GET /api/auth/me`); the list with member counts comes from
  * `GET /api/households`. Whenever the server changes the active household itself – creating a
  * household, accepting an invitation, leaving or dissolving one – `refresh()` reads both again.
- * The server stays the authority for permissions (ADR 0011); the list is only what it said.
+ *
+ * `can()` says what the user may do in the active household, e.g. which areas have a tab. It asks
+ * the shared policy (ADR 0011) with `activeMembership` of the session, so the app knows it at its
+ * start; every later answer with a role or a switch of that household updates it. The server stays
+ * the authority.
  */
 @Injectable({ providedIn: 'root' })
 export class HouseholdsService {
@@ -53,15 +69,34 @@ export class HouseholdsService {
     () => this.households().find((household) => household.id === this.activeId()) ?? null,
   );
 
+  /** The membership in the active household with its sharing switches; `null` without one. */
+  readonly membership = computed<HouseholdMembership | null>(() => {
+    const known = this.session.me()?.activeMembership;
+    if (known && known.householdId === this.activeId()) return known;
+    // Only after a switch whose new rights could not be read.
+    const household = this.active();
+    return household && { ...household, ...NOTHING_SHARED };
+  });
+
   constructor() {
     // Nothing of a previous user may stay (sign-out, another user signed in; ADR 0014).
     const subscription = this.session.ended.subscribe(() => this.summaries.set(null));
     inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
   }
 
+  /** Whether the user may do it in the active household (ADR 0011). */
+  can(action: HouseholdAction): boolean {
+    const membership = this.membership();
+    return membership !== null && canPerform(membership, action);
+  }
+
   /** `GET /api/households`: the list with roles and member counts. */
   async load(): Promise<void> {
-    this.summaries.set(await firstValueFrom(this.http.get<HouseholdSummary[]>('/api/households')));
+    const summaries = await firstValueFrom(this.http.get<HouseholdSummary[]>('/api/households'));
+    this.summaries.set(summaries);
+    for (const { id, role, canEdit } of summaries) {
+      this.session.updateMembership(id, { role, canEdit });
+    }
   }
 
   /** Reads the session and the list again after the server changed them. */
@@ -81,7 +116,8 @@ export class HouseholdsService {
 
   /**
    * B17: makes another household active (`PATCH /api/me/preferences`). The data of the previous
-   * household must not stay, so the offline cache is cleared; pages reload on the new id.
+   * household must not stay, so the offline cache is cleared; pages reload on the new id. The
+   * session is read again, so the id and the rights there change together.
    */
   async switchTo(id: string): Promise<void> {
     const body: PreferencesUpdateRequest = { activeHouseholdId: id };
@@ -89,7 +125,11 @@ export class HouseholdsService {
       this.http.patch<PreferencesResponse>('/api/me/preferences', body),
     );
     this.offlineCache.clear();
-    this.session.updatePreferences(preferences);
+    try {
+      await this.session.refresh();
+    } catch {
+      this.session.updatePreferences(preferences);
+    }
   }
 
   /** B18: creates a shared household; the server makes it active. */
@@ -106,6 +146,7 @@ export class HouseholdsService {
     const detail = await firstValueFrom(
       this.http.patch<HouseholdDetail>(`/api/households/${id}`, body),
     );
+    this.follow(detail);
     if (body.name !== undefined) await this.refreshQuietly();
     return detail;
   }
@@ -179,8 +220,17 @@ export class HouseholdsService {
   }
 
   /** S13: the household with its sharing switches. */
-  detail(id: string): Promise<HouseholdDetail> {
-    return firstValueFrom(this.http.get<HouseholdDetail>(`/api/households/${id}`));
+  async detail(id: string): Promise<HouseholdDetail> {
+    const detail = await firstValueFrom(this.http.get<HouseholdDetail>(`/api/households/${id}`));
+    this.follow(detail);
+    return detail;
+  }
+
+  /** The rights of the active household follow what the server said last. */
+  private follow(detail: HouseholdDetail): void {
+    const { id, role, canEdit, shareGoals, shareRates, shareBalances, shareExemption } = detail;
+    const sharing = { shareGoals, shareRates, shareBalances, shareExemption };
+    this.session.updateMembership(id, { role, canEdit, ...sharing });
   }
 
   /** S13: the members in the order they joined; e-mail addresses only for admins. */

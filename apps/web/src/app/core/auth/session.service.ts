@@ -2,6 +2,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type {
   ConfigResponse,
+  HouseholdMembership,
   LoginRequest,
   MeResponse,
   MeUser,
@@ -291,6 +292,15 @@ export class SessionService {
             language: preferences.language,
           },
         },
+    );
+  }
+
+  /** A newer role or switch of the active household; another household changes nothing here. */
+  updateMembership(householdId: string, changes: Partial<HouseholdMembership>): void {
+    this.meState.update((me) =>
+      me?.activeMembership?.householdId === householdId
+        ? { ...me, activeMembership: { ...me.activeMembership, ...changes } }
+        : me,
     );
   }
 

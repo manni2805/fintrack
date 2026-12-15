@@ -5,6 +5,7 @@ import { accountInfo, outdatedCash } from '../../../testing/accounts';
 import {
   PRIVATE_ID,
   SHARED_ID,
+  answerSwitch,
   privateSummary,
   sharedSummary,
   withHouseholds,
@@ -137,9 +138,9 @@ describe('shell and S14 More', () => {
       await openSwitcher(root, refresh);
       sheetRows()[1]?.querySelector('button')?.click();
       await answerCsrf();
-      const patch = http().expectOne({ method: 'PATCH', url: '/api/me/preferences' });
-      expect(patch.request.body).toEqual({ activeHouseholdId: SHARED_ID });
-      patch.flush({ ...me().preferences, activeHouseholdId: SHARED_ID });
+      await answerSwitch(
+        withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], SHARED_ID),
+      );
       await refresh();
       expect(clear).toHaveBeenCalled();
       expect(textOf(trigger(root))).toBe('Wir zwei');

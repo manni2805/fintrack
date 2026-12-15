@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ErrorCode } from '@fintrack/shared';
+import { ErrorCode, type HouseholdSharing } from '@fintrack/shared';
 import {
   answerCsrf,
   failWith,
@@ -33,6 +33,15 @@ describe('HouseholdsService', () => {
   const signedIn = (active = PRIVATE_ID) =>
     startSession({}, withHouseholds(me(), [privateSummary(), sharedSummary()], active));
 
+  /** The user as a member who can only view the active shared household. */
+  const asMember = (sharing: Partial<HouseholdSharing> = {}) =>
+    withHouseholds(
+      me(),
+      [privateSummary(), sharedSummary({ role: 'member', canEdit: false })],
+      SHARED_ID,
+      sharing,
+    );
+
   it('knows the households of /api/auth/me without counts until the list is loaded', async () => {
     await signedIn();
     expect(service().activeId()).toBe(PRIVATE_ID);
@@ -57,22 +66,24 @@ describe('HouseholdsService', () => {
     expect(service().active()).toEqual(sharedSummary({ memberCount: 3 }));
   });
 
-  it('switches the active household, clears the offline cache and keeps the answer', async () => {
+  it('switches the active household, clears the offline cache and reads its rights', async () => {
     await signedIn();
     const clear = vi.spyOn(TestBed.inject(OfflineCache), 'clear');
     const switching = service().switchTo(SHARED_ID);
     await answerCsrf();
     const request = http().expectOne({ method: 'PATCH', url: '/api/me/preferences' });
     expect(request.request.body).toEqual({ activeHouseholdId: SHARED_ID });
-    request.flush({
-      activeHouseholdId: SHARED_ID,
-      theme: 'system',
-      accent: 'petrol',
-      palette: 'standard',
-      language: null,
-    });
+    request.flush({ activeHouseholdId: SHARED_ID, ...me().preferences });
+    await settle();
+    // Household and rights change together: nothing is shown with the rights of the other one.
+    expect(service().activeId()).toBe(PRIVATE_ID);
+    http()
+      .expectOne('/api/auth/me')
+      .flush(asMember({ shareBalances: false }));
     await switching;
     expect(service().activeId()).toBe(SHARED_ID);
+    expect(service().can('accounts.read')).toBe(false);
+    expect(service().can('goals.read')).toBe(true);
     expect(clear).toHaveBeenCalled();
   });
 
@@ -99,8 +110,88 @@ describe('HouseholdsService', () => {
       palette: 'standard',
       language: null,
     });
+    await settle();
+    http().expectOne('/api/auth/me').flush(asMember());
     await switching;
     expect(service().activeId()).toBe(SHARED_ID);
+  });
+
+  describe('the rights in the active household (ADR 0011)', () => {
+    it('decides with the role and the switches of the session, without a request', async () => {
+      await startSession({}, asMember({ shareGoals: false, shareExemption: false }));
+      const areas = ['goals.read', 'rates.read', 'accounts.read', 'exemption.read'] as const;
+      expect(areas.filter((area) => service().can(area))).toEqual(['rates.read', 'accounts.read']);
+      expect(service().can('accounts.create')).toBe(false);
+      expect(service().can('household.rename')).toBe(false);
+    });
+
+    it('allows nothing while nobody is signed in or there is no active household', async () => {
+      expect(service().can('household.read')).toBe(false);
+      await startSession({}, withHouseholds(me(), [], null));
+      expect(service().membership()).toBeNull();
+      expect(service().can('household.read')).toBe(false);
+    });
+
+    it('keeps a switch to another household when reading its rights fails', async () => {
+      await startSession(
+        {},
+        withHouseholds(me(), [privateSummary(), sharedSummary({ role: 'member' })]),
+      );
+      const switching = service().switchTo(SHARED_ID);
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'PATCH', url: '/api/me/preferences' })
+        .flush({ activeHouseholdId: SHARED_ID, ...me().preferences });
+      await settle();
+      failWith('/api/auth/me', 500, ErrorCode.INTERNAL_ERROR);
+      await switching;
+      expect(service().activeId()).toBe(SHARED_ID);
+      expect(service().can('accounts.read')).toBe(false);
+    });
+
+    it('follows the switches and the role that S13 reads or changes', async () => {
+      await startSession({}, asMember());
+      const reading = service().detail(SHARED_ID);
+      const member = sharedSummary({ role: 'member', canEdit: false });
+      http()
+        .expectOne(`/api/households/${SHARED_ID}`)
+        .flush(detailOf(member, { shareBalances: false }));
+      await reading;
+      expect(service().can('accounts.read')).toBe(false);
+
+      const changing = service().update(SHARED_ID, { shareExemption: false });
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'PATCH', url: `/api/households/${SHARED_ID}` })
+        .flush(detailOf(sharedSummary(), { shareExemption: false }));
+      await changing;
+      expect(service().can('accounts.read')).toBe(true);
+      expect(service().can('exemption.read')).toBe(false);
+    });
+
+    it('follows a changed role in the list of households (B17), also after an old list', async () => {
+      await startSession({}, asMember({ shareBalances: false }));
+      const loading = service().load();
+      http().expectOne('/api/households').flush([privateSummary(), sharedSummary()]);
+      await loading;
+      expect(service().can('accounts.read')).toBe(true);
+      // Signing in again reads the session only: it is newer than the list.
+      const refreshing = session().refresh();
+      await settle();
+      http()
+        .expectOne('/api/auth/me')
+        .flush(asMember({ shareBalances: false }));
+      await refreshing;
+      expect(service().can('accounts.read')).toBe(false);
+    });
+
+    it('does not take the answer for another household', async () => {
+      await startSession({}, asMember());
+      const reading = service().detail(PRIVATE_ID);
+      http().expectOne(`/api/households/${PRIVATE_ID}`).flush(detailOf(privateSummary()));
+      await reading;
+      expect(service().membership()?.role).toBe('member');
+    });
   });
 
   it('creates a household, then reads the session and the list again (B18)', async () => {

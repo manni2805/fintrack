@@ -112,6 +112,20 @@ export function withHouseholds(
   };
 }
 
+/**
+ * Answers a switch to the household that is active for `after`: the change of the preferences, then
+ * the session, which brings the rights in the new household.
+ */
+export async function answerSwitch(after: MeResponse): Promise<void> {
+  const patch = http().expectOne({ method: 'PATCH', url: '/api/me/preferences' });
+  const activeHouseholdId = after.activeHouseholdId;
+  expect(patch.request.body).toEqual({ activeHouseholdId });
+  patch.flush({ ...after.preferences, activeHouseholdId });
+  await settle();
+  http().expectOne('/api/auth/me').flush(after);
+  await settle();
+}
+
 /** Opens a sheet with `PnSheet.open()` as a page would; `refresh` runs change detection. */
 export async function openSheet<R = unknown>(
   component: Type<unknown>,

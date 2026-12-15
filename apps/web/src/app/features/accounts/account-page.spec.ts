@@ -16,6 +16,7 @@ import {
 import {
   PRIVATE_ID,
   SHARED_ID,
+  answerSwitch,
   privateSummary,
   sharedSummary,
   withHouseholds,
@@ -148,18 +149,15 @@ describe('S07 account', () => {
   });
 
   describe('and the active household', () => {
-    const user = () =>
-      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], PRIVATE_ID);
+    const user = (active = PRIVATE_ID) =>
+      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], active);
 
     it('makes the household of the account active first (a link from elsewhere)', async () => {
       const shared = accountInfo({ householdId: SHARED_ID });
       const { root, refresh } = await openSignedIn(`/accounts/${SAVINGS_ID}`, null, user());
       http().expectOne(URL).flush(shared);
       await answerCsrf();
-      const patch = http().expectOne({ method: 'PATCH', url: '/api/me/preferences' });
-      expect(patch.request.body).toEqual({ activeHouseholdId: SHARED_ID });
-      patch.flush({ ...me().preferences, activeHouseholdId: SHARED_ID });
-      await settle();
+      await answerSwitch(user(SHARED_ID));
       answerAccountParts(shared);
       await refresh();
       expect(textOf(root.querySelector(LEVEL_1))).toBe('Tagesgeld Urlaub');
