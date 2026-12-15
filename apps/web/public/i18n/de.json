@@ -453,6 +453,10 @@
     "noteHint": "Höchstens {max} Zeichen.",
     "saveDeposit": "Einzahlung speichern",
     "saveWithdrawal": "Auszahlung speichern",
+    "withdrawalSaved": "Auszahlung gespeichert",
+    "depositSavedFor": "Einzahlung in „{name}“ gespeichert",
+    "withdrawalSavedFor": "Auszahlung aus „{name}“ gespeichert",
+    "restarted": "Ausgezahlt – „{name}“ beginnt wieder bei {zero}",
     "amount": "Betrag"
   },
   "rate": {

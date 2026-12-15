@@ -453,6 +453,10 @@
     "noteHint": "At most {max} characters.",
     "saveDeposit": "Save deposit",
     "saveWithdrawal": "Save withdrawal",
+    "withdrawalSaved": "Withdrawal saved",
+    "depositSavedFor": "Deposit into “{name}” saved",
+    "withdrawalSavedFor": "Withdrawal from “{name}” saved",
+    "restarted": "Paid out – “{name}” starts again at {zero}",
     "amount": "Amount"
   },
   "rate": {
