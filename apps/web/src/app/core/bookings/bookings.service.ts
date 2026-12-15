@@ -4,6 +4,8 @@ import {
   type BookingCreateRequest,
   type BookingDeleteResponse,
   type BookingInfo,
+  type BookingPage,
+  type BookingType,
   type BookingUpdateRequest,
   type BookingWriteResponse,
   type GoalEvent,
@@ -15,7 +17,24 @@ import { GoalsService, RECENT_BOOKINGS } from '../goals/goals.service';
 import { HouseholdsService } from '../households/households.service';
 import { signedCents } from './balance';
 
-/** The deposits and withdrawals of the savings goals (S05, B03, B04, B05). */
+/** The most entries the API answers at once. */
+const MAX_PAGE_SIZE = 100;
+
+/**
+ * Which bookings a list shows, with the names of the API: a booking matches one of the values of every
+ * filter that is there. The API answers 404 to an account or a goal it does not know, and `cycleNo`
+ * needs exactly one goal.
+ */
+export interface BookingFilter {
+  year?: readonly number[];
+  month?: readonly number[];
+  accountId?: readonly string[];
+  goalId?: readonly string[];
+  cycleNo?: number;
+  type?: BookingType;
+}
+
+/** The deposits and withdrawals of the savings goals (S04, S05, S08, B03, B04, B05). */
 @Injectable({ providedIn: 'root' })
 export class BookingsService {
   private readonly http = inject(HttpClient);
@@ -24,6 +43,47 @@ export class BookingsService {
   private readonly restoredSubject = new Subject<BookingWriteResponse>();
   /** A deleted booking is back, on whatever page the user is by then: an open S03 or S07 reads again. */
   readonly restored: Observable<BookingWriteResponse> = this.restoredSubject.asObservable();
+
+  /** One page of the bookings of a household, the newest first. */
+  list(
+    householdId: string,
+    filter: BookingFilter,
+    { page, pageSize }: { page: number; pageSize: number },
+  ): Promise<BookingPage> {
+    return this.households.send(
+      this.http.get<BookingPage>(`/api/households/${householdId}/bookings`, {
+        params: { ...filter, page, pageSize },
+      }),
+    );
+  }
+
+  /**
+   * The first `count` bookings, read in parts only when the API does not answer so many at once. What
+   * was booked between two parts moves the others on, so an entry can come twice; it is kept once.
+   */
+  async first(
+    householdId: string,
+    filter: BookingFilter,
+    count: number,
+  ): Promise<Pick<BookingPage, 'items' | 'total'>> {
+    const pageSize = Math.min(count, MAX_PAGE_SIZE);
+    const found = new Map<string, BookingInfo>();
+    let total = 0;
+    for (let page = 1; (page - 1) * pageSize < count; page++) {
+      const part = await this.list(householdId, filter, { page, pageSize });
+      for (const booking of part.items) found.set(booking.id, booking);
+      total = part.total;
+      if (page * pageSize >= total) break;
+    }
+    return { items: [...found.values()].slice(0, count), total };
+  }
+
+  /** The years that have bookings, the newest first. */
+  years(householdId: string): Promise<number[]> {
+    return this.households.send(
+      this.http.get<number[]>(`/api/households/${householdId}/bookings/years`),
+    );
+  }
 
   /** S05. The id comes from the address bar, so it must not reach another path. */
   get(id: string): Promise<BookingInfo> {
