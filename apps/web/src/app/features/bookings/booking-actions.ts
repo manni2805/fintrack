@@ -30,13 +30,32 @@ export class BookingActions {
   /** Deletes whose answer got lost: they may have worked. */
   private readonly unanswered = new Set<string>();
 
-  /** Asks, then deletes the booking. */
-  async remove(booking: BookingInfo, goal: GoalInfo): Promise<DeleteResult> {
+  /**
+   * Whether deleting the booking certainly reopens its cycle (`cycleReopened`): it is the payout that
+   * completed the cycle before the current one, which has no bookings yet. The API does not say which
+   * payout that was, so only the single one of its cycle is certain; what cannot be read is not.
+   */
+  async reopensCycle(booking: BookingInfo, goal: GoalInfo): Promise<boolean> {
+    if (booking.type !== 'out' || booking.cycleNo !== goal.cycleNo - 1) return false;
+    try {
+      const [cycles, current] = await Promise.all([
+        this.goals.cycles(goal),
+        this.goals.recentBookings(goal),
+      ]);
+      const cycle = cycles.find(({ cycleNo }) => cycleNo === booking.cycleNo);
+      return cycle?.paidOutCents === booking.amountCents && current.length === 0;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Asks, then deletes the booking; `reopens` comes from `reopensCycle()`. */
+  async remove(booking: BookingInfo, goal: GoalInfo, reopens: boolean): Promise<DeleteResult> {
     const t = (key: string, params?: Record<string, unknown>) =>
       this.transloco.translate<string>(`transaction.delete.${key}`, params);
     const confirmed = await this.dialog.confirm({
       title: t(booking.type === 'in' ? 'titleIn' : 'titleOut'),
-      text: [this.consequence(booking, goal), t('undoHint')].filter(Boolean).join(' '),
+      text: [this.consequence(booking, goal, reopens), t('undoHint')].filter(Boolean).join(' '),
       confirmLabel: this.transloco.translate('common.delete'),
       cancelLabel: this.transloco.translate('common.cancel'),
       kind: 'destructive',
@@ -47,8 +66,12 @@ export class BookingActions {
       return undefined;
     }
     try {
-      await this.bookings.remove(booking.id);
-      this.sayDeleted(booking);
+      const { events } = await this.bookings.remove(booking.id);
+      const reopened = events.find(({ type }) => type === 'cycleReopened');
+      if (reopened) {
+        const params = { n: reopened.cycleNo, name: goal.name };
+        this.feedback.done('transaction.delete.doneReopened', params);
+      } else this.sayDeleted(booking);
       return 'deleted';
     } catch (error) {
       return this.refused(booking, error);
@@ -56,9 +79,10 @@ export class BookingActions {
   }
 
   /** What deleting changes besides the amount, where the app knows it for certain. */
-  private consequence(booking: BookingInfo, goal: GoalInfo): string | null {
+  private consequence(booking: BookingInfo, goal: GoalInfo, reopens: boolean): string | null {
     const t = (key: string, params: Record<string, unknown>) =>
       this.transloco.translate<string>(`transaction.delete.${key}`, { name: goal.name, ...params });
+    if (reopens) return t('reopens', { n: booking.cycleNo });
     if (booking.cycleNo !== goal.cycleNo) return null;
     const { savedCents, problem } = rebalance(goal.savedCents, booking, null);
     if (problem) return null;

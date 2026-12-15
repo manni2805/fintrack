@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { ErrorCode, type GoalInfo } from '@fintrack/shared';
+import { type BookingInfo, ErrorCode, type GoalEvent, type GoalInfo } from '@fintrack/shared';
 import { PnDialog } from '@manni2805/pane/dialog';
 import { PnToast } from '@manni2805/pane/toast';
 import { GOAL_ID, NOW, bookingInfo, goalInfo } from '../../../testing/accounts';
 import { answerBooking, openBooking } from '../../../testing/bookings';
-import { answerGoalParts, openGoal } from '../../../testing/goals';
+import { answerGoalParts, cycleInfo, openGoal } from '../../../testing/goals';
 import { PRIVATE_ID, answerRefresh } from '../../../testing/households';
 import {
   LEVEL_1,
@@ -53,10 +53,10 @@ describe('S05 deleting a transaction', () => {
     await settle();
     return { confirm, toast, text: () => confirm.mock.calls[0]?.[0].text };
   }
-  const deleted = (goal: GoalInfo) =>
+  const deleted = (goal: GoalInfo, events: GoalEvent[] = []) =>
     http()
       .expectOne(DELETE)
-      .flush({ goals: [goal], events: [] });
+      .flush({ goals: [goal], events });
   /** Answers S03, which opens after the delete. */
   const answerGoal = async (goal: GoalInfo) => {
     http().expectOne(`/api/goals/${goal.id}`).flush(goal);
@@ -125,6 +125,61 @@ describe('S05 deleting a transaction', () => {
     const more = { ...portugal, savedCents: 15_000 };
     const { text } = await remove(await openBooking(booking, { goal: more }), false);
     expect(text()).toContain('then has €100.00 saved.');
+  });
+
+  describe('the payout of the cycle before', () => {
+    const payout = bookingInfo({ type: 'out', amountCents: 8_000 });
+    const next = goalInfo({
+      savedCents: 0,
+      targetCents: 10_000,
+      cycleNo: 2,
+      repeatRule: { type: 'yearly' },
+    });
+    const current = `/api/households/${PRIVATE_ID}/bookings?goalId=${GOAL_ID}&cycleNo=2&pageSize=5`;
+    const answerCycle = async (paidOutCents: number, bookings: BookingInfo[] = []) => {
+      http()
+        .expectOne(`/api/goals/${GOAL_ID}/cycles`)
+        .flush([cycleInfo({ paidOutCents })]);
+      http()
+        .expectOne(current)
+        .flush({ items: bookings, total: bookings.length, page: 1, pageSize: 5 });
+      await settle();
+    };
+
+    it('reopens it: the dialog and the toast say so', async () => {
+      const page = await openBooking(payout, { goal: next });
+      const { text, toast } = await remove(page);
+      await answerCycle(8_000);
+      expect(text()).toBe(
+        'Cycle 1 of “Urlaub Portugal” then goes on. You can undo this right afterwards.',
+      );
+      await answerCsrf();
+      const reopened = { ...next, cycleNo: 1, savedCents: 8_000 };
+      deleted(reopened, [{ type: 'cycleReopened', goalId: GOAL_ID, cycleNo: 1 }]);
+      await page.refresh();
+      await answerGoal(reopened);
+      expect(toast.mock.calls[0]?.[0]).toBe(
+        'Withdrawal deleted – cycle 1 of “Urlaub Portugal” goes on',
+      );
+    });
+
+    // The API does not say which payout completed a cycle, so only a single one is certain.
+    it.each<[string, number, BookingInfo[]]>([
+      ['there were several payouts', 9_000, []],
+      ['the new cycle has bookings', 8_000, [bookingInfo({ id: 'n', cycleNo: 2 })]],
+    ])('does not promise it when %s', async (_, paidOut, bookings) => {
+      const { text } = await remove(await openBooking(payout, { goal: next }), false);
+      await answerCycle(paidOut, bookings);
+      expect(text()).toBe('You can undo this right afterwards.');
+    });
+
+    it('asks all the same when that cannot be read', async () => {
+      const { text } = await remove(await openBooking(payout, { goal: next }), false);
+      failWith(`/api/goals/${GOAL_ID}/cycles`, 500, ErrorCode.INTERNAL_ERROR);
+      http().expectOne(current).flush({ items: [], total: 0, page: 1, pageSize: 5 });
+      await settle();
+      expect(text()).toBe('You can undo this right afterwards.');
+    });
   });
 
   it.each<[ErrorCode, string]>([

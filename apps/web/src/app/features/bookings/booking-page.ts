@@ -281,8 +281,10 @@ export class BookingPage {
   private async remove(goal: GoalInfo): Promise<void> {
     const booking = this.booking();
     if (!booking) return;
+    const reopens = await this.actions.reopensCycle(booking, goal);
+    if (!this.page.shows(booking)) return;
     this.deleting.set(true);
-    const result = await this.actions.remove(booking, goal);
+    const result = await this.actions.remove(booking, goal, reopens);
     this.deleting.set(false);
     if (!result || !this.page.shows(booking)) return;
     if (result === 'deleted') {
