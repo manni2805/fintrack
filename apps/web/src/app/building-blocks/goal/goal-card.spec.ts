@@ -139,12 +139,12 @@ describe('GoalCard', () => {
     expect(text('.ft-goal-percent')).toBe('100%');
   });
 
-  it('keeps the bar full above the target', async () => {
+  it('stays at 100 % above the target', async () => {
     const { element, text } = await render('en', (h) =>
       h.goal.set({ ...HOLIDAY, savedCents: 50000 }),
     );
     expect(element.querySelector('pn-progress-bar')!.getAttribute('aria-valuenow')).toBe('1');
-    expect(text('.ft-goal-percent')).toBe('125%');
+    expect(text('.ft-goal-percent')).toBe('100%');
   });
 
   it('shows repeat and savings rates as neutral badges', async () => {

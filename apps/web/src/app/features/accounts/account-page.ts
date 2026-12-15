@@ -1,15 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   type AccountInfo,
   BALANCE_CHECK_DAYS,
@@ -29,17 +19,16 @@ import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnStat } from '@manni2805/pane/stat';
 import { PnTooltip } from '@manni2805/pane/tooltip';
+import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
-import { type ApiError, toApiError } from '../../core/api/api-error';
 import { FormatService } from '../../core/format/format.service';
-import { HouseholdsService } from '../../core/households/households.service';
+import { HouseholdRecordPage } from '../../core/households/household-record';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
-import { AccountActions, type AccountInUse, type AccountResult } from './account-actions';
+import { AccountActions, type AccountInUse } from './account-actions';
 import { accountBank } from './account-view';
-import { LoadProblem } from './load-problem';
 
 /** What belongs to the savings goals of an account; `null` for a member who cannot see the goals. */
 interface AccountGoals {
@@ -49,11 +38,8 @@ interface AccountGoals {
 
 /**
  * S07 · Account: the balance, details, savings goals and last bookings of one account. An account
- * the user cannot see does not exist (404, ADR 0011). The rows of goals and bookings open nothing
- * until S03 and S08 exist.
- *
- * The app shows one household at a time, so an account of another household (a link from elsewhere)
- * makes that household active first, and switching the household leaves the page.
+ * the user cannot see does not exist (404, ADR 0011). The rows of the bookings open nothing
+ * until S05 exists.
  */
 @Component({
   selector: 'ft-account-page',
@@ -175,6 +161,7 @@ interface AccountGoals {
               <pn-list [footer]="shown.goals.length ? undefined : t('account.noGoals')">
                 @for (goal of shown.goals; track goal.id) {
                   <pn-list-row
+                    chevron
                     [icon]="goal.icon"
                     [title]="goal.name"
                     [subtitle]="
@@ -183,6 +170,7 @@ interface AccountGoals {
                         target: format.money(goal.targetCents),
                       })
                     "
+                    (click)="open(goal)"
                   />
                 }
               </pn-list>
@@ -226,22 +214,29 @@ interface AccountGoals {
 export class AccountPage {
   protected readonly accounts = inject(AccountsService);
   private readonly actions = inject(AccountActions);
-  private readonly households = inject(HouseholdsService);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
-  private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
-  private readonly id = computed(() => this.params().get('id') ?? '');
+  private readonly page = new HouseholdRecordPage<AccountInfo, AccountGoals>({
+    get: (id) => this.accounts.get(id),
+    parts: async (account) => {
+      const [goals, bookings] = await Promise.all([
+        this.accounts.goals(account),
+        this.accounts.recentBookings(account),
+      ]);
+      return goals && bookings && { goals, bookings };
+    },
+    listUrl: '/accounts',
+  });
 
   protected readonly checkDays = BALANCE_CHECK_DAYS;
   protected readonly bankOf = accountBank;
-  protected readonly account = signal<AccountInfo | null>(null);
+  protected readonly account = this.page.record;
   /** `null` until they are loaded, and for a member who cannot see the goals. */
-  protected readonly parts = signal<AccountGoals | null>(null);
-  protected readonly error = signal<ApiError | null>(null);
+  protected readonly parts = this.page.parts;
+  protected readonly error = this.page.error;
   /** Actions without permission are missing (ADR 0011). */
   protected readonly mayChangeBalance = computed(() => {
     const account = this.account();
@@ -280,62 +275,23 @@ export class AccountPage {
   /** Why the account cannot be deleted; kept while the dialog closes. */
   protected readonly inUse = signal<AccountInUse | null>(null);
   protected readonly inUseOpen = signal(false);
-  protected readonly skeleton = delayedLoading(
-    computed(() => this.account() === null && this.error() === null),
-  );
-  /** Ignores answers for an account that is no longer the one shown, or after leaving the page. */
-  private loads = 0;
-  private household = this.households.activeId();
+  protected readonly skeleton = delayedLoading(this.page.loading);
 
-  constructor() {
-    this.destroyRef.onDestroy(() => this.loads++);
-    effect(() => {
-      this.id();
-      untracked(() => {
-        this.account.set(null);
-        this.parts.set(null);
-        void this.load();
-      });
-    });
-    effect(() => {
-      const active = this.households.activeId();
-      if (!active || active === this.household) return;
-      this.household = active;
-      if (active !== untracked(this.account)?.householdId) this.goToList();
-    });
+  protected open({ id }: GoalInfo): void {
+    void this.router.navigateByUrl(`/goals/${id}`);
   }
 
-  protected async load(): Promise<void> {
-    const load = ++this.loads;
-    this.error.set(null);
-    try {
-      const account = await this.accounts.get(this.id());
-      if (load !== this.loads) return;
-      this.account.set(account);
-      if (account.householdId !== this.households.activeId() && this.online()) {
-        await this.households.switchTo(account.householdId);
-      }
-      const [goals, bookings] = await Promise.all([
-        this.accounts.goals(account),
-        this.accounts.recentBookings(account),
-      ]);
-      if (load === this.loads) this.parts.set(goals && bookings && { goals, bookings });
-    } catch (thrown) {
-      if (load !== this.loads) return;
-      const error = toApiError(thrown);
-      // Nothing of an account that has disappeared meanwhile stays on the page.
-      if (error.status === 404) this.account.set(null);
-      this.error.set(error);
-    }
+  protected load(): void {
+    void this.page.load();
   }
 
   private async remove(): Promise<void> {
     const account = this.account();
     if (!account) return;
     const result = await this.actions.remove(account);
-    if (!this.shows(account)) return;
+    if (!this.page.shows(account)) return;
     if (result === 'deleted') this.goToList();
-    else if (result === 'gone') await this.load();
+    else if (result === 'gone') await this.page.load();
     else if (result) {
       this.inUse.set(result);
       this.inUseOpen.set(true);
@@ -343,29 +299,14 @@ export class AccountPage {
   }
   protected readonly closeInUse = (): void => this.inUseOpen.set(false);
   private edit(): Promise<void> {
-    return this.run((account) => this.actions.edit(account));
+    return this.page.run((account) => this.actions.edit(account));
   }
   protected readonly changeBalance = (): Promise<void> =>
-    this.run((account) => this.actions.changeBalance(account));
+    this.page.run((account) => this.actions.changeBalance(account));
   protected readonly ignore = (): Promise<void> =>
-    this.run((account) => this.actions.ignoreCheck(account));
-
-  /** Whether the page is still open and shows this account, after an action has ended. */
-  private shows(account: AccountInfo): boolean {
-    return !this.destroyRef.destroyed && this.id() === account.id;
-  }
-
-  /** Shows the account as the action left it. */
-  private async run(action: (account: AccountInfo) => Promise<AccountResult>): Promise<void> {
-    const account = this.account();
-    if (!account) return;
-    const result = await action(account);
-    if (!this.shows(account)) return;
-    if (result === 'gone') await this.load();
-    else if (result) this.account.set(result);
-  }
+    this.page.run((account) => this.actions.ignoreCheck(account));
 
   protected goToList(): void {
-    void this.router.navigateByUrl('/accounts');
+    this.page.goToList();
   }
 }

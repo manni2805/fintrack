@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnAmount } from '@manni2805/pane/amount';
 import { PnCard } from '@manni2805/pane/card';
 import { PnIcon } from '@manni2805/pane/icon';
 import { PnProgressRing } from '@manni2805/pane/progress-ring';
@@ -14,15 +13,15 @@ const RING_SIZE = 200;
  * The head of a savings goal's detail page (S03): the goal tile, "Cycle n" for a repeating goal,
  * a half `pn-progress-ring` with the percent in its centre, "€0.00" and the target under the ends
  * of the arc (part of the card, not of the ring), then "Saved" and "Still missing". Composed of
- * Pane's `Card`, `Icon`, `ProgressRing` and `Amount`.
+ * Pane's `Card`, `Icon` and `ProgressRing`.
  *
  * ```html
- * <ft-goal-header-card [goal]="goal()" [cycle]="goal().repeats ? goal().cycle : null" />
+ * <ft-goal-header-card [goal]="goal()" [cycle]="goal().repeatRule.type === 'none' ? null : goal().cycleNo" />
  * ```
  */
 @Component({
   selector: 'ft-goal-header-card',
-  imports: [PnCard, PnIcon, PnProgressRing, PnAmount, TranslocoDirective],
+  imports: [PnCard, PnIcon, PnProgressRing, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <pn-card class="ft-goal-header" *transloco="let t">
@@ -51,13 +50,11 @@ const RING_SIZE = 200;
       <dl class="ft-goal-header-figures">
         <div>
           <dt class="t-subhead">{{ t('goal.saved') }}</dt>
-          <dd>
-            <pn-amount>{{ text.saved }}</pn-amount>
-          </dd>
+          <dd class="t-headline">{{ text.saved }}</dd>
         </div>
         <div>
           <dt class="t-subhead">{{ t('goal.stillMissing') }}</dt>
-          <dd class="t-headline">{{ missing() }}</dd>
+          <dd class="t-headline">{{ text.missing }}</dd>
         </div>
       </dl>
     </pn-card>
@@ -74,8 +71,4 @@ export class GoalHeaderCard {
 
   protected readonly texts = computed(() => this.goalFormat.texts(this.goal()));
   protected readonly zero = computed(() => this.format.money(0));
-  protected readonly missing = computed(() => {
-    const { savedCents, targetCents } = this.goal();
-    return this.format.money(Math.max(targetCents - savedCents, 0));
-  });
 }

@@ -104,3 +104,9 @@ export const fieldMessage = (code: string, params: Record<string, unknown> = {})
   key: `errors.field.${code}`,
   params,
 });
+
+/** Checks a name as the API does: not empty, at most `max` characters after trimming. */
+export function nameError(name: string, max: number): Message | null {
+  if (name === '') return fieldMessage('IS_NOT_EMPTY');
+  return [...name].length > max ? fieldMessage('MAX_LENGTH') : null;
+}

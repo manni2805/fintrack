@@ -119,9 +119,11 @@ describe('GoalHeaderCard', () => {
     expect(figures()).toEqual(expected);
   });
 
-  it('shows the saved amount as a Pane amount', async () => {
+  it('sets both amounts in the same type, so that they share a baseline', async () => {
     const { element } = await render('en');
-    expect(element.querySelector('dd pn-amount')?.textContent?.trim()).toBe('€495.00');
+    const values = [...element.querySelectorAll('dd')];
+    expect(values.map((value) => value.className)).toEqual(['t-headline', 't-headline']);
+    expect(element.querySelector('dd *')).toBeNull();
   });
 
   it('never shows a negative amount still missing', async () => {

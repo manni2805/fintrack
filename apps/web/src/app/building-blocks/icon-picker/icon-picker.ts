@@ -24,8 +24,8 @@ const STEPS: Readonly<Record<string, number>> = {
 };
 
 /**
- * The icon of a savings goal (B01, B02): one swipeable row of the icons in `GOAL_ICONS`, with
- * the semantics of a radio group – one tab stop (the selected icon, otherwise the first), arrow
+ * The icon of a savings goal (B01, B02): the icons in `GOAL_ICONS`, on a phone as one
+ * swipeable row, from 840 px wrapped, with the semantics of a radio group – one tab stop (the selected icon, otherwise the first), arrow
  * keys move and select (wrapping at the ends), Home and End jump. The selected icon is scrolled
  * into view when the picker opens and when the keyboard moves on.
  *

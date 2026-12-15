@@ -4,11 +4,13 @@ import { NOW, SAVINGS_ID, accountInfo } from '../../../testing/accounts';
 import { answerRefresh, openSheet } from '../../../testing/households';
 import {
   answerCsrf,
+  blur,
   button,
   click,
   failWith,
   field,
   fieldOf,
+  focused,
   http,
   me,
   provideTestApp,
@@ -50,6 +52,7 @@ describe('B10 change balance', () => {
     click(sheet, 'Save balance');
     await refresh();
     expect(textOf(fieldOf(sheet, 'balance'))).toContain('Enter an amount.');
+    expect(focused()).toBe('balance');
     http().expectNone(PUT);
   });
 
@@ -88,11 +91,12 @@ describe('B10 change balance', () => {
     typeInto(sheet, 'balance', '8500');
     click(sheet, 'Save balance');
     await answerCsrf();
+    blur();
     failWith(PUT, 500, ErrorCode.INTERNAL_ERROR);
     await refresh();
     expect(textOf(sheet.querySelector('pn-banner'))).toContain('Not saved');
     expect(value(sheet)).toBe('8500');
-    expect(button(sheet, 'Save balance')?.disabled).toBe(false);
+    expect(focused()).toBe('Save balance');
   });
 
   it('shows an error of the API at the field', async () => {
@@ -100,9 +104,11 @@ describe('B10 change balance', () => {
     typeInto(sheet, 'balance', '8500');
     click(sheet, 'Save balance');
     await answerCsrf();
+    blur();
     failWith(PUT, 400, ErrorCode.VALIDATION_FAILED, { errors: { balanceCents: field('MAX') } });
     await refresh();
     expect(textOf(fieldOf(sheet, 'balance'))).toContain('Check this entry.');
+    expect(focused()).toBe('balance');
     expect(sheet.querySelector('pn-banner')).toBeNull();
   });
 

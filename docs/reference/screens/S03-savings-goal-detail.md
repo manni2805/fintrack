@@ -34,9 +34,19 @@ One savings goal in detail: progress, key data, savings rates and bookings of th
 - Repeat: a withdrawal that brings the balance from above 0 to exactly 0 ends the cycle, whether the target was reached or not (event `cycleRestarted`); the goal restarts with `cycle + 1`, the due date moves to the next date of the rhythm after both the old due date and the payout, the payout goes into `goal_cycle`. Changing the rhythm to “none” later keeps the previous cycles.
 - A savings rate ending “When the goal is reached” ends automatically when it is reached.
 
+## Implementation status
+
+- Built in `features/goals/goal-page.ts`; `GoalActions` opens the sheets and says in a toast how an action ended. A goal of another household makes that household active first (online only); switching the household while the page is open leads to [S02](S02-savings-goals.md). Both come from `HouseholdRecordPage`, shared with [S07](S07-account-detail.md).
+- The key data has the heading “Details”. “Account” opens S07. “Previous cycles” shows the last payout and the number and opens a sheet with one row per cycle; it stays when the goal no longer repeats. “Cycle n” in the header card shows only while the goal repeats.
+- Savings rates are read-only. The section is missing without the right to see them and when there are none. Dates are short, so that a rate fits two lines; on phones below 390 px a rate whose next and last date are both in another year ends in “…”.
+- Transactions are read-only: the last five of the current cycle.
+- “Back” and deleting the goal lead to S02 with the segment the goal was opened from.
+- “More actions” is missing for a member who may only view. The question before deleting says that transactions, savings rates and previous cycles go with the goal and that this cannot be undone.
+- Not built yet: the bell, “Deposit” and “Withdraw” (B04), “Show all” (S04) and opening a transaction (S05), “Add savings rate” (B06) and opening a rate (B07), the sheet “Goal reached” (B08).
+
 ## Data
 
-- `GET /api/goals/:id`, `GET /api/goals/:id/cycles`, `GET /api/goals/:id/rates` (later), `GET /api/households/:hid/bookings?goalId=…&cycleNo=…&pageSize=5`
+- `GET /api/goals/:id`, `GET /api/goals/:id/cycles`, `GET /api/goals/:id/rates`, `GET /api/households/:hid/bookings?goalId=…&cycleNo=…&pageSize=5`
 - `DELETE /api/goals/:id`
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
