@@ -29,8 +29,15 @@
   color: var(--ink);
   font: inherit;
   text-align: start;
-  overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+/* A name the user typed, where it wraps: a long word is hyphenated, or breaks where the browser
+   has no hyphenation for the language. */
+.ft-goal-card-open,
+.ft-balance-now {
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .ft-goal-card-open::after {
