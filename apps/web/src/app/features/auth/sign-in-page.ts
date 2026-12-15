@@ -15,7 +15,7 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
 /**
  * A03 · Sign in with e-mail and password. Wrong credentials get one message that does not say
  * which field is wrong; `429` says how long to wait. A note says why a user whose sign-in with a
- * second factor ended is here again.
+ * second factor ended is here again, or that the account was deleted (B26).
  */
 @Component({
   selector: 'ft-sign-in-page',

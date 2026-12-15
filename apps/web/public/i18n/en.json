@@ -93,7 +93,9 @@
       "note": {
         "expired": "The sign-in has expired. Sign in again.",
         "alreadySetUp": "The second factor is already set up. Sign in again with a code.",
-        "required": "This FinTrack now requires two-factor sign-in. Sign in to set it up."
+        "required": "This FinTrack now requires two-factor sign-in. Sign in to set it up.",
+        "deleted": "Your account is deleted.",
+        "maybeDeleted": "Your account has probably been deleted. The confirmation didn’t arrive. If you can still sign in, it still exists."
       }
     },
     "forgot": {
@@ -585,7 +587,11 @@
     "endedOthers": "Signed out everywhere else",
     "mfa": "Two-factor sign-in",
     "mfaOn": "On",
-    "mfaOff": "Off"
+    "mfaOff": "Off",
+    "deletion": {
+      "unanswered": "No answer from FinTrack. Your account may already be deleted. Check your connection and try again.",
+      "notYet": "No answer from FinTrack. Your account isn’t deleted yet. Try again."
+    }
   },
   "more": {
     "app": "App",

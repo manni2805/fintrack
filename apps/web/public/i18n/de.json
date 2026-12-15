@@ -93,7 +93,9 @@
       "note": {
         "expired": "Die Anmeldung ist abgelaufen. Melde dich noch einmal an.",
         "alreadySetUp": "Der zweite Faktor ist bereits eingerichtet. Melde dich noch einmal mit einem Code an.",
-        "required": "Dieses FinTrack verlangt jetzt die Zwei-Faktor-Anmeldung. Melde dich an, um sie einzurichten."
+        "required": "Dieses FinTrack verlangt jetzt die Zwei-Faktor-Anmeldung. Melde dich an, um sie einzurichten.",
+        "deleted": "Dein Konto ist gelöscht.",
+        "maybeDeleted": "Dein Konto ist wahrscheinlich gelöscht. Die Bestätigung ist nicht angekommen. Wenn du dich noch anmelden kannst, besteht es noch."
       }
     },
     "forgot": {
@@ -585,7 +587,11 @@
     "endedOthers": "Überall sonst abgemeldet",
     "mfa": "Zwei-Faktor-Anmeldung",
     "mfaOn": "An",
-    "mfaOff": "Aus"
+    "mfaOff": "Aus",
+    "deletion": {
+      "unanswered": "Keine Antwort von FinTrack. Dein Konto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal.",
+      "notYet": "Keine Antwort von FinTrack. Dein Konto ist noch nicht gelöscht. Versuche es noch einmal."
+    }
   },
   "more": {
     "app": "App",

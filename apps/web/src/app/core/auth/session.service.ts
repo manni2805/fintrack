@@ -35,10 +35,11 @@ export const HOME_URL = '/more';
 export type PendingStep = Exclude<SignInStatus, 'signedIn'>;
 
 /**
- * Why A03 asks for the password again: the pending sign-in expired, the second factor was set up
- * elsewhere meanwhile, or this FinTrack requires one since the last sign-in (D02).
+ * Why the user is on A03 again: the pending sign-in expired, the second factor was set up elsewhere
+ * meanwhile, this FinTrack requires one since the last sign-in (D02), or the account was deleted
+ * (B26), as far as a lost answer lets the app know.
  */
-export type SignInNote = 'expired' | 'alreadySetUp' | 'required';
+export type SignInNote = 'expired' | 'alreadySetUp' | 'required' | 'deleted' | 'maybeDeleted';
 
 /** What sign-up and setup send besides the language, which the service adds. */
 export type AccountInput = Omit<SetupRequest, 'language'>;
