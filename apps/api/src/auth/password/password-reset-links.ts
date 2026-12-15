@@ -72,8 +72,10 @@ export class PasswordResetLinks {
     const expiresAt = new Date(now.getTime() + RESET_LINK_LIFETIME_MS[input.origin]);
     const createdBy = input.createdBy ?? null;
     await this.dataSource.transaction(async (manager) => {
+      // As `lockUser`: one link after the other. With a shared lock two requests at the same time
+      // both deleted the older link and then both inserted one, and the second failed.
       const [user] = (await manager.query(
-        'SELECT password_hash IS NOT NULL AS has_password FROM app_user WHERE id = $1 FOR SHARE',
+        'SELECT password_hash IS NOT NULL AS has_password FROM app_user WHERE id = $1 FOR NO KEY UPDATE',
         [input.userId],
       )) as { has_password: boolean }[];
       if (user?.has_password === false) throw new AccountWithoutPasswordError();

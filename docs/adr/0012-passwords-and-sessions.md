@@ -92,6 +92,7 @@ Sign-up, app invitations, password reset by link, password change, the session l
 - It shares the limits of the current password and of the codes with the password change and the changes of the second factor, so it gives nobody additional attempts.
 - The checks run before the locks of the deletion are taken. Once they are held, the session and the password are checked again and the code is used up in the same transaction: a password change or a sign-out everywhere else that came first wins.
 - The only instance admin is refused (`409 LAST_INSTANCE_ADMIN`). Deletions run one after the other, so two admins cannot both go. The instance setup stays closed in any case: it opens only while no user exists **and** it never ran ([ADR 0010](0010-instance-setup-and-registration-mode.md)).
+- **Finished invitations** (accepted, revoked or expired) are deleted 30 days after they ended, because they hold the address they were bound to; those of a deleted account at once.
 - **Audit events** added: `auth.account.deleted` and `auth.account.deletionFailed`, both without an actor and with the user id as target. What remains in the database afterwards: [data model](../reference/data-model.md#account-deletion).
 
 ### Implementation (web app, 2026-12-10)

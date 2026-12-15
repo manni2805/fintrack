@@ -92,6 +92,12 @@ Tax exemption data (E2, [ADR 0002](0002-tax-exemption-per-person.md)) is the one
 - **Locks in one order.** The deletion locks all households of the user by id, then the user, and then reads the memberships again in a new statement. From then on no membership can begin, because it would have to refer to the locked user. If one began during the wait, the transaction starts again, since locking that household now would break the order.
 - Requests that write rows of the user (sessions, preferences, accepting an invitation) lock the user first and answer `401` if the account is gone.
 
+### Implementation (invitations end with the admin, 2026-12-15)
+
+- **Only admins invite, so an invitation ends when its sender is no longer an admin.** Leaving, being removed, becoming a member and deleting the account revoke the sender's open invitations into that household, by link and by e-mail, in the same transaction and under the same lock. Otherwise an admin who was removed could come back in with a link they still have.
+- **An invitation belongs to whoever renewed it last,** because that admin holds the link that works. `created_by` changes with the renewal.
+- Each one is recorded as `invitation.household.revoked` with `meta.reason`. Accepted, revoked and expired invitations stay as they are.
+
 ### Consequences
 
 - Good: two independent layers (guard and database) against cross-household access; one policy for API and UI.

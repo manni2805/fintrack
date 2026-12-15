@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
 import { describeError } from '../../http/problem-details.filter.js';
+import { InvitationRetention } from '../../invitations/invitation-retention.service.js';
 import { SecondFactorService } from '../mfa/second-factor.service.js';
 import { PasswordResetLinks } from '../password/password-reset-links.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.js';
@@ -15,8 +16,8 @@ import { SessionService } from './session.service.js';
 export const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
- * Deletes expired sessions, pre-sessions, reset links, unconfirmed authenticators, rate-limit windows
- * and audit events past their retention at start and then every hour, in the API process.
+ * Deletes expired sessions, pre-sessions, reset links, unconfirmed authenticators, rate-limit windows,
+ * and invitations and audit events past their retention at start and then every hour, in the API process.
  * pg-boss arrives later; until then a timer is enough for a single API instance. Expired sessions
  * that are presented are also deleted on access (`SessionService`).
  */
@@ -31,6 +32,7 @@ export class SecurityCleanup implements OnApplicationBootstrap, OnApplicationShu
     private readonly audit: AuditService,
     private readonly resetLinks: PasswordResetLinks,
     private readonly factors: SecondFactorService,
+    private readonly invitations: InvitationRetention,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -54,6 +56,9 @@ export class SecurityCleanup implements OnApplicationBootstrap, OnApplicationShu
       const enrolments = await this.factors.deleteUnconfirmed();
       if (enrolments > 0)
         this.logger.log('Deleted unconfirmed authenticators', { count: enrolments });
+      const invitations = await this.invitations.deletePastRetention();
+      if (invitations > 0)
+        this.logger.log('Deleted invitations past their retention', { count: invitations });
       const windows = await this.limiter.deleteExpired();
       if (windows > 0) this.logger.log('Deleted expired rate-limit windows', { count: windows });
       const events = await this.audit.deleteExpired();

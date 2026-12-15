@@ -12,7 +12,7 @@ import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { ApiException } from '../http/api-exception.js';
 import { mailLanguage } from '../mail/mail-language.js';
 import { MailDeliveryError, MailService } from '../mail/mail.service.js';
-import { HouseholdAccess } from './access/household-access.js';
+import { HouseholdAccess, lockHousehold } from './access/household-access.js';
 import type { HouseholdSummaryDto } from './dto/household.dto.js';
 import type {
   CreatedHouseholdInvitationDto,
@@ -241,7 +241,8 @@ export class HouseholdInvitationsService {
   }
 
   /**
-   * A new token and 7 more days (B21): the old link stops working at once. Only for pending or
+   * A new token and 7 more days (B21): the old link stops working at once. The invitation now
+   * belongs to the admin who renewed it, because they hold the new link. Only for pending or
    * expired invitations; accepted or revoked ones answer 409 INVITATION_INVALID. An e-mail
    * invitation stays bound to its address and is mailed again; without SMTP it cannot be renewed
    * (400 `email: MAIL_DISABLED`).
@@ -271,19 +272,20 @@ export class HouseholdInvitationsService {
       if (row.accepted_at !== null || row.revoked_at !== null) throw invitationClosed();
       if (row.via === 'email' && !this.mail.enabled) throw mailDisabled();
       const [previous] = (await manager.query(
-        'SELECT token_hash, expires_at FROM household_invitation WHERE id = $1',
+        'SELECT token_hash, expires_at, created_by FROM household_invitation WHERE id = $1',
         [invitationId],
-      )) as { token_hash: Buffer; expires_at: Date }[];
+      )) as { token_hash: Buffer; expires_at: Date; created_by: string | null }[];
       const now = this.clock.now();
       const token = newLinkToken();
       await manager.query(
-        `UPDATE household_invitation SET token_hash = $3, expires_at = $4
+        `UPDATE household_invitation SET token_hash = $3, expires_at = $4, created_by = $5
           WHERE id = $1 AND household_id = $2`,
         [
           invitationId,
           householdId,
           sha256(token),
           new Date(now.getTime() + HOUSEHOLD_INVITATION_LIFETIME_MS),
+          userId,
         ],
       );
       await this.audit.record(
@@ -303,12 +305,25 @@ export class HouseholdInvitationsService {
     const { to, mail, previous, token } = renewed;
     if (to !== null && mail !== null && previous !== undefined) {
       await this.deliver(to, renewed.canEdit, token, mail, context, () =>
-        // The new link never arrived: the old one works again, unless the invitation changed.
+        // The new link never arrived: the old one works again, unless the invitation changed. It is
+        // the first sender's again only if they are still an admin.
         this.undo(householdId, invitationId, userId, true, (manager) =>
           manager.query(
-            `UPDATE household_invitation SET token_hash = $3, expires_at = $4
+            `UPDATE household_invitation i
+                SET token_hash = $3, expires_at = $4,
+                    created_by = COALESCE(
+                      (SELECT m.user_id FROM household_member m
+                        WHERE m.household_id = i.household_id AND m.user_id = $5
+                          AND m.role = 'admin'),
+                      i.created_by)
               WHERE id = $1 AND token_hash = $2 AND accepted_at IS NULL AND revoked_at IS NULL`,
-            [invitationId, sha256(token), previous.token_hash, previous.expires_at],
+            [
+              invitationId,
+              sha256(token),
+              previous.token_hash,
+              previous.expires_at,
+              previous.created_by,
+            ],
           ),
         ),
       );
@@ -583,6 +598,8 @@ export class HouseholdInvitationsService {
     revert: (manager: EntityManager) => Promise<unknown>,
   ): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
+      // Memberships do not change from here on.
+      await lockHousehold(manager, householdId);
       // The sender may have deleted the account while the mail was on its way.
       const senderExists = await keepUser(userId, manager);
       const [, affected] = (await revert(manager)) as [unknown, number];
