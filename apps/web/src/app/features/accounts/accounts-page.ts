@@ -25,6 +25,7 @@ import { PnStatGroup } from '@manni2805/pane/stat-group';
 import { PnTooltip } from '@manni2805/pane/tooltip';
 import { bankInitials } from '../../building-blocks/bank-logo/bank-logo';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
+import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
@@ -35,7 +36,6 @@ import { Connectivity } from '../../core/network/connectivity';
 import { HouseholdActions } from '../household/household-actions';
 import { AccountActions } from './account-actions';
 import { ACCOUNT_ICONS, accountBank } from './account-view';
-import { LoadProblem } from './load-problem';
 
 /**
  * S06 · Accounts: the accounts of the active household with their total. “Check balance” comes from

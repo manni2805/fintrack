@@ -29,6 +29,7 @@ import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnStat } from '@manni2805/pane/stat';
 import { PnTooltip } from '@manni2805/pane/tooltip';
+import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
@@ -39,7 +40,6 @@ import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { AccountActions, type AccountInUse, type AccountResult } from './account-actions';
 import { accountBank } from './account-view';
-import { LoadProblem } from './load-problem';
 
 /** What belongs to the savings goals of an account; `null` for a member who cannot see the goals. */
 interface AccountGoals {
