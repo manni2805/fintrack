@@ -12,10 +12,11 @@ import { HOME_URL, SessionService, type SignInNote } from './session.service';
  *   carry on).
  * - A different user signs in: the waiting requests fail, the input is dropped (open sheets close
  *   on `SessionService.ended`), the offline cache is cleared and the start page opens.
- * - Discard: the waiting requests fail, the session ends here and A03 opens.
+ * - Discard input: the waiting requests fail, the session ends here and A03 opens.
  * - With a second factor (ADR 0024) the dialog asks for the code before any of this happens. If the
  *   instance requires a factor that this account does not have yet, setting it up does not fit into
- *   a dialog: the session ends here as with Discard, and A03 says why.
+ *   a dialog: the session ends here as with Discard input, and A03
+ *   says why.
  *
  * The read-only e-mail of D02 makes a different user rare here; the same path also handles a user
  * change in another tab, found after `403 CSRF_INVALID` (`mayRetryAfterCsrfFailure()`).

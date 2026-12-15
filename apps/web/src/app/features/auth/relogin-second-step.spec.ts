@@ -190,10 +190,25 @@ describe('D02 with a second factor', () => {
     http().expectOne({ method: 'PATCH', url: '/api/me' }).flush(me().user);
   });
 
-  it('Discard in the second step ends the session here and drops the code', async () => {
+  it('sends the code once with Enter: the step is part of the dialog form', async () => {
+    const { dialog } = await expireAndSignIn('mfaRequired');
+    const form = dialog().querySelector('form');
+    const code = dialog().querySelector<HTMLInputElement>('input[name="code"]')!;
+    expect(form?.contains(code)).toBe(true);
+    typeInto(dialog(), 'code', '123456');
+    code.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await answerCsrf('pending');
+    http().expectOne(VERIFY).flush({ status: 'signedIn' });
+    await answerCsrf('new');
+    http().expectOne('/api/auth/me').flush(me());
+    await settle();
+    http().expectOne({ method: 'PATCH', url: '/api/me' }).flush(me().user);
+  });
+
+  it('Discard input in the second step ends the session here and drops the code', async () => {
     const { save, dialog, refresh } = await expireAndSignIn('mfaRequired');
     typeInto(dialog(), 'code', '123456');
-    click(dialog(), 'Discard');
+    click(dialog(), 'Discard input');
     await expect(save()).rejects.toMatchObject({ status: 401 });
     await refresh();
     expect(TestBed.inject(Router).url).toBe('/login');

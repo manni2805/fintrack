@@ -145,7 +145,7 @@
     "relogin": {
       "title": "Bitte erneut anmelden",
       "body": "Deine Sitzung ist abgelaufen. Deine Eingaben bleiben erhalten, bis du dich anmeldest.",
-      "discard": "Verwerfen"
+      "discard": "Eingaben verwerfen"
     },
     "signOutDialog": {
       "title": "Abmelden?",

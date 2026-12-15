@@ -18,7 +18,8 @@ import { StepErrors } from '../mfa/step-errors';
 
 /**
  * The second step of D02 for an account with a second factor (ADR 0024): the code of the
- * authenticator app or a recovery code. The dialog's "Sign in" calls `submit()`. Loaded only when a
+ * authenticator app or a recovery code. It sits in the dialog's form, whose submit – "Sign in" or
+ * Enter – calls `submit()`. Loaded only when a
  * code is asked for, so the dialog's own chunk stays small. The code lives in this step
  * only and is gone with it.
  */
@@ -33,7 +34,6 @@ import { StepErrors } from '../mfa/step-errors';
         [error]="errors.fields()['code']"
         [(recovery)]="recovery"
         [(value)]="code"
-        (keydown.enter)="submit()"
       />
       @if (errors.form(); as error) {
         <pn-banner tone="danger">
