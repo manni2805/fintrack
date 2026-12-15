@@ -427,7 +427,9 @@
     },
     "reachedText": "Well done! You’ve saved the full amount.",
     "payOutNow": "Pay out now",
-    "payOutLater": "Pay out later"
+    "payOutLater": "Pay out later",
+    "currentCycle": "Cycle {n} (current)",
+    "cyclePaidOut": "Paid out on {date}"
   },
   "transaction": {
     "deposit": "Deposit",

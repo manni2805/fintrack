@@ -427,7 +427,9 @@
     },
     "reachedText": "Geschafft! Der ganze Betrag ist angespart.",
     "payOutNow": "Jetzt auszahlen",
-    "payOutLater": "Später auszahlen"
+    "payOutLater": "Später auszahlen",
+    "currentCycle": "Durchlauf {n} (aktuell)",
+    "cyclePaidOut": "Ausgezahlt am {date}"
   },
   "transaction": {
     "deposit": "Einzahlung",

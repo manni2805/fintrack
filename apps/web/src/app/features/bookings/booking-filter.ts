@@ -43,6 +43,11 @@ export function readPage(params: ParamMap): number {
   return wholeNumbers([params.get('page') ?? ''], 1, MAX_PAGE)[0] ?? 1;
 }
 
+/** The cycle in the address of S04 (`cycle`), from 1 to the current one of the goal; else `null`. */
+export function readCycle(params: ParamMap, current: number): number | null {
+  return wholeNumbers([params.get('cycle') ?? ''], 1, current)[0] ?? null;
+}
+
 /**
  * Only what the household has: the API answers 404 to an account or goal it does not know, and to the
  * accounts of a household that does not share them with the user. A goal has to be on one of the chosen

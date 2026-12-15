@@ -420,6 +420,11 @@
   display: block;
 }
 
+/* S04: the savings goal the entries belong to. */
+.ft-goal-name {
+  margin: 0;
+}
+
 /* S08, S04: the number of entries above the list, with the spinner of a slow filter next to it. */
 .ft-booking-list-head {
   display: flex;
