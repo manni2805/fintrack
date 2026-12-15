@@ -119,6 +119,7 @@ describe('B29 set up two-factor sign-in', () => {
 
   it('shows a wrong password at its field', async () => {
     const { sheet, refresh } = await openSheet();
+    typeInto(sheet(), 'currentPassword', 'my password 123');
     click(sheet(), 'Continue');
     await answerCsrf('old');
     failWith(START, 400, ErrorCode.VALIDATION_FAILED, {
@@ -135,6 +136,7 @@ describe('B29 set up two-factor sign-in', () => {
 
   it('shows the waiting time of a 429', async () => {
     const { sheet, refresh } = await openSheet();
+    typeInto(sheet(), 'currentPassword', 'my password 123');
     click(sheet(), 'Continue');
     await answerCsrf('old');
     failWith(START, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '120' } });
@@ -144,6 +146,7 @@ describe('B29 set up two-factor sign-in', () => {
 
   it('set up in another tab meanwhile: says so, and the page reads the state again', async () => {
     const { sheet, refresh, host } = await openSheet();
+    typeInto(sheet(), 'currentPassword', 'my password 123');
     click(sheet(), 'Continue');
     await answerCsrf('old');
     failWith(START, 409, ErrorCode.MFA_ALREADY_ENABLED);
@@ -226,6 +229,7 @@ describe('B29 set up two-factor sign-in', () => {
 
   it('a key that arrives after closing is dropped', async () => {
     const { sheet, refresh, host, row } = await openSheet();
+    typeInto(sheet(), 'currentPassword', 'my password 123');
     click(sheet(), 'Continue');
     await answerCsrf('old');
     sheet().querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();

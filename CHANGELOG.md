@@ -121,6 +121,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- Web app: an empty current password is no longer sent when two-factor sign-in is set up or changed (B29, B30); the API counted it as a wrong one. The field now says “Fill in this field.”
 - Profile: “Sign out everywhere else” is as large as the buttons below it.
 - Two-factor sheets (B29, B30): when password and code were not the reason for a failure, the focus goes back to the button instead of getting lost.
 - The questions before leaving a household and before removing a member say that the person's accounts stay in the household without an owner; the last member reads that the household and all its data are deleted for good. Whether somebody is the last one is read again before the question; if that fails, it names the deletion as possible.

@@ -148,15 +148,17 @@ export class MfaProofStep {
     if (this.busy() || !this.online()) return;
     this.errors.clear();
     this.tried.set(true);
-    if (this.askCode() && this.errors.codeMissing(this.code())) {
-      this.codeField()?.focus();
+    const password = this.password();
+    if (this.errors.proofMissing(password, this.askCode() ? this.code() : null)) {
+      if (password === '') this.passwordField()?.focus();
+      else this.codeField()?.focus();
       return;
     }
     const ask = this.ask();
     if (ask && !(await ask())) return;
     this.busy.set(true);
     try {
-      await this.prove()({ currentPassword: this.password(), code: this.code() });
+      await this.prove()({ currentPassword: password, code: this.code() });
     } catch (error) {
       this.errors.show(error);
       if (this.errors.fields()['currentPassword']) this.passwordField()?.focus();

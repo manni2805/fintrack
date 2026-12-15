@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ErrorCode, type MfaProofRequest } from '@fintrack/shared';
 import { renderStep, setUpStepTest } from '../../../testing/mfa';
-import { button, field, settle, textOf, typeInto } from '../../../testing/test-app';
+import { button, field, fieldOf, settle, textOf, typeInto } from '../../../testing/test-app';
 import { ApiError } from '../../core/api/api-error';
 import { MfaProofStep } from './proof-step';
 import { StepFailure } from './step-errors';
@@ -40,6 +40,7 @@ describe('password and code step', () => {
 
   /** Sends the form; as in a browser, the button loses the focus once it is disabled. */
   async function sendFrom(root: HTMLElement) {
+    typeInto(root, 'currentPassword', 'my password 123');
     const submit = button(root, 'Delete')!;
     submit.focus();
     submit.click();
@@ -80,7 +81,6 @@ describe('password and code step', () => {
 
   it('asks for a code that only the API knew to be needed', async () => {
     const { root, refresh, host } = await renderStep(Host);
-    typeInto(root, 'currentPassword', 'my password 123');
     host.answer = () => {
       host.askCode.set(true);
       const errors = { code: field('IS_STRING') };
@@ -93,5 +93,54 @@ describe('password and code step', () => {
     expect(document.activeElement).toBe(code);
     const password = root.querySelector<HTMLInputElement>('input[name="currentPassword"]');
     expect(password?.value).toBe('my password 123');
+  });
+
+  describe('an empty password, which would count as a wrong one', () => {
+    const input = (root: HTMLElement, name: string) =>
+      root.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+
+    it('is not sent, and gets the focus and the reason', async () => {
+      const { root, refresh, host } = await renderStep(Host);
+      button(root, 'Delete')!.click();
+      await refresh();
+      expect(host.proofs).toEqual([]);
+      expect(textOf(fieldOf(root, 'currentPassword'))).toContain('Fill in this field.');
+      expect(document.activeElement).toBe(input(root, 'currentPassword'));
+    });
+
+    it('comes before an empty code, and both say so', async () => {
+      const { root, refresh, host } = await renderStep(Host);
+      host.askCode.set(true);
+      await refresh();
+      button(root, 'Delete')!.click();
+      await refresh();
+      expect(textOf(root)).toContain('Enter the code.');
+      expect(document.activeElement).toBe(input(root, 'currentPassword'));
+
+      typeInto(root, 'currentPassword', 'my password 123');
+      button(root, 'Delete')!.click();
+      await vi.waitFor(() => {
+        expect(textOf(root)).not.toContain('Fill in this field.');
+        expect(textOf(root)).toContain('Enter the code.');
+      });
+      expect(document.activeElement).toBe(input(root, 'code'));
+      expect(host.proofs).toEqual([]);
+    });
+
+    it('is announced every time the button is pressed', async () => {
+      const { root } = await renderStep(Host);
+      const alert = root.querySelector('[role="alert"]')!;
+      const announced: string[] = [];
+      const observer = new MutationObserver(() => announced.push(textOf(alert)));
+      observer.observe(alert, { childList: true, characterData: true, subtree: true });
+      for (let press = 1; press <= 3; press++) {
+        button(root, 'Delete')!.click();
+        await vi.waitFor(() =>
+          expect(announced.filter((text) => text === 'Fill in this field.')).toHaveLength(press),
+        );
+      }
+      observer.disconnect();
+      expect(announced.filter((text) => text === '')).toHaveLength(2);
+    });
   });
 });
