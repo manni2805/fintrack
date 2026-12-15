@@ -464,7 +464,11 @@
     "manual": "Manual",
     "created": "Created",
     "createdBy": "by {name}",
-    "changed": "Changed"
+    "changed": "Changed",
+    "fromRate": "From savings rate {rate}",
+    "fromUnknownRate": "From a savings rate",
+    "rateStays": "The change applies only to this transaction. The savings rate stays unchanged.",
+    "cycleLocked": "Type, amount and savings goal can’t be changed because this cycle is completed."
   },
   "rate": {
     "name": "Savings rate",

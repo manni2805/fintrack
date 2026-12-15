@@ -464,7 +464,11 @@
     "manual": "Von Hand",
     "created": "Erstellt",
     "createdBy": "von {name}",
-    "changed": "Geändert"
+    "changed": "Geändert",
+    "fromRate": "Aus Sparrate {rate}",
+    "fromUnknownRate": "Aus einer Sparrate",
+    "rateStays": "Die Änderung gilt nur für diese Transaktion. Die Sparrate bleibt unverändert.",
+    "cycleLocked": "Art, Betrag und Sparziel lassen sich nicht mehr ändern, weil dieser Durchlauf abgeschlossen ist."
   },
   "rate": {
     "name": "Sparrate",

@@ -7,6 +7,7 @@ import {
   MAX_SAVED_CENTS,
 } from '@fintrack/shared';
 import { GOAL_ID, NOW, bookingInfo, goalInfo } from '../../../testing/accounts';
+import { rateInfo } from '../../../testing/goals';
 import { PRIVATE_ID } from '../../../testing/households';
 import {
   answerCsrf,
@@ -247,6 +248,85 @@ describe('B05 booking form', () => {
       typeInto(root, 'amount', '70');
       await refresh();
       expect(amountField(root)).toContain('Balance afterwards €0.00');
+    });
+  });
+
+  describe('of a completed cycle', () => {
+    const next = portugal({ cycleNo: 2, repeatRule: { type: 'yearly' }, savedCents: 0 });
+    const locked = 'can’t be changed because this cycle is completed';
+
+    it('shows type, amount and goal, and why they stay; date and note can change', async () => {
+      const { root, note, submit, refresh } = await edit(deposit, [next, car()]);
+      expect(root.querySelector('[name="amount"], [name="goal"], [role="radio"]')).toBeNull();
+      const list = textOf(root.querySelector('pn-list'));
+      for (const text of ['Deposit', '+ €50.00', 'Urlaub Portugal', locked]) {
+        expect(list).toContain(text);
+      }
+      await note('Other');
+      click(root, 'Today');
+      await refresh();
+      await submit();
+      await answerCsrf();
+      const request = patch();
+      expect(request.request.body).toEqual({ bookingDate: '2026-12-15', note: 'Other' });
+      request.flush(answer());
+      await refresh();
+    });
+
+    it('also when it was completed while the form was open', async () => {
+      const { root, amount, note, submit, refresh } = await edit();
+      await amount('60');
+      await note('Other');
+      await submit();
+      await answerCsrf();
+      patch().flush(problem(409, ErrorCode.CYCLE_COMPLETED), {
+        status: 409,
+        statusText: 'Error',
+      });
+      await refresh();
+      expect(textOf(root.querySelector('pn-banner'))).toContain('This cycle is completed.');
+      answerReads([next], deposit);
+      await refresh();
+      const list = textOf(root.querySelector('pn-list'));
+      expect(list).toContain('+ €50.00');
+      expect(list).toContain(locked);
+      await submit();
+      const request = patch();
+      expect(request.request.body).toEqual({ note: 'Other' });
+      request.flush(answer());
+      await refresh();
+    });
+  });
+
+  describe('of a savings rate', () => {
+    const booking = { ...deposit, source: 'rate' as const, rateId: rateInfo().id };
+    const banner = (root: ParentNode) => textOf(root.querySelector('pn-banner'));
+
+    it('says that the rate stays as it is', async () => {
+      const { root } = await edit(booking, undefined, { rate: rateInfo() });
+      expect(banner(root)).toContain('From savings rate €45.00 monthly');
+      expect(banner(root)).toContain('The savings rate stays unchanged.');
+    });
+
+    it('says so without naming a rate that is not known', async () => {
+      const { root } = await edit(booking);
+      expect(banner(root)).toContain('From a savings rate');
+    });
+
+    it('shows at the date that the rate has booked on that day already', async () => {
+      const { root, refresh, submit } = await edit(booking);
+      click(root, 'Yesterday');
+      await refresh();
+      await submit();
+      await answerCsrf();
+      patch().flush(
+        problem(400, ErrorCode.VALIDATION_FAILED, { bookingDate: field('RATE_DATE_TAKEN') }),
+        { status: 400, statusText: 'Error' },
+      );
+      await refresh();
+      expect(textOf(root.querySelector('ft-booking-date-field'))).toContain(
+        'The savings rate already has a booking on this day.',
+      );
     });
   });
 
