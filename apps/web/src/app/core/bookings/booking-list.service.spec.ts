@@ -13,7 +13,7 @@ const some = (count: number, from = 1) =>
 describe('BookingsService: the lists', () => {
   let bookings: BookingsService;
   beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: provideTestApp() });
+    TestBed.configureTestingModule({ providers: provideTestApp({ years: 'backend' }) });
     await startSession({}, me());
     bookings = TestBed.inject(BookingsService);
   });

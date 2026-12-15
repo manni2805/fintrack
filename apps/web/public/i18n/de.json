@@ -499,7 +499,9 @@
       "all": "Alle",
       "in": "Eingezahlt",
       "out": "Ausgezahlt"
-    }
+    },
+    "several": "Transaktionen",
+    "all": "Alle Transaktionen"
   },
   "rate": {
     "name": "Sparrate",

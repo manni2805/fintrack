@@ -181,7 +181,11 @@ interface AccountGoals {
               </pn-list>
             </section>
             <section>
-              <pn-section-header [title]="t('account.recent')" />
+              <pn-section-header
+                [title]="t('account.recent')"
+                [showAll]="shown.bookings.length ? t('transaction.several') : undefined"
+                (showAllClick)="link.openList({ accountId: [current.id] })"
+              />
               <ft-booking-rows
                 [bookings]="shown.bookings"
                 [goalNames]="goalNames()"

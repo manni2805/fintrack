@@ -41,7 +41,7 @@ describe('S08 all transactions', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [
-        ...provideTestApp({ routes, accounts: [accountInfo()] }),
+        ...provideTestApp({ routes, accounts: [accountInfo()], years: 'backend' }),
         { provide: CLOCK, useValue: () => NOW },
       ],
     }),
@@ -156,6 +156,7 @@ describe('S08 all transactions', () => {
     back(root);
     await refresh();
     expect(url()).toBe('/accounts');
+    http().expectOne(YEARS).flush([2026]);
   });
 
   it('drops the filters with a switch of the household', async () => {

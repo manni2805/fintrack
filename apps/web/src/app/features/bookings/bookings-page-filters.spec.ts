@@ -18,6 +18,7 @@ describe('S08 filters', () => {
         ...provideTestApp({
           routes,
           accounts: [accountInfo(), accountInfo({ id: CASH, name: 'Spardose' })],
+          years: 'backend',
         }),
         { provide: CLOCK, useValue: () => NOW },
       ],

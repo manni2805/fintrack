@@ -218,7 +218,15 @@ interface GoalParts {
               </section>
             }
             <section>
-              <pn-section-header [title]="t('goal.transactions')" />
+              <pn-section-header
+                [title]="t('goal.transactions')"
+                [showAll]="
+                  shown.bookings.length || shown.cycles.length
+                    ? t('transaction.several')
+                    : undefined
+                "
+                (showAllClick)="link.openGoalList(current.id)"
+              />
               <ft-booking-rows
                 [bookings]="shown.bookings"
                 [footer]="shown.bookings.length ? undefined : t('empty.transactions.title')"

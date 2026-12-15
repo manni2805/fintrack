@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { type AccountInfo, ErrorCode, type MeResponse } from '@fintrack/shared';
 import { NOW, accountInfo, outdatedCash } from '../../../testing/accounts';
 import {
@@ -80,6 +81,51 @@ describe('S06 accounts', () => {
     ]);
     expect(rows(root)[1]?.querySelector('pn-badge')?.classList).toContain('pn-badge-warning');
     expect(textOf(root)).toContain('All accounts are maintained by hand.');
+  });
+
+  describe('“All transactions”', () => {
+    const withYears = (years: number[] | 'backend') =>
+      TestBed.resetTestingModule().configureTestingModule({
+        providers: [
+          ...provideTestApp({ routes, accounts: 'backend', years }),
+          { provide: CLOCK, useValue: () => NOW },
+        ],
+      });
+    const all = (root: HTMLElement) =>
+      rows(root)
+        .find((row) => textOf(row) === 'All transactions')
+        ?.querySelector('button');
+
+    it('leads to S08 once there are bookings', async () => {
+      withYears([2026]);
+      const { root } = await open([accountInfo()]);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      all(root)?.click();
+      expect(navigate.mock.calls[0]?.[0]).toEqual(['/transactions']);
+    });
+
+    it('is missing without bookings, and when it is not known whether there are some', async () => {
+      const { root } = await open([accountInfo()]);
+      expect(all(root)).toBeUndefined();
+
+      withYears('backend');
+      const other = await open([accountInfo()]);
+      failWith(`/api/households/${PRIVATE_ID}/bookings/years`, 500, ErrorCode.INTERNAL_ERROR);
+      await other.refresh();
+      expect(all(other.root)).toBeUndefined();
+    });
+
+    it('is missing, and nothing is asked, for a member who cannot see the goals', async () => {
+      withYears('backend');
+      const user = withHouseholds(
+        me({}, 'en'),
+        [sharedSummary({ role: 'member', canEdit: false })],
+        SHARED_ID,
+        { shareGoals: false },
+      );
+      const { root } = await open([accountInfo({ householdId: SHARED_ID })], user);
+      expect(all(root)).toBeUndefined();
+    });
   });
 
   it.each([true, false])('is a start page without Back (from 840 px: %s)', async (wide) => {

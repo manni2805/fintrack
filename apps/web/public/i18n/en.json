@@ -499,7 +499,9 @@
       "all": "All",
       "in": "Paid in",
       "out": "Paid out"
-    }
+    },
+    "several": "transactions",
+    "all": "All transactions"
   },
   "rate": {
     "name": "Savings rate",
