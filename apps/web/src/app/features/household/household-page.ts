@@ -29,6 +29,7 @@ import {
   PnListRow,
   PnMenu,
   PnMenuTrigger,
+  PnSectionHeader,
   PnSheet,
   PnSkeleton,
   PnTooltip,
@@ -36,7 +37,6 @@ import {
 import { HouseholdSwitchSheet } from '../../building-blocks/household-switcher/household-switch-sheet';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
-import { SectionHeader } from '../../building-blocks/section-header/section-header';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { HOME_URL, SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
@@ -84,9 +84,9 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
     PnListRow,
     PnMenu,
     PnMenuTrigger,
+    PnSectionHeader,
     PnSkeleton,
     PnTooltip,
-    SectionHeader,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -153,7 +153,7 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
           />
 
           <section>
-            <ft-section-header [title]="t('household.membersTitle')" />
+            <pn-section-header [title]="t('household.membersTitle')" />
             <pn-list class="ft-members">
               @for (member of current.members; track member.userId) {
                 @let title =
@@ -177,7 +177,7 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
 
           @if (canInvite()) {
             <section>
-              <ft-section-header [title]="t('household.invitationsTitle')" />
+              <pn-section-header [title]="t('household.invitationsTitle')" />
               <pn-list
                 class="ft-invitations"
                 [footer]="current.invitations.length ? undefined : t('household.noInvitations')"
@@ -211,12 +211,12 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
 
           @if (detail.isPrivate) {
             <section>
-              <ft-section-header [title]="t('household.sharingTitle')" />
+              <pn-section-header [title]="t('household.sharingTitle')" />
               <p class="ft-section-hint t-footnote">{{ t('household.privateSharing') }}</p>
             </section>
           } @else if (canChangeSharing()) {
             <section>
-              <ft-section-header [title]="t('household.sharingTitle')" />
+              <pn-section-header [title]="t('household.sharingTitle')" />
               <ft-household-sharing [household]="detail" (changed)="updated($event)" />
             </section>
           }

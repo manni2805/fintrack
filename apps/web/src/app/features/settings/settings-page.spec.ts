@@ -76,14 +76,14 @@ describe('S16 Settings', () => {
 
   it('heads every section with the same section header (level 2), not with labels or list headers', async () => {
     const { root } = await openSignedIn('/settings');
-    const headers = [...root.querySelectorAll('ft-section-header')];
+    const headers = [...root.querySelectorAll('pn-section-header')];
     expect(headers.map((header) => textOf(header))).toEqual([
       'Appearance',
       'Colours',
       'Language',
       'About',
     ]);
-    expect(headers.every((header) => header.querySelector('h2.t-title-3') !== null)).toBe(true);
+    expect(headers.every((header) => header.querySelector('h2.t-title-2') !== null)).toBe(true);
     // No second header style on the page: no field group labels, no visible list headers.
     expect(root.querySelector('.pn-field-label')).toBeNull();
     expect([...root.querySelectorAll('.pn-list-head')].every((head) => textOf(head) === '')).toBe(

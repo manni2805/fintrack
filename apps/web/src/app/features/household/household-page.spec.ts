@@ -73,6 +73,11 @@ describe('S13 household', () => {
     expect(textOf(root.querySelector('.ft-members'))).toContain('Manager');
     expect(textOf(root)).toContain('Your private household is only for you.');
     expect(textOf(root)).not.toContain('Invitations');
+    // Pane's section header: a level-2 heading in title-2.
+    expect([...root.querySelectorAll('pn-section-header h2.t-title-2')].map(textOf)).toEqual([
+      'Members',
+      'Sharing',
+    ]);
     http().expectNone(`/api/households/${PRIVATE_ID}/invitations?page=1&pageSize=100`);
   });
 

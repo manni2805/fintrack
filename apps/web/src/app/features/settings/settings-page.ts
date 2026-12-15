@@ -10,6 +10,7 @@ import {
   PnAppearanceSettings,
   PnList,
   PnListRow,
+  PnSectionHeader,
   PnSegmented,
   PnToast,
 } from '@manni2805/pane';
@@ -20,7 +21,6 @@ import { Connectivity } from '../../core/network/connectivity';
 import { type ThemeChoice, ThemeService } from '../../core/theme/theme.service';
 import { type AppLang, LanguageService } from '../../i18n/language.service';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
-import { SectionHeader } from '../../building-blocks/section-header/section-header';
 
 const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
   { value: 'de', label: 'Deutsch', lang: 'de' },
@@ -29,7 +29,7 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
 
 /**
  * S16 · Settings: appearance (System / Light / Dark), colours (`pn-appearance-settings`: accent and
- * softer chart colours), language and About. Every section is headed by `ft-section-header`
+ * softer chart colours), language and About. Every section is headed by `pn-section-header`
  * (level 2), so all four look alike; a choice directly under a section header needs no
  * `pn-field-group` (Pane brand book), and the lists carry no header of their own.
  * Every choice applies at once and is saved to the
@@ -45,8 +45,8 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
     PnAppearanceSettings,
     PnList,
     PnListRow,
+    PnSectionHeader,
     PnSegmented,
-    SectionHeader,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +55,7 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
       <ft-page-header [title]="t('nav.settings')" (navigate)="back()" />
       <div class="ft-page">
         <section>
-          <ft-section-header [title]="t('settings.appearance.title')" />
+          <pn-section-header [title]="t('settings.appearance.title')" />
           <pn-segmented
             [label]="t('settings.appearance.title')"
             aria-describedby="ft-settings-appearance-hint"
@@ -69,7 +69,7 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
         </section>
 
         <section>
-          <ft-section-header [title]="t('settings.colours')" />
+          <pn-section-header [title]="t('settings.colours')" />
           <pn-appearance-settings
             [apply]="false"
             [accent]="appearance().accent"
@@ -80,7 +80,7 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
         </section>
 
         <section>
-          <ft-section-header [title]="t('settings.language.title')" />
+          <pn-section-header [title]="t('settings.language.title')" />
           <pn-segmented
             [label]="t('settings.language.title')"
             aria-describedby="ft-settings-language-hint"
@@ -94,7 +94,7 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
         </section>
 
         <section>
-          <ft-section-header [title]="t('settings.about.title')" />
+          <pn-section-header [title]="t('settings.about.title')" />
           <pn-list>
             <pn-list-row [title]="t('settings.about.version')">
               <span pnValue>{{ version }}</span>

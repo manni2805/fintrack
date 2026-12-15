@@ -62,7 +62,7 @@ describe('IcuTranspiler', () => {
   it('returns the message as it is when a parameter is missing, instead of throwing', () => {
     const { transloco, language } = setup();
     language.use('en');
-    expect(transloco.translate('common.showAllLabel')).toBe('Show all {what}');
+    expect(transloco.translate('auth.invitation.joined')).toBe('You joined “{name}”');
   });
 
   it('passes values that are not strings through', () => {

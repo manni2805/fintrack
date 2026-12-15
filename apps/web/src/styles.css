@@ -4,22 +4,6 @@
 /* Styles of FinTrack components live here, not in component `styles` / `styleUrl`: Angular would
    inject those as <style> elements, which the CSP (style-src 'self', ADR 0021) blocks. */
 
-/* Section header (building-blocks/section-header): title on the left, at most one action on the
-   right. Spacing above the section belongs to the page. */
-.ft-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-
-.ft-section-title {
-  margin: 0;
-  min-width: 0;
-  color: var(--ink);
-}
-
 /* Goal card (building-blocks/goal/goal-card): a pn-card that opens the goal. The name is the only
    button; its ::after covers the card, so the whole card is the click area. */
 .ft-goal-card {
