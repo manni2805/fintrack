@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
   type AccountInfo,
@@ -23,6 +24,7 @@ import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
+import { BookingsService } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { Connectivity } from '../../core/network/connectivity';
@@ -279,6 +281,14 @@ export class AccountPage {
   protected readonly inUse = signal<AccountInUse | null>(null);
   protected readonly inUseOpen = signal(false);
   protected readonly skeleton = delayedLoading(this.page.loading);
+
+  constructor() {
+    // “Undo” after a delete on S05, which led back here.
+    const restored = inject(BookingsService).restored;
+    restored.pipe(takeUntilDestroyed()).subscribe(({ goals }) => {
+      if (goals.some(({ accountId }) => accountId === this.account()?.id)) this.load();
+    });
+  }
 
   protected open({ id }: GoalInfo): void {
     void this.router.navigateByUrl(`/goals/${id}`);

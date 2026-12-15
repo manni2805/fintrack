@@ -19,6 +19,7 @@ import {
   settle,
   textOf,
 } from '../../../testing/test-app';
+import { BookingsService } from '../../core/bookings/bookings.service';
 import { CLOCK } from '../../core/clock';
 import { routes } from '../../app.routes';
 
@@ -103,6 +104,49 @@ describe('S05 deleting a transaction', () => {
     expect(toast.mock.calls).toEqual([['Deposit deleted', withUndo]]);
     // The menu that had the focus is gone with the page.
     expect(document.activeElement).toBe(root.querySelector(LEVEL_1));
+  });
+
+  it('comes back with “Undo”, and the page of the goal follows', async () => {
+    const page = await openBooking(booking, { goal: portugal });
+    await remove(page);
+    await answerCsrf();
+    const left = { ...portugal, savedCents: 3_000 };
+    deleted(left);
+    await page.refresh();
+    await answerGoal(left);
+    await page.refresh();
+
+    const undo = await vi.waitFor(() => {
+      const action = document.createElement('button');
+      const options = TestBed.inject(PnToast).current()?.action;
+      expect(options?.label).toBe('Undo');
+      action.onclick = () => options?.onClick?.();
+      return action;
+    });
+    (document.activeElement as HTMLElement | null)?.blur();
+    undo.click();
+    await settle();
+    http()
+      .expectOne({ method: 'POST', url: `${URL}/restore` })
+      .flush({ booking, goals: [portugal], events: [] });
+    await settle();
+    await answerGoal(portugal);
+    await page.refresh();
+    expect(textOf(page.root.querySelector('ft-goal-header-card'))).toContain('€80.00');
+    expect(document.activeElement).toBe(page.root.querySelector(LEVEL_1));
+  });
+
+  it('is shown again on its own page', async () => {
+    const page = await openBooking(booking, { goal: portugal });
+    const restoring = TestBed.inject(BookingsService).restore(booking.id);
+    await answerCsrf();
+    http()
+      .expectOne({ method: 'POST', url: `${URL}/restore` })
+      .flush({ booking, goals: [portugal], events: [] });
+    await restoring;
+    await answerBooking({ ...booking, amountCents: 5_100 }, { goal: portugal });
+    await page.refresh();
+    expect(textOf(page.root.querySelector('.ft-booking-head'))).toContain('€51.00');
   });
 
   it('goes to the goal after a direct visit', async () => {

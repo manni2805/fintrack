@@ -31,6 +31,7 @@ import {
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
 import { CLOCK } from '../../core/clock';
+import { BookingsService } from '../../core/bookings/bookings.service';
 import { GoalsService } from '../../core/goals/goals.service';
 
 const GOALS = `/api/households/${PRIVATE_ID}/goals`;
@@ -51,6 +52,34 @@ describe('S03 deposit and withdraw', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     http().verify();
+  });
+
+  describe('when a deleted booking comes back (“Undo” on S05)', () => {
+    const restore = async (goals: GoalInfo[]) => {
+      const restoring = TestBed.inject(BookingsService).restore('b1');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'POST', url: '/api/bookings/b1/restore' })
+        .flush({ booking: bookingInfo(), goals, events: [] });
+      await restoring;
+    };
+
+    it('reads the goal and its bookings again', async () => {
+      const { root, refresh } = await openGoal(portugal({ savedCents: 7_000 }));
+      await restore([portugal()]);
+      http().expectOne(`/api/goals/${portugal().id}`).flush(portugal());
+      await settle();
+      answerGoalParts(portugal(), { bookings: [bookingInfo()] });
+      await refresh();
+      expect(textOf(root.querySelector('ft-goal-header-card'))).toContain('€80.00');
+      expect(textOf(root)).toContain('+ €10.00');
+    });
+
+    it('does nothing for another goal', async () => {
+      await openGoal(portugal());
+      await restore([car]);
+      http().expectNone(`/api/goals/${portugal().id}`);
+    });
   });
 
   /** Opens S03 for `goal`; `book` does what the user does and answers as the API. */

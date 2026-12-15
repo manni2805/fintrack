@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { type AccountInfo, ErrorCode, type MeResponse } from '@fintrack/shared';
+import { type AccountInfo, ErrorCode, type GoalInfo, type MeResponse } from '@fintrack/shared';
 import { PnDialog, PnToast } from '@manni2805/pane';
 import {
   NOW,
@@ -39,6 +39,7 @@ import {
   typeInto,
 } from '../../../testing/test-app';
 import { FakeWideQuery } from '../../../testing/wide-layout';
+import { BookingsService } from '../../core/bookings/bookings.service';
 import { CLOCK } from '../../core/clock';
 import { WIDE_LAYOUT_QUERY } from '../../core/layout/wide-layout';
 import { SessionService } from '../../core/auth/session.service';
@@ -144,6 +145,31 @@ describe('S07 account', () => {
     http().expectOne(URL).flush(accountInfo());
     await settle();
     answerAccountParts(accountInfo());
+  });
+
+  it('shows a deleted booking again that comes back (“Undo” on S05)', async () => {
+    const { root, refresh } = await openAccount(accountInfo(), { goals: [goalInfo()] });
+    const restore = async (goal: GoalInfo) => {
+      const restoring = TestBed.inject(BookingsService).restore('b1');
+      await settle();
+      http()
+        .match('/api/auth/csrf')
+        .forEach((request) => request.flush({ csrfToken: 'csrf-1' }));
+      await settle();
+      http()
+        .expectOne({ method: 'POST', url: '/api/bookings/b1/restore' })
+        .flush({ booking: bookingInfo(), goals: [goal], events: [] });
+      await restoring;
+    };
+    await restore(goalInfo({ id: 'other', accountId: 'other' }));
+    http().expectNone(URL);
+
+    await restore(goalInfo());
+    http().expectOne(URL).flush(accountInfo());
+    await settle();
+    answerAccountParts(accountInfo(), [goalInfo()], [bookingInfo()]);
+    await refresh();
+    expect(rowTexts(section(root, 'Recent transactions'))).toHaveLength(1);
   });
 
   it('says so when no goal uses the account and nothing was booked', async () => {

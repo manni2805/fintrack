@@ -6,6 +6,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import type { BookingInfo, BookingWriteResponse, GoalInfo, RateInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -272,6 +273,13 @@ export class BookingPage {
   protected readonly refusalOpen = signal(false);
   protected readonly closeRefusal = (): void => this.refusalOpen.set(false);
   private readonly bookingSheet = viewChild(BookingSheet);
+
+  constructor() {
+    // The history can lead back here after a delete, where “Undo” is still offered.
+    this.bookings.restored.pipe(takeUntilDestroyed()).subscribe(({ booking }) => {
+      if (this.page.shows(booking)) this.load();
+    });
+  }
 
   private edit(): void {
     const booking = this.booking();

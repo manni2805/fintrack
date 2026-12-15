@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
   type BookingInfo,
@@ -39,7 +40,7 @@ import { delayedLoading } from '../../building-blocks/loading-delay/loading-dela
 import { isFocusLost } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
-import { newestBookings } from '../../core/bookings/bookings.service';
+import { BookingsService, newestBookings } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
@@ -268,6 +269,7 @@ interface GoalParts {
 })
 export class GoalPage {
   private readonly goals = inject(GoalsService);
+  private readonly bookings = inject(BookingsService);
   private readonly actions = inject(GoalActions);
   private readonly accounts = inject(AccountsService);
   private readonly transloco = inject(TranslocoService);
@@ -324,6 +326,13 @@ export class GoalPage {
     const account = this.accounts.list()?.find(({ id }) => id === this.goal()?.accountId);
     return account && [account.name, accountBank(account)].filter(Boolean).join(' · ');
   });
+
+  constructor() {
+    // “Undo” after a delete on S05, which led back here.
+    this.bookings.restored.pipe(takeUntilDestroyed()).subscribe(({ goals }) => {
+      if (goals.some(({ id }) => id === this.goal()?.id)) this.load();
+    });
+  }
 
   /** “Next: 28 Dec · Until the goal”; short dates, so that it fits one line on a phone. */
   protected rateDates({ endRule }: RateInfo, nextDate: string): string {
