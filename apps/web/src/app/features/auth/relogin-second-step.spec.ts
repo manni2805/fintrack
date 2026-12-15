@@ -15,6 +15,7 @@ import {
   fieldOf,
   http,
   me,
+  pasteInto,
   provideTestApp,
   settle,
   startSession,
@@ -98,6 +99,26 @@ describe('D02 with a second factor', () => {
     await expect(save()).resolves.toMatchObject({ name: 'Typed name' });
     await refresh();
     expect(dialog()?.closest('.pn-layer-in') ?? null).toBeNull();
+  });
+
+  it.each([
+    ['a pasted “123 456” as six digits', '123 456', '123456'],
+    ['a leading zero', '012 345', '012345'],
+  ])('signs in with %s', async (_, pasted, sent) => {
+    const { dialog, refresh } = await expireAndSignIn('mfaRequired');
+    pasteInto(dialog(), 'code', pasted);
+    await refresh();
+    expect(dialog().querySelector<HTMLInputElement>('input[name="code"]')!.value).toBe(sent);
+    click(dialog(), 'Sign in');
+    await settle();
+    await answerCsrf('pending');
+    const verify = http().expectOne(VERIFY);
+    expect(verify.request.body).toEqual({ code: sent });
+    verify.flush({ status: 'signedIn' });
+    await answerCsrf('new');
+    http().expectOne('/api/auth/me').flush(me());
+    await settle();
+    http().expectOne({ method: 'PATCH', url: '/api/me' }).flush(me().user);
   });
 
   it('takes a recovery code in the same field', async () => {

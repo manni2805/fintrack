@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { ErrorCode } from '@fintrack/shared';
 import { ENROLMENT, renderStep, setUpStepTest } from '../../../testing/mfa';
-import { button, click, fieldOf, textOf, typeInto } from '../../../testing/test-app';
+import { button, click, fieldOf, pasteInto, textOf, typeInto } from '../../../testing/test-app';
 import { ApiError } from '../../core/api/api-error';
 import { MfaAuthenticatorStep } from './authenticator-step';
 
@@ -48,7 +48,7 @@ describe('connecting the authenticator app', () => {
 
   it('asks for the code with a numeric keyboard and the one-time code suggestion', async () => {
     const { root } = await renderStep(AuthenticatorHost);
-    const input = root.querySelector<HTMLInputElement>('input[name="code"]')!;
+    const input = root.querySelector<HTMLInputElement>('pn-code-field input[name="code"]')!;
     expect(input.type).toBe('text');
     expect(input.inputMode).toBe('numeric');
     expect(input.autocomplete).toBe('one-time-code');
@@ -85,6 +85,19 @@ describe('connecting the authenticator app', () => {
     expect(host.sent).toEqual(['123456']);
   });
 
+  it.each([
+    ['a pasted “123 456” as six digits', '123 456', '123456'],
+    ['a leading zero', '012 345', '012345'],
+  ])('hands over %s', async (_, pasted, sent) => {
+    const { root, refresh, host } = await renderStep(AuthenticatorHost);
+    pasteInto(root, 'code', pasted);
+    await refresh();
+    expect(root.querySelector<HTMLInputElement>('input[name="code"]')!.value).toBe(sent);
+    click(root, 'Turn on');
+    await refresh();
+    expect(host.sent).toEqual([sent]);
+  });
+
   it('shows a wrong code at the field, announces it and focuses the field', async () => {
     const { root, refresh, host } = await renderStep(AuthenticatorHost);
     host.error = new ApiError(
@@ -100,7 +113,10 @@ describe('connecting the authenticator app', () => {
     await refresh();
     const text = 'The code is wrong, has expired or was already used.';
     expect(textOf(fieldOf(root, 'code'))).toContain(text);
-    expect(textOf(root.querySelector('ft-mfa-code-field [role="alert"]'))).toBe(text);
+    // Announced once, by Pane's code field.
+    const alerts = [...root.querySelectorAll('[role="alert"]')].map(textOf).filter(Boolean);
+    expect(alerts).toEqual([text]);
+    expect(textOf(root.querySelector('pn-code-field .pn-field-alert'))).toBe(text);
     expect(document.activeElement).toBe(root.querySelector('input[name="code"]'));
   });
 

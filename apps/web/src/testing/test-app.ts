@@ -252,6 +252,22 @@ export function typeInto(root: ParentNode, name: string, value: string): void {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+/**
+ * Pastes `text` into the input named `name` as a browser does: a cancelable `beforeinput`, then the
+ * text at the caret and an `input` event, both of the type `insertFromPaste`.
+ */
+export function pasteInto(root: ParentNode, name: string, text: string): void {
+  const input = root.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+  if (!input) throw new Error(`no input named ${name}`);
+  input.focus();
+  const paste = { inputType: 'insertFromPaste', data: text, bubbles: true };
+  if (!input.dispatchEvent(new InputEvent('beforeinput', { ...paste, cancelable: true }))) return;
+  const start = input.selectionStart ?? input.value.length;
+  const end = input.selectionEnd ?? start;
+  input.value = input.value.slice(0, start) + text + input.value.slice(end);
+  input.dispatchEvent(new InputEvent('input', paste));
+}
+
 /** The button whose visible text is `text` (trimmed), or undefined. */
 export function button(root: ParentNode, text: string): HTMLButtonElement | undefined {
   return [...root.querySelectorAll<HTMLButtonElement>('button')].find(
