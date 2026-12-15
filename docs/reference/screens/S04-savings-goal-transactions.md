@@ -24,11 +24,11 @@ All bookings of one savings goal, with filters.
 
 ## Rules
 
-- See S08 for filters and paging.
+- See S08 for filters and paging. `cycleNo` filters only together with exactly one goal.
 
 ## Data
 
-- `GET /api/households/:hid/bookings?goalId=…&cycle=…`
+- `GET /api/households/:hid/bookings?goalId=…&cycleNo=…`
 - `GET /api/goals/:id/cycles`
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).

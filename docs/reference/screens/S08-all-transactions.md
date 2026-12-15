@@ -26,12 +26,13 @@ Filter and export all bookings of the household.
 ## Rules
 
 - The goal filter depends on the account filter (only goals on the chosen accounts), the rate filter on the goal filter.
-- Month is a multi-select (“All months”).
+- Month is a multi-select (“All months”); the year select offers the years with bookings (`GET /api/households/:hid/bookings/years`).
+- Newest booking date first, then the newest booking; deleted bookings are not listed.
 - Export needs a connection: offline the “Export” icon button is disabled with the offline hint ([ADR 0004](../../adr/0004-pdf-export-in-the-backend.md), [ADR 0014](../../adr/0014-offline-read-only.md)).
 
 ## Data
 
-- `GET /api/households/:hid/bookings?year=&month=&accountId=&goalId=&rateId=&type=&page=&pageSize=10`
+- `GET /api/households/:hid/bookings?year=&month=&accountId=&goalId=&type=&page=&pageSize=10` (`rateId` with the savings rates); `GET /api/households/:hid/bookings/years`
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 

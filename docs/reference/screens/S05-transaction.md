@@ -26,11 +26,14 @@ One booking in detail.
 
 - Bookings from a savings rate can be edited; the change applies only to that booking (note in B05).
 - Deleting resets “Goal reached” when the balance then falls below the target.
+- A deposit that was withdrawn again cannot be deleted (`409 DEPOSIT_ALREADY_WITHDRAWN`), nor a withdrawal without which too much would be saved (`409 SAVED_TOO_HIGH`).
+- A booking of a completed cycle cannot be deleted (`409 CYCLE_COMPLETED`), except the payout of the cycle just before the current one while the current one has no bookings: deleting it reopens that cycle (event `cycleReopened`, toast); “Undo” completes it again.
+- “Undo” works for 10 minutes after the delete (`409 RESTORE_WINDOW_ENDED`), for everybody who may edit the goals, and only while the booking's cycle is still the current one and the balance allows it (`409 RESTORE_NOT_POSSIBLE`).
 
 ## Data
 
 - `GET /api/bookings/:id`
-- `DELETE /api/bookings/:id`
+- `DELETE /api/bookings/:id`, `POST /api/bookings/:id/restore`
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 

@@ -20,7 +20,8 @@ Primary action: “Pay out now” (`filled lg block`).
 
 ## Rules
 
-- “Pay out now” opens B04 with type withdrawal and the full amount.
+- Shown after a create or an edit whose answer has the event `goalReached`; not after a delete or an “Undo”.
+- “Pay out now” opens B04 with type withdrawal and the full amount; for a repeating goal that payout completes the cycle.
 - Offline: the sheet shows; “Pay out now” is disabled with the offline line.
 
 ## Data

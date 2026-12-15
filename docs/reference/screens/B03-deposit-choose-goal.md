@@ -22,7 +22,9 @@ Primary action: “Save deposit / Save withdrawal” (`filled lg block`).
 
 ## Rules
 
-- A withdrawal can be at most the saved amount.
+- A withdrawal can be at most the saved amount (`amountCents: WITHDRAWAL_EXCEEDS_SAVED` with the amount); the saved amount can be at most €999,999,999.99 (`SAVED_TOO_HIGH`).
+- The date can be at most tomorrow in UTC, which is today somewhere (`bookingDate: DATE_IN_FUTURE`).
+- The note may have several lines.
 - Amount > 0, two decimals; stored internally as whole cents.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
