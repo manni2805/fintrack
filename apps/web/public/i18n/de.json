@@ -433,7 +433,11 @@
     "count": "{n, plural, one {# Transaktion} other {# Transaktionen}}",
     "depositSaved": "Einzahlung gespeichert",
     "line": "{date} · {type}",
-    "lineRate": "{date} · Sparrate · {type}"
+    "lineRate": "{date} · Sparrate · {type}",
+    "date": "Datum",
+    "otherDate": "Anderes Datum",
+    "bookedOn": "Gebucht am",
+    "dateMissing": "Wähle ein Datum von 2000 bis heute."
   },
   "rate": {
     "name": "Sparrate",

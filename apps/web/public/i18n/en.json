@@ -433,7 +433,11 @@
     "count": "{n, plural, one {# transaction} other {# transactions}}",
     "depositSaved": "Deposit saved",
     "line": "{date} · {type}",
-    "lineRate": "{date} · Savings rate · {type}"
+    "lineRate": "{date} · Savings rate · {type}",
+    "date": "Date",
+    "otherDate": "Other date",
+    "bookedOn": "Booked on",
+    "dateMissing": "Choose a date from 2000 up to today."
   },
   "rate": {
     "name": "Savings rate",
