@@ -40,3 +40,14 @@ export function parseAmountToCents(input: string): number | null {
   if (cents.length > max.length || (cents.length === max.length && cents > max)) return null;
   return Number(cents);
 }
+
+/**
+ * As {@link parseAmountToCents}, but with an optional minus sign before the amount (`-` or `−`):
+ * the balance of an overdrawn account.
+ */
+export function parseSignedAmountToCents(input: string): number | null {
+  const [, minus, amount = ''] = /^\s*([-−]?)(.*)$/s.exec(input) ?? [];
+  const cents = parseAmountToCents(amount);
+  // Not `-cents` for zero: that would be a negative zero.
+  return minus && cents ? -cents : cents;
+}

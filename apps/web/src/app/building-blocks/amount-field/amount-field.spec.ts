@@ -18,6 +18,7 @@ const NBSP = ' ';
     label="Amount"
     [hint]="hint()"
     [error]="error()"
+    [signed]="signed()"
     [formControl]="control"
   />`,
 })
@@ -29,6 +30,7 @@ class Host {
   ]);
   readonly hint = signal<string | undefined>(undefined);
   readonly error = signal<string | undefined>(undefined);
+  readonly signed = signal(false);
 }
 
 describe('AmountField', () => {
@@ -225,6 +227,31 @@ describe('AmountField', () => {
       host.control.enable();
       await fixture.whenStable();
       expect(input().disabled).toBe(false);
+    });
+  });
+
+  describe('with a sign (balances of accounts)', () => {
+    const renderSigned = async (lang: AppLang) => {
+      const field = await render(lang, new FormControl<number | null>(null));
+      field.host.signed.set(true);
+      await field.fixture.whenStable();
+      return field;
+    };
+
+    it('takes a negative amount and shows it again in the other language', async () => {
+      const { host, input, type, language, fixture } = await renderSigned('de');
+      await type('-1.234,5');
+      expect(host.control.value).toBe(-123450);
+      expect(host.control.errors).toBeNull();
+      language.use('en');
+      await fixture.whenStable();
+      expect(input().value).toBe('-1,234.50');
+    });
+
+    // The decimal keypad of iOS has no minus sign.
+    it('opens the full keyboard', async () => {
+      const { input } = await renderSigned('en');
+      expect(input().getAttribute('inputmode')).toBe('text');
     });
   });
 
