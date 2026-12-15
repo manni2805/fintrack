@@ -4,10 +4,10 @@ import {
   computed,
   effect,
   inject,
-  signal,
   untracked,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { type GoalInfo, goalProgress } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
@@ -33,10 +33,15 @@ import { HouseholdActions } from '../household/household-actions';
 import { GoalActions } from './goal-actions';
 
 type Segment = 'active' | 'reached';
+/** What S02 hands to S03 in the navigation: its address with the segment, for “Back”. */
+export interface GoalsPageState {
+  goalsUrl?: string;
+}
 
 /**
  * S02 · Savings goals: the goals of the active household, split into active and reached, in the
- * order of the API. The page reads the list whenever it opens or the household changes; a member
+ * order of the API. The reached ones have an address of their own (`?show=reached`), so a reload and
+ * “Back” from S03 return to them. The page reads the list whenever it opens or the household changes; a member
  * who cannot see the goals finds a page that does not exist (404, ADR 0011).
  */
 @Component({
@@ -111,11 +116,16 @@ type Segment = 'active' | 'reached';
               }
             </pn-empty-state>
           } @else {
-            <pn-segmented [label]="t('goal.show')" [options]="segments()" [(value)]="segment" />
+            <pn-segmented
+              [label]="t('goal.show')"
+              [options]="segments()"
+              [value]="segment()"
+              (valueChange)="show($event)"
+            />
             @if (shown().length) {
               <div class="ft-goal-grid">
                 @for (goal of shown(); track goal.id) {
-                  <ft-goal-card [goal]="goal" [tags]="tags(goal)" (open)="go('/goals/' + $event)" />
+                  <ft-goal-card [goal]="goal" [tags]="tags(goal)" (open)="openGoal($event)" />
                 }
               </div>
             } @else {
@@ -143,6 +153,7 @@ export class GoalsPage {
   protected readonly online = inject(Connectivity).online;
   private readonly format = inject(FormatService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
 
@@ -150,7 +161,10 @@ export class GoalsPage {
 
   /** Without the rights the action is missing (ADR 0011). */
   protected readonly mayAdd = computed(() => this.goals.list() !== null && this.goals.mayCreate());
-  protected readonly segment = signal<string>('active');
+  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
+  protected readonly segment = computed<Segment>(() =>
+    this.query().get('show') === 'reached' ? 'reached' : 'active',
+  );
   /** Reached: the current cycle is fully saved and, when repeating, not paid out yet. */
   private readonly split = computed(() => {
     const split: Record<Segment, GoalInfo[]> = { active: [], reached: [] };
@@ -159,9 +173,7 @@ export class GoalsPage {
     }
     return split;
   });
-  protected readonly shown = computed(
-    () => this.split()[this.segment() === 'reached' ? 'reached' : 'active'],
-  );
+  protected readonly shown = computed(() => this.split()[this.segment()]);
   protected readonly segments = computed(() => {
     this.language.lang();
     return (['active', 'reached'] as const).map((value) => ({
@@ -174,9 +186,12 @@ export class GoalsPage {
   );
 
   constructor() {
+    let household = this.households.activeId();
     effect(() => {
-      this.households.activeId();
-      untracked(() => this.segment.set('active'));
+      const active = this.households.activeId();
+      if (active === household) return;
+      household = active;
+      if (untracked(this.segment) !== 'active') this.show('active');
     });
     effect(() => {
       // Again when the user gets the right to see them.
@@ -196,6 +211,19 @@ export class GoalsPage {
 
   protected load(): void {
     void this.goals.load();
+  }
+
+  protected show(segment: string | undefined): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: segment === 'reached' ? { show: segment } : {},
+      replaceUrl: true,
+    });
+  }
+
+  protected openGoal(id: string): void {
+    const state: GoalsPageState = { goalsUrl: this.router.url };
+    void this.router.navigateByUrl(`/goals/${id}`, { state });
   }
 
   protected go(url: string): void {

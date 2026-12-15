@@ -40,6 +40,7 @@ One savings goal in detail: progress, key data, savings rates and bookings of th
 - The key data has the heading “Details”. “Account” opens S07. “Previous cycles” shows the last payout and the number and opens a sheet with one row per cycle; it stays when the goal no longer repeats. “Cycle n” in the header card shows only while the goal repeats.
 - Savings rates are read-only. The section is missing without the right to see them and when there are none. Dates are short, so that a rate fits two lines; on phones below 390 px a rate whose next and last date are both in another year ends in “…”.
 - Transactions are read-only: the last five of the current cycle.
+- “Back” and deleting the goal lead to S02 with the segment the goal was opened from.
 - “More actions” is missing for a member who may only view. The question before deleting says that transactions, savings rates and previous cycles go with the goal and that this cannot be undone.
 - Not built yet: the bell, “Deposit” and “Withdraw” (B04), “Show all” (S04) and opening a transaction (S05), “Add savings rate” (B06) and opening a rate (B07), the sheet “Goal reached” (B08).
 

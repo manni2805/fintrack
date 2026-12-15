@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { BookingInfo, GoalCycleInfo, GoalInfo, RateInfo } from '@fintrack/shared';
@@ -25,6 +26,7 @@ import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { accountBank } from '../accounts/account-view';
 import { GoalActions } from './goal-actions';
+import type { GoalsPageState } from './goals-page';
 
 /** What S03 shows besides the goal itself. */
 interface GoalParts {
@@ -211,6 +213,7 @@ export class GoalPage {
   private readonly router = inject(Router);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
+  private readonly location = inject(Location);
   private readonly page = new HouseholdRecordPage<GoalInfo, GoalParts>({
     get: (id) => this.goals.get(id),
     parts: async (goal) => {
@@ -285,7 +288,10 @@ export class GoalPage {
     void this.router.navigateByUrl(url);
   }
 
+  /** S02 as the user left it, with its segment; without one the active goals. */
   protected goToList(): void {
-    this.page.goToList();
+    const { goalsUrl } = (this.location.getState() ?? {}) as GoalsPageState;
+    if (goalsUrl) this.go(goalsUrl);
+    else this.page.goToList();
   }
 }

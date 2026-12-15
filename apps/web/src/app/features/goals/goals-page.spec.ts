@@ -10,6 +10,7 @@ import {
 import { PnDialog } from '@manni2805/pane/dialog';
 import { PnToast } from '@manni2805/pane/toast';
 import { GOAL_ID, NOW, accountInfo, goalInfo } from '../../../testing/accounts';
+import { answerGoalParts } from '../../../testing/goals';
 import {
   PRIVATE_ID,
   SHARED_ID,
@@ -48,8 +49,8 @@ describe('S02 savings goals', () => {
     http().verify();
   });
 
-  async function open(goals: GoalInfo[], user: MeResponse = me({}, 'en')) {
-    const page = await openSignedIn('/goals', null, user);
+  async function open(goals: GoalInfo[], user: MeResponse = me({}, 'en'), url = '/goals') {
+    const page = await openSignedIn(url, null, user);
     http()
       .expectOne(listOf(user.activeHouseholdId ?? ''))
       .flush(goals);
@@ -87,6 +88,44 @@ describe('S02 savings goals', () => {
     click(root, 'Reached (1)');
     await refresh();
     expect(names(root)).toEqual(['Fahrrad']);
+  });
+
+  it('keeps the segment in the address, without a step of its own in the history', async () => {
+    const { root, refresh } = await open([goalInfo(), reached()]);
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate');
+    click(root, 'Reached (1)');
+    await refresh();
+    expect(router.url).toBe('/goals?show=reached');
+    expect(navigate.mock.calls[0]?.[1]).toMatchObject({ replaceUrl: true });
+    click(root, 'Active (1)');
+    await refresh();
+    expect(router.url).toBe('/goals');
+    expect(names(root)).toEqual(['Urlaub Portugal']);
+  });
+
+  it.each([
+    ['?show=reached', 'Reached (1)', 'Fahrrad'],
+    ['?show=other', 'Active (1)', 'Urlaub Portugal'],
+  ])('opens %s with “%s”', async (query, label, name) => {
+    const { root } = await open([goalInfo(), reached()], undefined, `/goals${query}`);
+    const checked = root.querySelector('pn-segmented [role="radio"][aria-checked="true"]');
+    expect(textOf(checked)).toBe(label);
+    expect(names(root)).toEqual([name]);
+  });
+
+  it('is there again with its segment after “Back” on S03', async () => {
+    const { root, refresh } = await open([reached()], undefined, '/goals?show=reached');
+    click(root, 'Fahrrad');
+    await refresh();
+    http().expectOne('/api/goals/r').flush(reached());
+    await refresh();
+    answerGoalParts(reached());
+    await refresh();
+    root.querySelector<HTMLElement>('ft-page-header [aria-label="Back"]')?.click();
+    await refresh();
+    expect(TestBed.inject(Router).url).toBe('/goals?show=reached');
+    http().expectOne(listOf(PRIVATE_ID)).flush([reached()]);
   });
 
   it('names the rhythm and the savings rates on the card', async () => {
@@ -146,6 +185,7 @@ describe('S02 savings goals', () => {
       activeHouseholdId: SHARED_ID,
     });
     await refresh();
+    expect(TestBed.inject(Router).url).toBe('/goals');
     expect(cards(root)).toHaveLength(0);
     http()
       .expectOne(listOf(SHARED_ID))
@@ -205,7 +245,7 @@ describe('S02 savings goals', () => {
     const { root } = await open([goalInfo()]);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     click(root, 'Urlaub Portugal');
-    expect(navigate).toHaveBeenCalledWith(`/goals/${GOAL_ID}`);
+    expect(navigate).toHaveBeenCalledWith(`/goals/${GOAL_ID}`, expect.anything());
   });
 
   describe('creating a goal', () => {
