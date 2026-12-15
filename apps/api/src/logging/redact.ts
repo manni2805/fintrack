@@ -14,9 +14,10 @@ const SENSITIVE_SUBSTRING =
 
 /**
  * Short names matched only as a whole word of the property name (`clientIp`, `x-real-ip`,
- * `apiKey`, `api_key`), so that `description`, `zip` or `monkey` stay readable.
+ * `apiKey`, `api_key`, `bookingNote`), so that `description`, `zip`, `monkey` or `notebook`
+ * stay readable.
  */
-const SENSITIVE_WORDS: ReadonlySet<string> = new Set(['ip', 'key', 'apikey']);
+const SENSITIVE_WORDS: ReadonlySet<string> = new Set(['ip', 'key', 'apikey', 'note', 'notes']);
 
 /**
  * Names matched only as a whole: a `code` in a request is a one-time or recovery code, while
