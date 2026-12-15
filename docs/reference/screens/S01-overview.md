@@ -53,11 +53,11 @@ Loading: skeleton (Z05). Empty: `pn-empty-state` “Welcome to FinTrack” with 
 
 ## Pane components
 
-Pane 0.2.1: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-icon-group` with `button[pnIconButton]`, `pn-menu`, `pn-card`, `pn-amount` (formatted string), `pn-stat-group` / `pn-stat`, `pn-progress-bar` (with `label`), `pn-list` / `pn-list-row` (navigation through `(click)`), `pn-skeleton`, `pn-empty-state`, `pn-banner`.
+Pane 0.3.0: `pn-section-header` (heading level 2–6; “Show all” with `showAll` / `(showAllClick)`, or “Add …” `tinted sm` in the `pnAction` slot), `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-icon-group` with `button[pnIconButton]`, `pn-menu`, `pn-card`, `pn-amount` (formatted string), `pn-stat-group` / `pn-stat`, `pn-progress-bar` (with `label`), `pn-list` / `pn-list-row` (navigation through `(click)`), `pn-skeleton`, `pn-empty-state`, `pn-banner`.
 
-FinTrack-own: household switcher in `[pnSubtitle]`, section header `ft-section-header` (heading level 2–6, title + “Show all” `plain sm` with the screen-reader label “Show all {what}” (German “Alle anzeigen: {what}”) or “Add …” `tinted sm`; Pane candidate `pn-section-header`, FinTrack-own until then), goal rows `ft-goal-list` (one `pn-list-row` per goal with icon and chevron; the `[pnSubtitle]` slot holds the due line, a `pn-progress-bar` and “saved of target”, `[pnValue]` the percent; Pane candidate “progress bar inside a list row”).
+FinTrack-own: household switcher in `[pnSubtitle]`, goal rows `ft-goal-list` (one `pn-list-row` per goal with icon and chevron; the `[pnSubtitle]` slot holds the due line, a `pn-progress-bar` and “saved of target”, `[pnValue]` the percent; Pane candidate “progress bar inside a list row”).
 
-Pane candidates: progress bar inside a list row (lower confidence; until then ask Pane before building a custom row); section header.
+Pane candidates: progress bar inside a list row (lower confidence; until then ask Pane before building a custom row).
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

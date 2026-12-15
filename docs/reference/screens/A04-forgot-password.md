@@ -42,7 +42,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.2.1: `pn-text-field`, `button[pnButton]`, `pn-empty-state` (confirmation, “Link expired”, no-SMTP hint).
+Pane 0.3.0: `pn-text-field`, `button[pnButton]`, `pn-empty-state` (confirmation, “Link expired”, no-SMTP hint).
 
 ## Implementation status (first slice, auth UI)
 

@@ -40,7 +40,7 @@ Endpoints and fields: [API](../api.md).
 
 ## Pane components
 
-Pane 0.2.1: as [B29](B29-set-up-two-factor-sign-in.md), plus `pn-list` / `pn-list-row`.
+Pane 0.3.0: as [B29](B29-set-up-two-factor-sign-in.md), plus `pn-list` / `pn-list-row`.
 
 ## Implementation status (two-factor sign-in, 2026-12-14)
 

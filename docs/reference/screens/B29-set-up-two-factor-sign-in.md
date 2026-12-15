@@ -40,11 +40,11 @@ Endpoints and fields: [API](../api.md).
 
 ## Pane components
 
-Pane 0.2.1: `pn-sheet` (declarative), `.pn-sheet-actions`, `PnSheetOffline`, `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-banner`, `PnDialog.confirm()`, `PnToast.show()`.
+Pane 0.3.0: `pn-sheet` (declarative), `.pn-sheet-actions`, `PnSheetOffline`, `pn-code-field` (code of the app), `pn-text-field` (password, recovery code), `pn-checkbox`, `button[pnButton]`, `pn-banner`, `PnDialog.confirm()`, `PnToast.show()`.
 
 FinTrack-own: the QR code (`ft-qr-code`, an SVG of the module matrix) and the steps in `features/mfa/`, shared with [A07](A07-required-two-factor-setup.md) and [B30](B30-two-factor-sign-in.md).
 
-**Pane candidates:** a one-time code field; `PnSheet.open()` with a way to ask before closing; `pn-sheet` should set `scroll-padding` itself, so that its sticky actions never cover a focused field (until then FinTrack's scroll margin, which has to repeat the height of the actions).
+**Pane candidates:** `PnSheet.open()` with a way to ask before closing; `pn-text-field` announcing an error that appears while it has the focus, as `pn-code-field` does (the current password and the recovery code add a `role="alert"` line until then). Resolved by Pane 0.3.0: the field for one-time codes (`pn-code-field`) and a `pn-sheet` that keeps a focused field above its actions by itself (FinTrack's own scroll margins are gone).
 
 ## Implementation status (two-factor sign-in, 2026-12-14)
 

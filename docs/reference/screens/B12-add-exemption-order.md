@@ -36,7 +36,7 @@ Primary action: “Add order” (`filled lg block`).
 
 ## Pane components
 
-Pane 0.2.1: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-select`, `pn-text-field`, `button[pnButton] variant="destructive"`.
+Pane 0.3.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-select`, `pn-text-field`, `button[pnButton] variant="destructive"`.
 
 FinTrack-own: amount field (`pn-text-field` with `inputmode="decimal"` and “€” as `prefix` in English or `suffix` in German, parsed to cents by `parseAmountToCents()`, live hint in `hint`).
 

@@ -44,7 +44,7 @@ Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 
 - API implemented (households API, part 1): household with switches, members (e-mail addresses only for admins), rename and switches, dissolve, leave, change and remove members, link invitations with renew and revoke. Invitations by e-mail wait for mail.
 - Built in `features/household/household-page.ts` (`/household`), reached from More → Household on the phone and the sidebar group "Manage" on desktop. The page reads the active household, its members and – for admins of a shared household – its invitations, and loads again when the active household changes. A `404` (household gone, user removed) shows a toast, reads the households again and opens the start page.
-- Members are `pn-list-row icon="user"` rows, not avatars: Pane 0.2.1 has only the round `pn-avatar` and no avatar slot in `pn-list-row` (Pane candidate, see the square avatar of Pane 3.19.0). Rows open B22 only for admins (`members.update`); for everyone else they are plain rows.
+- Members are `pn-list-row icon="user"` rows, not avatars: Pane 0.3.0 fills the icon tile of `pn-list-row` only with a square avatar, which is for logos; a round avatar for people in a list row is still a Pane candidate. Rows open B22 only for admins (`members.update`); for everyone else they are plain rows.
 - Invitations lists pending and expired invitations from the newest 100 (the API has no status filter; with more than 100 accepted or revoked invitations older open ones would not show). Invitations that ended more than 30 days ago are deleted and no longer listed. Each row opens B21.
 - "Sharing": admins of a shared household get the four `pn-switch` rows; they apply at once (`PATCH`), flip back with a toast offline or on failure. Members who are not admins see no Sharing section at all; the private household keeps its explanation.
 - "More actions" (`pn-menu` from a `more` icon button in the nav bar, via `ft-page-header`'s `pnTrailing` slot) lists only what the shared policy allows: Rename household (B19), Invite person (B20), Create household (B18), Leave household, Dissolve household. Leave and dissolve ask with `PnDialog.confirm()` (destructive), clear the offline cache, read the session again and open the start page; `409 LAST_ADMIN` shows its text in a toast.
@@ -57,9 +57,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.2.1: `pn-nav-bar`, `pn-card`, `pn-avatar`, `pn-list` / `pn-list-row`, `pn-switch` (with `label`, in `[pnTrailing]`), `pn-badge`, `pn-menu`, `PnDialog.confirm()`.
-
-FinTrack-own: section header (title + “Show all” `plain` or “Add …” `tinted sm`; Pane candidate `pn-section-header`, FinTrack-own until then).
+Pane 0.3.0: `pn-section-header` (heading level 2–6; “Show all” with `showAll` / `(showAllClick)`, or “Add …” `tinted sm` in the `pnAction` slot), `pn-nav-bar`, `pn-card`, `pn-avatar`, `pn-list` / `pn-list-row`, `pn-switch` (with `label`, in `[pnTrailing]`), `pn-badge`, `pn-menu`, `PnDialog.confirm()`.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

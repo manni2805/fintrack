@@ -54,7 +54,7 @@ Loading, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.2.1: `pn-card`, `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-empty-state`, `pn-banner`, `PnToast.show()`.
+Pane 0.3.0: `pn-card`, `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-empty-state`, `pn-banner`, `PnToast.show()`.
 
 FinTrack-own: password rules checklist.
 

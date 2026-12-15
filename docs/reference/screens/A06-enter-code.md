@@ -45,11 +45,9 @@ Loading, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.2.1: `pn-text-field` (`inputmode`, `autocomplete`), `button[pnButton]`, `pn-banner`.
-
-**Pane candidate:** a field for one-time codes (wide digits, six places, one input).
+Pane 0.3.0: `pn-code-field` for the code of the app (digits only, also from a pasted “123 456”, leading zeros kept, `inputmode="numeric"`, `autocomplete="one-time-code"`, its error announced while it has the focus; `(completed)` is not used, as nothing is sent by itself), `pn-text-field` for a recovery code, `button[pnButton]`, `pn-banner`.
 
 ## Implementation status (two-factor sign-in, 2026-12-14)
 
-- Built in `features/auth/enter-code-page.ts` with `ft-mfa-code-field` (`features/mfa/code-field.ts`). `SessionService.pendingStep` holds the step in memory; `pendingStepGuard` leads to A03 without one.
+- Built in `features/auth/enter-code-page.ts` with `ft-mfa-code-field` (`features/mfa/code-field.ts`), which switches between `pn-code-field` and the `pn-text-field` for a recovery code (Pane 0.3.0, 2026-12-15). `SessionService.pendingStep` holds the step in memory; `pendingStepGuard` leads to A03 without one.
 - The API has no request that drops a pending sign-in: Back forgets it in the app, and the server ends it after 10 minutes or 5 codes.

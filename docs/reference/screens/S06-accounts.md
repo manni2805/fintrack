@@ -15,7 +15,7 @@ The household’s accounts with their balance; entry point to all bookings.
 
 - Header: large title, household link in `[pnSubtitle]`, `pn-icon-group` with bell and “+” (add account).
 - Section “Total balance”: card “All accounts” with the sum and “Oldest balance from …”; on desktop next to it the tiles “Accounts” (count, banks) and “Up to date”.
-- List of accounts: bank logo or initials (FinTrack-own `BankLogo`, square with `radius-xs` in `[pnIcon]` – `pn-avatar` is only for people), name, bank, badge “Check balance” (`pn-badge tone="warning"`), balance.
+- List of accounts: bank logo or initials (`pn-avatar shape="square"` in `[pnIcon]`, decorative), name, bank, badge “Check balance” (`pn-badge tone="warning"`), balance.
 - Row “All transactions”.
 - Note: “All accounts are maintained by hand. There is no connection to online banking in this version.”
 
@@ -43,9 +43,9 @@ Empty: “No accounts yet” with “Add account” (Z10).
 
 ## Pane components
 
-Pane 0.2.1: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-card`, `pn-amount`, `pn-stat`, `pn-list` / `pn-list-row`, `pn-badge`.
+Pane 0.3.0: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-card`, `pn-amount`, `pn-stat`, `pn-list` / `pn-list-row`, `pn-avatar shape="square"` for the bank logo (own logo or initials; decorative in `[pnIcon]` with `[initials]`, see [foundations](_foundations.md)), `pn-badge`.
 
-FinTrack-own: `BankLogo` (square logo or initials in `[pnIcon]`; `pn-avatar` is only for people), household switcher.
+FinTrack-own: household switcher.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

@@ -38,15 +38,18 @@ Sign in (`primary`) / Discard (`default`). Discard closes the dialog and the she
 
 ## Pane components
 
-Pane 0.2.1: `pn-dialog` with `actions` (`kind` `primary` / `default`), `pn-text-field`, `pn-checkbox`.
+Pane 0.3.0: `pn-dialog` with `actions` (`kind` `primary` / `default`), `pn-text-field`, `pn-checkbox`; in the second step `pn-code-field` for the code of the app and `pn-text-field` for a recovery code.
+
+Pane 3.20.0 / 3.21.0 (in Pane 0.3.0) describe this dialog: the one exception to “not for forms”, a short form that may ignore Escape, and the one-time code as its second step in the same dialog. Differences from that description, for the owner: Pane asks for a native `<form>` whose submit button is the `primary` action and calls the safe action “Discard input”; FinTrack submits with Enter on the field and calls it “Discard” / “Verwerfen”.
 
 ## Implementation status (first slice, auth UI)
 
 - Built as `features/auth/relogin-dialog.ts` (`pn-dialog`, opened by `ReloginService`). Every `401` of a signed-in request opens it; the request waits, its body stays in memory only, and it is sent again after re-login. A different user signing in discards it, clears the cache and opens the start page (with the e-mail read-only this is a safety net); "Discard" ends the session here and opens A03.
 - A user change in another tab (sign-out and sign-in as someone else) is caught too: after `403 CSRF_INVALID` a signed-in request is sent again only if `GET /api/auth/me` still names the same user (or no session, which then opens D02); a different user takes over as above and the request is dropped.
 - Deviation for the owner to confirm: a `401` on a read is sent again after re-login too (the page then shows its data instead of an error); the "same client id" replay waits for the first create endpoint, as no request of this slice creates anything.
-- Escape does not close the dialog (it would lose the input silently). Pane describes `pn-dialog` as not meant for forms; ADR 0005 asks for this dialog, so the difference is reported to the owner.
+- Escape does not close the dialog (it would lose the input silently). Since Pane 0.3.0 (specification 3.20.0) Pane allows exactly this: a dialog with the short form for signing in again that may ignore Escape; the difference reported earlier is resolved.
 
 ## Implementation status (two-factor sign-in, 2026-12-14)
 
-- The second step is `features/auth/relogin-code-step.ts`, loaded when it is needed, because the dialog belongs to the initial bundle.
+- The second step is `features/auth/relogin-code-step.ts`, loaded when it is needed.
+- Since Pane 0.3.0 (2026-12-15) the dialog itself is not in the initial bundle either: the root component defers it (`@defer (when relogin.open(); prefetch on idle)`), so its chunk is fetched when the browser is idle and kept by the service worker, and it is rendered once a session expires.

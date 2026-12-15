@@ -29,9 +29,7 @@ Primary action: “Upload logo” (`filled lg block`).
 
 ## Pane components
 
-Pane 0.2.1: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `button[pnButton]` (`filled`, `destructive` for “Remove own logo”).
-
-FinTrack-own: `BankLogo`.
+Pane 0.3.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `button[pnButton]` (`filled`, `destructive` for “Remove own logo”), `pn-avatar shape="square" size="lg"` named after the bank for the logo.
 
 Offline line: `PnSheetOffline` – `<p pnSheetOffline id="…">` first in `.pn-sheet-actions` (`<p pnActions pnSheetOffline>` in a declarative `pn-sheet`); the disabled primary action points at it with `aria-describedby`.
 

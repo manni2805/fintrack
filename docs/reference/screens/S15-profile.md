@@ -45,7 +45,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.2.1: `pn-nav-bar mode="inline"`, `pn-avatar`, `pn-text-field`, `button[pnButton]` (`variant="destructive"` for “Sign out”), `pn-list` / `pn-list-row`.
+Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-avatar`, `pn-text-field`, `button[pnButton]` (`variant="destructive"` for “Sign out”), `pn-list` / `pn-list-row`.
 
 ## Implementation status (first slice, auth UI)
 

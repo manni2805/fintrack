@@ -46,16 +46,16 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.2.1: `pn-nav-bar`, `pn-segmented`, `pn-appearance-settings` (includes the palette switch), `pn-list` / `pn-list-row`.
+Pane 0.3.0: `pn-section-header`, `pn-nav-bar`, `pn-segmented`, `pn-appearance-settings` (includes the palette switch), `pn-list` / `pn-list-row`.
 
-FinTrack-own: `ThemeService` (System / Light / Dark), `LanguageService`, section header `ft-section-header` (Pane candidate `pn-section-header`).
+FinTrack-own: `ThemeService` (System / Light / Dark), `LanguageService`.
 
 Language switch: `pn-segmented` with `lang` per `PnSegmentedOption` (`{ value: 'de', label: 'Deutsch', lang: 'de' }`, `{ value: 'en', label: 'English', lang: 'en' }`), so each option carries its own `lang` attribute as the brand book asks (Pane how-to “Switch the language”).
 
 ## Implementation status (first slice, auth UI)
 
 - Built in `features/settings/settings-page.ts` (`/settings`): appearance (`pn-segmented`), colours (`pn-appearance-settings`), language (`pn-segmented` with `lang` per option), About (version, source code link, third-party licences, icon licence).
-- Section headers (2026-12-10): every section is headed by the FinTrack section header `ft-section-header` (level-2 heading, `title-3`), so the four sections look alike. The choices sit directly under their section header without `pn-field-group` (Pane brand book: selections directly under a section header need no field label); each `pn-segmented` is named after its section for screen readers (`label`), and its hint follows as a note in `ink-muted`. `pn-appearance-settings` and the About `pn-list` get no `header` of their own. The later “App” section follows the same pattern.
+- Section headers (2026-12-10): every section is headed by a section header of level 2, so the four sections look alike. Since Pane 0.3.0 (2026-12-15) it is Pane's `pn-section-header`, which sets a level-2 title in `title-2` (FinTrack's own one used `title-3`). The choices sit directly under their section header without `pn-field-group` (Pane brand book: selections directly under a section header need no field label); each `pn-segmented` is named after its section for screen readers (`label`), and its hint follows as a note in `ink-muted`. `pn-appearance-settings` and the About `pn-list` get no `header` of their own. The later “App” section follows the same pattern.
 - Every choice applies at once and is saved with `PATCH /api/me/preferences` while online. The account language applies for the session only and never overwrites the device choice `fintrack-lang` (owner decision of 2026-12-09).
 - The source code link comes from the build configuration (`core/about.ts`), not from `GET /api/config`.
 - Offline a choice applies on this device for the session and is not saved to the account. Open question for the owner: CLAUDE.md says a language changed offline "stays on the device", while the account language never writes `fintrack-lang`; the slice keeps it for the session only.
