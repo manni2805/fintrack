@@ -366,6 +366,11 @@
       "heart-pulse": "Gesundheit",
       "camera": "Kamera",
       "globe": "Globus"
+    },
+    "show": "Anzeigen",
+    "segment": {
+      "active": "Aktiv ({n})",
+      "reached": "Erreicht ({n})"
     }
   },
   "transaction": {
@@ -392,7 +397,8 @@
         "month": "{n, plural, one {{amount} jeden Monat} other {{amount} alle # Monate}}",
         "year": "{n, plural, one {{amount} jedes Jahr} other {{amount} alle # Jahre}}"
       }
-    }
+    },
+    "count": "{n, plural, one {# Sparrate} other {# Sparraten}}"
   },
   "exemption": {
     "order": "Freistellungs­auftrag",
@@ -560,7 +566,9 @@
       "title": "Willkommen bei FinTrack"
     },
     "goals": {
-      "title": "Noch keine Sparziele"
+      "title": "Noch keine Sparziele",
+      "active": "Keine aktiven Sparziele",
+      "reached": "Noch kein Sparziel erreicht"
     },
     "accounts": {
       "title": "Noch keine Konten",

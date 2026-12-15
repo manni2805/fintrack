@@ -73,6 +73,17 @@
   margin: var(--space-3) 0 0;
 }
 
+/* S02: the cards side by side where two of them fit, as high as the highest in the row. */
+.ft-goal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+}
+
+.ft-goal-grid .pn-card {
+  height: 100%;
+}
+
 /* The goal tile: the icon of a goal on accent-tint, as Pane's list row tile. */
 .ft-goal-icon {
   display: inline-flex;

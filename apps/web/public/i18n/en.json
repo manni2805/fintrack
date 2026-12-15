@@ -366,6 +366,11 @@
       "heart-pulse": "Health",
       "camera": "Camera",
       "globe": "Globe"
+    },
+    "show": "Show",
+    "segment": {
+      "active": "Active ({n})",
+      "reached": "Reached ({n})"
     }
   },
   "transaction": {
@@ -392,7 +397,8 @@
         "month": "{n, plural, one {{amount} every month} other {{amount} every # months}}",
         "year": "{n, plural, one {{amount} every year} other {{amount} every # years}}"
       }
-    }
+    },
+    "count": "{n, plural, one {# savings rate} other {# savings rates}}"
   },
   "exemption": {
     "order": "Tax exemption order",
@@ -560,7 +566,9 @@
       "title": "Welcome to FinTrack"
     },
     "goals": {
-      "title": "No savings goals yet"
+      "title": "No savings goals yet",
+      "active": "No active savings goals",
+      "reached": "No savings goal reached yet"
     },
     "accounts": {
       "title": "No accounts yet",
