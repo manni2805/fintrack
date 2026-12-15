@@ -12,7 +12,7 @@ import { StepFailure } from '../mfa/step-errors';
 
 const quietly = () => ({ context: new HttpContext().set(SKIP_RELOGIN, true) });
 
-/** Nothing that the API itself has said: no connection, or the error page of a proxy. */
+/** Whether the API itself has answered, and not a proxy with its error page or nobody at all. */
 const isAnswered = (error: unknown): boolean => error instanceof ApiError && error.code !== null;
 
 const isSignedOut = (error: unknown): boolean => error instanceof ApiError && error.status === 401;
