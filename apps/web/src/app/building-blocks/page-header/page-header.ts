@@ -10,7 +10,9 @@ import {
   signal,
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnIconButton, PnNavBar, PnTooltip } from '@manni2805/pane';
+import { PnIconButton } from '@manni2805/pane/icon-button';
+import { PnNavBar } from '@manni2805/pane/nav-bar';
+import { PnTooltip } from '@manni2805/pane/tooltip';
 
 /** Scroll distance after which a tab root shows its compact bar (the large title is gone by then). */
 const LARGE_THRESHOLD = 44;

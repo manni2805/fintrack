@@ -10,7 +10,8 @@ import {
   provideAppInitializer,
   signal,
 } from '@angular/core';
-import type { PnAccent, PnPalette } from '@manni2805/pane';
+import type { PnAccent } from '@manni2805/pane/appearance-settings';
+import type { PnPalette } from '@manni2805/pane/palette-switch';
 
 /** The theme a user chooses; `system` follows the operating system. */
 export type ThemeChoice = 'system' | 'light' | 'dark';

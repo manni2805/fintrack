@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnAmount, PnCard, PnIcon, PnProgressRing } from '@manni2805/pane';
+import { PnAmount } from '@manni2805/pane/amount';
+import { PnCard } from '@manni2805/pane/card';
+import { PnIcon } from '@manni2805/pane/icon';
+import { PnProgressRing } from '@manni2805/pane/progress-ring';
 import { FormatService } from '../../core/format/format.service';
 import { GoalFormat, type GoalView } from './goal-view';
 

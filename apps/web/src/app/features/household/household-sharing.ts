@@ -11,7 +11,9 @@ import {
 } from '@angular/core';
 import type { HouseholdDetail, HouseholdSharing } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnList, PnListRow, PnSwitch } from '@manni2805/pane';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { PnSwitch } from '@manni2805/pane/switch';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { HouseholdFeedback } from './household-feedback';

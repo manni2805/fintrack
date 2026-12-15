@@ -2,13 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import {
-  type PnNavItem,
-  type PnNavSection,
-  PnAppShell,
-  PnIconButton,
-  PnTooltip,
-} from '@manni2805/pane';
+import { PnAppShell } from '@manni2805/pane/app-shell';
+import { PnIconButton } from '@manni2805/pane/icon-button';
+import { type PnNavItem, type PnNavSection } from '@manni2805/pane/sidebar';
+import { PnTooltip } from '@manni2805/pane/tooltip';
 import { filter, map } from 'rxjs';
 import { AppMark } from '../../building-blocks/app-mark/app-mark';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';

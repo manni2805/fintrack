@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnButton, PnEmptyState } from '@manni2805/pane';
+import { PnButton } from '@manni2805/pane/button';
+import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { SessionService } from '../../core/auth/session.service';
 
 /** Shown when `GET /api/config` failed at start: the API or the network is down. */

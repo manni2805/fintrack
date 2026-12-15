@@ -8,7 +8,11 @@ import {
 } from '@angular/core';
 import { ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnBanner, PnList, PnListRow, PnSheet, PnToast } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { PnSheet } from '@manni2805/pane/sheet';
+import { PnToast } from '@manni2805/pane/toast';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { MfaService } from '../../core/auth/mfa.service';
 import { MfaManageSheet } from '../mfa/manage-sheet';

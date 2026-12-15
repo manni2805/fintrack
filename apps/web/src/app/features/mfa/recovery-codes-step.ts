@@ -9,7 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnBanner, PnButton } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
 import { CopyText } from './copy-text';
 import { focusStep } from './focus-step';
 

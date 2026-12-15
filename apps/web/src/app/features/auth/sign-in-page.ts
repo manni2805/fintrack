@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBanner, PnButton, PnCheckbox, PnTextField } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnCheckbox } from '@manni2805/pane/checkbox';
+import { PnTextField } from '@manni2805/pane/text-field';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';

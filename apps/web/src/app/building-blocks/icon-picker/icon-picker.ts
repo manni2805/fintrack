@@ -13,7 +13,7 @@ import {
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { GOAL_ICONS } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnIcon } from '@manni2805/pane';
+import { PnIcon } from '@manni2805/pane/icon';
 
 /** Keys that move the selection: by one (both axes, like a native radio group) or to an end. */
 const STEPS: Readonly<Record<string, number>> = {

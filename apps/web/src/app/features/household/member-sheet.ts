@@ -10,18 +10,14 @@ import {
 } from '@angular/core';
 import type { HouseholdDetail, HouseholdMemberInfo, MemberUpdateRequest } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import {
-  PN_SHEET_DATA,
-  PnAvatar,
-  PnBanner,
-  PnButton,
-  PnDialog,
-  PnList,
-  PnListRow,
-  PnSheetOffline,
-  PnSheetRef,
-  PnSwitch,
-} from '@manni2805/pane';
+import { PnAvatar } from '@manni2805/pane/avatar';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnDialog } from '@manni2805/pane/dialog';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { PN_SHEET_DATA, PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
+import { PnSwitch } from '@manni2805/pane/switch';
 import type { Message } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';

@@ -8,7 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnButton, PnIcon } from '@manni2805/pane';
+import { PnButton } from '@manni2805/pane/button';
+import { PnIcon } from '@manni2805/pane/icon';
 import { type HouseholdView, HouseholdSwitchSheet } from './household-switch-sheet';
 
 export type { HouseholdRole, HouseholdView } from './household-switch-sheet';

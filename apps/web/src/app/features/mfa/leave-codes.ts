@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { PnDialog } from '@manni2805/pane';
+import { PnDialog } from '@manni2805/pane/dialog';
 
 /** Asks before recovery codes that nobody said to have saved disappear for good. */
 @Injectable({ providedIn: 'root' })

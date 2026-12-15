@@ -55,3 +55,26 @@ describe('ESLint: no component styles in apps/web (ADR 0021)', () => {
     expect(restricted(await lint(code, 'apps/api/src/probe.ts'))).toEqual([]);
   });
 });
+
+describe('ESLint: Pane from its entry points in apps/web (initial bundle)', () => {
+  const imports = (messages) => messages.filter((m) => m.ruleId === 'no-restricted-imports');
+  const barrel = "import { PnButton } from '@manni2805/pane';\nexport const probe = PnButton;\n";
+
+  it('fails on the barrel @manni2805/pane in app code', async () => {
+    const messages = imports(await lint(barrel, 'apps/web/src/app/probe.ts'));
+    expect(messages).toHaveLength(1);
+    expect(messages[0].message).toMatch(/@manni2805\/pane\/button/);
+    expect(messages[0].severity).toBe(2);
+  });
+
+  it('accepts an entry point', async () => {
+    const code =
+      "import { PnButton } from '@manni2805/pane/button';\nexport const probe = PnButton;\n";
+    expect(imports(await lint(code, 'apps/web/src/app/probe.ts'))).toEqual([]);
+  });
+
+  it('leaves specs and other packages alone', async () => {
+    expect(imports(await lint(barrel, 'apps/web/src/app/probe.spec.ts'))).toEqual([]);
+    expect(imports(await lint(barrel, 'apps/api/src/probe.ts'))).toEqual([]);
+  });
+});

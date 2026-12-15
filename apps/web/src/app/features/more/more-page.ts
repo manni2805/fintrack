@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnList, PnListRow } from '@manni2805/pane';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { SessionService } from '../../core/auth/session.service';
 import { HouseholdsService } from '../../core/households/households.service';

@@ -7,14 +7,11 @@ import {
   output,
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import {
-  PnButton,
-  PnIcon,
-  PnList,
-  PnListRow,
-  PnSheetComponent,
-  PnSheetOffline,
-} from '@manni2805/pane';
+import { PnButton } from '@manni2805/pane/button';
+import { PnIcon } from '@manni2805/pane/icon';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { PnSheetComponent, PnSheetOffline } from '@manni2805/pane/sheet';
 
 /** `household_member.role`: admins are shown as "Manager" / "Verwalter". */
 export type HouseholdRole = 'admin' | 'member';

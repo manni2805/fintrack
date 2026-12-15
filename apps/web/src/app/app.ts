@@ -7,7 +7,8 @@ import {
   signal,
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { PnToaster } from '@manni2805/pane';
+import { PnToaster } from '@manni2805/pane/toaster';
+import { ReloginService } from './core/auth/relogin.service';
 import { SessionService } from './core/auth/session.service';
 import { WIDE_LAYOUT_QUERY } from './core/layout/wide-layout';
 import { ReloginDialog } from './features/auth/relogin-dialog';
@@ -15,6 +16,9 @@ import { ReloginDialog } from './features/auth/relogin-dialog';
 /**
  * Root component: the routed page, the re-login dialog D02 (E5) over everything, and the one
  * toaster of the app.
+ *
+ * D02 is deferred, so it stays out of the initial bundle: its chunk is fetched when the browser is
+ * idle (the service worker keeps it with the app) and the dialog is rendered once a session expires.
  *
  * Pane's Toast doc lifts the toaster by `size-tabbar` + `space-6` only while a `TabBar` lies
  * underneath: the shell's tab bar, shown while signed in and below 840 px. From 840 px the sidebar
@@ -29,6 +33,7 @@ import { ReloginDialog } from './features/auth/relogin-dialog';
 })
 export class App {
   private readonly session = inject(SessionService);
+  protected readonly relogin = inject(ReloginService);
   private readonly wideQuery = inject(WIDE_LAYOUT_QUERY);
   private readonly wide = signal(this.wideQuery?.matches ?? false);
 

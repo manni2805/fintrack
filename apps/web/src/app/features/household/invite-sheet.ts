@@ -8,20 +8,15 @@ import {
 } from '@angular/core';
 import type { HouseholdDetail, HouseholdInvitationCreateRequest } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import {
-  type PnSegmentedOption,
-  PN_SHEET_DATA,
-  PnBanner,
-  PnButton,
-  PnFieldGroup,
-  PnList,
-  PnListRow,
-  PnSegmented,
-  PnSheetOffline,
-  PnSheetRef,
-  PnSwitch,
-  PnTextField,
-} from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnFieldGroup } from '@manni2805/pane/field-group';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { type PnSegmentedOption, PnSegmented } from '@manni2805/pane/segmented';
+import { PN_SHEET_DATA, PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
+import { PnSwitch } from '@manni2805/pane/switch';
+import { PnTextField } from '@manni2805/pane/text-field';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { type Message, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';

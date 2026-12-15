@@ -8,17 +8,13 @@ import {
 } from '@angular/core';
 import type { HouseholdDetail, HouseholdInvitationInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import {
-  PN_SHEET_DATA,
-  PnBadge,
-  PnBanner,
-  PnButton,
-  PnDialog,
-  PnList,
-  PnListRow,
-  PnSheetOffline,
-  PnSheetRef,
-} from '@manni2805/pane';
+import { PnBadge } from '@manni2805/pane/badge';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnDialog } from '@manni2805/pane/dialog';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { PN_SHEET_DATA, PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import type { Message } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';

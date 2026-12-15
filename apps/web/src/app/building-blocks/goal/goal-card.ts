@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { type PnSectionLevel, PnBadge, PnCard, PnIcon, PnProgressBar } from '@manni2805/pane';
+import { PnBadge } from '@manni2805/pane/badge';
+import { PnCard } from '@manni2805/pane/card';
+import { PnIcon } from '@manni2805/pane/icon';
+import { PnProgressBar } from '@manni2805/pane/progress-bar';
+import { type PnSectionLevel } from '@manni2805/pane/section-header';
 import { GoalFormat, type GoalView } from './goal-view';
 
 /**

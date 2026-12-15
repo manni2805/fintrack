@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { PnToaster } from '@manni2805/pane';
-import { http, me, provideTestApp, startSession } from '../testing/test-app';
+import { http, me, provideTestApp, startSession, textOf } from '../testing/test-app';
 import { App } from './app';
+import { ReloginService } from './core/auth/relogin.service';
 import { type LayoutQuery, WIDE_LAYOUT_QUERY } from './core/layout/wide-layout';
 
 /** A `(min-width: 840px)` query whose result a test sets, as the browser reports a resize. */
@@ -44,12 +45,29 @@ describe('App', () => {
     return { element: fixture.nativeElement as HTMLElement, toasterBottom };
   };
 
-  it('hosts the routed page, the re-login dialog and one toaster', async () => {
+  it('hosts the routed page and one toaster', async () => {
     const { element } = await render();
     expect(element.querySelector('router-outlet')).not.toBeNull();
     expect(element.querySelectorAll('pn-toaster')).toHaveLength(1);
-    expect(element.querySelector('ft-relogin-dialog')).not.toBeNull();
     http().verify();
+  });
+
+  it('loads the re-login dialog only when a session expires (not in the initial bundle)', async () => {
+    await startSession({}, me({}, 'en'));
+    const fixture = TestBed.createComponent(App);
+    document.body.append(fixture.nativeElement as HTMLElement);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('ft-relogin-dialog')).toBeNull();
+
+    void TestBed.inject(ReloginService).handle();
+    await vi.waitFor(async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(textOf(document.body.querySelector('.pn-dialog'))).toContain('Please sign in again');
+    });
+    expect(element.querySelector('ft-relogin-dialog')).not.toBeNull();
+    element.remove();
   });
 
   it("injects no <style> element, so the CSP can stay style-src 'self' (ADR 0021)", async () => {

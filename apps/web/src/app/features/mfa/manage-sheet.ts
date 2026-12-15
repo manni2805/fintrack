@@ -6,7 +6,10 @@ import {
   type MfaStatusResponse,
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnButton, PnDialog, PnSheetComponent, PnToast } from '@manni2805/pane';
+import { PnButton } from '@manni2805/pane/button';
+import { PnDialog } from '@manni2805/pane/dialog';
+import { PnSheetComponent } from '@manni2805/pane/sheet';
+import { PnToast } from '@manni2805/pane/toast';
 import { hasErrorCode } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { MfaService } from '../../core/auth/mfa.service';

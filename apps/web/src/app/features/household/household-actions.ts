@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type { HouseholdDetail } from '@fintrack/shared';
 import { TranslocoService } from '@jsverse/transloco';
-import { PnSheet } from '@manni2805/pane';
+import { PnSheet } from '@manni2805/pane/sheet';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { HouseholdFeedback } from './household-feedback';

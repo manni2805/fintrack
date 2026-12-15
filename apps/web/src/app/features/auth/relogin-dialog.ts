@@ -11,13 +11,10 @@ import {
 } from '@angular/core';
 import { ErrorCode } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import {
-  type PnDialogAction,
-  PnBanner,
-  PnCheckbox,
-  PnDialogComponent,
-  PnTextField,
-} from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnCheckbox } from '@manni2805/pane/checkbox';
+import { type PnDialogAction, PnDialogComponent } from '@manni2805/pane/dialog';
+import { PnTextField } from '@manni2805/pane/text-field';
 import { ApiError } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { ReloginService } from '../../core/auth/relogin.service';
@@ -148,7 +145,7 @@ export class ReloginDialog {
     }
   }
 
-  /** Loaded on demand: this dialog belongs to the initial bundle. */
+  /** Loaded on demand: only accounts with a second factor need it. */
   private async showCodeStep(): Promise<void> {
     const { ReloginCodeStep } = await import('./relogin-code-step');
     const step = this.codeHost()?.createComponent(ReloginCodeStep);

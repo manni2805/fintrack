@@ -3,17 +3,13 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Router } from '@angular/router';
 import type { PreferencesResponse, PreferencesUpdateRequest } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import {
-  type PnAccent,
-  type PnPalette,
-  type PnSegmentedOption,
-  PnAppearanceSettings,
-  PnList,
-  PnListRow,
-  PnSectionHeader,
-  PnSegmented,
-  PnToast,
-} from '@manni2805/pane';
+import { type PnAccent, PnAppearanceSettings } from '@manni2805/pane/appearance-settings';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { type PnPalette } from '@manni2805/pane/palette-switch';
+import { PnSectionHeader } from '@manni2805/pane/section-header';
+import { type PnSegmentedOption, PnSegmented } from '@manni2805/pane/segmented';
+import { PnToast } from '@manni2805/pane/toast';
 import { firstValueFrom } from 'rxjs';
 import { APP_VERSION, SOURCE_CODE_URL } from '../../core/about';
 import { SessionService } from '../../core/auth/session.service';

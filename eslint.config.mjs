@@ -55,6 +55,26 @@ export default tseslint.config(
     },
   },
   {
+    // The barrel re-exports every Pane component: one import of it in the initial bundle pulls in
+    // every component a lazy page uses. Specs are not bundled.
+    files: ['apps/web/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@manni2805/pane',
+              message:
+                'Import Pane from its entry point (@manni2805/pane/button, @manni2805/pane/list-row, …, @manni2805/pane/core), so that lazy pages keep their components out of the initial bundle.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.spec.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',

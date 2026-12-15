@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 import { ErrorCode } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBanner, PnButton, PnEmptyState } from '@manni2805/pane';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { LanguageSwitch } from '../../building-blocks/language-switch/language-switch';
 import { ApiError } from '../../core/api/api-error';
 import { type AccountInput, SessionService } from '../../core/auth/session.service';
