@@ -24,11 +24,13 @@ interface ListState<T> {
   error: ApiError | null;
 }
 
-export interface HouseholdListOptions {
+export interface HouseholdListOptions<T> {
   /** The last part of `/api/households/:hid/…`. */
   path: string;
   /** The right to see the records (ADR 0011). */
   right: HouseholdAction;
+  /** The order of the API, for a record that was added or changed here; without it a new one is last. */
+  compare?: (a: T, b: T) => number;
 }
 
 /** `null` instead of a 404: the user cannot see this part (ADR 0011). */
@@ -76,7 +78,7 @@ export class HouseholdList<T extends HouseholdRecord> {
   /** Whether the user has the area: the tab of the shell. */
   readonly visible = computed(() => this.allowed() && !this.refused());
 
-  constructor(private readonly options: HouseholdListOptions) {
+  constructor(private readonly options: HouseholdListOptions<T>) {
     const subscription = inject(SessionService).ended.subscribe(() => this.state.set(null));
     inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
   }
@@ -116,14 +118,15 @@ export class HouseholdList<T extends HouseholdRecord> {
     if (state.householdId === this.households.activeId()) this.state.set(state);
   }
 
-  /** Sends a change and puts the record it answers into the list, a new one at the end. */
+  /** Sends a change and puts the record it answers into the list. */
   async save(request: Observable<T>): Promise<T> {
     const saved = await this.households.send(request);
     this.edit((records) => {
       if (this.state()?.householdId !== saved.householdId) return records;
-      return records.some(({ id }) => id === saved.id)
+      const changed = records.some(({ id }) => id === saved.id)
         ? records.map((record) => (record.id === saved.id ? saved : record))
         : [...records, saved];
+      return this.options.compare ? changed.sort(this.options.compare) : changed;
     });
     return saved;
   }
