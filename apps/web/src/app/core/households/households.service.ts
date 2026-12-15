@@ -155,6 +155,7 @@ export class HouseholdsService {
    */
   async switchTo(id: string): Promise<void> {
     const body: PreferencesUpdateRequest = { activeHouseholdId: id };
+    const userId = this.session.user()?.id;
     const preferences = await this.send(
       this.http.patch<PreferencesResponse>('/api/me/preferences', body),
     );
@@ -162,7 +163,8 @@ export class HouseholdsService {
     try {
       await this.session.refresh();
     } catch {
-      this.session.updatePreferences(preferences);
+      // Not for another user who has taken over meanwhile.
+      if (this.session.user()?.id === userId) this.session.updatePreferences(preferences);
     }
   }
 

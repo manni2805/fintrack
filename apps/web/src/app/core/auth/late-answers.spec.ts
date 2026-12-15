@@ -167,6 +167,24 @@ describe('an answer that arrives after its session has ended', () => {
     ).toEqual([SAVINGS_ID]);
   });
 
+  it('a switch of the household does not reach a user who took over in another tab', async () => {
+    quietly(() => households().switchTo(SHARED_ID));
+    await answerCsrf();
+    http()
+      .expectOne('/api/me/preferences')
+      .flush({ ...A.preferences, activeHouseholdId: SHARED_ID });
+    await settle();
+    const late = http().expectOne(ME);
+    quietly(() => session().refresh());
+    http()
+      .expectOne(ME)
+      .flush({ ...B, activeHouseholdId: B_PRIVATE });
+    await settle();
+    await arrive(late, A);
+    expect(session().user()?.name).toBe('B');
+    expect(households().activeId()).toBe(B_PRIVATE);
+  });
+
   it('the check after 403 CSRF_INVALID signs nobody in, and the change is not sent again', async () => {
     quietly(() => firstValueFrom(TestBed.inject(HttpClient).patch('/api/me', { name: 'New' })));
     await answerCsrf();
