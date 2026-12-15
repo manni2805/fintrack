@@ -119,6 +119,16 @@ export class FormatService {
     return this.text('date.time', { time });
   }
 
+  /** `Samstag` / `Saturday`. */
+  weekday(value: DateInput): string {
+    return new Intl.DateTimeFormat(this.pane.locale(), { weekday: 'long' }).format(toDate(value));
+  }
+
+  /** A point in time, e.g. when a booking was made: `28. November, 09:07 Uhr`. */
+  moment(value: DateInput): string {
+    return `${this.date(value)}, ${this.time(value)}`;
+  }
+
   /** Today, Yesterday, the day before yesterday and Tomorrow in words, any other day as `date()`. */
   relativeDay(value: DateInput): string {
     const key = RELATIVE_DAYS.get(daysBetween(this.now(), toDate(value)));
