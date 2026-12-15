@@ -1,0 +1,189 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { ErrorCode } from '@fintrack/shared';
+import {
+  NOW,
+  SAVINGS_ID,
+  accountInfo,
+  answerAccountParts,
+  bookingInfo,
+  goalInfo,
+  openAccount,
+  outdatedCash,
+} from '../../../testing/accounts';
+import {
+  PRIVATE_ID,
+  SHARED_ID,
+  privateSummary,
+  sharedSummary,
+  withHouseholds,
+} from '../../../testing/households';
+import {
+  LEVEL_1,
+  answerCsrf,
+  click,
+  failWith,
+  http,
+  me,
+  openSignedIn,
+  provideTestApp,
+  settle,
+  textOf,
+} from '../../../testing/test-app';
+import { CLOCK } from '../../core/clock';
+import { SessionService } from '../../core/auth/session.service';
+import { routes } from '../../app.routes';
+
+const URL = `/api/accounts/${SAVINGS_ID}`;
+
+describe('S07 account', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [...provideTestApp({ routes }), { provide: CLOCK, useValue: () => NOW }],
+    }),
+  );
+  afterEach(() => {
+    vi.restoreAllMocks();
+    http().verify();
+  });
+
+  const section = (root: HTMLElement, title: string) =>
+    [...root.querySelectorAll('section')].find((s) => textOf(s.querySelector('h2')) === title);
+  const rowTexts = (element: Element | undefined) =>
+    [...(element?.querySelectorAll('pn-list-row') ?? [])].map((row) =>
+      ['.pn-row-title', '.pn-row-sub', '.pn-row-value'].map((c) => textOf(row.querySelector(c))),
+    );
+
+  it('shows the balance, when it was changed, and the details', async () => {
+    const { root } = await openAccount(accountInfo());
+    expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);
+    expect(textOf(root.querySelector(LEVEL_1))).toBe('Tagesgeld Urlaub');
+    expect(textOf(root.querySelector('.pn-stat-value'))).toBe('€8,450.00');
+    expect(textOf(root.querySelector('.pn-stat-hint'))).toBe('Last changed: 10 December');
+    expect(rowTexts(section(root, 'Details'))).toEqual([
+      ['Account type', '', 'Savings account'],
+      ['Bank', '', 'ING'],
+    ]);
+    expect(root.querySelector('pn-banner')).toBeNull();
+  });
+
+  it('asks to check a balance that was not changed for more than 30 days', async () => {
+    const { root } = await openAccount(outdatedCash());
+    const banner = root.querySelector('pn-banner');
+    expect(banner?.classList).toContain('pn-banner-warning');
+    expect(textOf(banner)).toContain('Check balance');
+    expect(textOf(banner)).toContain('not been changed for more than 30 days');
+    // Cash has no bank.
+    expect(rowTexts(section(root, 'Details'))).toEqual([['Account type', '', 'Cash']]);
+  });
+
+  it('shows the goals on the account and its last bookings, not clickable yet', async () => {
+    const { root } = await openAccount(accountInfo(), {
+      goals: [goalInfo()],
+      bookings: [
+        bookingInfo({ source: 'rate' }),
+        bookingInfo({ id: 'b2', type: 'out', amountCents: 4_500, bookingDate: '2026-11-01' }),
+      ],
+    });
+    expect(rowTexts(section(root, 'Savings goals using this account'))).toEqual([
+      ['Urlaub Portugal', '€1,630.00 of €2,400.00', ''],
+    ]);
+    expect(rowTexts(section(root, 'Recent transactions'))).toEqual([
+      ['Urlaub Portugal', '26 November · Savings rate · Deposit', '+ €10.00'],
+      ['Urlaub Portugal', '1 November · Withdrawal', '− €45.00'],
+    ]);
+    expect(root.querySelector('button.pn-row')).toBeNull();
+  });
+
+  it('says so when no goal uses the account and nothing was booked', async () => {
+    const { root } = await openAccount(accountInfo());
+    expect(textOf(section(root, 'Savings goals using this account'))).toContain(
+      'No savings goal uses this account.',
+    );
+    expect(textOf(section(root, 'Recent transactions'))).toContain('No transactions yet');
+  });
+
+  it('leaves out goals and bookings for a member who cannot see the goals (404)', async () => {
+    const { root } = await openAccount(accountInfo(), { goals: null });
+    expect([...root.querySelectorAll('h2')].map(textOf)).toEqual(['Details']);
+    expect(textOf(root.querySelector('.pn-stat-value'))).toBe('€8,450.00');
+  });
+
+  it('does not exist when the API answers 404, and leads back to the accounts', async () => {
+    const { root, refresh } = await openSignedIn(`/accounts/${SAVINGS_ID}`);
+    failWith(URL, 404, ErrorCode.NOT_FOUND);
+    await refresh();
+    const empty = root.querySelector<HTMLElement>('pn-empty-state')!;
+    expect(textOf(empty)).toContain('Not found');
+    click(empty, 'Back');
+    await refresh();
+    expect(TestBed.inject(Router).url).toBe('/accounts');
+  });
+
+  it('offers to try again when loading fails', async () => {
+    const { root, refresh } = await openSignedIn(`/accounts/${SAVINGS_ID}`);
+    failWith(URL, 500, ErrorCode.INTERNAL_ERROR);
+    await refresh();
+    click(root, 'Retry');
+    await settle();
+    http().expectOne(URL).flush(accountInfo());
+    await settle();
+    answerAccountParts(accountInfo());
+    await refresh();
+    expect(textOf(root.querySelector(LEVEL_1))).toBe('Tagesgeld Urlaub');
+  });
+
+  describe('and the active household', () => {
+    const user = () =>
+      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], PRIVATE_ID);
+
+    it('makes the household of the account active first (a link from elsewhere)', async () => {
+      const shared = accountInfo({ householdId: SHARED_ID });
+      const { root, refresh } = await openSignedIn(`/accounts/${SAVINGS_ID}`, null, user());
+      http().expectOne(URL).flush(shared);
+      await answerCsrf();
+      const patch = http().expectOne({ method: 'PATCH', url: '/api/me/preferences' });
+      expect(patch.request.body).toEqual({ activeHouseholdId: SHARED_ID });
+      patch.flush({ ...me().preferences, activeHouseholdId: SHARED_ID });
+      await settle();
+      answerAccountParts(shared);
+      await refresh();
+      expect(textOf(root.querySelector(LEVEL_1))).toBe('Tagesgeld Urlaub');
+    });
+
+    it('does not switch any more once the user has left the page', async () => {
+      const { refresh } = await openSignedIn(`/accounts/${SAVINGS_ID}`, null, user());
+      const request = http().expectOne(URL);
+      await TestBed.inject(Router).navigateByUrl('/more');
+      request.flush(accountInfo({ householdId: SHARED_ID }));
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/more');
+    });
+
+    it('goes back to the accounts when the user switches to another household', async () => {
+      const { refresh } = await openAccount(accountInfo(), { user: user() });
+      TestBed.inject(SessionService).updatePreferences({
+        ...me().preferences,
+        activeHouseholdId: SHARED_ID,
+      });
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/accounts');
+    });
+  });
+
+  it('opens from its row on S06', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: provideTestApp({ routes, accounts: [accountInfo()] }),
+    });
+    const { root, refresh } = await openSignedIn('/accounts');
+    root.querySelector<HTMLButtonElement>('button.pn-row')?.click();
+    await refresh();
+    http().expectOne(URL).flush(accountInfo());
+    await settle();
+    answerAccountParts(accountInfo());
+    await refresh();
+    expect(TestBed.inject(Router).url).toBe(`/accounts/${SAVINGS_ID}`);
+    expect(root.querySelector('button[aria-label="Back"]')).not.toBeNull();
+  });
+});

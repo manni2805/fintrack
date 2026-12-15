@@ -1,6 +1,13 @@
 // Account fixtures for specs, as the API returns them. Used by specs only.
-import type { AccountInfo, BookingInfo, GoalInfo } from '@fintrack/shared';
+import {
+  type AccountInfo,
+  type BookingInfo,
+  ErrorCode,
+  type GoalInfo,
+  type MeResponse,
+} from '@fintrack/shared';
 import { PRIVATE_ID } from './households';
+import { failWith, http, openSignedIn, settle } from './test-app';
 
 /** "Now" of the account specs; give it to `CLOCK`. */
 export const NOW = new Date('2026-12-15T10:00:00.000Z');
@@ -69,3 +76,37 @@ export const bookingInfo = (overrides: Partial<BookingInfo> = {}): BookingInfo =
   editedAt: null,
   ...overrides,
 });
+
+/** Opens S07 for `account` and answers what it loads; `null` goals are a 404 (not visible). */
+export async function openAccount(
+  account: AccountInfo,
+  options: { goals?: GoalInfo[] | null; bookings?: BookingInfo[]; user?: MeResponse } = {},
+) {
+  const page = await openSignedIn(`/accounts/${account.id}`, null, options.user);
+  http()
+    .expectOne({ method: 'GET', url: `/api/accounts/${account.id}` })
+    .flush(account);
+  await settle();
+  answerAccountParts(account, options.goals, options.bookings);
+  await page.refresh();
+  return page;
+}
+
+/** Answers the goals and the recent bookings of an account. */
+export function answerAccountParts(
+  account: AccountInfo,
+  goals: GoalInfo[] | null = [],
+  bookings: BookingInfo[] = [],
+): void {
+  const goalsUrl = `/api/accounts/${account.id}/goals`;
+  const bookingsUrl = `/api/households/${account.householdId}/bookings?accountId=${account.id}&pageSize=5`;
+  if (goals === null) {
+    failWith(goalsUrl, 404, ErrorCode.NOT_FOUND);
+    failWith(bookingsUrl, 404, ErrorCode.NOT_FOUND);
+    return;
+  }
+  http().expectOne(goalsUrl).flush(goals);
+  http()
+    .expectOne(bookingsUrl)
+    .flush({ items: bookings, total: bookings.length, page: 1, pageSize: 5 });
+}

@@ -78,6 +78,10 @@ export const routes: Routes = [
           import('./features/accounts/accounts-page').then((m) => m.AccountsPage),
       },
       {
+        path: 'accounts/:id',
+        loadComponent: () => import('./features/accounts/account-page').then((m) => m.AccountPage),
+      },
+      {
         path: 'more',
         loadComponent: () => import('./features/more/more-page').then((m) => m.MorePage),
       },

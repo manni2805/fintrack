@@ -287,7 +287,18 @@
     "upToDate": "Up to date",
     "upToDateOf": "{n} of {total}",
     "upToDateHint": "Changed in the last {days} days",
-    "manualNote": "All accounts are maintained by hand. There is no connection to online banking in this version."
+    "manualNote": "All accounts are maintained by hand. There is no connection to online banking in this version.",
+    "balance": "Balance",
+    "lastChanged": "Last changed: {when}",
+    "checkBalanceText": "The balance has not been changed for more than {days} days. Check whether it is still correct.",
+    "details": "Details",
+    "field": {
+      "type": "Account type",
+      "bank": "Bank"
+    },
+    "goals": "Savings goals using this account",
+    "noGoals": "No savings goal uses this account.",
+    "recent": "Recent transactions"
   },
   "goal": {
     "create": "Create savings goal",
@@ -329,7 +340,9 @@
     "doDeposit": "Deposit",
     "doWithdraw": "Withdraw",
     "count": "{n, plural, one {# transaction} other {# transactions}}",
-    "depositSaved": "Deposit saved"
+    "depositSaved": "Deposit saved",
+    "line": "{date} · {type}",
+    "lineRate": "{date} · Savings rate · {type}"
   },
   "rate": {
     "name": "Savings rate",

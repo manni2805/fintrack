@@ -114,7 +114,12 @@ import { LoadProblem } from './load-problem';
             <pn-list [footer]="t('account.manualNote')">
               @for (account of list; track account.id) {
                 @let bank = bankOf(account);
-                <pn-list-row [title]="account.name" [icon]="bank ? undefined : icons[account.type]">
+                <pn-list-row
+                  chevron
+                  [title]="account.name"
+                  [icon]="bank ? undefined : icons[account.type]"
+                  (click)="go('/accounts/' + account.id)"
+                >
                   @if (bank) {
                     <pn-avatar pnIcon shape="square" [initials]="initials(bank)" />
                   }

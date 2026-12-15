@@ -287,7 +287,18 @@
     "upToDate": "Aktuell",
     "upToDateOf": "{n} von {total}",
     "upToDateHint": "In den letzten {days} Tagen geändert",
-    "manualNote": "Alle Konten werden von Hand gepflegt. Eine Verbindung zum Online-Banking gibt es in dieser Version nicht."
+    "manualNote": "Alle Konten werden von Hand gepflegt. Eine Verbindung zum Online-Banking gibt es in dieser Version nicht.",
+    "balance": "Kontostand",
+    "lastChanged": "Zuletzt geändert: {when}",
+    "checkBalanceText": "Der Kontostand wurde seit mehr als {days} Tagen nicht geändert. Prüfe, ob er noch stimmt.",
+    "details": "Details",
+    "field": {
+      "type": "Kontoart",
+      "bank": "Bank"
+    },
+    "goals": "Sparziele mit diesem Konto",
+    "noGoals": "Kein Sparziel nutzt dieses Konto.",
+    "recent": "Letzte Transaktionen"
   },
   "goal": {
     "create": "Sparziel anlegen",
@@ -329,7 +340,9 @@
     "doDeposit": "Einzahlen",
     "doWithdraw": "Auszahlen",
     "count": "{n, plural, one {# Transaktion} other {# Transaktionen}}",
-    "depositSaved": "Einzahlung gespeichert"
+    "depositSaved": "Einzahlung gespeichert",
+    "line": "{date} · {type}",
+    "lineRate": "{date} · Sparrate · {type}"
   },
   "rate": {
     "name": "Sparrate",
