@@ -213,10 +213,24 @@ describe('IconPicker', () => {
       expect(scrolled.at(-1)?.element).toBe(option('globe'));
     });
 
-    it('is a horizontal row that can be swiped', async () => {
-      const { element } = await render('en');
-      const row = element.querySelector('.ft-icon-picker-row')!;
-      expect(getComputedStyle(row).overflowX).toBe('auto');
+    it('is a row that can be swiped on a phone, and wraps from 840 px on', () => {
+      // jsdom applies every media query, so the rules are read instead of the computed style.
+      const row = (rules: CSSRuleList) =>
+        [...rules].find(
+          (rule): rule is CSSStyleRule =>
+            rule instanceof CSSStyleRule && rule.selectorText === '.ft-icon-picker-row',
+        )?.style;
+      const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+      const wide = rules
+        .filter((rule) => rule instanceof CSSMediaRule)
+        .filter((rule) => rule.conditionText === '(min-width: 840px)')
+        .map((rule) => row(rule.cssRules))
+        .find(Boolean);
+      const phone = [...document.styleSheets].map((sheet) => row(sheet.cssRules)).find(Boolean);
+      expect(phone?.getPropertyValue('overflow-x')).toBe('auto');
+      expect(phone?.getPropertyValue('flex-wrap')).toBe('');
+      expect(wide?.getPropertyValue('overflow-x')).toBe('visible');
+      expect(wide?.getPropertyValue('flex-wrap')).toBe('wrap');
     });
   });
 

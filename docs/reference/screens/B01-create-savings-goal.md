@@ -11,7 +11,7 @@ Create a new savings goal.
 ## Content
 
 - Name (required)
-- Icon (swipeable row; the selected one is scrolled into view on open; FinTrack-own icon picker with radio semantics)
+- Icon (swipeable row, from 840 px wrapped; the selected one is scrolled into view on open; FinTrack-own icon picker with radio semantics)
 - Target amount
 - Account (hint “This is where the money for this goal is kept.”)
 - Target date: chips 3 / 6 / 12 months, Choose date, No target date, in a `pn-field-group` (FinTrack keeps one selected value, because `pn-chip` toggles on its own); “Due on” (`pn-date-field`) appears with “Choose date”

@@ -199,7 +199,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Icon picker (building-blocks/icon-picker): one row of icons that scrolls sideways and snaps.
+/* Icon picker (building-blocks/icon-picker): one row of icons that scrolls sideways and snaps;
+   from 840 px the icons wrap instead, because a mouse cannot swipe.
    The padding keeps the focus ring of the first and last icon inside the scroll area. */
 /* Size containment: the long row never widens a grid or flex parent; it scrolls instead. */
 .ft-icon-picker {
@@ -221,6 +222,13 @@
 @media (pointer: fine) {
   .ft-icon-picker-row {
     scrollbar-width: thin;
+  }
+}
+
+@media (min-width: 840px) {
+  .ft-icon-picker-row {
+    flex-wrap: wrap;
+    overflow-x: visible;
   }
 }
 
