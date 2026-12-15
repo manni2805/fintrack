@@ -25,7 +25,7 @@ let nextId = 0;
       <div class="ft-goal-reached">
         <span class="ft-goal-icon"><pn-icon name="trophy" [size]="24" /></span>
         <p class="t-headline ft-long-name">{{ goal.name }}</p>
-        <pn-amount [value]="format.money(goal.savedCents)" />
+        <p class="t-numeral"><pn-amount [value]="format.money(goal.savedCents)" /></p>
         <p>{{ t('goal.reachedText') }}</p>
         @if (goal.repeatRule.type !== 'none') {
           <p class="t-footnote">{{ t('goal.restartsHint', { zero: format.money(0) }) }}</p>
