@@ -19,6 +19,7 @@ import {
   withHouseholds,
 } from '../../../testing/households';
 import { ApiError } from '../api/api-error';
+import { ReloginService } from '../auth/relogin.service';
 import { SessionService } from '../auth/session.service';
 import { OfflineCache } from '../offline/offline-cache';
 import { HouseholdsService } from './households.service';
@@ -73,6 +74,33 @@ describe('HouseholdsService', () => {
     await switching;
     expect(service().activeId()).toBe(SHARED_ID);
     expect(clear).toHaveBeenCalled();
+  });
+
+  it('keeps a switch whose session had expired after the same user signed in again (E5)', async () => {
+    await signedIn();
+    const switching = service().switchTo(SHARED_ID);
+    await answerCsrf('old');
+    failWith({ method: 'PATCH', url: '/api/me/preferences' }, 401, ErrorCode.UNAUTHENTICATED);
+    await settle();
+    const signingIn = TestBed.inject(ReloginService).signIn('my password 123');
+    await settle();
+    http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
+    await answerCsrf('new');
+    // The session still names the private household; the replayed PATCH makes the shared one active.
+    http()
+      .expectOne('/api/auth/me')
+      .flush(withHouseholds(me(), [privateSummary(), sharedSummary()], PRIVATE_ID));
+    await signingIn;
+    await settle();
+    http().expectOne({ method: 'PATCH', url: '/api/me/preferences' }).flush({
+      activeHouseholdId: SHARED_ID,
+      theme: 'system',
+      accent: 'petrol',
+      palette: 'standard',
+      language: null,
+    });
+    await switching;
+    expect(service().activeId()).toBe(SHARED_ID);
   });
 
   it('creates a household, then reads the session and the list again (B18)', async () => {

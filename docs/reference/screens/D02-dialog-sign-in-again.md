@@ -25,6 +25,7 @@ Sign in (`primary`) / Discard (`default`). Discard closes the dialog and the she
 - Focus: the dialog opens in the password field, not on “Sign in”; the second step moves it to the code.
 - The input stays in component memory only – never in `localStorage`, IndexedDB or the service-worker cache.
 - After sign-in: fetch a new CSRF token, then send the original request again with the same client id (no duplicate).
+- The same user signs in again: the screen keeps what it showed. `GET /api/auth/me` of the new session may still hold older values than a choice whose write was waiting (an accent, the language); its appearance and language are not applied again, the replayed writes save the choice and their answers update the session.
 - A different user signs in (other user id): discard the input, clear all caches, open S01.
 - A 401 on a read (navigation) shows the same dialog without a replay.
 - Second step: the waiting requests are sent again only after the right code. Field, errors and `429` as on A06. If the sign-in expired (`401 MFA_SIGN_IN_EXPIRED`), the dialog returns to the password and says so.

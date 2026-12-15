@@ -113,6 +113,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- Signing in again after the session expired (D02) keeps a choice whose save was waiting – an accent, the theme or the language on Settings – instead of showing the old value of the account again although the replayed save had stored the new one.
 - Two requests for a reset link at the same moment both get a link, and the newer one replaces the older; before, one of the two could fail without a mail.
 - The instance setup stays closed once it has run, also if the instance should ever be without users; before, whoever came first would have become the instance admin.
 - Changing the active household at the moment an admin removed the member could end in a `500`.
