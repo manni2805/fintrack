@@ -58,7 +58,12 @@ describe('POST /api/households/:hid/goals (B01)', () => {
       repeatRule: { type: 'custom', every: 2, unit: 'year' },
     };
     const now = t.clock.now();
-    expect(response.body).toEqual({ ...expected, createdAt: now.toISOString() });
+    expect(response.body).toEqual({
+      ...expected,
+      cycleNo: 1,
+      savedCents: 0,
+      createdAt: now.toISOString(),
+    });
     expect(await t.storedGoals(hid)).toEqual([
       {
         ...expected,

@@ -6,6 +6,7 @@ import {
   type GoalInfo,
   type GoalUpdateRequest,
   MAX_GOAL_TARGET_CENTS,
+  MAX_SAVED_CENTS,
   MIN_GOAL_TARGET_CENTS,
   type RepeatRule,
 } from '@fintrack/shared';
@@ -65,6 +66,22 @@ export class GoalDto implements GoalInfo {
 
   @ApiProperty({ type: RepeatRuleDto })
   repeatRule!: RepeatRule;
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: 1,
+    description: 'The current cycle. A repeating goal starts the next one after its payout.',
+  })
+  cycleNo!: number;
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    maximum: MAX_SAVED_CENTS,
+    description:
+      'The deposits minus the withdrawals of the current cycle. Whether the goal is reached is `savedCents >= targetCents` (`goalProgress()` in the shared package).',
+  })
+  savedCents!: number;
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;

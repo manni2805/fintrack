@@ -5071,6 +5071,17 @@
           "repeatRule": {
             "$ref": "#/components/schemas/RepeatRuleDto"
           },
+          "cycleNo": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The current cycle. A repeating goal starts the next one after its payout."
+          },
+          "savedCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99999999999,
+            "description": "The deposits minus the withdrawals of the current cycle. Whether the goal is reached is `savedCents >= targetCents` (`goalProgress()` in the shared package)."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -5085,6 +5096,8 @@
           "targetCents",
           "dueDate",
           "repeatRule",
+          "cycleNo",
+          "savedCents",
           "createdAt"
         ]
       },

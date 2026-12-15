@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Goal } from '../../src/goals/goal.entity.js';
 import type { Person } from './account-support.js';
 import { GoalsTestApp, fieldCodes } from './goal-support.js';
-import { SAME_ORIGIN, captureLogs, seedAccount, seedGoal } from './support.js';
+import { SAME_ORIGIN, captureLogs, seedAccount, seedBooking, seedGoal } from './support.js';
 import { inTimeZone } from './time-zone.js';
 
 describe('changing a savings goal (B02, S03)', () => {
@@ -109,6 +109,8 @@ describe('changing a savings goal (B02, S03)', () => {
         targetCents: before.targetCents,
         dueDate: before.dueDate,
         repeatRule: before.repeatRule,
+        cycleNo: 1,
+        savedCents: 0,
         createdAt: before.createdAt.toISOString(),
       });
       expect(await read()).toEqual({ ...before, name: 'Sommerurlaub' });
@@ -157,6 +159,14 @@ describe('changing a savings goal (B02, S03)', () => {
           repeatRule: { type: 'monthly' },
         });
         expect(await read()).toEqual({ ...before, name: 'Neu' });
+      });
+    });
+
+    it('answers with the saved amount', async () => {
+      await seedBooking(t.app, hid, id, { amountCents: 4_200 });
+      expect((await patch('editor', { targetCents: 4_000 })).body).toMatchObject({
+        savedCents: 4_200,
+        targetCents: 4_000,
       });
     });
 

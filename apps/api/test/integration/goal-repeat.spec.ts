@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { uuidv7 } from '../../src/common/uuid.js';
 import type { Person } from './account-support.js';
 import { GoalsTestApp } from './goal-support.js';
-import { seedAccount, seedGoal } from './support.js';
+import { seedAccount, seedBooking, seedGoal } from './support.js';
 
 describe('POST /api/households/:hid/goals with a known id (ADR 0017)', () => {
   const t = new GoalsTestApp();
@@ -52,6 +52,13 @@ describe('POST /api/households/:hid/goals with a known id (ADR 0017)', () => {
       expect(again.body).toEqual(first.body);
     }
     expect(await t.storedGoals(hid)).toHaveLength(1);
+  });
+
+  it('answers a repeated request with the saved amount as it is now', async () => {
+    const sent = body();
+    await create('editor', sent);
+    await seedBooking(t.app, hid, sent.id, { amountCents: 300 });
+    expect((await create('editor', sent)).body).toMatchObject({ savedCents: 300, cycleNo: 1 });
   });
 
   it('takes a missing date and repeat rule for the ones it stored', async () => {
