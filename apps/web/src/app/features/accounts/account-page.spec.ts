@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { ErrorCode } from '@fintrack/shared';
+import { type AccountInfo, ErrorCode, type MeResponse } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
 import {
   NOW,
@@ -241,6 +241,56 @@ describe('S07 account', () => {
       const own = outdatedCash({ householdId: SHARED_ID });
       const { root } = await openAccount(own, { user: asMember(false) });
       expect(button(root, 'Change balance')).toBeDefined();
+    });
+  });
+
+  describe('More actions', () => {
+    const member = (canEdit: boolean) =>
+      withHouseholds(me({}, 'en'), [sharedSummary({ role: 'member', canEdit })]);
+    const more = (root: HTMLElement) =>
+      root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]');
+    /** Opens the menu and returns its items. */
+    const menu = async (root: HTMLElement, refresh: () => Promise<void>) => {
+      more(root)?.click();
+      await refresh();
+      return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    };
+
+    it.each<[string, Partial<AccountInfo>, MeResponse, string[]]>([
+      ['an admin', { ownedByMe: false }, me({}, 'en'), ['Edit account', 'Change balance']],
+      ['the owner', { householdId: SHARED_ID }, member(false), ['Edit account', 'Change balance']],
+      [
+        'a member who may edit',
+        { householdId: SHARED_ID, ownedByMe: false },
+        member(true),
+        ['Change balance'],
+      ],
+    ])('offers %s what they may do', async (_, account, user, labels) => {
+      const { root, refresh } = await openAccount(accountInfo(account), { user });
+      expect((await menu(root, refresh)).map(textOf)).toEqual(labels);
+    });
+
+    it('is missing for a member who may only view', async () => {
+      const account = accountInfo({ householdId: SHARED_ID, ownedByMe: false });
+      const { root } = await openAccount(account, { user: member(false) });
+      expect(more(root)).toBeNull();
+    });
+
+    it('opens B09 and shows the saved account', async () => {
+      const { root, refresh } = await openAccount(accountInfo());
+      (await menu(root, refresh)).find((item) => textOf(item) === 'Edit account')?.click();
+      await refresh();
+      const sheet = document.body.querySelector<HTMLElement>('.pn-sheet')!;
+      typeInto(sheet, 'name', 'Reise');
+      await refresh();
+      click(sheet, 'Save changes');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'PATCH', url: URL })
+        .flush(accountInfo({ name: 'Reise' }));
+      await refresh();
+      expect(textOf(root.querySelector(LEVEL_1))).toBe('Reise');
+      sheet.remove();
     });
   });
 

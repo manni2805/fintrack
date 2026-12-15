@@ -318,7 +318,9 @@
     "gone": "Dieses Konto gibt es nicht mehr, oder du kannst es nicht mehr sehen.",
     "addText": "Du trägst den Kontostand selbst ein und änderst ihn, wann immer du willst.",
     "added": "Konto angelegt",
-    "listGone": "Du kannst die Konten dieses Haushalts nicht mehr sehen."
+    "listGone": "Du kannst die Konten dieses Haushalts nicht mehr sehen.",
+    "edit": "Konto bearbeiten",
+    "updated": "Konto gespeichert"
   },
   "goal": {
     "create": "Sparziel anlegen",

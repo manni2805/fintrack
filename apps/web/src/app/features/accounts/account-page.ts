@@ -16,14 +16,18 @@ import {
   type BookingInfo,
   type GoalInfo,
 } from '@fintrack/shared';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
+import { PnIconButton } from '@manni2805/pane/icon-button';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
+import { type PnMenuItem, PnMenu, PnMenuTrigger } from '@manni2805/pane/menu';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnStat } from '@manni2805/pane/stat';
+import { PnTooltip } from '@manni2805/pane/tooltip';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
@@ -31,6 +35,7 @@ import { type ApiError, toApiError } from '../../core/api/api-error';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { LanguageService } from '../../i18n/language.service';
 import { AccountActions, type AccountResult } from './account-actions';
 import { accountBank } from './account-view';
 import { LoadProblem } from './load-problem';
@@ -56,17 +61,36 @@ interface AccountGoals {
     PageHeader,
     PnBanner,
     PnButton,
+    PnIconButton,
+    PnIconGroup,
     PnList,
     PnListRow,
+    PnMenu,
+    PnMenuTrigger,
     PnSectionHeader,
     PnSkeleton,
     PnStat,
+    PnTooltip,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header [title]="account()?.name ?? t('nav.accounts')" (navigate)="goToList()" />
+      <ft-page-header [title]="account()?.name ?? t('nav.accounts')" (navigate)="goToList()">
+        @if (menuItems().length > 0) {
+          <pn-icon-group pnTrailing [label]="t('common.moreActions')">
+            <pn-tooltip [label]="t('common.moreActions')">
+              <button
+                pnIconButton
+                icon="more"
+                [label]="t('common.moreActions')"
+                [pnMenuTrigger]="menu"
+              ></button>
+            </pn-tooltip>
+          </pn-icon-group>
+        }
+      </ft-page-header>
+      <pn-menu #menu [label]="account()?.name ?? t('nav.accounts')" [items]="menuItems()" />
       <div class="ft-page">
         @if (account(); as current) {
           @if (!online()) {
@@ -184,6 +208,8 @@ export class AccountPage {
   protected readonly accounts = inject(AccountsService);
   private readonly actions = inject(AccountActions);
   private readonly households = inject(HouseholdsService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
@@ -200,6 +226,25 @@ export class AccountPage {
   protected readonly mayChangeBalance = computed(() => {
     const account = this.account();
     return account !== null && this.accounts.can('balances.set', account);
+  });
+  /** "More actions"; View (B23) and Layout (B24) follow with their sheets. */
+  protected readonly menuItems = computed<PnMenuItem[]>(() => {
+    this.language.lang();
+    const account = this.account();
+    if (!account) return [];
+    const t = (key: string) => this.transloco.translate(key);
+    const items: PnMenuItem[] = [];
+    if (this.accounts.can('accounts.update', account)) {
+      items.push({ label: t('account.edit'), icon: 'edit', onSelect: () => void this.edit() });
+    }
+    if (this.mayChangeBalance()) {
+      items.push({
+        label: t('account.changeBalance'),
+        icon: 'wallet',
+        onSelect: () => void this.changeBalance(),
+      });
+    }
+    return items;
   });
   protected readonly goalNames = computed(
     () => new Map(this.parts()?.goals.map(({ id, name }) => [id, name])),
@@ -253,6 +298,9 @@ export class AccountPage {
     }
   }
 
+  private edit(): Promise<void> {
+    return this.run((account) => this.actions.edit(account));
+  }
   protected readonly changeBalance = (): Promise<void> =>
     this.run((account) => this.actions.changeBalance(account));
   protected readonly ignore = (): Promise<void> =>

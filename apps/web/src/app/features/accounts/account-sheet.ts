@@ -12,6 +12,7 @@ import {
   ACCOUNT_TYPES,
   type AccountInfo,
   type AccountType,
+  type AccountUpdateRequest,
   BANKS,
   BANK_NAME_MAX_LENGTH,
   ErrorCode,
@@ -36,10 +37,8 @@ import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { isGone, sheetError } from '../household/household-feedback';
 
-export interface AccountSheetData {
-  /** The household that gets the new account. */
-  householdId: string;
-}
+/** With an account the sheet edits it, with a household it adds an account there. */
+export type AccountSheetData = { householdId: string } | { account: AccountInfo };
 
 /** Values of the bank select next to the keys of the catalogue. */
 const NO_BANK = 'none';
@@ -56,7 +55,10 @@ function nameError(name: string, max: number): Message | null {
 }
 
 /**
- * B09 · Add account. The id is made here when the sheet opens, so sending the form again after a
+ * B09 · Add account, also used to edit one. Editing sends only what changed and has no balance: that
+ * has its own sheet (B10), because other people may set it.
+ *
+ * The id of a new account is made here when the sheet opens, so sending the form again after a
  * lost answer does not create a second account (ADR 0017); after the server has refused the time in
  * it, the next try takes a new one. Closes with the account as the API returned it, or with `gone`
  * when the user can no longer see the accounts (404).
@@ -76,7 +78,9 @@ function nameError(name: string, max: number): Message | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="ft-form" novalidate (submit)="save($event)" *transloco="let t">
-      <p class="t-body">{{ t('account.addText') }}</p>
+      @if (!account) {
+        <p class="t-body">{{ t('account.addText') }}</p>
+      }
       @let problems = errors();
       <pn-text-field
         name="name"
@@ -111,18 +115,20 @@ function nameError(name: string, max: number): Message | null {
           [(value)]="bankName"
         />
       }
-      <ft-amount-field
-        signed
-        name="balance"
-        [label]="t('account.field.balance')"
-        [placeholder]="format.amountText(0)"
-        [hint]="t('account.field.balanceHint', { zero: format.money(0) })"
-        [error]="
-          problems['balanceCents'] &&
-          t(problems['balanceCents'].key, problems['balanceCents'].params)
-        "
-        [formControl]="balance"
-      />
+      @if (!account) {
+        <ft-amount-field
+          signed
+          name="balance"
+          [label]="t('account.field.balance')"
+          [placeholder]="format.amountText(0)"
+          [hint]="t('account.field.balanceHint', { zero: format.money(0) })"
+          [error]="
+            problems['balanceCents'] &&
+            t(problems['balanceCents'].key, problems['balanceCents'].params)
+          "
+          [formControl]="balance"
+        />
+      }
       <div class="pn-sheet-actions">
         @if (!online()) {
           <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
@@ -139,10 +145,10 @@ function nameError(name: string, max: number): Message | null {
           size="lg"
           block
           [loading]="showBusy()"
-          [disabled]="busy() || !online()"
+          [disabled]="busy() || !online() || !changed()"
           [attr.aria-describedby]="online() ? null : offlineId"
         >
-          {{ t('account.add') }}
+          {{ t(account ? 'common.saveChanges' : 'account.add') }}
         </button>
       </div>
     </form>
@@ -150,6 +156,8 @@ function nameError(name: string, max: number): Message | null {
 })
 export class AccountSheet {
   private readonly data = inject(PN_SHEET_DATA) as AccountSheetData;
+  /** The account to edit; `null` when adding one. */
+  protected readonly account = 'account' in this.data ? this.data.account : null;
   private readonly ref = inject(PnSheetRef<AccountInfo | 'gone'>);
   private readonly accounts = inject(AccountsService);
   private readonly transloco = inject(TranslocoService);
@@ -164,10 +172,12 @@ export class AccountSheet {
   protected readonly other = OTHER_BANK;
 
   private id = clientId(this.now());
-  protected readonly name = signal('');
-  protected readonly type = signal<string | undefined>('checking');
-  protected readonly bank = signal<string | undefined>(NO_BANK);
-  protected readonly bankName = signal('');
+  private readonly initialBank =
+    this.account?.bankKey ?? (this.account?.bankName ? OTHER_BANK : NO_BANK);
+  protected readonly name = signal(this.account?.name ?? '');
+  protected readonly type = signal<string | undefined>(this.account?.type ?? 'checking');
+  protected readonly bank = signal<string | undefined>(this.initialBank);
+  protected readonly bankName = signal(this.account?.bankName ?? '');
   protected readonly balance = new FormControl<number | null>(null);
 
   protected readonly types = computed<PnSelectOption[]>(() =>
@@ -178,6 +188,31 @@ export class AccountSheet {
     ...BANKS.map(({ key, name }) => ({ value: key, label: name })),
     { value: OTHER_BANK, label: this.text('account.field.otherBank') },
   ]);
+
+  /** The form as the API takes it, without id and balance. */
+  private readonly values = computed(() => {
+    const bank = this.bank();
+    return {
+      name: this.name().trim(),
+      type: this.type() as AccountType,
+      bankKey: isBankKey(bank) ? bank : null,
+      bankName: bank === OTHER_BANK ? this.bankName().trim() : null,
+    };
+  });
+  /** What differs from the account; a bank is always sent with both fields, one of them `null`. */
+  private readonly changes = computed<AccountUpdateRequest>(() => {
+    const { name, type, bankKey, bankName } = this.values();
+    const bankChanged =
+      this.bank() !== this.initialBank || bankName !== (this.account?.bankName ?? null);
+    return {
+      ...(name !== this.account?.name && { name }),
+      ...(type !== this.account?.type && { type }),
+      ...(bankChanged && { bankKey, bankName }),
+    };
+  });
+  protected readonly changed = computed(
+    () => this.account === null || Object.keys(this.changes()).length > 0,
+  );
 
   protected readonly errors = signal<Partial<Record<string, Message>>>({});
   protected readonly formError = signal<Message | null>(null);
@@ -191,13 +226,11 @@ export class AccountSheet {
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.busy() || !this.online()) return;
+    if (this.busy() || !this.online() || !this.changed()) return;
     this.errors.set({});
     this.formError.set(null);
     this.balance.markAsTouched();
-    const name = this.name().trim();
-    const bank = this.bank();
-    const bankName = bank === OTHER_BANK ? this.bankName().trim() : null;
+    const { name, bankName } = this.values();
     const errors = {
       name: nameError(name, this.nameMax) ?? undefined,
       bankName: (bankName !== null && nameError(bankName, this.bankNameMax)) || undefined,
@@ -207,14 +240,13 @@ export class AccountSheet {
     this.busy.set(true);
     try {
       this.ref.close(
-        await this.accounts.create(this.data.householdId, {
-          id: this.id,
-          name,
-          type: this.type() as AccountType,
-          bankKey: isBankKey(bank) ? bank : null,
-          bankName,
-          balanceCents: this.balance.value ?? 0,
-        }),
+        'account' in this.data
+          ? await this.accounts.update(this.data.account.id, this.changes())
+          : await this.accounts.create(this.data.householdId, {
+              ...this.values(),
+              id: this.id,
+              balanceCents: this.balance.value ?? 0,
+            }),
       );
     } catch (error) {
       this.failed(error);

@@ -37,6 +37,17 @@ export class AccountActions {
     else if (result) this.feedback.done('account.added');
   }
 
+  /** B09 in edit mode. */
+  async edit(account: AccountInfo): Promise<AccountResult> {
+    const data: AccountSheetData = { account };
+    const result = await this.sheet.open<AccountInfo | 'gone'>(AccountSheet, data, {
+      title: this.transloco.translate('account.edit'),
+    }).closed;
+    if (result === 'gone') return this.gone();
+    if (result) this.feedback.done('account.updated');
+    return result;
+  }
+
   /** B10. */
   async changeBalance(account: AccountInfo): Promise<AccountResult> {
     const data: BalanceSheetData = { account };

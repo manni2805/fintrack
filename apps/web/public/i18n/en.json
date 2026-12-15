@@ -318,7 +318,9 @@
     "gone": "This account no longer exists, or you can no longer see it.",
     "addText": "You enter the balance yourself and change it whenever you like.",
     "added": "Account added",
-    "listGone": "You can no longer see the accounts of this household."
+    "listGone": "You can no longer see the accounts of this household.",
+    "edit": "Edit account",
+    "updated": "Account saved"
   },
   "goal": {
     "create": "Create savings goal",

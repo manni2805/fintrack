@@ -1,6 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { type AccountCreateRequest, type AccountInfo, ErrorCode } from '@fintrack/shared';
-import { NOW, accountInfo } from '../../../testing/accounts';
+import {
+  type AccountCreateRequest,
+  type AccountInfo,
+  type AccountUpdateRequest,
+  ErrorCode,
+} from '@fintrack/shared';
+import { NOW, SAVINGS_ID, accountInfo } from '../../../testing/accounts';
 import { PRIVATE_ID, openSheet } from '../../../testing/households';
 import {
   answerCsrf,
@@ -213,6 +218,72 @@ describe('B09 account sheet', () => {
       click(sheet, 'Add account');
       await answerCsrf();
       failWith(POST, 404, ErrorCode.NOT_FOUND);
+      await refresh();
+      expect(await ref.closed).toBe('gone');
+    });
+  });
+
+  describe('editing an account', () => {
+    const PATCH = { method: 'PATCH', url: `/api/accounts/${SAVINGS_ID}` };
+    const edit = (overrides: Partial<AccountInfo> = {}) =>
+      open({ account: accountInfo(overrides) });
+
+    it('shows the account without its balance and saves nothing while nothing changed', async () => {
+      const { sheet, refresh } = await edit();
+      expect(sheet.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe(
+        'Tagesgeld Urlaub',
+      );
+      const chosen = [...sheet.querySelectorAll('select')].map((s) => textOf(s.selectedOptions[0]));
+      expect(chosen).toEqual(['Savings account', 'ING']);
+      expect(sheet.querySelector('ft-amount-field')).toBeNull();
+      expect(textOf(sheet)).not.toContain('You enter the balance yourself');
+      expect(button(sheet, 'Save changes')?.disabled).toBe(true);
+      typeInto(sheet, 'name', 'Tagesgeld');
+      await refresh();
+      expect(button(sheet, 'Save changes')?.disabled).toBe(false);
+    });
+
+    it.each<[string, Partial<AccountInfo>, (sheet: HTMLElement) => void, AccountUpdateRequest]>([
+      ['the name', {}, (s) => typeInto(s, 'name', 'Reise'), { name: 'Reise' }],
+      ['the type', {}, (s) => choose(s, 'Account type', 'Depot'), { type: 'depot' }],
+      [
+        'another bank of the list',
+        {},
+        (s) => choose(s, 'Bank (optional)', 'DKB'),
+        { bankKey: 'dkb', bankName: null },
+      ],
+      [
+        'no bank any more',
+        {},
+        (s) => choose(s, 'Bank (optional)', 'No bank'),
+        { bankKey: null, bankName: null },
+      ],
+      [
+        'the name of an own bank',
+        { bankKey: null, bankName: 'Bank am Platz' },
+        (s) => typeInto(s, 'bankName', 'Bank am Markt'),
+        { bankKey: null, bankName: 'Bank am Markt' },
+      ],
+    ])('sends only what changed: %s', async (_, account, change, body) => {
+      const { sheet, refresh, ref } = await edit(account);
+      change(sheet);
+      await refresh();
+      click(sheet, 'Save changes');
+      await answerCsrf();
+      const patch = http().expectOne(PATCH);
+      expect(patch.request.body).toEqual(body);
+      patch.flush(accountInfo({ name: 'Saved' }));
+      await refresh();
+      expect(await ref.closed).toMatchObject({ name: 'Saved' });
+    });
+
+    it('closes as gone when the account has disappeared (404)', async () => {
+      const { sheet, refresh, ref } = await edit();
+      typeInto(sheet, 'name', 'Reise');
+      await refresh();
+      click(sheet, 'Save changes');
+      await answerCsrf();
+      failWith(PATCH, 404, ErrorCode.NOT_FOUND);
       await refresh();
       expect(await ref.closed).toBe('gone');
     });
