@@ -34,7 +34,9 @@ import {
   textOf,
   typeInto,
 } from '../../../testing/test-app';
+import { FakeWideQuery } from '../../../testing/wide-layout';
 import { CLOCK } from '../../core/clock';
+import { WIDE_LAYOUT_QUERY } from '../../core/layout/wide-layout';
 import { SessionService } from '../../core/auth/session.service';
 import { routes } from '../../app.routes';
 
@@ -70,6 +72,13 @@ describe('S07 account', () => {
       ['Bank', '', 'ING'],
     ]);
     expect(root.querySelector('pn-banner')).toBeNull();
+  });
+
+  it.each([true, false])('keeps Back, as a sub-page (from 840 px: %s)', async (wide) => {
+    TestBed.overrideProvider(WIDE_LAYOUT_QUERY, { useValue: new FakeWideQuery(wide) });
+    const { root } = await openAccount(accountInfo());
+    expect(root.querySelector('.ft-bar-large')).toBeNull();
+    expect(root.querySelector('button[aria-label="Back"]')).not.toBeNull();
   });
 
   it('asks to check a balance that was not changed for more than 30 days', async () => {

@@ -21,7 +21,9 @@ import {
   textOf,
   typeInto,
 } from '../../../testing/test-app';
+import { FakeWideQuery } from '../../../testing/wide-layout';
 import { CLOCK } from '../../core/clock';
+import { WIDE_LAYOUT_QUERY } from '../../core/layout/wide-layout';
 import { SessionService } from '../../core/auth/session.service';
 import { routes } from '../../app.routes';
 
@@ -78,6 +80,13 @@ describe('S06 accounts', () => {
     ]);
     expect(rows(root)[1]?.querySelector('pn-badge')?.classList).toContain('pn-badge-warning');
     expect(textOf(root)).toContain('All accounts are maintained by hand.');
+  });
+
+  it.each([true, false])('is a start page without Back (from 840 px: %s)', async (wide) => {
+    TestBed.overrideProvider(WIDE_LAYOUT_QUERY, { useValue: new FakeWideQuery(wide) });
+    const { root } = await open([accountInfo()]);
+    expect(textOf(root.querySelector('.ft-bar-large h1'))).toBe('Accounts');
+    expect(root.querySelector('button[aria-label="Back"]')).toBeNull();
   });
 
   it('shows the initials of the bank, and without a bank the icon of the account type', async () => {
