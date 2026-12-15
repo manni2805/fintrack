@@ -27,6 +27,14 @@ class Host {
 })
 class WithActions {}
 
+@Component({
+  imports: [PageHeader],
+  template: `<ft-page-header large title="Accounts"
+    ><span pnSubtitle data-household>Private</span><span pnTrailing data-action>Add</span>
+  </ft-page-header>`,
+})
+class TabRoot {}
+
 describe('PageHeader', () => {
   let scrollY = 0;
 
@@ -92,6 +100,17 @@ describe('PageHeader', () => {
       // The compact bar repeats the title without being a second heading.
       expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);
     });
+  });
+
+  it('shows the household link below the large title and the actions next to it, once', async () => {
+    const fixture = TestBed.createComponent(TabRoot);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    for (const slot of ['[data-household]', '[data-action]']) {
+      const shown = root.querySelectorAll(slot);
+      expect(shown).toHaveLength(1);
+      expect(shown[0]?.closest('.ft-bar-large')).not.toBeNull();
+    }
   });
 
   describe('sub-page', () => {
