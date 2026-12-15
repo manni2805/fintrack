@@ -58,7 +58,7 @@ The commands are **introduced step by step** during the initial setup. Until a c
 
 Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps/web`, `./packages/shared`, `./e2e`). Every package has `build` and `test`; `apps/web` also has `start` (`ng serve`, <http://localhost:4200>) and `apps/api` has `start` (`node dist/main.js` after `build`; port from `PORT`, default 3000; every route below `/api`).
 
-`pnpm build` builds `packages/shared` first, because `apps/api` and `apps/web` use its compiled output in `packages/shared/dist`. `pnpm docs:diagrams` downloads D2 only when `docs/diagrams/` contains `.d2` files.
+`pnpm build` builds `packages/shared` first, because `apps/api` and `apps/web` use its compiled output in `packages/shared/dist`. The web build warns from 520 kB of initial JavaScript and CSS on and fails from 1 MB (`apps/web/angular.json`): most of the 498 kB (121 kB transferred, December 2026) is Angular, RxJS, Transloco and the ICU parser, about 35 kB is our own code. New pages are lazy routes, so they do not count. `pnpm docs:diagrams` downloads D2 only when `docs/diagrams/` contains `.d2` files.
 
 ## Workspace layout
 
