@@ -4022,6 +4022,96 @@
         "tags": [
           "bookings"
         ]
+      },
+      "patch": {
+        "description": "Only the fields sent change; `editedAt` only if a value changes. A booking of a completed cycle keeps its amount and type: only the date and the note can change.",
+        "operationId": "updateBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingUpdateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingWriteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `bookingDate: DATE_IN_FUTURE`, `amountCents: WITHDRAWAL_EXCEEDS_SAVED` with `maxCents`, `amountCents: DEPOSIT_ALREADY_WITHDRAWN` with `minCents`, `amountCents: SAVED_TOO_HIGH`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such booking, it was deleted, or it is in a household whose goals the user cannot see (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CYCLE_COMPLETED: the amount or type of a booking of a completed cycle.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Edit a booking",
+        "tags": [
+          "bookings"
+        ]
       }
     },
     "/api/goals/{id}/cycles": {
@@ -5845,6 +5935,34 @@
           "events",
           "booking"
         ]
+      },
+      "BookingUpdateRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ]
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Up to tomorrow in UTC (field error DATE_IN_FUTURE)."
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 140,
+            "description": "Up to 140 characters over several lines; no other control characters. Stored trimmed with `\\n` line breaks; empty is `null`. `null` removes it."
+          }
+        }
       },
       "GoalCycleDto": {
         "type": "object",

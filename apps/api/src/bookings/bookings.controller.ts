@@ -1,14 +1,15 @@
-import { Controller, Get } from '@nestjs/common';
+import { Body, Controller, Get, Patch } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   CurrentRecord,
   RecordAction,
   type RecordContext,
 } from '../households/access/record-access.js';
-import { unauthenticated } from '../households/responses.js';
+import { forbiddenResponse, unauthenticated } from '../households/responses.js';
 import { problemResponse } from '../openapi/problem-response.js';
 import { BookingsService } from './bookings.service.js';
 import { BookingDto } from './dto/booking.dto.js';
+import { BookingUpdateRequestDto, BookingWriteResponseDto } from './dto/booking-write.dto.js';
 
 const notFound = problemResponse(
   'NOT_FOUND: no such booking, it was deleted, or it is in a household whose goals the user cannot see (never 403).',
@@ -29,5 +30,33 @@ export class BookingsController {
   @ApiResponse({ status: 404, ...notFound })
   readBooking(@CurrentRecord() booking: RecordContext): Promise<BookingDto> {
     return this.bookings.read(booking);
+  }
+
+  @Patch()
+  @RecordAction('booking', 'goals.write')
+  @ApiOperation({
+    summary: 'Edit a booking',
+    description:
+      'Only the fields sent change; `editedAt` only if a value changes. A booking of a completed cycle keeps its amount and type: only the date and the note can change.',
+  })
+  @ApiOkResponse({ type: BookingWriteResponseDto })
+  @ApiResponse({
+    status: 400,
+    ...problemResponse(
+      'VALIDATION_FAILED; field errors `bookingDate: DATE_IN_FUTURE`, `amountCents: WITHDRAWAL_EXCEEDS_SAVED` with `maxCents`, `amountCents: DEPOSIT_ALREADY_WITHDRAWN` with `minCents`, `amountCents: SAVED_TOO_HIGH`.',
+    ),
+  })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...forbiddenResponse })
+  @ApiResponse({ status: 404, ...notFound })
+  @ApiResponse({
+    status: 409,
+    ...problemResponse('CYCLE_COMPLETED: the amount or type of a booking of a completed cycle.'),
+  })
+  updateBooking(
+    @CurrentRecord() booking: RecordContext,
+    @Body() dto: BookingUpdateRequestDto,
+  ): Promise<BookingWriteResponseDto> {
+    return this.bookings.update(booking, dto);
   }
 }

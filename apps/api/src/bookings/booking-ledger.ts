@@ -1,9 +1,15 @@
-import { DATE_IN_FUTURE, GOAL_UNKNOWN, type GoalEvent, nextRepeatDate } from '@fintrack/shared';
+import {
+  DATE_IN_FUTURE,
+  ErrorCode,
+  GOAL_UNKNOWN,
+  type GoalEvent,
+  nextRepeatDate,
+} from '@fintrack/shared';
 import type { EntityManager } from 'typeorm';
 import { centsTransformer } from '../database/cents.transformer.js';
 import { Goal } from '../goals/goal.entity.js';
 import { type SavedGoal, readSavedGoals } from '../goals/saved-goals.js';
-import { type ApiException, fieldError } from '../http/api-exception.js';
+import { ApiException, fieldError } from '../http/api-exception.js';
 import { type BalanceProblem, rebalance } from './balance.js';
 import { Booking } from './booking.entity.js';
 import { GoalCycle } from './goal-cycle.entity.js';
@@ -20,8 +26,16 @@ interface CreateWrite {
   booking: Omit<Booking, 'cycleNo'>;
 }
 
-/** A write of one booking. */
-export type LedgerWrite = CreateWrite;
+/** New values for a booking that is not deleted, at the time `at`. */
+interface UpdateWrite {
+  kind: 'update';
+  booking: Booking;
+  values: BookingValues;
+  at: Date;
+}
+
+/** A write of one booking, with the booking as it is stored before it. */
+export type LedgerWrite = CreateWrite | UpdateWrite;
 
 export interface LedgerResult {
   /** The booking as stored now. */
@@ -30,6 +44,12 @@ export interface LedgerResult {
   goals: SavedGoal[];
   events: GoalEvent[];
 }
+
+/** Whether new values change a booking. */
+const isChanged = (booking: Booking, values: BookingValues): boolean =>
+  (Object.keys(values) as (keyof BookingValues)[]).some(
+    (field) => values[field] !== booking[field],
+  );
 
 /** The day after `now` in UTC: by then the day has begun in every time zone. */
 const tomorrow = (now: Date) =>
@@ -54,6 +74,7 @@ export function assertNotInFuture(bookingDate: string, now: Date): void {
  * - A write that leaves a withdrawal in the current cycle of a repeating goal and brings the saved
  *   amount from above 0 to exactly 0 completes the cycle and starts the next one. Whether the target
  *   was reached does not matter.
+ * - A booking of a completed cycle keeps its goal, type and amount.
  */
 export class BookingLedger {
   private readonly events: GoalEvent[] = [];
@@ -69,19 +90,32 @@ export class BookingLedger {
   }
 
   private async apply(write: LedgerWrite): Promise<LedgerResult> {
-    const goals = await this.goals([write.booking.goalId]);
-    const target = goals.get(write.booking.goalId);
+    const before = write.kind === 'create' ? null : write.booking;
+    const targetId = write.kind === 'update' ? write.values.goalId : write.booking.goalId;
+    // The goal of the booking after the write first, then the one it leaves.
+    const order = [...new Set([targetId, write.booking.goalId])];
+    const goals = await this.goals(order);
+    const target = goals.get(targetId);
     if (target === undefined) throw fieldError('goalId', GOAL_UNKNOWN);
-    const after: Booking = { ...write.booking, cycleNo: target.goal.cycleNo };
+    const own = goals.get(write.booking.goalId);
+    if (own === undefined) throw new Error('The goal of a stored booking is missing');
+    if (write.kind === 'update' && write.booking.cycleNo !== own.goal.cycleNo) {
+      return this.updateCompleted(own, write);
+    }
+    const after = this.afterWrite(write, target.goal.cycleNo);
 
     const saved = new Map<string, number>();
     for (const { goal, savedCents } of goals.values()) {
-      const outcome = rebalance(savedCents, null, after.goalId === goal.id ? after : null);
-      if ('problem' in outcome) throw this.refusal(outcome.problem);
+      const outcome = rebalance(
+        savedCents,
+        before?.goalId === goal.id ? before : null,
+        after.goalId === goal.id ? after : null,
+      );
+      if ('problem' in outcome) throw this.refusal(goal.id === after.goalId, outcome.problem);
       saved.set(goal.id, outcome.savedCents);
     }
 
-    await this.manager.insert(Booking, after);
+    await this.store(write, after);
     for (const { goal, savedCents } of goals.values()) {
       const result = saved.get(goal.id) ?? savedCents;
       if (savedCents < goal.targetCents && result >= goal.targetCents) {
@@ -92,11 +126,60 @@ export class BookingLedger {
         await this.complete(goal, after);
       }
     }
+    return { booking: after, goals: [...(await this.goals(order)).values()], events: this.events };
+  }
+
+  /**
+   * The booking as the write leaves it, in the current cycle of its goal. An edit counts as one only
+   * if a value changes.
+   */
+  private afterWrite(write: LedgerWrite, cycleNo: number): Booking {
+    if (write.kind === 'create') return { ...write.booking, cycleNo };
+    const { booking, values, at } = write;
     return {
-      booking: after,
-      goals: [...(await this.goals([after.goalId])).values()],
-      events: this.events,
+      ...booking,
+      ...values,
+      cycleNo,
+      editedAt: isChanged(booking, values) ? at : booking.editedAt,
     };
+  }
+
+  private async store(write: LedgerWrite, after: Booking): Promise<void> {
+    if (write.kind === 'create') {
+      await this.manager.insert(Booking, after);
+    } else if (after.editedAt !== write.booking.editedAt) {
+      const { goalId, cycleNo, type, amountCents, bookingDate, note, editedAt } = after;
+      await this.manager.update(
+        Booking,
+        { householdId: this.householdId, id: after.id },
+        { goalId, cycleNo, type, amountCents, bookingDate, note, editedAt },
+      );
+    }
+  }
+
+  /**
+   * Edits a booking of a completed cycle: its date and note may change, its goal, type and amount
+   * not. The date of the payout that completed the cycle is the end of the cycle and moves with it;
+   * the due date of the goal stays.
+   */
+  private async updateCompleted(
+    own: SavedGoal,
+    { booking, values, at }: UpdateWrite,
+  ): Promise<LedgerResult> {
+    const { goalId, type, amountCents, bookingDate, note } = values;
+    if (goalId !== booking.goalId || type !== booking.type || amountCents !== booking.amountCents) {
+      throw new ApiException(409, ErrorCode.CYCLE_COMPLETED);
+    }
+    if (!isChanged(booking, values)) return { booking, goals: [own], events: [] };
+    const { householdId } = this;
+    const changes = { bookingDate, note, editedAt: at };
+    await this.manager.update(Booking, { householdId, id: booking.id }, changes);
+    await this.manager.update(
+      GoalCycle,
+      { householdId, payoutBookingId: booking.id },
+      { endedOn: bookingDate },
+    );
+    return { booking: { ...booking, ...changes }, goals: [own], events: [] };
   }
 
   /**
@@ -137,10 +220,13 @@ export class BookingLedger {
     this.events.push({ type: 'cycleRestarted', goalId: goal.id, cycleNo });
   }
 
-  /** What the user is told when the saved amount of a goal would leave its range. */
-  private refusal(problem: BalanceProblem): ApiException {
+  /**
+   * What the user is told when the saved amount of a goal would leave its range: at the amount for
+   * the goal the booking is in after the write (`target`), at the goal for the one it leaves.
+   */
+  private refusal(target: boolean, problem: BalanceProblem): ApiException {
     const { code, ...params } = problem;
-    return fieldError('amountCents', code, params);
+    return fieldError(target ? 'amountCents' : 'goalId', code, params);
   }
 
   /** The goals as they are now, in the given order; missing ones are left out. */

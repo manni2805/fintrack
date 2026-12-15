@@ -155,4 +155,48 @@ describe('bookings under the household lock', () => {
       expect(await t.storedBookings(hid)).toEqual([]);
     });
   });
+
+  describe('PATCH /api/bookings/:id', () => {
+    const update = (person: Person, id: string, values: object) => () =>
+      t.send(person, 'patch', `/bookings/${id}`).send(values);
+
+    it('lets only one of two edits take what is saved', async () => {
+      await seedBooking(t.app, hid, goal, { amountCents: 1_000 });
+      const first = await seedBooking(t.app, hid, goal, { type: 'out', amountCents: 100 });
+      const second = await seedBooking(t.app, hid, goal, { type: 'out', amountCents: 100 });
+      const responses = await whileLocked(t.dataSource, householdLock(hid), [
+        update('editor', first, { amountCents: 600 }),
+        update('admin', second, { amountCents: 600 }),
+      ]);
+      expect(statuses(responses)).toEqual([200, 400]);
+      expect(await saved()).toBe(300);
+    });
+
+    it('changes nothing if the booking was deleted while the request waited', async () => {
+      const id = await seedBooking(t.app, hid, goal);
+      const [response] = await whileLocked(
+        t.dataSource,
+        householdLock(hid),
+        [update('editor', id, { amountCents: 5 })],
+        (runner) => runner.query('UPDATE booking SET deleted_at = now() WHERE id = $1', [id]),
+      );
+      expect(response!.status).toBe(404);
+      expect((await t.storedBookings(hid))[0]).toMatchObject({ amountCents: 10_000 });
+    });
+
+    it.each(CHANGES)(
+      'changes nothing if the member %s while the request waited',
+      async (_, change, status) => {
+        const id = await seedBooking(t.app, hid, goal);
+        const [response] = await whileLocked(
+          t.dataSource,
+          householdLock(hid),
+          [update('editor', id, { amountCents: 5 })],
+          change,
+        );
+        expect(response!.status).toBe(status);
+        expect((await t.storedBookings(hid))[0]).toMatchObject({ amountCents: 10_000 });
+      },
+    );
+  });
 });

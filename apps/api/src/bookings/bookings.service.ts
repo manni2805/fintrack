@@ -1,5 +1,6 @@
 import {
   type BookingCreateRequest,
+  type BookingUpdateRequest,
   CYCLE_NEEDS_GOAL,
   ErrorCode,
   type HouseholdMembership,
@@ -19,7 +20,7 @@ import {
   type HouseholdContext,
   householdNotFound,
 } from '../households/access/household-access.js';
-import type { RecordContext } from '../households/access/record-access.js';
+import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
 import { bookingDto } from './booking-dto.js';
 import {
@@ -70,6 +71,7 @@ export class BookingsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly access: HouseholdAccess,
+    private readonly records: RecordAccess,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -235,6 +237,40 @@ export class BookingsService {
     } catch (error) {
       throw bookingWriteError(error);
     }
+  }
+
+  /**
+   * Edits a booking (B05); only the fields sent change. A booking of a completed cycle keeps its
+   * amount and type.
+   */
+  async update(
+    record: RecordContext,
+    request: BookingUpdateRequest,
+  ): Promise<BookingWriteResponseDto> {
+    const now = this.clock.now();
+    if (request.bookingDate !== undefined) assertNotInFuture(request.bookingDate, now);
+    return this.dataSource.transaction(async (manager) => {
+      const household = await this.records.requireLocked(record, 'goals.write', manager);
+      const booking = await manager.findOneByOrFail(Booking, {
+        householdId: record.householdId,
+        id: record.recordId,
+      });
+      const values: BookingValues = {
+        goalId: request.goalId?.toLowerCase() ?? booking.goalId,
+        type: request.type ?? booking.type,
+        amountCents: request.amountCents ?? booking.amountCents,
+        bookingDate: request.bookingDate ?? booking.bookingDate,
+        // Null removes the note.
+        note: request.note === undefined ? booking.note : request.note,
+      };
+      const result = await BookingLedger.apply(manager, {
+        kind: 'update',
+        booking,
+        values,
+        at: now,
+      });
+      return this.response(manager, result, household.membership);
+    });
   }
 
   /** The answer to a write: the booking with the name of who made it, the goals and the events. */

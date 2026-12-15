@@ -4,6 +4,7 @@ import {
   type BookingCreateRequest,
   type BookingDeleteResponse,
   type BookingType,
+  type BookingUpdateRequest,
   type BookingWriteResponse,
   type GoalEvent,
   type GoalEventType,
@@ -14,7 +15,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
 import { GoalDto } from '../../goals/dto/goal.dto.js';
-import { CalendarDate, MaxCodePoints } from '../../http/dto-fields.js';
+import { CalendarDate, IfPresent, MaxCodePoints } from '../../http/dto-fields.js';
 import { BookingDto } from './booking.dto.js';
 
 const GOAL_EVENT_TYPES: readonly GoalEventType[] = [
@@ -119,4 +120,39 @@ export class BookingWriteResponseDto
 {
   @ApiProperty({ type: BookingDto })
   booking!: BookingDto;
+}
+
+export class BookingUpdateRequestDto implements BookingUpdateRequest {
+  @ApiPropertyOptional({ enum: BOOKING_TYPES })
+  @IfPresent()
+  @IsIn(BOOKING_TYPES)
+  type?: BookingType;
+
+  @ApiPropertyOptional({ type: 'integer', minimum: MIN_BOOKING_CENTS, maximum: MAX_BOOKING_CENTS })
+  @IfPresent()
+  @IsInt()
+  @Min(MIN_BOOKING_CENTS)
+  @Max(MAX_BOOKING_CENTS)
+  amountCents?: number;
+
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'Up to tomorrow in UTC (field error DATE_IN_FUTURE).',
+  })
+  @IfPresent()
+  @CalendarDate()
+  bookingDate?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: BOOKING_NOTE_MAX_LENGTH,
+    description: `${NOTE_DESCRIPTION} \`null\` removes it.`,
+  })
+  @Transform(noteText)
+  @IsOptional()
+  @IsString()
+  @MaxCodePoints(BOOKING_NOTE_MAX_LENGTH)
+  @Lines()
+  note?: string | null;
 }
