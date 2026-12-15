@@ -28,6 +28,7 @@ import {
   failWith,
   http,
   me,
+  menuInPlace,
   openSignedIn,
   provideTestApp,
   settle,
@@ -204,9 +205,11 @@ describe('S03 savings goal', () => {
 
   it('does not exist when the API answers 404, and leads back to the goals', async () => {
     const { root, refresh } = await openSignedIn(`/goals/${GOAL_ID}`);
+    expect(menuInPlace(root)).toBeNull();
     failWith(URL, 404, ErrorCode.NOT_FOUND);
     await answerRefresh(me({}, 'en'));
     await refresh();
+    expect(menuInPlace(root)).toBeNull();
     const empty = root.querySelector<HTMLElement>('pn-empty-state')!;
     expect(textOf(empty)).toContain('Not found');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -253,6 +256,7 @@ describe('S03 savings goal', () => {
     it('is missing for a member who may only view', async () => {
       const { root } = await openGoal(goalInfo({ householdId: SHARED_ID }), {}, viewer);
       expect(more(root)).toBeNull();
+      expect(menuInPlace(root)).toBeNull();
     });
 
     it('edits the goal and shows it as saved', async () => {

@@ -76,11 +76,12 @@ interface AccountGoals {
                 [label]="t('common.moreActions')"
                 [pnMenuTrigger]="menu"
               ></button>
+              <!-- Only with its trigger: without one Pane shows a menu in place. -->
+              <pn-menu #menu [label]="account()?.name ?? t('nav.accounts')" [items]="menuItems()" />
             </pn-tooltip>
           </pn-icon-group>
         }
       </ft-page-header>
-      <pn-menu #menu [label]="account()?.name ?? t('nav.accounts')" [items]="menuItems()" />
       <pn-dialog
         [title]="t('account.delete.blockedTitle', { name: account()?.name ?? '' })"
         [open]="inUseOpen()"

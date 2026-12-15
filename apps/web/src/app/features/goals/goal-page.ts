@@ -102,11 +102,12 @@ interface GoalParts {
                 [label]="t('common.moreActions')"
                 [pnMenuTrigger]="menu"
               ></button>
+              <!-- Only with its trigger: without one Pane shows a menu in place. -->
+              <pn-menu #menu [label]="goal()?.name ?? t('nav.goals')" [items]="menuItems()" />
             </pn-tooltip>
           </pn-icon-group>
         }
       </ft-page-header>
-      <pn-menu #menu [label]="goal()?.name ?? t('nav.goals')" [items]="menuItems()" />
       <div class="ft-page">
         @if (goal(); as current) {
           @if (!online()) {

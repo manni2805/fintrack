@@ -20,6 +20,7 @@ import {
   failWith,
   http,
   me,
+  menuInPlace,
   openSignedIn,
   provideTestApp,
   textOf,
@@ -150,6 +151,7 @@ describe('S05 transaction', () => {
       const user = withHouseholds(me({}, 'en'), [viewer], SHARED_ID);
       const { root } = await openBooking(bookingInfo({ householdId: SHARED_ID }), {}, user);
       expect(more(root)).toBeNull();
+      expect(menuInPlace(root)).toBeNull();
     });
 
     it('is disabled offline, where the banner says why', async () => {
@@ -199,9 +201,11 @@ describe('S05 transaction', () => {
 
   it('does not exist when the API answers 404, and leads back to the goals', async () => {
     const { root, refresh } = await openSignedIn(`/transactions/${ID}`);
+    expect(menuInPlace(root)).toBeNull();
     failWith(URL, 404, ErrorCode.NOT_FOUND);
     await answerRefresh(me({}, 'en'));
     await refresh();
+    expect(menuInPlace(root)).toBeNull();
     expect(textOf(root)).toContain('Not found');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     back(root);

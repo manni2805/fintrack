@@ -221,6 +221,9 @@ const MFA_OFF: MfaStatusResponse = {
   policy: 'optional',
 };
 
+/** A menu that stands on the page itself: a `pn-menu` without its trigger does, also without items. */
+export const menuInPlace = (root: HTMLElement) => root.querySelector('.pn-menu');
+
 /**
  * Opens a signed-in page as "Test User" (English, or the given user). With `sessions` it answers
  * what the profile asks for: `GET /api/me/sessions` and `GET /api/me/mfa` (off, unless given).

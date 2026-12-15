@@ -32,6 +32,7 @@ import {
   failWith,
   http,
   me,
+  menuInPlace,
   openSignedIn,
   provideTestApp,
   settle,
@@ -191,9 +192,11 @@ describe('S07 account', () => {
 
   it('does not exist when the API answers 404, and leads back to the accounts', async () => {
     const { root, refresh } = await openSignedIn(`/accounts/${SAVINGS_ID}`);
+    expect(menuInPlace(root)).toBeNull();
     failWith(URL, 404, ErrorCode.NOT_FOUND);
     await answerRefresh(me({}, 'en'));
     await refresh();
+    expect(menuInPlace(root)).toBeNull();
     const empty = root.querySelector<HTMLElement>('pn-empty-state')!;
     expect(textOf(empty)).toContain('Not found');
     click(empty, 'Back');
@@ -359,6 +362,7 @@ describe('S07 account', () => {
       const account = accountInfo({ householdId: SHARED_ID, ownedByMe: false });
       const { root } = await openAccount(account, { user: member(false) });
       expect(more(root)).toBeNull();
+      expect(menuInPlace(root)).toBeNull();
     });
 
     describe('Delete account', () => {
