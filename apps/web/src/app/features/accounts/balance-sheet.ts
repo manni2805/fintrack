@@ -53,6 +53,7 @@ let nextId = 0;
       @let amountError = fieldError();
       <ft-amount-field
         signed
+        [overdrawn]="account.balanceCents < 0"
         name="balance"
         [label]="t('account.newBalance')"
         [placeholder]="format.amountText(0)"

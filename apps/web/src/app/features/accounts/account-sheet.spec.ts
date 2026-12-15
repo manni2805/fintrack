@@ -113,6 +113,19 @@ describe('B09 account sheet', () => {
       await refresh();
     });
 
+    it('adds an overdrawn account', async () => {
+      const { sheet, refresh } = await add();
+      typeInto(sheet, 'name', 'Girokonto');
+      typeInto(sheet, 'balance', '35');
+      sheet.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click();
+      click(sheet, 'Add account');
+      await answerCsrf();
+      const { request, body } = sent();
+      expect(body.balanceCents).toBe(-3_500);
+      request.flush(accountInfo());
+      await refresh();
+    });
+
     it('takes a bank that is not in the list, which then needs a name', async () => {
       const { sheet, refresh } = await add();
       expect(sheet.querySelector('input[name="bankName"]')).toBeNull();

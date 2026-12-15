@@ -70,6 +70,19 @@ describe('B10 change balance', () => {
     expect(await ref.closed).toMatchObject({ balanceCents });
   });
 
+  it('starts with “Overdrawn” on for a negative balance, and keeps it negative', async () => {
+    const { sheet, refresh } = await open(accountInfo({ balanceCents: -12_050 }));
+    const overdrawn = sheet.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    expect(overdrawn?.checked).toBe(true);
+    typeInto(sheet, 'balance', '80');
+    click(sheet, 'Save balance');
+    await answerCsrf();
+    const put = http().expectOne(PUT);
+    expect(put.request.body).toEqual({ balanceCents: -8_000 });
+    put.flush(accountInfo({ balanceCents: -8_000 }));
+    await refresh();
+  });
+
   it('keeps the input and says “Not saved” when saving fails', async () => {
     const { sheet, refresh } = await open();
     typeInto(sheet, 'balance', '8500');

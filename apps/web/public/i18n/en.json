@@ -330,7 +330,8 @@
       "blockedGoals": "Move these savings goals to another account first:",
       "blockedHidden": "Savings goals use this account, but you can’t see them. Ask a manager to move them to another account.",
       "understood": "Got it"
-    }
+    },
+    "overdrawn": "Overdrawn"
   },
   "goal": {
     "create": "Create savings goal",

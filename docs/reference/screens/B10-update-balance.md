@@ -12,6 +12,7 @@ Enter the balance.
 
 - Text “Currently €8,450.00 on “Savings account”.”
 - New balance (“For an empty account, enter €0.00.”)
+- Checkbox “Overdrawn”: makes the amount negative
 
 ## Action
 
@@ -20,13 +21,13 @@ Primary action: “Save balance” (`filled lg block`).
 ## Rules
 
 - Sets `balance_updated_at`, also when the amount is the same, and ends an “Ignore”; the badge “Check balance” disappears.
-- Negative amounts are allowed (overdrawn account).
+- Negative amounts are allowed (overdrawn account). “Overdrawn” is ticked at the start when the balance is negative now.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Implementation status
 
 - Built in `features/accounts/balance-sheet.ts`, opened from S07 (button, warning banner, “More actions”). The title is “Change balance”, like the actions that open it.
-- The amount field takes a minus sign (`signed`) and therefore opens the full keyboard: the decimal keypad of iOS has no minus.
+- The amount field keeps the decimal keypad, which has no minus on iOS; “Overdrawn” (`signed` of `ft-amount-field`) makes the amount negative. A minus that is typed or pasted ticks it.
 
 ## Data
 
@@ -36,7 +37,7 @@ Primary action: “Save balance” (`filled lg block`).
 
 Pane 0.3.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-text-field`.
 
-FinTrack-own: amount field (`pn-text-field` with `inputmode="decimal"` and “€” as `prefix` in English or `suffix` in German, parsed to cents by `parseAmountToCents()`, live hint in `hint`).
+FinTrack-own: amount field (`pn-text-field` with `inputmode="decimal"` and “€” as `prefix` in English or `suffix` in German, parsed to cents by `parseAmountToCents()`, live hint in `hint`, `pn-checkbox` “Overdrawn”).
 
 Offline line: `PnSheetOffline` – `<p pnSheetOffline id="…">` first in `.pn-sheet-actions` (`<p pnActions pnSheetOffline>` in a declarative `pn-sheet`); the disabled primary action points at it with `aria-describedby`.
 

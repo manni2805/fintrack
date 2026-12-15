@@ -330,7 +330,8 @@
       "blockedGoals": "Ordne diese Sparziele zuerst einem anderen Konto zu:",
       "blockedHidden": "Sparziele nutzen dieses Konto, aber du kannst sie nicht sehen. Bitte eine Person mit Verwalterrolle, sie einem anderen Konto zuzuordnen.",
       "understood": "Verstanden"
-    }
+    },
+    "overdrawn": "Konto überzogen"
   },
   "goal": {
     "create": "Sparziel anlegen",
@@ -381,12 +382,12 @@
     "monthly": "{amount} monatlich"
   },
   "exemption": {
-    "order": "Freistellungs\u00adauftrag",
+    "order": "Freistellungs­auftrag",
     "usage": "Nutzung",
     "almostUsedUp": "Fast ausgeschöpft",
     "mode": {
-      "single": "Einzel\u00adveranlagung",
-      "joint": "Zusammen\u00adveranlagung"
+      "single": "Einzel­veranlagung",
+      "joint": "Zusammen­veranlagung"
     }
   },
   "settings": {
@@ -618,7 +619,7 @@
     },
     "copyFailed": "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn selbst.",
     "recovery": {
-      "title": "Wieder\u00adherstellungs\u00adcodes sichern",
+      "title": "Wieder­herstellungs­codes sichern",
       "keep": "Bewahre diese Codes außerhalb deines Handys auf, zum Beispiel auf Papier oder in einem Passwortmanager. Ohne sie kannst du dich nicht anmelden, wenn du das Handy verlierst.",
       "once": "Jeder Code gilt einmal. FinTrack zeigt sie nur jetzt.",
       "copy": "Kopieren",
@@ -637,7 +638,7 @@
       "codesLeft": "{n, plural, one {Noch # Wiederherstellungscode} other {Noch # Wiederherstellungscodes}}",
       "fewCodes": "{n, plural, =0 {Keine Wiederherstellungscodes mehr übrig.} one {Nur noch # Wiederherstellungscode übrig.} other {Nur noch # Wiederherstellungscodes übrig.}} Erstelle neue, bevor du sie brauchst.",
       "required": "Dieses FinTrack verlangt die Zwei-Faktor-Anmeldung, deshalb kannst du sie nicht ausschalten.",
-      "newCodes": "Neue Wieder\u00adherstellungs\u00adcodes",
+      "newCodes": "Neue Wieder­herstellungs­codes",
       "newCodesText": "Die alten Wiederherstellungscodes gelten dann nicht mehr. Gib zum Fortfahren dein aktuelles Passwort und einen Code ein.",
       "newCodesSubmit": "Neue Codes erstellen",
       "replace": "Authenticator ersetzen",

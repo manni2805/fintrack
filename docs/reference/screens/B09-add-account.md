@@ -14,7 +14,7 @@ Add an account (also used for editing, with “Save changes”).
 - Name
 - Account type (checking account, savings account, depot, cash, other; `pn-select`)
 - Bank (optional; `pn-select` of the bank catalogue with the household’s own logos or initials, own bank possible)
-- Current balance (“Leave empty for €0.00.”)
+- Current balance (“Leave empty for €0.00.”) with the checkbox “Overdrawn”
 
 ## Action
 
@@ -33,7 +33,7 @@ Primary action: “Add account” (`filled lg block`).
 
 - Built in `features/accounts/account-sheet.ts` for adding and editing. “Save changes” is disabled until something differs; only changed fields are sent, a changed bank always as `bankKey` and `bankName` with one of them `null`.
 - The bank select offers “No bank”, the catalogue and “Other bank”, which shows the field “Name of the bank”. `pn-select` is the native select of the device and shows names only, without logos or initials (Pane candidate).
-- The current balance can be negative, as in B10.
+- The current balance can be negative with “Overdrawn”, as in B10.
 - `CLIENT_ID_OUT_OF_WINDOW` (the clock of the device is wrong) shows its text above the button; the next try takes a new id. `ID_CONFLICT` shows its text and reads the list again.
 - A failed save has no “Retry” in the banner: the primary action directly below it does the same, as in the household sheets.
 
@@ -46,7 +46,7 @@ Primary action: “Add account” (`filled lg block`).
 
 Pane 0.3.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-text-field`, `pn-select`.
 
-FinTrack-own: amount field (`pn-text-field` with `inputmode="decimal"` and “€” as `prefix` in English or `suffix` in German, parsed to cents by `parseAmountToCents()`, live hint in `hint`). The bank logo is `pn-avatar shape="square"` (see [foundations](_foundations.md)).
+FinTrack-own: amount field (`pn-text-field` with `inputmode="decimal"` and “€” as `prefix` in English or `suffix` in German, parsed to cents by `parseAmountToCents()`, live hint in `hint`, `pn-checkbox` “Overdrawn”). The bank logo is `pn-avatar shape="square"` (see [foundations](_foundations.md)).
 
 Offline line: `PnSheetOffline` – `<p pnSheetOffline id="…">` first in `.pn-sheet-actions` (`<p pnActions pnSheetOffline>` in a declarative `pn-sheet`); the disabled primary action points at it with `aria-describedby`.
 

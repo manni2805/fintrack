@@ -19,6 +19,7 @@ const NBSP = ' ';
     [hint]="hint()"
     [error]="error()"
     [signed]="signed()"
+    [overdrawn]="overdrawn()"
     [formControl]="control"
   />`,
 })
@@ -31,6 +32,7 @@ class Host {
   readonly hint = signal<string | undefined>(undefined);
   readonly error = signal<string | undefined>(undefined);
   readonly signed = signal(false);
+  readonly overdrawn = signal(false);
 }
 
 describe('AmountField', () => {
@@ -230,28 +232,117 @@ describe('AmountField', () => {
     });
   });
 
-  describe('with a sign (balances of accounts)', () => {
-    const renderSigned = async (lang: AppLang) => {
+  describe('for balances (signed)', () => {
+    const renderSigned = async (lang: AppLang, overdrawn = false) => {
       const field = await render(lang, new FormControl<number | null>(null));
+      field.host.overdrawn.set(overdrawn);
       field.host.signed.set(true);
       await field.fixture.whenStable();
-      return field;
+      const box = () => field.element.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      const toggle = async () => {
+        box().click();
+        await field.fixture.whenStable();
+      };
+      return { ...field, box, toggle };
     };
 
-    it('takes a negative amount and shows it again in the other language', async () => {
-      const { host, input, type, language, fixture } = await renderSigned('de');
-      await type('-1.234,5');
-      expect(host.control.value).toBe(-123450);
-      expect(host.control.errors).toBeNull();
-      language.use('en');
-      await fixture.whenStable();
-      expect(input().value).toBe('-1,234.50');
+    it('keeps the decimal keyboard and offers “Overdrawn”, which other amounts do not have', async () => {
+      const { input, box, element } = await renderSigned('en');
+      expect(input().getAttribute('inputmode')).toBe('decimal');
+      expect(box().checked).toBe(false);
+      expect(box().closest('label')?.textContent?.trim()).toBe('Overdrawn');
+      TestBed.resetTestingModule();
+      expect((await render('en')).element.querySelector('input[type="checkbox"]')).toBeNull();
+      element.remove();
     });
 
-    // The decimal keypad of iOS has no minus sign.
-    it('opens the full keyboard', async () => {
-      const { input } = await renderSigned('en');
-      expect(input().getAttribute('inputmode')).toBe('text');
+    it('makes the amount negative while “Overdrawn” is on', async () => {
+      const { host, input, type, toggle } = await renderSigned('en');
+      await type('120.50');
+      await toggle();
+      expect(host.control.value).toBe(-12_050);
+      expect(input().value).toBe('120.50');
+      await type('80');
+      expect(host.control.value).toBe(-8_000);
+      await toggle();
+      expect(host.control.value).toBe(8_000);
+    });
+
+    it('knows no negative zero, and stays empty without an amount', async () => {
+      const { host, type, toggle } = await renderSigned('en');
+      await toggle();
+      expect(host.control.value).toBeNull();
+      await type('0');
+      expect(Object.is(host.control.value, 0)).toBe(true);
+    });
+
+    it.each(['-1.234,5', '−1.234,5'])(
+      'turns “Overdrawn” on for a minus that is typed or pasted (%s)',
+      async (text) => {
+        const { host, input, box, type, blur, toggle } = await renderSigned('de');
+        await type(text);
+        expect(box().checked).toBe(true);
+        expect(host.control.value).toBe(-123_450);
+        expect(host.control.errors).toBeNull();
+        // The box says it from now on, so the sign is not shown twice.
+        await blur();
+        expect(input().value).toBe('1.234,5');
+        expect(host.control.value).toBe(-123_450);
+        await toggle();
+        expect(host.control.value).toBe(123_450);
+      },
+    );
+
+    it('turns “Overdrawn” off again when the minus is deleted or the box is cleared', async () => {
+      const { host, input, box, type, toggle } = await renderSigned('en');
+      await type('-5');
+      await type('5');
+      expect(box().checked).toBe(false);
+      expect(host.control.value).toBe(500);
+      await type('-5');
+      await toggle();
+      expect(input().value).toBe('5');
+      expect(host.control.value).toBe(500);
+    });
+
+    it('is empty, not wrong, after a minus alone', async () => {
+      const { host, input, box, type, blur } = await renderSigned('en');
+      await type('-');
+      await blur();
+      expect(input().value).toBe('');
+      expect(host.control.errors).toBeNull();
+      expect(box().checked).toBe(true);
+    });
+
+    it('shows a negative value with “Overdrawn” on, also in the other language', async () => {
+      const { host, input, box, language, fixture } = await renderSigned('de');
+      host.control.setValue(-123_450);
+      await fixture.whenStable();
+      expect([input().value, box().checked]).toEqual(['1.234,50', true]);
+      language.use('en');
+      await fixture.whenStable();
+      expect([input().value, box().checked]).toEqual(['1,234.50', true]);
+      expect(host.control.value).toBe(-123_450);
+    });
+
+    it('can start with “Overdrawn” on while it is empty', async () => {
+      const { host, box, type } = await renderSigned('en', true);
+      expect(box().checked).toBe(true);
+      await type('20');
+      expect(host.control.value).toBe(-2_000);
+    });
+
+    it('is not “left” while the focus moves from the amount to “Overdrawn”', async () => {
+      const { host, input, box } = await renderSigned('en');
+      input().dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: box() }));
+      expect(host.control.touched).toBe(false);
+    });
+
+    it('disables “Overdrawn” with the control', async () => {
+      const { host, box, fixture } = await renderSigned('en');
+      host.control.disable();
+      await fixture.whenStable();
+      expect(box().disabled).toBe(true);
     });
   });
 
