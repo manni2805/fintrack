@@ -232,6 +232,11 @@ describe('S02 savings goals', () => {
     };
     afterEach(() => document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove()));
 
+    it('opens the tooltip of “+” into the window, so the page cannot be pushed sideways', async () => {
+      const { root } = await open([goalInfo()]);
+      expect(root.querySelector('ft-page-header pn-icon-group .pn-tip-start')).not.toBeNull();
+    });
+
     it('adds the goal where the API would list it, without reading the list again', async () => {
       withAccounts([accountInfo()]);
       const { root, refresh } = await open([goalInfo()]);

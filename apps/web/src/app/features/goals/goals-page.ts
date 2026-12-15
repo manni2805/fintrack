@@ -71,7 +71,7 @@ type Segment = 'active' | 'reached';
         />
         @if (mayAdd()) {
           <pn-icon-group pnTrailing [label]="t('nav.goals')">
-            <pn-tooltip [label]="t('goal.create')">
+            <pn-tooltip side="start" [label]="t('goal.create')">
               <button
                 pnIconButton
                 icon="plus"

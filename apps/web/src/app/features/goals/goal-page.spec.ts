@@ -218,6 +218,11 @@ describe('S03 savings goal', () => {
       SHARED_ID,
     );
 
+    it('opens its tooltip into the window', async () => {
+      const { root } = await openGoal(goalInfo());
+      expect(root.querySelector('ft-page-header pn-icon-group .pn-tip-start')).not.toBeNull();
+    });
+
     it('is missing for a member who may only view', async () => {
       const { root } = await openGoal(goalInfo({ householdId: SHARED_ID }), {}, viewer);
       expect(more(root)).toBeNull();
