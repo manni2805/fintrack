@@ -18,5 +18,5 @@ export class ApiException extends HttpException {
 }
 
 /** 400 for one field of the request, with an error code of the service. */
-export const fieldError = (field: string, code: string) =>
-  new ApiException(400, ErrorCode.VALIDATION_FAILED, {}, { [field]: { code, params: {} } });
+export const fieldError = (field: string, code: string, params: Record<string, unknown> = {}) =>
+  new ApiException(400, ErrorCode.VALIDATION_FAILED, {}, { [field]: { code, params } });

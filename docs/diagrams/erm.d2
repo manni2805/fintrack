@@ -241,9 +241,9 @@ saving: Saving {
     target_cents: bigint
     due_date: date null
     repeat_rule: jsonb
+    due_anchor: date null
     cycle_no: int
-    cycle_started_at: date
-    reached_at: date null
+    due_chosen_cycle_no: int
     created_by: uuid null {constraint: foreign_key}
     created_at: timestamptz
   }
@@ -255,7 +255,8 @@ saving: Saving {
     household_id: uuid {constraint: foreign_key}
     due_date: date null
     paid_out_cents: bigint
-    ended_at: date
+    ended_on: date
+    payout_booking_id: uuid {constraint: [foreign_key; unique]}
   }
 
   rate: {
@@ -284,7 +285,7 @@ saving: Saving {
     type: "text (in | out)"
     amount_cents: bigint
     booking_date: date
-    note: text
+    note: text null
     source: "text (manual | rate)"
     rate_id: uuid null {constraint: foreign_key}
     created_by: uuid null {constraint: foreign_key}
@@ -401,6 +402,7 @@ saving.goal -> saving.account: "(household_id, account_id)" {class: flow; source
 saving.goal_cycle -> saving.goal: "(household_id, goal_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 saving.rate -> saving.goal: "(household_id, goal_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 saving.booking -> saving.goal: "(household_id, goal_id)" {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+saving.goal_cycle -> saving.booking: "payout (household_id, payout_booking_id)" {class: flow; source-arrowhead.shape: cf-one; target-arrowhead.shape: cf-one-required}
 saving.booking -> saving.rate: "booked by (household_id, rate_id)" {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
 
 exemption.person -> tenancy.household: owned by {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}

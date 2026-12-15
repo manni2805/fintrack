@@ -4,7 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Person } from './account-support.js';
 import { GoalsTestApp } from './goal-support.js';
-import { seedAccount, seedGoal } from './support.js';
+import { seedAccount, seedBooking, seedGoal } from './support.js';
 import { inTimeZone } from './time-zone.js';
 
 describe('reading savings goals (S02, S03)', () => {
@@ -76,6 +76,22 @@ describe('reading savings goals (S02, S03)', () => {
       ]);
     });
 
+    it('answers the saved amount of each goal', async () => {
+      const amounts = [0, 1, 99_999_999_999, 123_456];
+      const ids: string[] = [];
+      for (const [index, savedCents] of amounts.entries()) {
+        const id = await seedGoal(t.app, hid, account, { name: `Ziel ${index}` });
+        ids.push(id);
+        if (savedCents > 0) await seedBooking(t.app, hid, id, { amountCents: savedCents });
+      }
+      const response = await list('admin');
+      expect(
+        (response.body as { id: string; savedCents: number; cycleNo: number }[]).map(
+          ({ id, savedCents, cycleNo }) => [ids.indexOf(id), savedCents, cycleNo],
+        ),
+      ).toEqual(amounts.map((savedCents, index) => [index, savedCents, 1]));
+    });
+
     it('is empty without goals', async () => {
       const response = await list('admin');
       expect(response.status).toBe(200);
@@ -125,8 +141,33 @@ describe('reading savings goals (S02, S03)', () => {
         targetCents: 240_000,
         dueDate: '2011-12-30',
         repeatRule: { type: 'custom', every: 2, unit: 'year' },
+        cycleNo: 1,
+        savedCents: 0,
         createdAt: t.clock.now().toISOString(),
       });
+    });
+
+    it('answers the saved amount of the current cycle', async () => {
+      const id = await seedGoal(t.app, hid, account, {
+        cycleNo: 3,
+        repeatRule: { type: 'yearly' },
+      });
+      for (const [type, amountCents, values] of [
+        ['in', 50_000, {}],
+        ['in', 2_500, {}],
+        ['out', 10_000, {}],
+        ['in', 99_000, { deletedAt: t.clock.now() }],
+        ['out', 40_000, { deletedAt: t.clock.now() }],
+        ['in', 70_000, { cycleNo: 2 }],
+        ['out', 70_000, { cycleNo: 2 }],
+        ['in', 1_000, { cycleNo: 1 }],
+      ] as const) {
+        await seedBooking(t.app, hid, id, { type, amountCents, ...values });
+      }
+      await seedBooking(t.app, hid, await seedGoal(t.app, hid, account), { amountCents: 7 });
+      const response = await read('viewer', id);
+      expect(response.body).toMatchObject({ cycleNo: 3, savedCents: 42_500 });
+      expect((await list('viewer')).body).toContainEqual(response.body);
     });
 
     it.each(READERS)('answers %s with shared goals %s: %i', async (person, goals, status) => {

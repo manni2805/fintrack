@@ -44,6 +44,10 @@ Source: [`runtime-relogin.d2`](../diagrams/runtime-relogin.d2). The input never 
 
 In the web app one HTTP interceptor (`core/api/api.interceptor.ts`) handles every `/api` request: it sends the session cookie, adds `X-CSRF-Token` to every request other than `GET`/`HEAD` (fetched once, again after `403 CSRF_INVALID` with one retry) and turns problem+json into an `ApiError`. A `401 UNAUTHENTICATED` of a signed-in user hands the request to `ReloginService`, which opens D02 once for all requests that fail meanwhile; they wait with their bodies in memory. After sign-in as the same user (new CSRF token, `GET /api/auth/me`) each request is sent again – reads too. A different user signing in, or Discard, rejects them: the offline cache is cleared and the forms are closed. Sign-in, sign-up, setup, reset, sign-out and `GET /api/auth/me` never open the dialog.
 
+## A payout restarts a goal
+
+A member withdraws the rest of a repeating goal (`POST /api/households/:hid/bookings`, B04). The household guard checks `goals.write`; the service checks the membership again under the lock of the household row and hands the write to the ledger (`BookingLedger`), which every write of a booking uses. It reads the goal with its saved amount, refuses a withdrawal of more than is saved, stores the booking and, because the saved amount went from above 0 to exactly 0, writes the `goal_cycle` row, raises `cycle_no` and moves the due date on – all in one transaction. The answer carries the goal as it is now and the event `cycleRestarted`, which the web app shows as a toast. Deleting that payout while the new cycle is still empty reopens the cycle; “Undo” completes it again. A second payout that waited for the lock finds the new, empty cycle and gets `WITHDRAWAL_EXCEEDS_SAVED`.
+
 ## Offline read
 
 ![Offline read](../diagrams/runtime-offline-read.svg)

@@ -21,6 +21,7 @@ import { CLOCK, type Clock } from '../../src/common/clock.js';
 import { uuidv7 } from '../../src/common/uuid.js';
 import type { AppConfig, DatabaseConfig } from '../../src/config/app-config.js';
 import { createDataSourceOptions } from '../../src/database/data-source-options.js';
+import { Booking } from '../../src/bookings/booking.entity.js';
 import { Goal } from '../../src/goals/goal.entity.js';
 import { AppInvitationService } from '../../src/invitations/app-invitation.service.js';
 import { createLogger } from '../../src/logging/logger.js';
@@ -390,9 +391,46 @@ export async function seedGoal(
       icon: 'target',
       targetCents: 100_000,
       dueDate: null,
+      // As if the user had chosen the due date.
+      dueAnchor: values.dueDate ?? null,
       repeatRule: { type: 'none' },
+      cycleNo: 1,
+      dueChosenCycleNo: 1,
       createdBy: null,
       createdAt: now,
+      ...values,
+    });
+  return id;
+}
+
+/** A booking in the current cycle of a goal, written directly to the database. */
+export async function seedBooking(
+  app: NestExpressApplication,
+  householdId: string,
+  goalId: string,
+  values: Partial<Booking> = {},
+): Promise<string> {
+  const now = app.get<Clock>(CLOCK).now();
+  const id = values.id ?? uuidv7(now);
+  const [goal] = (await app
+    .get(DataSource)
+    .query('SELECT cycle_no FROM goal WHERE id = $1', [goalId])) as { cycle_no: number }[];
+  await app
+    .get(DataSource)
+    .getRepository(Booking)
+    .insert({
+      id,
+      householdId,
+      goalId,
+      cycleNo: goal?.cycle_no ?? 1,
+      type: 'in',
+      amountCents: 10_000,
+      bookingDate: '2026-12-14',
+      note: null,
+      createdBy: null,
+      createdAt: now,
+      editedAt: null,
+      deletedAt: null,
       ...values,
     });
   return id;

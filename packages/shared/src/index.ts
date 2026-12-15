@@ -59,11 +59,38 @@ export type {
 export { BALANCE_CHECK_DAYS, isBalanceCheckIgnored, needsBalanceCheck } from './balance-check.js';
 export { BANKS, bankByKey, isBankKey } from './banks.js';
 export type { Bank, BankKey } from './banks.js';
+export {
+  BOOKING_FILTER_MAX_VALUES,
+  BOOKING_NOTE_MAX_LENGTH,
+  BOOKING_RESTORE_MINUTES,
+  BOOKING_TYPES,
+  CYCLE_NEEDS_GOAL,
+  DATE_IN_FUTURE,
+  GOAL_UNKNOWN,
+  MAX_BOOKING_CENTS,
+  MAX_SAVED_CENTS,
+  MIN_BOOKING_CENTS,
+  WITHDRAWAL_EXCEEDS_SAVED,
+} from './bookings.js';
+export type {
+  BookingCreateRequest,
+  BookingDeleteResponse,
+  BookingInfo,
+  BookingPage,
+  BookingType,
+  BookingUpdateRequest,
+  BookingWriteResponse,
+  GoalCycleInfo,
+  GoalEvent,
+  GoalEventType,
+} from './bookings.js';
 export { MAX_CALENDAR_DATE, MIN_CALENDAR_DATE, isCalendarDate } from './calendar-date.js';
 export { CLIENT_ID_OUT_OF_WINDOW } from './client-id.js';
 export { ErrorCode, isErrorCode } from './error-code.js';
 export { GOAL_ICONS } from './goal-icons.js';
 export type { GoalIcon } from './goal-icons.js';
+export { goalProgress } from './goal-progress.js';
+export type { GoalProgress } from './goal-progress.js';
 export {
   ACCOUNT_UNKNOWN,
   GOALS_PER_HOUSEHOLD,
@@ -139,5 +166,6 @@ export type {
   MailTemplate,
   PasswordResetMailParams,
 } from './mail.js';
+export { nextRepeatDate } from './repeat-dates.js';
 export { MAX_REPEAT_EVERY, REPEAT_TYPES, REPEAT_UNITS } from './repeat-rule.js';
 export type { RepeatRule, RepeatType, RepeatUnit } from './repeat-rule.js';

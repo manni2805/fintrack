@@ -302,23 +302,27 @@ Constraints (migration `Accounts1797260000000`): check constraints for the type,
 
 ### goal (savings goal)
 
-| Column           | Type                 | Note                                                                                                            |
-| ---------------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
-| id               | uuid PK              | from the device (UUID v7); unique (`household_id`, `id`)                                                        |
-| household_id     | uuid → household     |                                                                                                                 |
-| account_id       | uuid                 | the account that holds the money; FK (`household_id`, `account_id`) → account (`household_id`, `id`), no action |
-| name             | text                 | 1–60 characters, trimmed; unique within the household (case-insensitive)                                        |
-| icon             | text                 | icon name (`GOAL_ICONS` in `packages/shared`)                                                                   |
-| target_cents     | bigint               | 1 to 99,999,999,999 (just under €1 billion)                                                                     |
-| due_date         | date null            | 2000-01-01 to 2199-12-31, also in the past; null for no target date                                             |
-| repeat_rule      | jsonb                | `{type: none, weekly, monthly, quarterly, halfyearly, yearly, custom; every; unit: day, week, month, year}`     |
-| cycle_no         | int                  | **with the bookings:** current cycle, starts at 1; server-owned                                                 |
-| cycle_started_at | date                 | **with the bookings**                                                                                           |
-| reached_at       | date null            | **with the bookings:** set when the cycle's balance reaches the target                                          |
-| created_by       | uuid null → app_user | `ON DELETE SET NULL`                                                                                            |
-| created_at       | timestamptz          |                                                                                                                 |
+| Column              | Type                 | Note                                                                                                            |
+| ------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| id                  | uuid PK              | from the device (UUID v7); unique (`household_id`, `id`)                                                        |
+| household_id        | uuid → household     |                                                                                                                 |
+| account_id          | uuid                 | the account that holds the money; FK (`household_id`, `account_id`) → account (`household_id`, `id`), no action |
+| name                | text                 | 1–60 characters, trimmed; unique within the household (case-insensitive)                                        |
+| icon                | text                 | icon name (`GOAL_ICONS` in `packages/shared`)                                                                   |
+| target_cents        | bigint               | 1 to 99,999,999,999 (just under €1 billion)                                                                     |
+| due_date            | date null            | 2000-01-01 to 2199-12-31, also in the past; null for no target date                                             |
+| repeat_rule         | jsonb                | `{type: none, weekly, monthly, quarterly, halfyearly, yearly, custom; every; unit: day, week, month, year}`     |
+| due_anchor          | date null            | the due date the user chose last; the next due dates are counted from it, so a month end stays one              |
+| cycle_no            | int                  | current cycle, starts at 1; server-owned                                                                        |
+| due_chosen_cycle_no | int                  | the cycle in which the user last chose the due date or the rhythm (1 to `cycle_no`); server-owned               |
+| created_by          | uuid null → app_user | `ON DELETE SET NULL`                                                                                            |
+| created_at          | timestamptz          |                                                                                                                 |
 
-Constraints (migration `Goals1797270000000`, without the three columns of the cycle): check constraints for the lengths, the range of the target and of the due date, and exactly the shapes of the repeat rule; a unique index on (`household_id`, `lower(name)`); indexes on (`household_id`, `account_id`) and `created_by`.
+Constraints (migrations `Goals1797270000000` and `Bookings1797280000000`): check constraints for the lengths, the range of the target and of the due date, and exactly the shapes of the repeat rule; `cycle_no` ≥ 1, `due_chosen_cycle_no` between 1 and `cycle_no`, a due date only with an anchor on or before it; a unique index on (`household_id`, `lower(name)`); indexes on (`household_id`, `account_id`) and `created_by`.
+
+- Whether a goal is reached is not stored: `savedCents >= targetCents`, `goalProgress()` in `packages/shared`.
+- Creating a goal or changing its due date or rhythm to other values sets `due_anchor` to the due date and `due_chosen_cycle_no` to the current cycle. Sending the stored values again changes neither.
+- Changing the rhythm to `none` keeps the completed cycles and `cycle_no`.
 
 - The names of the icons are the constant `GOAL_ICONS` in `packages/shared/src/goal-icons.ts`. The API checks them, so a new icon needs no migration. **A name is stored in the database and is never renamed or removed.**
 - `repeat_rule` is `RepeatRule` in `packages/shared`: `{ "type": "yearly" }`, or `{ "type": "custom", "every": 2, "unit": "week" }` with `every` from 1 to 999. Only `custom` has `every` and `unit`. A goal can repeat without a due date.
@@ -328,7 +332,20 @@ Constraints (migration `Goals1797270000000`, without the three columns of the cy
 
 ### goal_cycle
 
-Comes with the bookings. One row per completed cycle: PK (`goal_id`, `cycle_no`); `household_id`; FK (`household_id`, `goal_id`) → goal; `due_date` null, `paid_out_cents`, `ended_at`.
+One row per completed cycle of a repeating goal.
+
+| Column            | Type             | Note                                                                                             |
+| ----------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
+| goal_id           | uuid             | PK (`goal_id`, `cycle_no`); FK (`household_id`, `goal_id`) → goal, `ON DELETE CASCADE`           |
+| cycle_no          | int              | the completed cycle                                                                              |
+| household_id      | uuid → household |                                                                                                  |
+| due_date          | date null        | the due date the goal had in this cycle                                                          |
+| paid_out_cents    | bigint           | sum of the withdrawals of the cycle (> 0)                                                        |
+| ended_on          | date             | booking date of the payout that completed it                                                     |
+| payout_booking_id | uuid             | that payout; FK (`household_id`, `payout_booking_id`) → booking, no action; unique per household |
+
+- **Completing a cycle:** a write that leaves a withdrawal in the current cycle of a goal whose rhythm is not `none` and takes the saved amount from above 0 to exactly 0 completes the cycle – by creating, editing, moving or restoring a booking, never by deleting one, and whether the target was reached or not. In the same transaction it writes the row, raises `goal.cycle_no` and moves the due date to the first date `due_anchor` + k × rhythm after both the old due date and the payout (month ends clamp; past 2199-12-31 there is none; no due date stays none). `nextRepeatDate()` in `packages/shared` calculates it.
+- **Reopening:** while the current cycle has no bookings (deleted ones do not count), the payout that completed the cycle just before it can be deleted. The row goes, `cycle_no` goes back, and the due date goes back to `goal_cycle.due_date` unless `due_chosen_cycle_no` is the current cycle, that is unless the user has chosen a due date or rhythm since. Restoring the payout completes the cycle again.
 
 ### booking (formerly `transaction`)
 
@@ -337,19 +354,22 @@ Comes with the bookings. One row per completed cycle: PK (`goal_id`, `cycle_no`)
 | id           | uuid PK              | from the device                                                       |
 | household_id | uuid → household     |                                                                       |
 | goal_id      | uuid                 | FK (`household_id`, `goal_id`) → goal                                 |
-| cycle_no     | int                  | the goal's cycle at booking time; server-owned                        |
+| cycle_no     | int                  | the cycle of the goal it belongs to; server-owned                     |
 | type         | text                 | `in` / `out`                                                          |
-| amount_cents | bigint               | > 0; the direction is in `type`                                       |
-| booking_date | date                 |                                                                       |
-| note         | text                 | at most 140 characters                                                |
-| source       | text                 | `manual` / `rate`; server-owned                                       |
-| rate_id      | uuid null            | FK (`household_id`, `rate_id`) → rate, `ON DELETE SET NULL (rate_id)` |
+| amount_cents | bigint               | 1 to 99,999,999,999; the direction is in `type`                       |
+| booking_date | date                 | 2000-01-01 up to tomorrow in UTC when written                         |
+| note         | text null            | 1–140 characters, trimmed; several lines, no other control characters |
 | created_by   | uuid null → app_user | `ON DELETE SET NULL` (“Deleted user”)                                 |
 | created_at   | timestamptz          |                                                                       |
-| edited_at    | timestamptz null     |                                                                       |
+| edited_at    | timestamptz null     | set when an edit changes a value                                      |
 | deleted_at   | timestamptz null     | soft delete for Undo (see [Rules](#rules))                            |
 
-Indexes: (`household_id`, `booking_date` desc), (`goal_id`, `cycle_no`), (`rate_id`). Unique (`rate_id`, `booking_date`) prevents a savings rate from being booked twice; it includes soft-deleted rows, so the job does not book a deleted rate booking again.
+Constraints and indexes (migration `Bookings1797280000000`): unique (`household_id`, `id`); FK (`household_id`, `goal_id`) → goal, `ON DELETE CASCADE`; checks for `type`, the ranges and the note; (`household_id`, `booking_date` desc, `created_at` desc, `id` desc) where not deleted, for the list; (`household_id`, `goal_id`, `cycle_no`); `created_by`; `deleted_at` where deleted, for the purge.
+
+- **Saved amount:** the deposits minus the withdrawals of the current cycle that are not deleted. Every write – create, edit, move, delete, restore – keeps it between 0 and 99,999,999,999 for every goal it touches, under the lock of the household row. Only the total counts, not the order of the booking dates.
+- A booking of a completed cycle keeps its goal, type and amount; its date and note can change (the date of the payout moves `goal_cycle.ended_on` with it). It cannot be deleted, except the payout that reopens a cycle (see [goal_cycle](#goal_cycle)).
+- Restoring is possible for 10 minutes after the delete and only while the booking's cycle is still the current one and the saved amount stays in its range.
+- `source` and `rate_id` come with the savings rates. Bookings are not in the audit log.
 
 ### rate (savings rate)
 
@@ -542,8 +562,8 @@ Two tests guard this (`account-removal.spec.ts`): one looks for the id, the name
 
 | Value                          | Calculation                                                                                     |
 | ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Saved amount of a goal         | sum `in` − sum `out` of the bookings with `goal.cycle_no` (not deleted)                         |
-| Progress                       | saved / target, clamped to 0–100 %                                                              |
+| Saved amount of a goal         | sum `in` − sum `out` of the bookings with `goal.cycle_no` (not deleted), in the goal query      |
+| Progress                       | `goalProgress()`: saved / target, 0–100 %, 100 % only when reached; reached = saved ≥ target    |
 | Total balance                  | sum of `balance_cents` of the household's accounts                                              |
 | Oldest balance                 | smallest `balance_updated_at` of the accounts                                                   |
 | Next date of a savings rate    | from `start_date`, `rhythm`, `last_run_on`; month ends clamp to the last day (31st → 30th/28th) |
@@ -559,11 +579,12 @@ Two tests guard this (`account-removal.spec.ts`): one looks for the id, the name
 | `notify.rate-reminder`     | daily                                    | “Savings rate tomorrow” according to `lead`                                                                                      |
 | `notify.goal-due`          | daily                                    | due date according to `lead`                                                                                                     |
 | `notify.account-attention` | daily                                    | accounts with a balance older than 30 days (and not ignored)                                                                     |
-| `goals.restart`            | on payout                                | close the cycle, write `goal_cycle`, `cycle_no + 1`, move the due date on                                                        |
 | `cleanup.security`         | hourly                                   | delete expired sessions, pre-sessions, reset tokens, rate-limit windows; invitations and audit events older than their retention |
 | `cleanup.deleted`          | hourly                                   | purge bookings and usages whose `deleted_at` is older than 24 hours                                                              |
 
-Until pg-boss arrives, `cleanup.security` runs as a timer in the API process (at start, then hourly) and deletes expired sessions, pre-sessions, expired password reset tokens, rate-limit windows, and invitations and audit events past their retention (rows another transaction has locked wait for the next run); an expired session is also deleted when it is presented.
+A payout completes its cycle in the transaction of the write, not in a job (see [goal_cycle](#goal_cycle)).
+
+Until pg-boss arrives, `cleanup.deleted` runs as a timer in the API process like `cleanup.security` (`DeletedCleanup`), for bookings. `cleanup.security` runs as a timer in the API process (at start, then hourly) and deletes expired sessions, pre-sessions, expired password reset tokens, rate-limit windows, and invitations and audit events past their retention (rows another transaction has locked wait for the next run); an expired session is also deleted when it is presented.
 
 ## From the prototype to the seed
 

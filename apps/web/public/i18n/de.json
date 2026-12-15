@@ -421,7 +421,12 @@
       "ID_CONFLICT": "Das ist vielleicht schon gespeichert. Sieh in der Liste nach, bevor du es noch einmal eingibst.",
       "ACCOUNT_LIMIT_REACHED": "Ein Haushalt kann höchstens {limit} Konten haben.",
       "ACCOUNT_HAS_GOALS": "Dieses Konto wird noch für Sparziele genutzt. Ordne sie zuerst einem anderen Konto zu.",
-      "GOAL_LIMIT_REACHED": "Ein Haushalt kann höchstens {limit} Sparziele haben."
+      "GOAL_LIMIT_REACHED": "Ein Haushalt kann höchstens {limit} Sparziele haben.",
+      "CYCLE_COMPLETED": "Dieser Durchlauf ist abgeschlossen. Du kannst nur noch Datum und Notiz ändern.",
+      "DEPOSIT_ALREADY_WITHDRAWN": "Von dieser Einzahlung ist schon etwas ausgezahlt. Lösche oder verringere zuerst die Auszahlung.",
+      "SAVED_TOO_HIGH": "Danach wäre mehr angespart, als in ein Sparziel passt.",
+      "RESTORE_NOT_POSSIBLE": "Das lässt sich nicht mehr rückgängig machen, weil sich das Sparziel inzwischen geändert hat.",
+      "RESTORE_WINDOW_ENDED": "Löschen lässt sich nur {minutes} Minuten lang rückgängig machen."
     },
     "field": {
       "IS_NOT_EMPTY": "Fülle dieses Feld aus.",
@@ -440,7 +445,13 @@
       "ACCOUNT_NAME_TAKEN": "In diesem Haushalt gibt es bereits ein Konto mit diesem Namen.",
       "BANK_KEY_AND_NAME": "Wähle eine Bank aus der Liste oder gib eine eigene ein, nicht beides.",
       "ACCOUNT_UNKNOWN": "Wähle ein anderes Konto. Dieses gibt es nicht, oder du kannst es nicht sehen.",
-      "GOAL_NAME_TAKEN": "In diesem Haushalt gibt es bereits ein Sparziel mit diesem Namen."
+      "GOAL_NAME_TAKEN": "In diesem Haushalt gibt es bereits ein Sparziel mit diesem Namen.",
+      "GOAL_UNKNOWN": "Wähle ein anderes Sparziel. Dieses gibt es nicht.",
+      "WITHDRAWAL_EXCEEDS_SAVED": "Höchstens {maxCents} – so viel ist angespart.",
+      "DEPOSIT_ALREADY_WITHDRAWN": "Von dieser Einzahlung müssen mindestens {minCents} bleiben. Das Geld ist schon ausgezahlt.",
+      "SAVED_TOO_HIGH": "Danach wäre mehr angespart, als in ein Sparziel passt.",
+      "DATE_IN_FUTURE": "Wähle ein Datum, das nicht in der Zukunft liegt.",
+      "CYCLE_NEEDS_GOAL": "Wähle genau ein Sparziel, um einen Durchlauf zu sehen."
     }
   },
   "notification": {

@@ -38,6 +38,13 @@ export interface GoalInfo {
   /** `YYYY-MM-DD`, or `null` for a goal without a target date. It can be in the past. */
   dueDate: string | null;
   repeatRule: RepeatRule;
+  /** The current cycle, from 1. A repeating goal starts the next one after its payout. */
+  cycleNo: number;
+  /**
+   * The deposits minus the withdrawals of the current cycle, from 0 to `MAX_SAVED_CENTS`.
+   * `goalProgress()` derives whether the goal is reached.
+   */
+  savedCents: number;
   /** ISO 8601. */
   createdAt: string;
 }

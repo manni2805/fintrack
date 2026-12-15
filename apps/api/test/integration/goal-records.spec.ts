@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Goal } from '../../src/goals/goal.entity.js';
 import type { Person } from './account-support.js';
 import { GoalsTestApp, fieldCodes } from './goal-support.js';
-import { SAME_ORIGIN, captureLogs, seedAccount, seedGoal } from './support.js';
+import { SAME_ORIGIN, captureLogs, seedAccount, seedBooking, seedGoal } from './support.js';
 import { inTimeZone } from './time-zone.js';
 
 describe('changing a savings goal (B02, S03)', () => {
@@ -99,12 +99,19 @@ describe('changing a savings goal (B02, S03)', () => {
       const before = await read();
       const response = await patch('editor', { name: ' Sommerurlaub ' });
       expect(response.status).toBe(200);
-      const { createdBy, createdAt, ...visible } = before;
-      expect(createdBy).toBe(t.users.editor.id);
+      expect(before.createdBy).toBe(t.users.editor.id);
       expect(response.body).toEqual({
-        ...visible,
+        id,
+        householdId: hid,
+        accountId: account,
         name: 'Sommerurlaub',
-        createdAt: createdAt.toISOString(),
+        icon: before.icon,
+        targetCents: before.targetCents,
+        dueDate: before.dueDate,
+        repeatRule: before.repeatRule,
+        cycleNo: 1,
+        savedCents: 0,
+        createdAt: before.createdAt.toISOString(),
       });
       expect(await read()).toEqual({ ...before, name: 'Sommerurlaub' });
 
@@ -115,9 +122,52 @@ describe('changing a savings goal (B02, S03)', () => {
         repeatRule: { type: 'monthly' },
       } as const;
       await patch('admin', changes);
-      expect(await read()).toEqual({ ...before, name: 'Sommerurlaub', ...changes });
+      expect(await read()).toEqual({
+        ...before,
+        name: 'Sommerurlaub',
+        ...changes,
+        dueAnchor: '2030-02-28',
+      });
       await patch('admin', { dueDate: null, repeatRule: { type: 'none' } });
       expect(await read()).toMatchObject({ dueDate: null, repeatRule: { type: 'none' } });
+    });
+
+    describe('in a later cycle', () => {
+      // The payout has moved the due date on: it is no longer the one the user chose.
+      beforeEach(async () => {
+        await t.dataSource.query(
+          `UPDATE goal SET cycle_no = 3, due_date = '2027-02-28', due_anchor = '2026-01-31',
+                           repeat_rule = '{"type": "monthly"}' WHERE id = $1`,
+          [id],
+        );
+      });
+
+      it.each<[string, object, object]>([
+        ['another due date', { dueDate: '2027-03-05' }, { dueAnchor: '2027-03-05' }],
+        ['no due date', { dueDate: null }, { dueAnchor: null }],
+        ['another rhythm', { repeatRule: { type: 'weekly' } }, { dueAnchor: '2027-02-28' }],
+      ])('counts from the due date after choosing %s', async (_, values, anchor) => {
+        expect((await patch('editor', values)).status).toBe(200);
+        expect(await read()).toMatchObject({ ...values, ...anchor, dueChosenCycleNo: 3 });
+      });
+
+      it('keeps the date to count from if the values sent are the stored ones', async () => {
+        const before = await read();
+        await patch('editor', {
+          name: 'Neu',
+          dueDate: '2027-02-28',
+          repeatRule: { type: 'monthly' },
+        });
+        expect(await read()).toEqual({ ...before, name: 'Neu' });
+      });
+    });
+
+    it('answers with the saved amount', async () => {
+      await seedBooking(t.app, hid, id, { amountCents: 4_200 });
+      expect((await patch('editor', { targetCents: 4_000 })).body).toMatchObject({
+        savedCents: 4_200,
+        targetCents: 4_000,
+      });
     });
 
     it('changes nothing for an empty body', async () => {

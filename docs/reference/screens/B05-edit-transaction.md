@@ -19,7 +19,10 @@ Primary action: “Save changes” (`filled lg block`).
 
 ## Rules
 
-- If the goal changes, the booking moves into the current cycle of the new goal.
+- If the goal changes, the booking moves into the current cycle of the new goal; the rules of B03 hold for both goals (errors of the old goal at the goal field).
+- A deposit cannot be lowered below what was withdrawn of it (`amountCents: DEPOSIT_ALREADY_WITHDRAWN` with the amount that has to stay).
+- A booking of a completed cycle keeps its goal, type and amount (`409 CYCLE_COMPLETED`); its date and note can change.
+- An edit can reach the goal (B08) or complete the cycle like a new booking.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Data

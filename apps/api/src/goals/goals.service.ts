@@ -25,12 +25,16 @@ import { ApiException, fieldError } from '../http/api-exception.js';
 import type { GoalDto } from './dto/goal.dto.js';
 import { plainRepeatRule } from './dto/repeat-rule.dto.js';
 import { Goal } from './goal.entity.js';
+import { type SavedGoal, readSavedGoal, readSavedGoals } from './saved-goals.js';
 
 /** Which account holds the money is part of the balances, not of the goals (ADR 0011). */
 const seesAccounts = (membership: HouseholdMembership) => canPerform(membership, 'accounts.read');
 
 /** The response for one member: without the account if they may not read the accounts. */
-const goalDto = (goal: Goal, membership: HouseholdMembership): GoalDto => ({
+export const goalDto = (
+  { goal, savedCents }: SavedGoal,
+  membership: HouseholdMembership,
+): GoalDto => ({
   id: goal.id,
   householdId: goal.householdId,
   accountId: seesAccounts(membership) ? goal.accountId : null,
@@ -39,6 +43,8 @@ const goalDto = (goal: Goal, membership: HouseholdMembership): GoalDto => ({
   targetCents: goal.targetCents,
   dueDate: goal.dueDate,
   repeatRule: goal.repeatRule,
+  cycleNo: goal.cycleNo,
+  savedCents,
   createdAt: goal.createdAt.toISOString(),
 });
 
@@ -78,6 +84,19 @@ function isRepeated(
   return createdBy === userId && isDeepStrictEqual(stored, sent);
 }
 
+/** Whether an edit changes when the goal is due. Sending the stored values again changes nothing. */
+const isRescheduled = (goal: Goal, { dueDate, repeatRule }: GoalValues): boolean =>
+  dueDate !== goal.dueDate || !isDeepStrictEqual(repeatRule, goal.repeatRule);
+
+/** The user has chosen the due date or the rhythm: the next dates are counted from this due date. */
+const chosenNow = (
+  { cycleNo }: Goal,
+  { dueDate }: GoalValues,
+): Pick<Goal, 'dueAnchor' | 'dueChosenCycleNo'> => ({
+  dueAnchor: dueDate,
+  dueChosenCycleNo: cycleNo,
+});
+
 /**
  * Refuses an account that the user cannot choose: it does not exist, is in another household, or the
  * user may not read the accounts. The answer is the same, so it says nothing about the account. Call
@@ -114,14 +133,11 @@ export class GoalsService {
     { householdId, membership }: HouseholdContext,
     accountId?: string,
   ): Promise<GoalDto[]> {
-    const goals = await this.dataSource
-      .getRepository(Goal)
-      .createQueryBuilder('goal')
-      .where(accountId === undefined ? { householdId } : { householdId, accountId })
-      .orderBy('goal.dueDate', 'ASC', 'NULLS LAST')
-      .addOrderBy('lower(goal.name)')
-      .addOrderBy('goal.id')
-      .getMany();
+    const goals = await readSavedGoals(
+      this.dataSource.manager,
+      householdId,
+      accountId === undefined ? {} : { accountId },
+    );
     return goals.map((goal) => goalDto(goal, membership));
   }
 
@@ -150,7 +166,8 @@ export class GoalsService {
         const stored = await manager.findOneBy(Goal, { householdId, id: request.id });
         if (stored !== null) {
           if (!isRepeated(stored, values, household)) throw idConflict();
-          return { goal: goalDto(stored, household.membership), created: false };
+          const saved = await readSavedGoal(manager, householdId, stored.id);
+          return { goal: goalDto(saved, household.membership), created: false };
         }
         await assertAccount(household, values.accountId, manager);
         if ((await manager.countBy(Goal, { householdId })) >= GOALS_PER_HOUSEHOLD) {
@@ -160,11 +177,14 @@ export class GoalsService {
           ...values,
           id: request.id.toLowerCase(),
           householdId,
+          dueAnchor: values.dueDate,
+          cycleNo: 1,
+          dueChosenCycleNo: 1,
           createdBy: userId,
           createdAt: this.clock.now(),
         };
         await manager.insert(Goal, goal);
-        return { goal: goalDto(goal, household.membership), created: true };
+        return { goal: goalDto({ goal, savedCents: 0 }, household.membership), created: true };
       });
     } catch (error) {
       throw goalWriteError(error);
@@ -173,8 +193,8 @@ export class GoalsService {
 
   /** One goal; 404 if it was deleted since the guard found it. */
   async read({ householdId, recordId, membership }: RecordContext): Promise<GoalDto> {
-    const goal = await this.dataSource.manager.findOneBy(Goal, { householdId, id: recordId });
-    if (goal === null) throw householdNotFound();
+    const [goal] = await readSavedGoals(this.dataSource.manager, householdId, { ids: [recordId] });
+    if (goal === undefined) throw householdNotFound();
     return goalDto(goal, membership);
   }
 
@@ -199,8 +219,13 @@ export class GoalsService {
           dueDate: request.dueDate === undefined ? goal.dueDate : request.dueDate,
           repeatRule: plainRepeatRule(request.repeatRule ?? goal.repeatRule),
         };
-        await manager.update(Goal, key, values);
-        return goalDto({ ...goal, ...values }, household.membership);
+        const changes = {
+          ...values,
+          ...(isRescheduled(goal, values) ? chosenNow(goal, values) : {}),
+        };
+        await manager.update(Goal, key, changes);
+        const saved = await readSavedGoal(manager, record.householdId, goal.id);
+        return goalDto(saved, household.membership);
       });
     } catch (error) {
       throw goalWriteError(error);

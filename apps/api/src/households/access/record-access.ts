@@ -19,12 +19,19 @@ import {
 } from './household-access.js';
 
 /**
- * The records that have a short path (`/api/accounts/:id`): their table, and the column of the
- * owner for the records that have one (only accounts, ADR 0011). Every table has `household_id`.
+ * The records that have a short path (`/api/accounts/:id`): their table, the column of the owner for
+ * the records that have one (only accounts, ADR 0011), and a condition for records that can be
+ * deleted and restored: a deleted booking is like a missing one, except for restoring it. Every
+ * table has `household_id`.
  */
-const RECORDS: Record<'account' | 'goal', { table: string; ownerColumn?: string }> = {
+const RECORDS: Record<
+  'account' | 'goal' | 'booking' | 'restorableBooking',
+  { table: string; ownerColumn?: string; condition?: string }
+> = {
   account: { table: 'account', ownerColumn: 'owner_id' },
   goal: { table: 'goal' },
+  booking: { table: 'booking', condition: 'r.deleted_at IS NULL' },
+  restorableBooking: { table: 'booking' },
 };
 export type HouseholdRecord = keyof typeof RECORDS;
 
@@ -88,7 +95,7 @@ export class RecordAccess {
     manager: EntityManager = this.dataSource.manager,
   ): Promise<RecordContext> {
     if (!isUuid(recordId)) throw householdNotFound();
-    const { table, ownerColumn } = RECORDS[record];
+    const { table, ownerColumn, condition = 'true' } = RECORDS[record];
     const owned = ownerColumn === undefined ? 'false' : `r.${ownerColumn} IS NOT DISTINCT FROM $2`;
     const [row] = (await manager.query(
       `SELECT r.id, r.household_id, ${owned} AS owned,
@@ -96,7 +103,7 @@ export class RecordAccess {
          FROM ${table} r
          JOIN household h ON h.id = r.household_id
          JOIN household_member m ON m.household_id = h.id AND m.user_id = $2
-        WHERE r.id = $1`,
+        WHERE r.id = $1 AND ${condition}`,
       [recordId, userId],
     )) as RecordRow[];
     if (row === undefined) throw householdNotFound();

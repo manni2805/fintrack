@@ -29,14 +29,14 @@ One savings goal in detail: progress, key data, savings rates and bookings of th
 ## Rules
 
 - The row “Account” is missing for a member who cannot see the accounts (`accountId` is `null`).
-- Saved = deposits − withdrawals of the current cycle (`cycle_no`).
-- When a booking reaches the goal: notification “Goal reached” and sheet B08.
-- Repeat: a withdrawal that brings the balance to 0 ends the cycle; the goal restarts with `cycle + 1`, the due date moves on by the rhythm, the payout goes into `goal_cycle`.
+- Saved = deposits − withdrawals of the current cycle (`cycleNo`, `savedCents` of the goal); reached, percent and “Still missing” come from `goalProgress()`.
+- When a booking reaches the goal (event `goalReached` of a create or an edit): notification “Goal reached” and sheet B08.
+- Repeat: a withdrawal that brings the balance from above 0 to exactly 0 ends the cycle, whether the target was reached or not (event `cycleRestarted`); the goal restarts with `cycle + 1`, the due date moves to the next date of the rhythm after both the old due date and the payout, the payout goes into `goal_cycle`. Changing the rhythm to “none” later keeps the previous cycles.
 - A savings rate ending “When the goal is reached” ends automatically when it is reached.
 
 ## Data
 
-- `GET /api/goals/:id` (implemented without progress and cycle), `GET /api/goals/:id/rates`, `GET /api/households/:hid/bookings?goalId=…&cycle=…&pageSize=5`
+- `GET /api/goals/:id`, `GET /api/goals/:id/cycles`, `GET /api/goals/:id/rates` (later), `GET /api/households/:hid/bookings?goalId=…&cycleNo=…&pageSize=5`
 - `DELETE /api/goals/:id`
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).

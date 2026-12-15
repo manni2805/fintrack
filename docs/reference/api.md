@@ -1,6 +1,6 @@
 # REST API
 
-Imported on 2026-12-08 from the groundwork API draft of 30 Nov 2026 and updated to ADRs [0010](../adr/0010-instance-setup-and-registration-mode.md), [0011](../adr/0011-household-permissions-and-isolation.md), [0012](../adr/0012-passwords-and-sessions.md), [0014](../adr/0014-offline-read-only.md), [0015](../adr/0015-public-health-endpoint.md) and [0017](../adr/0017-api-conventions.md) and to the [data model](data-model.md). It is the plan for the endpoints; the binding contract of an implemented endpoint is the OpenAPI document generated from NestJS. Implemented so far: `GET /api/health`, `GET /api/config`, `POST /api/setup`, the sign-in endpoints `GET /api/auth/csrf`, `POST /api/auth/login`, `POST /api/auth/logout` and `GET /api/auth/me`, sign-up with app and household invitations (`POST /api/auth/register`, `POST /api/invitations/preview`), `POST /api/auth/password/reset`, `PUT /api/auth/password`, `POST /api/auth/account/deletion`, the session list (`GET`/`DELETE /api/me/sessions…`), `GET`/`PATCH /api/me/preferences` (without notifications, views and layouts) and `PATCH /api/me` (display name only). App invitations and reset links are created with the [CLI](#cli) for now. Households API, part 1: every endpoint of [households](#households) and `POST /api/invitations/accept`. Mail (with SMTP): `POST /api/auth/password/forgot` and household invitations by e-mail. [Accounts](#accounts). [Savings goals](#savings-goals-savings-rates-bookings), without progress, cycles, savings rates and bookings.
+Imported on 2026-12-08 from the groundwork API draft of 30 Nov 2026 and updated to ADRs [0010](../adr/0010-instance-setup-and-registration-mode.md), [0011](../adr/0011-household-permissions-and-isolation.md), [0012](../adr/0012-passwords-and-sessions.md), [0014](../adr/0014-offline-read-only.md), [0015](../adr/0015-public-health-endpoint.md) and [0017](../adr/0017-api-conventions.md) and to the [data model](data-model.md). It is the plan for the endpoints; the binding contract of an implemented endpoint is the OpenAPI document generated from NestJS. Implemented so far: `GET /api/health`, `GET /api/config`, `POST /api/setup`, the sign-in endpoints `GET /api/auth/csrf`, `POST /api/auth/login`, `POST /api/auth/logout` and `GET /api/auth/me`, sign-up with app and household invitations (`POST /api/auth/register`, `POST /api/invitations/preview`), `POST /api/auth/password/reset`, `PUT /api/auth/password`, `POST /api/auth/account/deletion`, the session list (`GET`/`DELETE /api/me/sessions…`), `GET`/`PATCH /api/me/preferences` (without notifications, views and layouts) and `PATCH /api/me` (display name only). App invitations and reset links are created with the [CLI](#cli) for now. Households API, part 1: every endpoint of [households](#households) and `POST /api/invitations/accept`. Mail (with SMTP): `POST /api/auth/password/forgot` and household invitations by e-mail. [Accounts](#accounts). [Savings goals and bookings](#savings-goals-savings-rates-bookings) with the saved amount and the cycles, without savings rates and the export.
 
 ## Principles
 
@@ -242,9 +242,9 @@ Implemented:
 
 | Method | Path                                   | Purpose                                                                                                        | Who                    | Page     |
 | ------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------- | -------- |
-| GET    | `/api/households/:hid/goals`           | all goals, not paged; later with progress and rate summary                                                     | member                 | S02      |
+| GET    | `/api/households/:hid/goals`           | all goals, not paged, with the saved amount; later with the rate summary                                       | member                 | S02      |
 | POST   | `/api/households/:hid/goals`           | create                                                                                                         | editor                 | B01      |
-| GET    | `/api/goals/:id`                       | detail; later with progress and current cycle                                                                  | member                 | S03      |
+| GET    | `/api/goals/:id`                       | detail with the saved amount and the current cycle                                                             | member                 | S03      |
 | GET    | `/api/goals/:id/cycles`                | completed cycles with booking counts (for S04 grouping)                                                        | member                 | S03, S04 |
 | PATCH  | `/api/goals/:id`                       | edit                                                                                                           | editor                 | B02      |
 | DELETE | `/api/goals/:id`                       | delete (with its rates, bookings and cycles; no Undo)                                                          | editor                 | S03      |
@@ -252,17 +252,18 @@ Implemented:
 | POST   | `/api/goals/:id/rates`                 | create                                                                                                         | editor (`share_rates`) | B06      |
 | PATCH  | `/api/rates/:id`                       | edit                                                                                                           | editor (`share_rates`) | B07      |
 | POST   | `/api/rates/:id/end`                   | end                                                                                                            | editor (`share_rates`) | B07      |
-| GET    | `/api/households/:hid/bookings`        | filters `year`, `month` (multiple), `accountId`, `goalId`, `rateId`, `type`, `cycleNo`                         | member                 | S04, S08 |
-| POST   | `/api/households/:hid/bookings`        | create; the response has the new goal state and `events` (`goalReached`, `cycleRestarted`)                     | editor                 | B03, B04 |
+| GET    | `/api/households/:hid/bookings`        | paged; filters `year`, `month`, `accountId`, `goalId`, `type`, `cycleNo` (later `rateId`)                      | member                 | S04, S08 |
+| GET    | `/api/households/:hid/bookings/years`  | the years with bookings, newest first (for the filter of S08)                                                  | member                 | S08      |
+| POST   | `/api/households/:hid/bookings`        | create; the response has the goal as it is now and `events`                                                    | editor                 | B03, B04 |
 | GET    | `/api/bookings/:id`                    | detail                                                                                                         | member                 | S05      |
 | PATCH  | `/api/bookings/:id`                    | edit                                                                                                           | editor                 | B05      |
 | DELETE | `/api/bookings/:id`                    | soft delete (Undo)                                                                                             | editor                 | S05      |
 | POST   | `/api/bookings/:id/restore`            | Undo within the undo window                                                                                    | editor                 | S05      |
 | GET    | `/api/households/:hid/bookings/export` | `format=csv\|pdf&lang=de\|en` and the list filters; `Content-Disposition: attachment`, `no-store`; online only | member                 | B11      |
 
-Implemented: list, create, detail, edit and delete of savings goals. Progress, the current cycle and the cycles come with the bookings, the summary of the savings rates with the savings rates; until then no response has them.
+Implemented: the savings goals and the bookings with their cycles. The summary of the savings rates, the rates, `rateId` and the export come later.
 
-- Every endpoint that returns a savings goal returns `{ id, householdId, accountId, name, icon, targetCents, dueDate, repeatRule, createdAt }`. Who created it is not in the response.
+- Every endpoint that returns a savings goal returns `{ id, householdId, accountId, name, icon, targetCents, dueDate, repeatRule, cycleNo, savedCents, createdAt }`. `savedCents` is the deposits minus the withdrawals of the current cycle `cycleNo`, calculated in the query of the goals, never stored. Whether the goal is reached is not in the response: `goalProgress()` in `packages/shared` derives it (reached = `savedCents >= targetCents`, a percentage that shows 100 only when reached, the amount missing). Who created it is not in the response.
 - **The account belongs to the balances.** A member who can see the goals but not the accounts (`share_balances` off, not an admin) gets `accountId: null`; every goal has an account. Such a member cannot create a goal or move one to another account, but with `can_edit` can change its other fields and delete it.
 - **List:** a plain array by due date, goals without a date last, then by name without regard to case, then `id`. S02 shows every goal, and there are at most 100.
 - **Create** `{ id, name, icon, accountId, targetCents, dueDate?, repeatRule? }` → `201` with the goal. `id` as for [accounts](#accounts). `name` is trimmed, 1–60 characters, unique in the household without regard to case (`name: GOAL_NAME_TAKEN`). `icon` is one of `GOAL_ICONS`. `targetCents` is an integer from 1 to 99,999,999,999. `dueDate` can be in the past; `null` or missing means no date. `409 GOAL_LIMIT_REACHED` with `limit` when the household has 100 goals.
@@ -271,8 +272,22 @@ Implemented: list, create, detail, edit and delete of savings goals. Progress, t
 - **Edit** changes only the fields sent, with the rules of creating. `dueDate: null` removes the date; `null` in any other field is refused. Who gets `accountId: null` leaves the field out.
 - **Delete** → `204`, without undo.
 - `404 NOT_FOUND` for a goal that is missing, in another household or hidden because goals are not shared; `403 FORBIDDEN` for a visible goal the user may not change. Changes of goals are not in the audit log.
+- **Cycles** `GET /api/goals/:id/cycles` → plain array of the completed cycles, newest first: `{ cycleNo, dueDate, paidOutCents, endedOn, bookingCount }`. The current cycle is not in it.
 
-Ids of other records **in bodies** (`accountId`, later `goalId`, `rateId`): a record that does not exist, is in another household or is not visible to the user is a field error, the same for all three, e.g. `accountId: ACCOUNT_UNKNOWN`. In **filters** they answer `404`. Composite keys in the database make sure of the household a second time.
+Bookings ([data model](data-model.md#booking-formerly-transaction)) need the rights of the goals: `goals.read` to read, `goals.write` to write. They are not in the audit log; amounts and notes are masked in the log.
+
+- **A booking** is `{ id, householdId, goalId, cycleNo, type, amountCents, bookingDate, note, createdByName, createdAt, editedAt }`. `createdByName` is `null` once the user deleted the account (“Deleted user”); the id of the user is not in the response. Deleted bookings are `404` everywhere.
+- **Every write** answers `{ booking, goals, events }` (delete without `booking`, with `200`). `goals` are the goals the write changed, as they are now, the goal of the booking first. `events` are `{ type, goalId, cycleNo }` with the cycle of the goal after the write: `goalReached` when a create or edit takes the saved amount from below the target to it or above (sheet B08), `cycleRestarted` when a payout completes the cycle (toast), `cycleReopened` when deleting that payout opens it again. Writes take the lock of the household row.
+- **List** `?page&pageSize` (default 10, at most 100) → `{ items, total, page, pageSize }`, newest booking date first, then the newest booking, then `id`. Filters combine with AND: `year`, `month` (1–12, in any year), `accountId` and `goalId` may each be repeated up to 100 times and match any of their values; `type`; `cycleNo` only with exactly one `goalId` (`cycleNo: CYCLE_NEEDS_GOAL`). A goal or an account in a filter that does not exist, is in another household or that the user cannot see (accounts: `accounts.read`) answers `404`.
+- **Create** `{ id, goalId, type, amountCents, bookingDate, note? }` → `201`, into the current cycle of the goal. `type` is `in` or `out`; `amountCents` from 1 to 99,999,999,999; `bookingDate` from 2000-01-01 up to tomorrow in UTC, which is today somewhere (`bookingDate: DATE_IN_FUTURE`); `note` up to 140 characters over several lines, trimmed, `\r\n` stored as `\n`, blank is `null`; other control characters are refused (`note: MATCHES`). A goal that is missing or in another household is `goalId: GOAL_UNKNOWN`. The same request again answers `200` with no events; any other use of the id, also the id of a deleted booking, is `409 ID_CONFLICT`.
+- **The saved amount** stays between 0 and 99,999,999,999 after every write, for every goal it touches; only the total counts, not the order of the dates. Field errors: `amountCents: WITHDRAWAL_EXCEEDS_SAVED` with `maxCents`, `amountCents: DEPOSIT_ALREADY_WITHDRAWN` with `minCents` (what has to stay of a deposit that is lowered or turned into a withdrawal), `amountCents: SAVED_TOO_HIGH`.
+- **A payout completes the cycle** of a repeating goal when it takes the saved amount from above 0 to exactly 0 – also by an edit, a move or a restore, never by a delete – whether the target was reached or not. The goal goes to the next cycle and the due date to the next date of its rhythm after both the old due date and the payout ([data model](data-model.md#goal_cycle)).
+- **Edit** `PATCH /api/bookings/:id` changes only the fields sent; `editedAt` only if a value changes; `note: null` removes the note. Another `goalId` moves the booking into the current cycle of that goal; errors of the goal it leaves are at `goalId` (`DEPOSIT_ALREADY_WITHDRAWN` with `minCents`, `SAVED_TOO_HIGH`), those of the goal it joins at `amountCents`. A booking of a completed cycle keeps its goal, type and amount (`409 CYCLE_COMPLETED`); its date and note can change.
+- **Delete** `DELETE /api/bookings/:id` → `200 { goals, events }`. `409 DEPOSIT_ALREADY_WITHDRAWN` for a deposit that was withdrawn again, `409 SAVED_TOO_HIGH` for a withdrawal without which too much would be saved, `409 CYCLE_COMPLETED` for a booking of a completed cycle – except the payout of the cycle just before the current one while the current one has no bookings: deleting it reopens that cycle.
+- **Restore** `POST /api/bookings/:id/restore` → `200` with `{ booking, goals, events }`, for everybody with `goals.write`, within 10 minutes of the delete (`409 RESTORE_WINDOW_ENDED` with `minutes`); a booking that is not deleted is answered as it is. `409 RESTORE_NOT_POSSIBLE` when its cycle is no longer the current one or the saved amount would leave its range. A day after the delete the booking is purged and the answer is `404`.
+- **Years** `GET /api/households/:hid/bookings/years` → plain array of numbers, newest first.
+
+Ids of other records **in bodies** (`accountId`, `goalId`, later `rateId`): a record that does not exist, is in another household or is not visible to the user is a field error, the same for all three, e.g. `accountId: ACCOUNT_UNKNOWN`. In **filters** they answer `404`. Composite keys in the database make sure of the household a second time.
 
 ### Tax exemption (E2)
 
@@ -338,27 +353,28 @@ POST /api/households/0193a0f2-…/bookings
 Content-Type: application/json
 X-CSRF-Token: …
 
-{ "id": "0193a1b2-…", "goalId": "0193…", "type": "in", "amountCents": 2500, "bookingDate": "2026-11-30", "note": "" }
+{ "id": "0193a1b2-…", "goalId": "0193a0f9-…", "type": "in", "amountCents": 2500, "bookingDate": "2026-11-30", "note": "" }
 ```
 
 ```json
 201 Created
 {
-  "booking": { "id": "0193a1b2-…", "goalId": "0193…", "cycleNo": 2, "type": "in", "amountCents": 2500, "bookingDate": "2026-11-30", "source": "manual", "createdBy": "…", "createdAt": "2026-11-30T08:12:03Z" },
-  "goal": { "id": "0193…", "savedCents": 52000, "targetCents": 54000, "reached": false },
+  "booking": { "id": "0193a1b2-…", "householdId": "0193a0f2-…", "goalId": "0193a0f9-…", "cycleNo": 2, "type": "in", "amountCents": 2500, "bookingDate": "2026-11-30", "note": null, "createdByName": "Max Mustermann", "createdAt": "2026-11-30T08:12:03.000Z", "editedAt": null },
+  "goals": [{ "id": "0193a0f9-…", "householdId": "0193a0f2-…", "accountId": "0193a0f5-…", "name": "Urlaub", "icon": "plane", "targetCents": 54000, "dueDate": "2027-06-30", "repeatRule": { "type": "yearly" }, "cycleNo": 2, "savedCents": 52000, "createdAt": "2026-01-10T18:00:00.000Z" }],
   "events": []
 }
 ```
 
-`events` reports consequences the client shows: `goalReached` (sheet B08), `cycleRestarted` (toast). Error (withdrawal above the saved amount):
+`events` reports consequences the client shows: `goalReached` (sheet B08), `cycleRestarted` and `cycleReopened` (toast). Error (withdrawal above the saved amount):
 
 ```json
-422 Unprocessable Content
+400 Bad Request
 {
-  "type": "/problems/validation",
-  "title": "Validation failed",
-  "status": 422,
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
   "code": "VALIDATION_FAILED",
+  "params": {},
   "errors": { "amountCents": { "code": "WITHDRAWAL_EXCEEDS_SAVED", "params": { "maxCents": 49500 } } }
 }
 ```
@@ -376,7 +392,7 @@ Admin commands without HTTP, run in the `api` container: `docker compose exec ap
 
 ## Error codes
 
-`ErrorCode` in `packages/shared` holds the codes that exist (`VALIDATION_FAILED`, `NOT_FOUND`, `UNAUTHENTICATED`, `CSRF_INVALID`, `RATE_LIMITED`, `FORBIDDEN`, `INVALID_CREDENTIALS`, `SETUP_ALREADY_COMPLETED`, `REGISTRATION_CLOSED`, `INVITATION_INVALID`, `INVITATION_EMAIL_MISMATCH`, `EMAIL_TAKEN`, `RESET_TOKEN_INVALID`, `LAST_ADMIN`, `LAST_INSTANCE_ADMIN`, `ALREADY_MEMBER`, `MAIL_DELIVERY_FAILED`, `MFA_SIGN_IN_EXPIRED`, `MFA_ALREADY_ENABLED`, `MFA_NOT_ENABLED`, `MFA_ENROLMENT_EXPIRED`, `ID_CONFLICT`, `ACCOUNT_LIMIT_REACHED`, `ACCOUNT_HAS_GOALS`, `GOAL_LIMIT_REACHED`); the web app has a German and an English text for each. Field error codes are the class-validator constraint in upper snake case (`IS_EMAIL`, `MAX_LENGTH`, `UNKNOWN_FIELD` …) or one of the service's own: `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_TOO_COMMON`, `CURRENT_PASSWORD_INCORRECT`, `HOUSEHOLD_NAME_TAKEN`, `MAIL_DISABLED`, `MFA_CODE_INVALID`, `CLIENT_ID_OUT_OF_WINDOW`, `ACCOUNT_NAME_TAKEN`, `BANK_KEY_AND_NAME`, `GOAL_NAME_TAKEN`, `ACCOUNT_UNKNOWN`. Codes named in this document but not yet in `ErrorCode` (`WITHDRAWAL_EXCEEDS_SAVED` …) are added with the endpoint that returns them, together with their German and English texts.
+`ErrorCode` in `packages/shared` holds the codes that exist (`VALIDATION_FAILED`, `NOT_FOUND`, `UNAUTHENTICATED`, `CSRF_INVALID`, `RATE_LIMITED`, `FORBIDDEN`, `INVALID_CREDENTIALS`, `SETUP_ALREADY_COMPLETED`, `REGISTRATION_CLOSED`, `INVITATION_INVALID`, `INVITATION_EMAIL_MISMATCH`, `EMAIL_TAKEN`, `RESET_TOKEN_INVALID`, `LAST_ADMIN`, `LAST_INSTANCE_ADMIN`, `ALREADY_MEMBER`, `MAIL_DELIVERY_FAILED`, `MFA_SIGN_IN_EXPIRED`, `MFA_ALREADY_ENABLED`, `MFA_NOT_ENABLED`, `MFA_ENROLMENT_EXPIRED`, `ID_CONFLICT`, `ACCOUNT_LIMIT_REACHED`, `ACCOUNT_HAS_GOALS`, `GOAL_LIMIT_REACHED`, `CYCLE_COMPLETED`, `DEPOSIT_ALREADY_WITHDRAWN`, `SAVED_TOO_HIGH`, `RESTORE_NOT_POSSIBLE`, `RESTORE_WINDOW_ENDED`); the web app has a German and an English text for each. Field error codes are the class-validator constraint in upper snake case (`IS_EMAIL`, `MAX_LENGTH`, `UNKNOWN_FIELD` …) or one of the service's own: `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_TOO_COMMON`, `CURRENT_PASSWORD_INCORRECT`, `HOUSEHOLD_NAME_TAKEN`, `MAIL_DISABLED`, `MFA_CODE_INVALID`, `CLIENT_ID_OUT_OF_WINDOW`, `ACCOUNT_NAME_TAKEN`, `BANK_KEY_AND_NAME`, `GOAL_NAME_TAKEN`, `ACCOUNT_UNKNOWN`, `GOAL_UNKNOWN`, `WITHDRAWAL_EXCEEDS_SAVED`, `DEPOSIT_ALREADY_WITHDRAWN`, `SAVED_TOO_HIGH`, `DATE_IN_FUTURE`, `CYCLE_NEEDS_GOAL`. Codes named in this document but not yet in `ErrorCode` are added with the endpoint that returns them, together with their German and English texts.
 
 ## Open
 
