@@ -1,3 +1,4 @@
+import { MAX_AMOUNT_CENTS } from './amounts.js';
 import type { GoalEvent } from './bookings.js';
 import { calendarDateIn } from './calendar-date.js';
 import type { GoalInfo } from './goals.js';
@@ -19,7 +20,7 @@ export const RATES_PER_GOAL = 10;
 
 /** One deposit of a savings rate is between €0.01 and €999,999,999.99, like a booking. */
 export const MIN_RATE_CENTS = 1;
-export const MAX_RATE_CENTS = 99_999_999_999;
+export const MAX_RATE_CENTS = MAX_AMOUNT_CENTS;
 
 /** “After a number of deposits” ends after 1 to 999 of them. */
 export const MAX_RATE_END_COUNT = 999;

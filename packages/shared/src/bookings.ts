@@ -1,3 +1,4 @@
+import { MAX_AMOUNT_CENTS } from './amounts.js';
 import type { GoalInfo } from './goals.js';
 
 /** A deposit into a savings goal or a withdrawal from it. Stored, so never rename or remove one. */
@@ -10,10 +11,10 @@ export type BookingSource = (typeof BOOKING_SOURCES)[number];
 
 /** One booking is between €0.01 and €999,999,999.99; the direction is in its type. */
 export const MIN_BOOKING_CENTS = 1;
-export const MAX_BOOKING_CENTS = 99_999_999_999;
+export const MAX_BOOKING_CENTS = MAX_AMOUNT_CENTS;
 
 /** The saved amount of a goal is never negative and at most €999,999,999.99. */
-export const MAX_SAVED_CENTS = 99_999_999_999;
+export const MAX_SAVED_CENTS = MAX_AMOUNT_CENTS;
 
 /** At most 140 characters for the note of a booking, counted in Unicode code points. */
 export const BOOKING_NOTE_MAX_LENGTH = 140;

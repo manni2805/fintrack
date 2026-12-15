@@ -1,4 +1,5 @@
-import { MAX_AMOUNT_CENTS, parseAmountToCents } from './parse-amount';
+import { MAX_AMOUNT_CENTS } from '@fintrack/shared';
+import { parseAmountToCents } from './parse-amount';
 
 describe('parseAmountToCents', () => {
   describe('accepts the input formats of both languages (i18n.md → Formats)', () => {
@@ -49,10 +50,6 @@ describe('parseAmountToCents', () => {
       ['999999999,99', MAX_AMOUNT_CENTS],
     ])('%j → %i cents', (input, cents) => {
       expect(parseAmountToCents(input)).toBe(cents);
-    });
-
-    it('is €999,999,999.99', () => {
-      expect(MAX_AMOUNT_CENTS).toBe(99_999_999_999);
     });
   });
 
