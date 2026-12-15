@@ -36,6 +36,7 @@ import { PnTooltip } from '@manni2805/pane/tooltip';
 import { GoalHeaderCard } from '../../building-blocks/goal/goal-header-card';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { isFocusLost } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { newestBookings } from '../../core/bookings/bookings.service';
@@ -361,10 +362,9 @@ export class GoalPage {
   private keepFocus(): void {
     afterNextRender(
       () => {
-        const focus = this.document.activeElement;
-        const lost =
-          !focus || focus === this.document.body || focus.matches(':disabled, [inert] *');
-        if (lost) this.deposit()?.nativeElement.focus({ preventScroll: true });
+        if (isFocusLost(this.document)) {
+          this.deposit()?.nativeElement.focus({ preventScroll: true });
+        }
       },
       { injector: this.injector },
     );
