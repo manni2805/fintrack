@@ -376,14 +376,18 @@
     "field": {
       "due": "Fällig",
       "rhythm": "Rhythmus",
-      "account": "Konto"
+      "account": "Konto",
+      "targetDate": "Zieldatum",
+      "dueOn": "Fällig am"
     },
     "restarts": "Beginnt nach der Auszahlung neu",
     "cycles": "Frühere Durchläufe",
     "lastPaidOut": "Zuletzt ausgezahlt: {amount}",
     "cycleLine": "{n, plural, one {Ausgezahlt am {date} · # Transaktion} other {Ausgezahlt am {date} · # Transaktionen}}",
     "rates": "Sparraten",
-    "transactions": "Transaktionen"
+    "transactions": "Transaktionen",
+    "inMonths": "{n, plural, one {# Monat} other {# Monate}}",
+    "chooseDate": "Datum wählen"
   },
   "transaction": {
     "deposit": "Einzahlung",

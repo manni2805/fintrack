@@ -376,14 +376,18 @@
     "field": {
       "due": "Due",
       "rhythm": "Rhythm",
-      "account": "Account"
+      "account": "Account",
+      "targetDate": "Target date",
+      "dueOn": "Due on"
     },
     "restarts": "Restarts after the payout",
     "cycles": "Previous cycles",
     "lastPaidOut": "Last paid out: {amount}",
     "cycleLine": "{n, plural, one {Paid out on {date} · # transaction} other {Paid out on {date} · # transactions}}",
     "rates": "Savings rates",
-    "transactions": "Transactions"
+    "transactions": "Transactions",
+    "inMonths": "{n, plural, one {# month} other {# months}}",
+    "chooseDate": "Choose date"
   },
   "transaction": {
     "deposit": "Deposit",

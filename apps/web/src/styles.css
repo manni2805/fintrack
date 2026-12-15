@@ -89,6 +89,13 @@
   display: block;
 }
 
+/* B01: chips as a single choice in a form wrap, so that every choice is in view. */
+.ft-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 /* The goal tile: the icon of a goal on accent-tint, as Pane's list row tile. */
 .ft-goal-icon {
   display: inline-flex;
