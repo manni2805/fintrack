@@ -468,7 +468,10 @@
     "fromRate": "Aus Sparrate {rate}",
     "fromUnknownRate": "Aus einer Sparrate",
     "rateStays": "Die Änderung gilt nur für diese Transaktion. Die Sparrate bleibt unverändert.",
-    "cycleLocked": "Art, Betrag und Sparziel lassen sich nicht mehr ändern, weil dieser Durchlauf abgeschlossen ist."
+    "cycleLocked": "Art, Betrag und Sparziel lassen sich nicht mehr ändern, weil dieser Durchlauf abgeschlossen ist.",
+    "edit": "Transaktion bearbeiten",
+    "updated": "Transaktion gespeichert",
+    "gone": "Diese Transaktion gibt es nicht mehr, oder du kannst sie nicht mehr sehen."
   },
   "rate": {
     "name": "Sparrate",

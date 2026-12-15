@@ -14,12 +14,16 @@ import {
 } from '../../../testing/households';
 import {
   LEVEL_1,
+  answerCsrf,
+  choose,
+  click,
   failWith,
   http,
   me,
   openSignedIn,
   provideTestApp,
   textOf,
+  typeInto,
 } from '../../../testing/test-app';
 import { SessionService } from '../../core/auth/session.service';
 import { CLOCK } from '../../core/clock';
@@ -131,6 +135,62 @@ describe('S05 transaction', () => {
     it('says when that person has deleted the account', async () => {
       const { root } = await openBooking({ ...shared, createdByName: null }, {}, user);
       expect(maker(root)?.[2]).toBe('Deleted user');
+    });
+  });
+
+  describe('More actions', () => {
+    const more = (root: ParentNode) =>
+      root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]');
+    const items = () => [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    const sheet = () =>
+      document.body.querySelector<HTMLElement>('.pn-layer:not([inert]) .pn-sheet')!;
+
+    it('is missing for a member who may only view', async () => {
+      const viewer = sharedSummary({ role: 'member', canEdit: false });
+      const user = withHouseholds(me({}, 'en'), [viewer], SHARED_ID);
+      const { root } = await openBooking(bookingInfo({ householdId: SHARED_ID }), {}, user);
+      expect(more(root)).toBeNull();
+    });
+
+    it('is disabled offline, where the banner says why', async () => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      const { root, refresh } = await openBooking(bookingInfo());
+      more(root)?.click();
+      await refresh();
+      expect(items().map((item) => [textOf(item), item.disabled])).toEqual([['Edit', true]]);
+      expect(textOf(root.querySelector('pn-banner'))).toContain('You can make changes again');
+    });
+
+    it('edits the booking (B05); the page follows, also into another goal', async () => {
+      const booking = bookingInfo({ source: 'rate', rateId: rate.id });
+      const { root, refresh } = await openBooking(booking, { rates: [rate] });
+      more(root)?.click();
+      await refresh();
+      items()
+        .find((item) => textOf(item) === 'Edit')
+        ?.click();
+      await refresh();
+      const car = goalInfo({ id: 'car', name: 'Auto' });
+      http().expectOne(`/api/households/${PRIVATE_ID}/goals`).flush([goalInfo(), car]);
+      http().expectOne(URL).flush(booking);
+      await refresh();
+      expect(textOf(sheet())).toContain('From savings rate €45.00 monthly');
+      choose(sheet(), 'Savings goal', 'Auto');
+      typeInto(sheet(), 'amount', '20');
+      await refresh();
+      click(sheet(), 'Save changes');
+      await answerCsrf();
+      const request = http().expectOne({ method: 'PATCH', url: URL });
+      expect(request.request.body).toEqual({ goalId: 'car', amountCents: 2_000 });
+      request.flush({
+        booking: { ...booking, goalId: 'car', amountCents: 2_000, editedAt: edited },
+        goals: [car, goalInfo()],
+        events: [],
+      });
+      await refresh();
+      expect(head(root)).toBe('+ €20.00 Deposit');
+      expect(rows(root)[0]).toEqual(['Savings goal', 'Auto', '']);
+      expect(rows(root).at(-1)).toEqual(['Changed', '1 December, 18:30', '']);
     });
   });
 

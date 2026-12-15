@@ -1,15 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import type { BookingInfo, GoalInfo, RateInfo } from '@fintrack/shared';
-import { TranslocoDirective } from '@jsverse/transloco';
+import type { BookingInfo, BookingWriteResponse, GoalInfo, RateInfo } from '@fintrack/shared';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnAmount } from '@manni2805/pane/amount';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnCard } from '@manni2805/pane/card';
 import { PnIcon } from '@manni2805/pane/icon';
+import { PnIconButton } from '@manni2805/pane/icon-button';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
+import { type PnMenuItem, PnMenu, PnMenuTrigger } from '@manni2805/pane/menu';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
+import { PnTooltip } from '@manni2805/pane/tooltip';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
@@ -19,7 +23,9 @@ import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { LanguageService } from '../../i18n/language.service';
 import { BookingLink } from './booking-link';
+import { BookingSheet } from './booking-sheet';
 
 /** What S05 shows besides the booking itself. */
 interface BookingParts {
@@ -38,16 +44,22 @@ interface BookingParts {
 @Component({
   selector: 'ft-booking-page',
   imports: [
+    BookingSheet,
     LoadProblem,
     PageHeader,
     PnAmount,
     PnBanner,
     PnCard,
     PnIcon,
+    PnIconButton,
+    PnIconGroup,
     PnList,
     PnListRow,
+    PnMenu,
+    PnMenuTrigger,
     PnSectionHeader,
     PnSkeleton,
+    PnTooltip,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,7 +74,21 @@ interface BookingParts {
               : 'transaction.withdrawal'
             : 'transaction.one'
         );
-      <ft-page-header [title]="title" (navigate)="goBack()" />
+      <ft-page-header [title]="title" (navigate)="goBack()">
+        @if (menuItems().length > 0) {
+          <pn-icon-group pnTrailing [label]="t('common.moreActions')">
+            <pn-tooltip side="start" [label]="t('common.moreActions')">
+              <button
+                pnIconButton
+                icon="more"
+                [label]="t('common.moreActions')"
+                [pnMenuTrigger]="menu"
+              ></button>
+            </pn-tooltip>
+          </pn-icon-group>
+        }
+      </ft-page-header>
+      <pn-menu #menu [label]="title" [items]="menuItems()" />
       <div class="ft-page">
         @if (booking(); as current) {
           @if (!online()) {
@@ -150,6 +176,9 @@ interface BookingParts {
           <ft-load-problem [error]="problem" (retry)="load()" (back)="goBack()" />
         }
       </div>
+      @if (parts(); as shown) {
+        <ft-booking-sheet [goal]="shown.goal" (booked)="onBooked($event)" (outdated)="load()" />
+      }
     </ng-container>
   `,
 })
@@ -159,6 +188,8 @@ export class BookingPage {
   private readonly households = inject(HouseholdsService);
   private readonly router = inject(Router);
   private readonly link = inject(BookingLink);
+  private readonly transloco = inject(TranslocoService);
+  private readonly language = inject(LanguageService);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
   private readonly page = new HouseholdRecordPage<BookingInfo, BookingParts>({
@@ -188,6 +219,38 @@ export class BookingPage {
     const rate = this.parts()?.rate;
     return rate ? this.format.rate(rate) : undefined;
   });
+
+  /** “More actions”: only once the goal is known, and with the right to change it (ADR 0011). */
+  protected readonly menuItems = computed<PnMenuItem[]>(() => {
+    this.language.lang();
+    const goal = this.parts()?.goal;
+    if (!goal || !this.goals.mayChange(goal)) return [];
+    return [
+      {
+        label: this.transloco.translate('common.edit'),
+        icon: 'edit',
+        disabled: !this.online(),
+        onSelect: () => this.edit(),
+      },
+    ];
+  });
+  private readonly bookingSheet = viewChild(BookingSheet);
+
+  private edit(): void {
+    const booking = this.booking();
+    if (booking) this.bookingSheet()?.edit(booking, this.parts()?.rate ?? null);
+  }
+
+  /**
+   * Shows what the edit did; after “Pay out now” (B08) another booking was made, which can only
+   * change the goal here. The rate stays known, also when the booking has moved to another goal.
+   */
+  protected onBooked({ booking, goals }: BookingWriteResponse): void {
+    if (booking.id === this.booking()?.id) this.page.record.set(booking);
+    const goal = goals.find(({ id }) => id === this.booking()?.goalId);
+    this.page.parts.update((parts) => (parts && goal ? { ...parts, goal } : parts));
+    if (this.page.isReading()) this.load();
+  }
 
   /** The API has no address for a single rate, so this asks for the rates of the goal. */
   private async rateOf({ goalId, householdId, rateId }: BookingInfo): Promise<RateInfo | null> {
