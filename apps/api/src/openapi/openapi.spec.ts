@@ -53,6 +53,7 @@ describe('createOpenApiDocument', () => {
             'EMAIL_TAKEN',
             'RESET_TOKEN_INVALID',
             'LAST_ADMIN',
+            'LAST_INSTANCE_ADMIN',
             'ALREADY_MEMBER',
             'MAIL_DELIVERY_FAILED',
             'MFA_SIGN_IN_EXPIRED',

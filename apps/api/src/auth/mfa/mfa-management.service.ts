@@ -14,6 +14,7 @@ import { SessionService, type StartedSession } from '../session/session.service.
 import { lockUser } from '../sign-in/lock-user.js';
 import { type MfaStep, mfaChanged, mfaFailed } from './mfa-audit.js';
 import { codeInvalid, enrolmentExpired, notEnabled, passwordIncorrect } from './mfa-errors.js';
+import { MfaCodeCheck } from './mfa-code-check.service.js';
 import { MfaCodeLimiter } from './mfa-code-limiter.js';
 import { MfaPolicyService } from './mfa-policy.service.js';
 import {
@@ -43,6 +44,7 @@ export class MfaManagementService {
     private readonly currentPassword: CurrentPasswordService,
     private readonly limiter: RateLimiter,
     private readonly codes: MfaCodeLimiter,
+    private readonly codeCheck: MfaCodeCheck,
     private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -142,14 +144,8 @@ export class MfaManagementService {
     const outcome = await this.dataSource.transaction(async (manager): Promise<Outcome> => {
       const user = await lockUser(userId, manager);
       if (user === null) throw notEnabled();
-      const checked = await this.factors.verify(userId, proof.code, manager);
-      if (!checked.ok) return { refused: checked.reason };
-      await this.codes.accept(counted, manager);
-      if (checked.method === 'recoveryCode') {
-        const { recoveryCodesLeft } = checked;
-        const entry = mfaChanged('auth.mfa.recoveryCodeUsed', userId, { ip, recoveryCodesLeft });
-        await this.audit.record(entry, manager);
-      }
+      const refused = await this.codeCheck.use(proof.code, counted, ip, manager);
+      if (refused !== null) return { refused };
       return { result: await change(user, manager) };
     });
     if ('refused' in outcome) {

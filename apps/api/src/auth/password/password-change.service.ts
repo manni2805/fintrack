@@ -65,11 +65,13 @@ export class PasswordChangeService {
 
     const stored = await this.hasher.hash(dto.newPassword);
     return this.dataSource.transaction(async (manager) => {
-      await manager.query(
+      const [, updated] = (await manager.query(
         `UPDATE app_user SET password_hash = $2, password_pepper_id = $3, password_changed_at = $4
           WHERE id = $1`,
         [user.id, stored.hash, stored.pepperId, this.clock.now()],
-      );
+      )) as [unknown, number];
+      // The account was deleted while the password was checked.
+      if (updated === 0) throw new ApiException(401, ErrorCode.UNAUTHENTICATED);
       const endedSessions = await this.sessions.endAllOfUser(user.id, manager, session.id);
       await this.resetLinks.deleteUnused(user.id, manager);
       await this.currentPassword.clear(user.id, manager);

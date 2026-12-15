@@ -7,6 +7,7 @@ import { RateLimiter } from '../auth/rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
 import type { SignedInSession } from '../auth/session/auth.guard.js';
 import { SessionService } from '../auth/session/session.service.js';
+import { requireUser } from '../auth/sign-in/lock-user.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
@@ -62,6 +63,7 @@ export class SessionsService {
   ): Promise<{ current: boolean }> {
     const ip = await this.consume(session, request);
     return this.dataSource.transaction(async (manager) => {
+      await requireUser(session.userId, manager);
       const [row] = (await manager.query(
         `DELETE FROM user_session
           WHERE public_id = $1 AND user_id = $2 AND idle_expires_at > $3 AND absolute_expires_at > $3
@@ -88,6 +90,7 @@ export class SessionsService {
   async endOthers(session: SignedInSession, request: Request): Promise<void> {
     const ip = await this.consume(session, request);
     await this.dataSource.transaction(async (manager) => {
+      await requireUser(session.userId, manager);
       const endedSessions = await this.sessions.endAllOfUser(session.userId, manager, session.id);
       await this.audit.record(
         {

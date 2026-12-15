@@ -164,6 +164,13 @@ export interface PasswordChangeRequest {
   newPassword: string;
 }
 
+/** Body of `POST /api/auth/account/deletion` (B26). */
+export interface AccountDeletionRequest {
+  currentPassword: string;
+  /** Only with a second factor, and then needed: a code of the app or a recovery code. */
+  code?: string;
+}
+
 /** One entry of `GET /api/me/sessions` (S15); the current session first. */
 export interface SessionInfo {
   /** Random id for `DELETE /api/me/sessions/:publicId`; never the internal session id. */

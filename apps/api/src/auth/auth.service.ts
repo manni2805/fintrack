@@ -13,7 +13,7 @@ import { RateLimiter, perAddress } from './rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from './rate-limit/rate-limits.js';
 import type { SignedInSession } from './session/auth.guard.js';
 import { SessionService } from './session/session.service.js';
-import { lockUserWithPassword } from './sign-in/lock-user.js';
+import { lockUserWithPassword, requireUser } from './sign-in/lock-user.js';
 import {
   SignInCompletionService,
   type SignInResult,
@@ -116,6 +116,7 @@ export class AuthService {
   /** Ends the signed-in session and records the sign-out. */
   async logout(session: SignedInSession, request: Request): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
+      await requireUser(session.userId, manager);
       await this.sessions.end(session.id, manager);
       await this.audit.record(
         {

@@ -2,6 +2,7 @@ import { ErrorCode, type MeUser, type PreferencesResponse } from '@fintrack/shar
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AuthService } from '../auth/auth.service.js';
+import { requireUser } from '../auth/sign-in/lock-user.js';
 import { ApiException } from '../http/api-exception.js';
 import { UserPreferences } from '../identity/user-preferences.entity.js';
 import type { PreferencesUpdateRequestDto, ProfileUpdateRequestDto } from './dto/account.dto.js';
@@ -29,6 +30,13 @@ export class ProfileService {
     dto: PreferencesUpdateRequestDto,
   ): Promise<PreferencesResponse> {
     await this.dataSource.transaction(async (manager) => {
+      if (dto.activeHouseholdId !== undefined) {
+        // Before the preferences, as whoever ends a membership: the other way round both would wait.
+        await manager.query('SELECT 1 FROM household WHERE id = $1 FOR KEY SHARE', [
+          dto.activeHouseholdId,
+        ]);
+      }
+      await requireUser(userId, manager);
       if (dto.activeHouseholdId !== undefined) {
         const member = (await manager.query(
           'SELECT 1 FROM household_member WHERE household_id = $1 AND user_id = $2',

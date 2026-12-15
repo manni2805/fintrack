@@ -34,10 +34,16 @@ export class InstanceSettingsService implements OnApplicationBootstrap {
     return this.dataSource.manager.findOneByOrFail(InstanceSettings, { id: 1 });
   }
 
-  /** True while no user exists: the instance still needs its admin (A00). */
+  /**
+   * True while no user exists and the setup never ran: the instance still needs its admin (A00).
+   * Whoever comes first becomes the admin, so the setup never opens again, also if the instance
+   * should lose its admin or all of its users.
+   */
   async setupRequired(manager: EntityManager = this.dataSource.manager): Promise<boolean> {
     const [row] = (await manager.query(
-      'SELECT NOT EXISTS (SELECT 1 FROM app_user) AS required',
+      `SELECT NOT EXISTS (SELECT 1 FROM app_user)
+          AND NOT EXISTS (SELECT 1 FROM instance_settings WHERE setup_completed_at IS NOT NULL)
+          AS required`,
     )) as { required: boolean }[];
     return row?.required ?? true;
   }

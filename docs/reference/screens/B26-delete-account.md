@@ -12,6 +12,7 @@ Delete your own account.
 
 - Text “If you delete your account, this happens:” with a list: your private household and its data are deleted; in shared households the manager role passes to the longest-standing member; your bookings there remain as “Deleted user”; a shared household of which you are the last member is deleted
 - Password to confirm
+- With a second factor also a code of the authenticator app or a recovery code, as in [B30](B30-two-factor-sign-in.md)
 
 ## Action
 
@@ -24,9 +25,17 @@ Primary action: “Delete account” (`variant="destructive"`, `lg block`; Pane 
 - Cannot be undone. All sessions, tokens, notifications and push subscriptions are deleted, and the private household with all tax exemption data the user manages (persons, holders, years, orders, usages, shares). Persons in other users’ households linked to the user stay without a linked user (E2).
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+- The only instance admin cannot delete the account (`409 LAST_INSTANCE_ADMIN`); the role cannot be passed on yet.
+- Afterwards the browser is signed out; the same address can sign up again as a new user.
+
 ## Data
 
-- `DELETE /api/auth/account`
+- `POST /api/auth/account/deletion` with `{ currentPassword, code? }` → `204` ([API reference](../api.md#deleting-the-account)). Field errors `currentPassword: CURRENT_PASSWORD_INCORRECT` and, once the password is right, `code: MFA_CODE_INVALID`; `429` with the limits of the password change.
+- `GET /api/me/mfa` says whether a code is needed, `user.isInstanceAdmin` in `GET /api/auth/me` whether the instance admin rule can apply.
+
+## Implementation status
+
+- API since 2026-12-14. The sheet follows. Notifications, push subscriptions and tax exemption data do not exist yet; what happens to today's tables: [data model](../data-model.md#account-deletion).
 
 ## Pane components
 
