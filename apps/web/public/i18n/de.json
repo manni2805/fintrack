@@ -414,6 +414,14 @@
     "needsAccount": {
       "title": "Lege zuerst ein Konto an",
       "text": "Ein Sparziel gehört zu dem Konto, auf dem das Geld liegt. Dieser Haushalt hat noch keins."
+    },
+    "updated": "Sparziel gespeichert",
+    "gone": "Dieses Sparziel gibt es nicht mehr, oder du kannst es nicht mehr sehen.",
+    "delete": {
+      "action": "Sparziel löschen",
+      "title": "„{name}“ löschen?",
+      "text": "Das Ziel wird endgültig gelöscht, zusammen mit seinen Transaktionen, Sparraten und früheren Durchläufen. Das lässt sich nicht rückgängig machen.",
+      "done": "„{name}“ gelöscht"
     }
   },
   "transaction": {

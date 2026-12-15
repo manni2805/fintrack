@@ -6,9 +6,16 @@ import { PnSheet } from '@manni2805/pane/sheet';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
+import { Connectivity } from '../../core/network/connectivity';
 import { AccountActions } from '../accounts/account-actions';
-import { HouseholdFeedback } from '../household/household-feedback';
+import { HouseholdFeedback, isGone } from '../household/household-feedback';
 import { GoalSheet, type GoalSheetData } from './goal-sheet';
+
+/**
+ * How editing ended: the changed goal, `gone` when it no longer exists for the user (a toast has
+ * said so), or `undefined` when nothing changed.
+ */
+export type GoalResult = GoalInfo | 'gone' | undefined;
 
 /** What S02 and S03 do with savings goals: open the sheets and say in a toast how it ended. */
 @Injectable({ providedIn: 'root' })
@@ -21,6 +28,7 @@ export class GoalActions {
   private readonly sheet = inject(PnSheet);
   private readonly dialog = inject(PnDialog);
   private readonly transloco = inject(TranslocoService);
+  private readonly online = inject(Connectivity).online;
 
   /** B01 for the active household. A goal needs an account, so without one it offers B09. */
   async add(): Promise<void> {
@@ -36,10 +44,53 @@ export class GoalActions {
     const result = await this.sheet.open<GoalInfo | 'gone'>(GoalSheet, data, {
       title: this.transloco.translate('goal.create'),
     }).closed;
-    if (result === 'gone') {
-      this.feedback.notice('goal.listGone');
-      void this.goals.load();
-    } else if (result) this.feedback.done('goal.created');
+    if (result === 'gone') this.gone('goal.listGone');
+    else if (result) this.feedback.done('goal.created');
+  }
+
+  /** B02. */
+  async edit(goal: GoalInfo): Promise<GoalResult> {
+    const data: GoalSheetData = { goal };
+    const result = await this.sheet.open<GoalInfo | 'gone'>(GoalSheet, data, {
+      title: this.transloco.translate('goal.edit'),
+    }).closed;
+    if (result === 'gone') return this.gone();
+    if (result) this.feedback.done('goal.updated');
+    return result;
+  }
+
+  /** Asks, then deletes the goal for good with its bookings, savings rates and cycles. */
+  async remove(goal: GoalInfo): Promise<'deleted' | 'gone' | undefined> {
+    const t = (key: string) =>
+      this.transloco.translate<string>(`goal.delete.${key}`, { name: goal.name });
+    const confirmed = await this.dialog.confirm({
+      title: t('title'),
+      text: t('text'),
+      confirmLabel: t('action'),
+      cancelLabel: this.transloco.translate('common.cancel'),
+      kind: 'destructive',
+    });
+    if (!confirmed) return undefined;
+    if (!this.online()) {
+      this.feedback.offline();
+      return undefined;
+    }
+    try {
+      await this.goals.remove(goal.id);
+      this.feedback.done('goal.delete.done', { name: goal.name });
+      return 'deleted';
+    } catch (error) {
+      if (isGone(error)) return this.gone();
+      await this.feedback.failed(error);
+      return undefined;
+    }
+  }
+
+  /** Deleted or no longer shared meanwhile: says so and reads the list again. */
+  private gone(key = 'goal.gone'): 'gone' {
+    this.feedback.notice(key);
+    void this.goals.load();
+    return 'gone';
   }
 
   /** Who may create goals and see the accounts may also create accounts (ADR 0011). */

@@ -414,6 +414,14 @@
     "needsAccount": {
       "title": "Add an account first",
       "text": "A savings goal belongs to the account that holds the money. This household has none yet."
+    },
+    "updated": "Savings goal saved",
+    "gone": "This savings goal no longer exists, or you can no longer see it.",
+    "delete": {
+      "action": "Delete savings goal",
+      "title": "Delete “{name}”?",
+      "text": "The goal is deleted for good, with its transactions, savings rates and previous cycles. This can’t be undone.",
+      "done": "“{name}” deleted"
     }
   },
   "transaction": {

@@ -4,11 +4,15 @@ import type { BookingInfo, GoalCycleInfo, GoalInfo, RateInfo } from '@fintrack/s
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBadge } from '@manni2805/pane/badge';
 import { PnBanner } from '@manni2805/pane/banner';
+import { PnIconButton } from '@manni2805/pane/icon-button';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
+import { type PnMenuItem, PnMenu, PnMenuTrigger } from '@manni2805/pane/menu';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnSheetComponent } from '@manni2805/pane/sheet';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
+import { PnTooltip } from '@manni2805/pane/tooltip';
 import { GoalHeaderCard } from '../../building-blocks/goal/goal-header-card';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
@@ -18,7 +22,9 @@ import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { Connectivity } from '../../core/network/connectivity';
+import { LanguageService } from '../../i18n/language.service';
 import { accountBank } from '../accounts/account-view';
+import { GoalActions } from './goal-actions';
 
 /** What S03 shows besides the goal itself. */
 interface GoalParts {
@@ -43,17 +49,36 @@ interface GoalParts {
     PageHeader,
     PnBadge,
     PnBanner,
+    PnIconButton,
+    PnIconGroup,
     PnList,
     PnListRow,
+    PnMenu,
+    PnMenuTrigger,
     PnSectionHeader,
     PnSheetComponent,
     PnSkeleton,
+    PnTooltip,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header [title]="goal()?.name ?? t('nav.goals')" (navigate)="goToList()" />
+      <ft-page-header [title]="goal()?.name ?? t('nav.goals')" (navigate)="goToList()">
+        @if (menuItems().length > 0) {
+          <pn-icon-group pnTrailing [label]="t('common.moreActions')">
+            <pn-tooltip [label]="t('common.moreActions')">
+              <button
+                pnIconButton
+                icon="more"
+                [label]="t('common.moreActions')"
+                [pnMenuTrigger]="menu"
+              ></button>
+            </pn-tooltip>
+          </pn-icon-group>
+        }
+      </ft-page-header>
+      <pn-menu #menu [label]="goal()?.name ?? t('nav.goals')" [items]="menuItems()" />
       <div class="ft-page">
         @if (goal(); as current) {
           @if (!online()) {
@@ -179,8 +204,10 @@ interface GoalParts {
 })
 export class GoalPage {
   private readonly goals = inject(GoalsService);
+  private readonly actions = inject(GoalActions);
   private readonly accounts = inject(AccountsService);
   private readonly transloco = inject(TranslocoService);
+  private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
@@ -202,6 +229,22 @@ export class GoalPage {
   protected readonly error = this.page.error;
   protected readonly skeleton = delayedLoading(this.page.loading);
   protected readonly cyclesOpen = signal(false);
+  /** "More actions"; empty without the right to change the goal (ADR 0011). */
+  protected readonly menuItems = computed<PnMenuItem[]>(() => {
+    this.language.lang();
+    const goal = this.goal();
+    if (!goal || !this.goals.mayChange(goal)) return [];
+    const t = (key: string) => this.transloco.translate<string>(key);
+    return [
+      { label: t('goal.edit'), icon: 'edit', onSelect: () => void this.edit() },
+      {
+        label: t('goal.delete.action'),
+        icon: 'trash',
+        destructive: true,
+        onSelect: () => void this.remove(),
+      },
+    ];
+  });
   /** Name and bank of the account; nothing until the accounts are known. */
   protected readonly accountText = computed(() => {
     const account = this.accounts.list()?.find(({ id }) => id === this.goal()?.accountId);
@@ -219,6 +262,19 @@ export class GoalPage {
       ...(endRule.type === 'count' && { n: endRule.count }),
     });
     return `${next} · ${end}`;
+  }
+
+  private edit(): Promise<void> {
+    return this.page.run((goal) => this.actions.edit(goal));
+  }
+
+  private async remove(): Promise<void> {
+    const goal = this.goal();
+    if (!goal) return;
+    const result = await this.actions.remove(goal);
+    if (!this.page.shows(goal)) return;
+    if (result === 'deleted') this.goToList();
+    else if (result === 'gone') await this.page.load();
   }
 
   protected load(): void {

@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type GoalInfo } from '@fintrack/shared';
+import { PnDialog } from '@manni2805/pane/dialog';
+import { PnToast } from '@manni2805/pane/toast';
 import {
   GOAL_ID,
   NOW,
@@ -11,6 +13,7 @@ import {
 } from '../../../testing/accounts';
 import { cycleInfo, openGoal, rateInfo } from '../../../testing/goals';
 import {
+  PRIVATE_ID,
   SHARED_ID,
   answerRefresh,
   privateSummary,
@@ -19,13 +22,16 @@ import {
 } from '../../../testing/households';
 import {
   LEVEL_1,
+  answerCsrf,
   click,
   failWith,
   http,
   me,
   openSignedIn,
   provideTestApp,
+  settle,
   textOf,
+  typeInto,
 } from '../../../testing/test-app';
 import { SessionService } from '../../core/auth/session.service';
 import { CLOCK } from '../../core/clock';
@@ -191,5 +197,111 @@ describe('S03 savings goal', () => {
     await refresh();
     expect(TestBed.inject(Router).url).toBe('/goals');
     http().expectOne(`/api/households/${SHARED_ID}/goals`).flush([]);
+  });
+
+  describe('More actions', () => {
+    const DELETE = { method: 'DELETE', url: URL };
+    const more = (root: HTMLElement) =>
+      root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]');
+    /** Opens the menu and chooses `label`. */
+    const pick = async (root: HTMLElement, refresh: () => Promise<void>, label: string) => {
+      more(root)?.click();
+      await refresh();
+      const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+      expect(items.map(textOf)).toEqual(['Edit savings goal', 'Delete savings goal']);
+      items.find((item) => textOf(item) === label)?.click();
+      await settle();
+    };
+    const viewer = withHouseholds(
+      me({}, 'en'),
+      [sharedSummary({ role: 'member', canEdit: false })],
+      SHARED_ID,
+    );
+
+    it('is missing for a member who may only view', async () => {
+      const { root } = await openGoal(goalInfo({ householdId: SHARED_ID }), {}, viewer);
+      expect(more(root)).toBeNull();
+    });
+
+    it('edits the goal and shows it as saved', async () => {
+      const { root, refresh } = await openGoal(goalInfo());
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      await pick(root, refresh, 'Edit savings goal');
+      await refresh();
+      const sheet = document.body.querySelector<HTMLElement>('.pn-sheet ft-goal-sheet')!;
+      typeInto(sheet, 'target', '1,630');
+      await refresh();
+      click(sheet, 'Save changes');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'PATCH', url: URL })
+        .flush(goalInfo({ targetCents: 163_000 }));
+      await refresh();
+      // Lowered to what is saved: the goal is reached at once.
+      expect(textOf(root.querySelector('ft-goal-header-card'))).toContain('100%');
+      expect(toast).toHaveBeenCalledWith('Savings goal saved', { tone: 'success' });
+      document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+    });
+
+    describe('Delete savings goal', () => {
+      const remove = async (confirmed: boolean, goal = goalInfo()) => {
+        const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(confirmed);
+        const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+        const { root, refresh } = await openGoal(goal);
+        await pick(root, refresh, 'Delete savings goal');
+        return { root, refresh, confirm, toast };
+      };
+
+      it('says what goes with the goal, and does nothing on Cancel', async () => {
+        const { confirm } = await remove(false);
+        expect(confirm).toHaveBeenCalledWith({
+          title: 'Delete “Urlaub Portugal”?',
+          text: 'The goal is deleted for good, with its transactions, savings rates and previous cycles. This can’t be undone.',
+          confirmLabel: 'Delete savings goal',
+          cancelLabel: 'Cancel',
+          kind: 'destructive',
+        });
+        http().expectNone(DELETE);
+      });
+
+      it('deletes the goal and goes back to the list', async () => {
+        const { refresh, toast } = await remove(true);
+        await answerCsrf();
+        http().expectOne(DELETE).flush(null, { status: 204, statusText: 'No Content' });
+        await refresh();
+        expect(TestBed.inject(Router).url).toBe('/goals');
+        http().expectOne(`/api/households/${PRIVATE_ID}/goals`).flush([]);
+        expect(toast).toHaveBeenCalledWith('“Urlaub Portugal” deleted', { tone: 'success' });
+      });
+
+      it('shows “Not found” when the goal was deleted meanwhile', async () => {
+        const { root, refresh, toast } = await remove(true);
+        await answerCsrf();
+        failWith(DELETE, 404, ErrorCode.NOT_FOUND);
+        await settle();
+        failWith(URL, 404, ErrorCode.NOT_FOUND);
+        http().expectOne(`/api/households/${PRIVATE_ID}/goals`).flush([]);
+        await answerRefresh(me({}, 'en'));
+        await refresh();
+        expect(textOf(root.querySelector('pn-empty-state'))).toContain('Not found');
+        expect(toast.mock.calls[0]?.[0]).toContain('This savings goal no longer exists');
+      });
+
+      it('says why when it fails, and keeps the goal', async () => {
+        const { root, refresh, toast } = await remove(true);
+        await answerCsrf();
+        failWith(DELETE, 500, ErrorCode.INTERNAL_ERROR);
+        await refresh();
+        expect(toast.mock.calls[0]?.[1]).toEqual({ tone: 'danger' });
+        expect(textOf(root.querySelector(LEVEL_1))).toBe('Urlaub Portugal');
+      });
+
+      it('is not sent offline', async () => {
+        vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        const { toast } = await remove(true);
+        http().expectNone(DELETE);
+        expect(toast.mock.calls[0]?.[0]).toContain('You are offline.');
+      });
+    });
   });
 });
