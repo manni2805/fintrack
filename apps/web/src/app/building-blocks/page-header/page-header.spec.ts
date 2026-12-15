@@ -152,6 +152,13 @@ describe('PageHeader', () => {
   });
 
   describe('sub-page', () => {
+    it('opens the tooltip of Back below the button: above it is the edge of the window', async () => {
+      const fixture = TestBed.createComponent(Host);
+      await fixture.whenStable();
+      const back = (fixture.nativeElement as HTMLElement).querySelector('pn-tooltip');
+      expect(back?.classList).toContain('pn-tip-bottom');
+    });
+
     it('starts without a bar surface and gets it after 24 px of scrolling', async () => {
       const { fixture, root } = await render();
       const bar = root.querySelector('.ft-bar');

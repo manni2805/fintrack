@@ -2,6 +2,11 @@
 @defer (when relogin.open(); prefetch on idle) {
   <ft-relogin-dialog />
 }
-@defer (on idle) {
+<div class="ft-visually-hidden" role="status" aria-live="polite">
+  @defer (on immediate) {
+    <ft-toast-announcer />
+  }
+</div>
+@defer (on immediate) {
   <pn-toaster [bottom]="toasterBottom()" />
 }

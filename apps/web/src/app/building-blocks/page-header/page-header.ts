@@ -70,7 +70,7 @@ const SUB_THRESHOLD = 24;
       <div class="ft-bar" [class.ft-bar-flat]="!scrolled()">
         <pn-nav-bar mode="inline" [title]="title()" *transloco="let t">
           @if (back()) {
-            <pn-tooltip pnLeading [label]="t('common.back')">
+            <pn-tooltip pnLeading side="bottom" [label]="t('common.back')">
               <button
                 pnIconButton
                 icon="chevron-left"

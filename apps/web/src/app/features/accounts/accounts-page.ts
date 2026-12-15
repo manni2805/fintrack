@@ -80,7 +80,7 @@ import { LoadProblem } from './load-problem';
         />
         @if (mayAdd()) {
           <pn-icon-group pnTrailing [label]="t('nav.accounts')">
-            <pn-tooltip [label]="t('account.add')">
+            <pn-tooltip side="start" [label]="t('account.add')">
               <button
                 pnIconButton
                 icon="plus"

@@ -119,7 +119,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
-- The questions before leaving a household and before removing a member say that the person's accounts stay in the household without an owner; the last member reads that the household and all its data are deleted for good.
+- The questions before leaving a household and before removing a member say that the person's accounts stay in the household without an owner; the last member reads that the household and all its data are deleted for good. Whether somebody is the last one is read again before the question; if that fails, it names the deletion as possible.
 - “Enter the code.” is announced to screen readers every time an empty code is sent (A06, A07, B29, B30, D02), not only the first time.
 - Long words no longer leave the screen or break at a random letter at 320 px: long German words in titles break at their joints (“Wiederherstellungs-codes”), and a long household name on S13 or member name and e-mail address in B22 wrap inside their card or sheet.
 - Signing in again after the session expired (D02) keeps a choice whose save was waiting – an accent, the theme or the language on Settings – instead of showing the old value of the account again although the replayed save had stored the new one.

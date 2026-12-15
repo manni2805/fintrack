@@ -81,7 +81,7 @@ interface AccountGoals {
       <ft-page-header [title]="account()?.name ?? t('nav.accounts')" (navigate)="goToList()">
         @if (menuItems().length > 0) {
           <pn-icon-group pnTrailing [label]="t('common.moreActions')">
-            <pn-tooltip [label]="t('common.moreActions')">
+            <pn-tooltip side="start" [label]="t('common.moreActions')">
               <button
                 pnIconButton
                 icon="more"

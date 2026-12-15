@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnButton } from '@manni2805/pane/button';
-import { PnIcon } from '@manni2805/pane/icon';
 import { type HouseholdView, HouseholdSwitchSheet } from './household-switch-sheet';
 
 export type { HouseholdRole, HouseholdView } from './household-switch-sheet';
@@ -42,7 +41,7 @@ export type HouseholdSwitcherPlacement = 'title' | 'sidebar';
  */
 @Component({
   selector: 'ft-household-switcher',
-  imports: [HouseholdSwitchSheet, PnButton, PnIcon, TranslocoDirective],
+  imports: [HouseholdSwitchSheet, PnButton, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'classes()' },
   template: `
@@ -53,13 +52,14 @@ export type HouseholdSwitcherPlacement = 'title' | 'sidebar';
         pnButton
         variant="plain"
         size="sm"
+        trailingIcon="chevron-down"
         type="button"
         aria-haspopup="dialog"
         [attr.aria-expanded]="open()"
         [attr.aria-label]="t('household.switchLabel', { name: currentName })"
         (click)="show()"
       >
-        {{ currentName }}<pn-icon name="chevron-down" [size]="16" />
+        {{ currentName }}
       </button>
 
       <ft-household-switch-sheet

@@ -89,6 +89,11 @@ describe('S06 accounts', () => {
     expect(root.querySelector('button[aria-label="Back"]')).toBeNull();
   });
 
+  it('opens the tooltip of “+” into the window, so the page cannot be pushed sideways', async () => {
+    const { root } = await open([accountInfo()]);
+    expect(root.querySelector('ft-page-header pn-icon-group .pn-tip-start')).not.toBeNull();
+  });
+
   it('shows the initials of the bank, and without a bank the icon of the account type', async () => {
     const { root } = await open([
       accountInfo({ bankKey: 'trade-republic' }),
