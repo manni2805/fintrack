@@ -227,8 +227,10 @@
     "leave": {
       "action": "Haushalt verlassen",
       "title": "„{name}“ verlassen?",
-      "text": "Du siehst diesen Haushalt dann nicht mehr. Um zurückzukommen, brauchst du eine neue Einladung.",
-      "done": "Du hast „{name}“ verlassen"
+      "text": "Du siehst diesen Haushalt dann nicht mehr. Um zurückzukommen, brauchst du eine neue Einladung. Deine Konten bleiben ohne Besitzer im Haushalt.",
+      "done": "Du hast „{name}“ verlassen",
+      "lastText": "Du bist das letzte Mitglied. Der Haushalt und alle seine Daten werden endgültig gelöscht.",
+      "perhapsLastText": "Du siehst diesen Haushalt dann nicht mehr, und deine Konten bleiben ohne Besitzer darin. Bist du das letzte Mitglied, werden der Haushalt und alle seine Daten endgültig gelöscht."
     },
     "dissolve": {
       "action": "Haushalt auflösen",
@@ -244,7 +246,7 @@
       "makeMember": "Zum Mitglied machen",
       "remove": "Mitglied entfernen",
       "removeTitle": "{name} entfernen?",
-      "removeText": "{name} sieht diesen Haushalt dann nicht mehr. Für eine Rückkehr ist eine neue Einladung nötig.",
+      "removeText": "{name} sieht diesen Haushalt dann nicht mehr. Für eine Rückkehr ist eine neue Einladung nötig. Die Konten der Person bleiben ohne Besitzer im Haushalt.",
       "removed": "{name} entfernt",
       "stepDownTitle": "Als Verwalter zurücktreten?",
       "stepDownText": "Du verwaltest diesen Haushalt dann nicht mehr. Eine andere Person mit Verwalterrolle kann dich wieder zum Verwalter machen.",
@@ -275,11 +277,63 @@
       "checking": "Girokonto",
       "savings": "Tagesgeld",
       "depot": "Depot",
-      "cash": "Bargeld"
+      "cash": "Bargeld",
+      "other": "Sonstiges"
     },
     "checkBalance": "Kontostand prüfen",
     "add": "Konto anlegen",
-    "totalBalance": "Gesamtsaldo"
+    "totalBalance": "Gesamtsaldo",
+    "all": "Alle Konten",
+    "oldestBalance": "Ältester Stand vom {date}",
+    "banks": "{n, plural, =0 {Ohne Bank} one {# Bank} other {# Banken}}",
+    "upToDate": "Aktuell",
+    "upToDateOf": "{n} von {total}",
+    "upToDateHint": "In den letzten {days} Tagen geändert",
+    "manualNote": "Alle Konten werden von Hand gepflegt. Eine Verbindung zum Online-Banking gibt es in dieser Version nicht.",
+    "balance": "Kontostand",
+    "lastChanged": "Zuletzt geändert: {when}",
+    "checkBalanceText": "Der Kontostand wurde seit mehr als {days} Tagen nicht geändert. Prüfe, ob er noch stimmt.",
+    "details": "Details",
+    "field": {
+      "type": "Kontoart",
+      "bank": "Bank",
+      "name": "Name",
+      "namePlaceholder": "z. B. Girokonto, Sparschwein",
+      "bankOptional": "Bank (optional)",
+      "noBank": "Keine Bank",
+      "otherBank": "Andere Bank",
+      "bankName": "Name der Bank",
+      "balance": "Aktueller Kontostand",
+      "balanceHint": "Leer lassen für {zero}."
+    },
+    "goals": "Sparziele mit diesem Konto",
+    "noGoals": "Kein Sparziel nutzt dieses Konto.",
+    "recent": "Letzte Transaktionen",
+    "changeBalance": "Kontostand ändern",
+    "currently": "Aktuell {amount} auf „{name}“.",
+    "newBalance": "Neuer Kontostand",
+    "newBalanceHint": "Für ein leeres Konto gib {zero} ein.",
+    "saveBalance": "Kontostand speichern",
+    "balanceSaved": "Kontostand gespeichert",
+    "ignore": "Ignorieren",
+    "ignored": "Erinnerung für {days} Tage ausgeblendet",
+    "gone": "Dieses Konto gibt es nicht mehr, oder du kannst es nicht mehr sehen.",
+    "addText": "Du trägst den Kontostand selbst ein und änderst ihn, wann immer du willst.",
+    "added": "Konto angelegt",
+    "listGone": "Du kannst die Konten dieses Haushalts nicht mehr sehen.",
+    "edit": "Konto bearbeiten",
+    "updated": "Konto gespeichert",
+    "delete": {
+      "action": "Konto löschen",
+      "title": "„{name}“ löschen?",
+      "text": "Das Konto und sein Kontostand werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+      "done": "„{name}“ gelöscht",
+      "blockedTitle": "„{name}“ wird noch genutzt",
+      "blockedGoals": "Ordne diese Sparziele zuerst einem anderen Konto zu:",
+      "blockedHidden": "Sparziele nutzen dieses Konto, aber du kannst sie nicht sehen. Bitte eine Person mit Verwalterrolle, sie einem anderen Konto zuzuordnen.",
+      "understood": "Verstanden"
+    },
+    "overdrawn": "Konto überzogen"
   },
   "goal": {
     "create": "Sparziel anlegen",
@@ -321,19 +375,21 @@
     "doDeposit": "Einzahlen",
     "doWithdraw": "Auszahlen",
     "count": "{n, plural, one {# Transaktion} other {# Transaktionen}}",
-    "depositSaved": "Einzahlung gespeichert"
+    "depositSaved": "Einzahlung gespeichert",
+    "line": "{date} · {type}",
+    "lineRate": "{date} · Sparrate · {type}"
   },
   "rate": {
     "name": "Sparrate",
     "monthly": "{amount} monatlich"
   },
   "exemption": {
-    "order": "Freistellungs\u00adauftrag",
+    "order": "Freistellungs­auftrag",
     "usage": "Nutzung",
     "almostUsedUp": "Fast ausgeschöpft",
     "mode": {
-      "single": "Einzel\u00adveranlagung",
-      "joint": "Zusammen\u00adveranlagung"
+      "single": "Einzel­veranlagung",
+      "joint": "Zusammen­veranlagung"
     }
   },
   "settings": {
@@ -369,14 +425,22 @@
   "offline": {
     "title": "Du bist offline",
     "asOf": "Stand: {when}. Ändern geht wieder, sobald du online bist.",
-    "sheetHint": "Du bist offline. Ändern geht wieder, sobald du online bist."
+    "sheetHint": "Du bist offline. Ändern geht wieder, sobald du online bist.",
+    "notAvailable": {
+      "title": "Offline nicht verfügbar",
+      "body": "Diese Seite wurde noch nicht geöffnet."
+    }
   },
   "error": {
     "notSaved": {
       "title": "Nicht gespeichert",
       "body": "Speichern hat nicht geklappt. Deine Eingaben bleiben erhalten."
     },
-    "forbidden": "Dafür fehlt dir das Recht in diesem Haushalt."
+    "forbidden": "Dafür fehlt dir das Recht in diesem Haushalt.",
+    "notFound": {
+      "title": "Nicht gefunden",
+      "body": "Das gibt es nicht, oder du kannst es nicht sehen."
+    }
   },
   "errors": {
     "withdrawal": {
@@ -488,7 +552,8 @@
       "title": "Noch keine Sparziele"
     },
     "accounts": {
-      "title": "Noch keine Konten"
+      "title": "Noch keine Konten",
+      "body": "Lege deine Konten an und trage die Kontostände selbst ein – zum Beispiel ein Girokonto, ein Tagesgeldkonto oder ein Sparschwein."
     },
     "transactions": {
       "title": "Noch keine Transaktionen"
@@ -556,7 +621,7 @@
     },
     "copyFailed": "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn selbst.",
     "recovery": {
-      "title": "Wieder\u00adherstellungs\u00adcodes sichern",
+      "title": "Wieder­herstellungs­codes sichern",
       "keep": "Bewahre diese Codes außerhalb deines Handys auf, zum Beispiel auf Papier oder in einem Passwortmanager. Ohne sie kannst du dich nicht anmelden, wenn du das Handy verlierst.",
       "once": "Jeder Code gilt einmal. FinTrack zeigt sie nur jetzt.",
       "copy": "Kopieren",
@@ -575,7 +640,7 @@
       "codesLeft": "{n, plural, one {Noch # Wiederherstellungscode} other {Noch # Wiederherstellungscodes}}",
       "fewCodes": "{n, plural, =0 {Keine Wiederherstellungscodes mehr übrig.} one {Nur noch # Wiederherstellungscode übrig.} other {Nur noch # Wiederherstellungscodes übrig.}} Erstelle neue, bevor du sie brauchst.",
       "required": "Dieses FinTrack verlangt die Zwei-Faktor-Anmeldung, deshalb kannst du sie nicht ausschalten.",
-      "newCodes": "Neue Wieder\u00adherstellungs\u00adcodes",
+      "newCodes": "Neue Wieder­herstellungs­codes",
       "newCodesText": "Die alten Wiederherstellungscodes gelten dann nicht mehr. Gib zum Fortfahren dein aktuelles Passwort und einen Code ein.",
       "newCodesSubmit": "Neue Codes erstellen",
       "replace": "Authenticator ersetzen",

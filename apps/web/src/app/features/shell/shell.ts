@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -9,6 +16,7 @@ import { PnTooltip } from '@manni2805/pane/tooltip';
 import { filter, map } from 'rxjs';
 import { AppMark } from '../../building-blocks/app-mark/app-mark';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
+import { AccountsService } from '../../core/accounts/accounts.service';
 import { SessionService } from '../../core/auth/session.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
@@ -18,7 +26,8 @@ import { LanguageService } from '../../i18n/language.service';
 /**
  * The signed-in frame (`_foundations.md` → Navigation): `pn-app-shell` with a tab bar below
  * 840 px and the sidebar from there. Only entries whose pages exist are listed; each later slice
- * adds its own (Overview, Savings goals, Accounts, Tax exemption). "More" is phone only,
+ * adds its own (Overview, Savings goals, Tax exemption). "Accounts" is missing for a member who cannot
+ * see them; its badge counts the accounts with “Check balance”. "More" is phone only,
  * "Household" and "Settings" desktop only, in the groups "Manage" and "App"; the profile sits at
  * the bottom of the sidebar. From 1200 px the household switcher (B17) follows the app name in
  * the sidebar head; the narrow rail shows only the app mark.
@@ -74,6 +83,7 @@ export class Shell {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly session = inject(SessionService);
+  private readonly accounts = inject(AccountsService);
   protected readonly households = inject(HouseholdsService);
   protected readonly actions = inject(HouseholdActions);
   protected readonly online = inject(Connectivity).online;
@@ -90,10 +100,16 @@ export class Shell {
   /** The first path segment: `more`, `settings`, `profile`. */
   protected readonly active = computed(() => this.url().split(/[/?#]/)[1] ?? '');
 
-  /** From 1200 px the groups "Manage" (Household) and "App" (Settings); More is phone only. */
+  /** The areas of the household, then "Manage" (Household) and "App" (Settings); More is phone only. */
   protected readonly sections = computed<PnNavSection[]>(() => {
     this.language.lang();
     const t = (key: string) => this.transloco.translate(key);
+    const accounts: PnNavItem = {
+      value: 'accounts',
+      label: t('nav.accounts'),
+      icon: 'wallet',
+      badge: this.accounts.toCheck() || undefined,
+    };
     const household: PnNavItem = {
       value: 'household',
       label: t('nav.household'),
@@ -101,6 +117,7 @@ export class Shell {
       mobile: false,
     };
     return [
+      ...(this.accounts.visible() ? [{ items: [accounts] }] : []),
       { title: t('more.manage'), items: [household] },
       {
         title: t('more.app'),
@@ -111,6 +128,12 @@ export class Shell {
       },
     ];
   });
+
+  constructor() {
+    effect(() => {
+      if (this.households.activeId()) untracked(() => void this.accounts.load());
+    });
+  }
 
   protected open(value: string | undefined): void {
     if (value) void this.router.navigateByUrl(`/${value}`);

@@ -47,7 +47,7 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | B07     | Edit savings rate         | [B07-edit-savings-rate.md](B07-edit-savings-rate.md)                 |
 | B08     | Goal reached              | [B08-goal-reached.md](B08-goal-reached.md)                           |
 | B09     | Add account               | [B09-add-account.md](B09-add-account.md)                             |
-| B10     | Update balance            | [B10-update-balance.md](B10-update-balance.md)                       |
+| B10     | Change balance            | [B10-update-balance.md](B10-update-balance.md)                       |
 | B11     | Export transactions       | [B11-export-transactions.md](B11-export-transactions.md)             |
 | B12     | Add exemption order       | [B12-add-exemption-order.md](B12-add-exemption-order.md)             |
 | B13     | Enter usage               | [B13-enter-usage.md](B13-enter-usage.md)                             |

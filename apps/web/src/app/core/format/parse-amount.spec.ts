@@ -1,4 +1,5 @@
-import { MAX_AMOUNT_CENTS, parseAmountToCents } from './parse-amount';
+import { MAX_AMOUNT_CENTS } from '@fintrack/shared';
+import { parseAmountToCents, parseSignedAmountToCents } from './parse-amount';
 
 describe('parseAmountToCents', () => {
   describe('accepts the input formats of both languages (i18n.md → Formats)', () => {
@@ -50,10 +51,6 @@ describe('parseAmountToCents', () => {
     ])('%j → %i cents', (input, cents) => {
       expect(parseAmountToCents(input)).toBe(cents);
     });
-
-    it('is €999,999,999.99', () => {
-      expect(MAX_AMOUNT_CENTS).toBe(99_999_999_999);
-    });
   });
 
   describe('rejects', () => {
@@ -92,5 +89,25 @@ describe('parseAmountToCents', () => {
     ])('%s (%j)', (_, input) => {
       expect(parseAmountToCents(input)).toBeNull();
     });
+  });
+});
+
+describe('parseSignedAmountToCents', () => {
+  it.each([
+    ['1.234,5', 123450],
+    ['-1.234,5', -123450],
+    ['−45.00', -4500],
+    [' - 5 ', -500],
+    ['-999.999.999,99', -MAX_AMOUNT_CENTS],
+  ])('%j → %i cents', (input, cents) => {
+    expect(parseSignedAmountToCents(input)).toBe(cents);
+  });
+
+  it('never returns a negative zero', () => {
+    expect(Object.is(parseSignedAmountToCents('-0'), 0)).toBe(true);
+  });
+
+  it.each(['', '-', '--5', '+5', '5-', '-€5', '-1.000.000.000'])('rejects %j', (input) => {
+    expect(parseSignedAmountToCents(input)).toBeNull();
   });
 });

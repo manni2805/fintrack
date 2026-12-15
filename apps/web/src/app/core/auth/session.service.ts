@@ -1,21 +1,21 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import {
-  type ConfigResponse,
-  ErrorCode,
-  type LoginRequest,
-  type MeResponse,
-  type MeUser,
-  type MfaCodeRequest,
-  type PasswordChangeRequest,
-  type PasswordForgotRequest,
-  type PasswordResetRequest,
-  type PreferencesResponse,
-  type RegisterRequest,
-  type SetupRequest,
-  type SignInResponse,
-  type SignInStatus,
+import type {
+  ConfigResponse,
+  LoginRequest,
+  MeResponse,
+  MeUser,
+  MfaCodeRequest,
+  PasswordChangeRequest,
+  PasswordForgotRequest,
+  PasswordResetRequest,
+  PreferencesResponse,
+  RegisterRequest,
+  SetupRequest,
+  SignInResponse,
+  SignInStatus,
 } from '@fintrack/shared';
+import { ErrorCode } from '@fintrack/shared/error-code';
 import { type Observable, Subject, firstValueFrom } from 'rxjs';
 import { LanguageService } from '../../i18n/language.service';
 import { ApiError } from '../api/api-error';

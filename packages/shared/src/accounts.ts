@@ -1,3 +1,4 @@
+import { MAX_AMOUNT_CENTS } from './amounts.js';
 import type { BankKey } from './banks.js';
 
 /**
@@ -15,7 +16,7 @@ export const BANK_NAME_MAX_LENGTH = 60;
 export const ACCOUNTS_PER_HOUSEHOLD = 100;
 
 /** A balance is between −€999,999,999.99 and €999,999,999.99; an account can be overdrawn. */
-export const MAX_BALANCE_CENTS = 99_999_999_999;
+export const MAX_BALANCE_CENTS = MAX_AMOUNT_CENTS;
 export const MIN_BALANCE_CENTS = -MAX_BALANCE_CENTS;
 
 /**

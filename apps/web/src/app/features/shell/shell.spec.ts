@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
+import { accountInfo, outdatedCash } from '../../../testing/accounts';
 import {
   PRIVATE_ID,
   SHARED_ID,
@@ -19,6 +20,7 @@ import {
   settle,
   textOf,
 } from '../../../testing/test-app';
+import { CLOCK } from '../../core/clock';
 import { FakeWideQuery } from '../../../testing/wide-layout';
 import { WIDE_LAYOUT_QUERY } from '../../core/layout/wide-layout';
 import { OfflineCache } from '../../core/offline/offline-cache';
@@ -34,9 +36,10 @@ describe('shell and S14 More', () => {
       ...root.querySelectorAll('.pn-tabbar button, .pn-sidebar button, .pn-sidebar a'),
     ].map((e) => textOf(e));
     expect(labels.some((l) => l.includes('More'))).toBe(true);
+    expect(labels.some((l) => l.includes('Accounts'))).toBe(true);
     expect(labels.some((l) => l.includes('Settings'))).toBe(true);
     expect(labels.some((l) => l.includes('Household'))).toBe(true);
-    for (const later of ['Overview', 'Savings goals', 'Accounts', 'Tax exemption']) {
+    for (const later of ['Overview', 'Savings goals', 'Tax exemption']) {
       expect(labels.some((l) => l.includes(later))).toBe(false);
     }
   });
@@ -173,5 +176,71 @@ describe('shell and S14 More', () => {
       expect(document.querySelector('.pn-sheet input[name="name"]')).not.toBeNull();
       document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
     });
+  });
+});
+
+describe('the Accounts tab of the shell', () => {
+  const accountsOf = (id: string) => `/api/households/${id}/accounts`;
+  const households = (role: 'admin' | 'member') =>
+    withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary({ role })], SHARED_ID);
+  /** The entry in the tab bar and in the sidebar: label and badge. */
+  const entries = (root: HTMLElement) =>
+    ['.pn-tabbar button', '.pn-sidebar button']
+      .map((selector) =>
+        [...root.querySelectorAll(selector)].find((e) => textOf(e).includes('Accounts')),
+      )
+      .map((e) => (e ? textOf(e.querySelector('.pn-tab-count, .pn-sidebar-badge')) : null));
+
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideTestApp({ routes, accounts: 'backend' }),
+        { provide: CLOCK, useValue: () => new Date('2026-12-15T10:00:00.000Z') },
+      ],
+    }),
+  );
+  afterEach(() => http().verify());
+
+  it('counts the accounts that need a check, in the tab bar and the sidebar', async () => {
+    const { root, refresh } = await openSignedIn('/more');
+    expect(entries(root)).toEqual(['', '']);
+    http()
+      .expectOne(accountsOf(PRIVATE_ID))
+      .flush([accountInfo(), outdatedCash(), outdatedCash({ id: 'other' })]);
+    await refresh();
+    expect(entries(root)).toEqual(['2', '2']);
+  });
+
+  it('has no badge while every balance is up to date', async () => {
+    const { root, refresh } = await openSignedIn('/more');
+    http().expectOne(accountsOf(PRIVATE_ID)).flush([accountInfo()]);
+    await refresh();
+    expect(root.querySelector('.pn-tab-count, .pn-sidebar-badge')).toBeNull();
+  });
+
+  it('opens S06 without asking for the list a second time', async () => {
+    const { root, refresh } = await openSignedIn('/more');
+    root.querySelector<HTMLButtonElement>('.pn-tabbar button')?.click();
+    await refresh();
+    http().expectOne(accountsOf(PRIVATE_ID)).flush([accountInfo()]);
+    await refresh();
+    expect(textOf(root.querySelector('h1'))).toBe('Accounts');
+  });
+
+  it('is missing for a member who cannot see the accounts (404)', async () => {
+    const { root, refresh } = await openSignedIn('/more', null, households('member'));
+    expect(entries(root)).toEqual([null, null]);
+    failWith(accountsOf(SHARED_ID), 404, ErrorCode.NOT_FOUND);
+    await refresh();
+    expect(entries(root)).toEqual([null, null]);
+  });
+
+  it('appears for a member once the list shows that the balances are shared', async () => {
+    const { root, refresh } = await openSignedIn('/more', null, households('member'));
+    http()
+      .expectOne(accountsOf(SHARED_ID))
+      .flush([outdatedCash({ householdId: SHARED_ID })]);
+    await refresh();
+    expect(entries(root)).toEqual(['1', '1']);
   });
 });

@@ -1,13 +1,19 @@
 // Test helpers for the web app: the providers a page or service needs (HTTP with FinTrack's
 // interceptor against Angular's testing backend, router, Transloco with both translation files,
 // in-memory device storage) and small helpers for answering API requests. Used by specs only.
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import {
+  type HttpInterceptorFn,
+  HttpResponse,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { type EnvironmentProviders, type Provider, importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { type Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type {
+  AccountInfo,
   ConfigResponse,
   ErrorCode,
   FieldError,
@@ -16,6 +22,7 @@ import type {
   SessionInfo,
 } from '@fintrack/shared';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { of } from 'rxjs';
 import de from '../../public/i18n/de.json';
 import en from '../../public/i18n/en.json';
 import { apiInterceptor } from '../app/core/api/api.interceptor';
@@ -53,12 +60,31 @@ export interface TestAppOptions {
   deviceLanguage?: string;
   languageStorage?: Storage;
   appearanceStorage?: Storage;
+  /**
+   * What the API answers for the accounts of a household, which the shell reads on every page for its
+   * tab and badge (none by default). With `backend` the spec answers the request itself.
+   */
+  accounts?: AccountInfo[] | 'backend';
 }
+
+const ACCOUNTS_URL = /^\/api\/households\/[^/]+\/accounts$/;
+const answerAccounts =
+  (accounts: AccountInfo[]): HttpInterceptorFn =>
+  (request, next) =>
+    request.method === 'GET' && ACCOUNTS_URL.test(request.url)
+      ? of(new HttpResponse({ status: 200, body: accounts }))
+      : next(request);
 
 /** Providers for a spec that renders FinTrack pages or uses its services. */
 export function provideTestApp(options: TestAppOptions = {}): (Provider | EnvironmentProviders)[] {
+  const accounts = options.accounts ?? [];
   return [
-    provideHttpClient(withInterceptors([apiInterceptor])),
+    provideHttpClient(
+      withInterceptors([
+        apiInterceptor,
+        ...(accounts === 'backend' ? [] : [answerAccounts(accounts)]),
+      ]),
+    ),
     provideHttpClientTesting(),
     provideRouter(options.routes ?? []),
     importProvidersFrom(

@@ -2,10 +2,10 @@
 
 Source: screen catalogue → S06 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
 
-|                  |                                                                                          |
-| ---------------- | ---------------------------------------------------------------------------------------- |
-| Route (proposal) | `/accounts`                                                                              |
-| Navigation       | Tab “Accounts”. Large title. Badge on the tab = number of accounts with “Check balance”. |
+|            |                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------- |
+| Route      | `/accounts`                                                                              |
+| Navigation | Tab “Accounts”. Large title. Badge on the tab = number of accounts with “Check balance”. |
 
 ## Purpose
 
@@ -30,6 +30,15 @@ The household’s accounts with their balance; entry point to all bookings.
 - “Check balance”: balance not set for more than 30 days (`balance_updated_at`; setting the same amount counts) and not ignored on S07 within the last 30 days. The shared function `needsBalanceCheck()` decides.
 - The accounts are in the order they were created; a household has at most 100 (`409 ACCOUNT_LIMIT_REACHED`).
 - Logo order: the household’s own logo → initials (also when the own logo does not load). Initials: the first characters of the first two words of the bank name, as Pane's `Avatar`. No bank logos are bundled with FinTrack (`CLAUDE.md`: bank logos never go into the repository). Initials use neutral tokens; a brand colour would be allowed only as logo content.
+
+## Implementation status
+
+- Built in `features/accounts/accounts-page.ts`. `AccountsService` (`core/accounts/`) holds the accounts of the active household; the shell reads them for the tab and its badge, the page again when it opens or the household changes.
+- A member who cannot see the accounts (the API answers `404`) has no tab “Accounts”, and the page shows “Not found” with a way back. The app learns this from the list itself, because the sharing switches are not in `GET /api/auth/me`: admins see the tab at once, members when the list has arrived.
+- “+” and “Add account” in the empty state exist only for users who may create accounts ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)).
+- An account without a bank shows the icon of its type instead of initials, and the type instead of the bank name.
+- “Up to date” counts the balances set within the last 30 days, also when the reminder of an older one is ignored.
+- Not built yet: the bell (notifications), the row “All transactions” (with S08), own bank logos (S17, B27).
 
 ## Data
 

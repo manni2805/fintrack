@@ -31,6 +31,14 @@ class WithActions {}
 
 @Component({
   imports: [PageHeader],
+  template: `<ft-page-header large title="Accounts"
+    ><span pnSubtitle data-household>Private</span><span pnTrailing data-action>Add</span>
+  </ft-page-header>`,
+})
+class TabRoot {}
+
+@Component({
+  imports: [PageHeader],
   template: `<ft-page-header inSidebar title="Household"
     ><span pnTrailing data-action>Menu</span></ft-page-header
   >`,
@@ -104,6 +112,17 @@ describe('PageHeader', () => {
     });
   });
 
+  it('shows the household link below the large title and the actions next to it, once', async () => {
+    const fixture = TestBed.createComponent(TabRoot);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    for (const slot of ['[data-household]', '[data-action]']) {
+      const shown = root.querySelectorAll(slot);
+      expect(shown).toHaveLength(1);
+      expect(shown[0]?.closest('.ft-bar-large')).not.toBeNull();
+    }
+  });
+
   describe('page of the sidebar (inSidebar)', () => {
     it('is a tab root with its actions from 840 px and a sub-page below, also after a resize', async () => {
       const wide = new FakeWideQuery(true);
@@ -133,6 +152,13 @@ describe('PageHeader', () => {
   });
 
   describe('sub-page', () => {
+    it('opens the tooltip of Back below the button: above it is the edge of the window', async () => {
+      const fixture = TestBed.createComponent(Host);
+      await fixture.whenStable();
+      const back = (fixture.nativeElement as HTMLElement).querySelector('pn-tooltip');
+      expect(back?.classList).toContain('pn-tip-bottom');
+    });
+
     it('starts without a bar surface and gets it after 24 px of scrolling', async () => {
       const { fixture, root } = await render();
       const bar = root.querySelector('.ft-bar');

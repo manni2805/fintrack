@@ -1,6 +1,6 @@
-import { TestBed } from '@angular/core/testing';
+import { type ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { PnToaster } from '@manni2805/pane';
+import { PnToast, PnToaster } from '@manni2805/pane';
 import { http, me, provideTestApp, startSession, textOf } from '../testing/test-app';
 import { FakeWideQuery } from '../testing/wide-layout';
 import { App } from './app';
@@ -17,9 +17,16 @@ describe('App', () => {
     });
   });
 
+  /** The toaster is fetched right after the first render. */
+  const toaster = (fixture: ComponentFixture<App>) =>
+    vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect((fixture.nativeElement as HTMLElement).querySelector('pn-toaster')).not.toBeNull();
+    });
+
   const render = async () => {
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
+    await toaster(fixture);
     const toasterBottom = async () => {
       fixture.detectChanges();
       await fixture.whenStable();
@@ -35,6 +42,28 @@ describe('App', () => {
     expect(element.querySelector('router-outlet')).not.toBeNull();
     expect(element.querySelectorAll('pn-toaster')).toHaveLength(1);
     http().verify();
+  });
+
+  it('has the live region for toasts from the first render, before the toaster is loaded', () => {
+    TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('pn-toaster')).toBeNull();
+    const region = element.querySelector('.ft-visually-hidden[role="status"]');
+    expect(region?.getAttribute('aria-live')).toBe('polite');
+    expect(region?.textContent.trim()).toBe('');
+  });
+
+  it('shows and announces a toast from before the toaster was loaded', async () => {
+    TestBed.inject(PnToast).show('Saved early', { tone: 'success' });
+    const fixture = TestBed.createComponent(App);
+    await toaster(fixture);
+    const region = (fixture.nativeElement as HTMLElement).querySelector('[role="status"]');
+    await vi.waitFor(() => {
+      expect(textOf(document.body.querySelector('.pn-toaster'))).toContain('Saved early');
+      expect(textOf(region)).toBe('Saved early');
+    });
   });
 
   it('loads the re-login dialog only when a session expires (not in the initial bundle)', async () => {

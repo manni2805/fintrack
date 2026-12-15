@@ -1,3 +1,4 @@
+import { MAX_AMOUNT_CENTS } from './amounts.js';
 import type { GoalIcon } from './goal-icons.js';
 import type { GoalRatesSummary } from './rates.js';
 import type { RepeatRule } from './repeat-rule.js';
@@ -10,7 +11,7 @@ export const GOALS_PER_HOUSEHOLD = 100;
 
 /** The target is between €0.01 and €999,999,999.99. */
 export const MIN_GOAL_TARGET_CENTS = 1;
-export const MAX_GOAL_TARGET_CENTS = 99_999_999_999;
+export const MAX_GOAL_TARGET_CENTS = MAX_AMOUNT_CENTS;
 
 /**
  * Field error code on `name`: the household already has a savings goal with this name (B01; compared

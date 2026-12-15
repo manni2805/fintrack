@@ -227,8 +227,10 @@
     "leave": {
       "action": "Leave household",
       "title": "Leave “{name}”?",
-      "text": "You will no longer see this household. To come back you need a new invitation.",
-      "done": "You left “{name}”"
+      "text": "You will no longer see this household. To come back you need a new invitation. Your accounts stay in the household without an owner.",
+      "done": "You left “{name}”",
+      "lastText": "You are the last member. The household and all its data are deleted for good.",
+      "perhapsLastText": "You will no longer see this household, and your accounts stay in it without an owner. If you are the last member, the household and all its data are deleted for good."
     },
     "dissolve": {
       "action": "Dissolve household",
@@ -244,7 +246,7 @@
       "makeMember": "Make member",
       "remove": "Remove member",
       "removeTitle": "Remove {name}?",
-      "removeText": "{name} will no longer see this household. To come back, they need a new invitation.",
+      "removeText": "{name} will no longer see this household. To come back, they need a new invitation. Their accounts stay in the household without an owner.",
       "removed": "{name} removed",
       "stepDownTitle": "Step down as manager?",
       "stepDownText": "You will no longer manage this household. Another manager can make you a manager again.",
@@ -275,11 +277,63 @@
       "checking": "Checking account",
       "savings": "Savings account",
       "depot": "Depot",
-      "cash": "Cash"
+      "cash": "Cash",
+      "other": "Other"
     },
     "checkBalance": "Check balance",
     "add": "Add account",
-    "totalBalance": "Total balance"
+    "totalBalance": "Total balance",
+    "all": "All accounts",
+    "oldestBalance": "Oldest balance from {date}",
+    "banks": "{n, plural, =0 {No bank} one {# bank} other {# banks}}",
+    "upToDate": "Up to date",
+    "upToDateOf": "{n} of {total}",
+    "upToDateHint": "Changed in the last {days} days",
+    "manualNote": "All accounts are maintained by hand. There is no connection to online banking in this version.",
+    "balance": "Balance",
+    "lastChanged": "Last changed: {when}",
+    "checkBalanceText": "The balance has not been changed for more than {days} days. Check whether it is still correct.",
+    "details": "Details",
+    "field": {
+      "type": "Account type",
+      "bank": "Bank",
+      "name": "Name",
+      "namePlaceholder": "e.g. checking account, piggy bank",
+      "bankOptional": "Bank (optional)",
+      "noBank": "No bank",
+      "otherBank": "Other bank",
+      "bankName": "Name of the bank",
+      "balance": "Current balance",
+      "balanceHint": "Leave empty for {zero}."
+    },
+    "goals": "Savings goals using this account",
+    "noGoals": "No savings goal uses this account.",
+    "recent": "Recent transactions",
+    "changeBalance": "Change balance",
+    "currently": "Currently {amount} on “{name}”.",
+    "newBalance": "New balance",
+    "newBalanceHint": "For an empty account, enter {zero}.",
+    "saveBalance": "Save balance",
+    "balanceSaved": "Balance saved",
+    "ignore": "Ignore",
+    "ignored": "Reminder hidden for {days} days",
+    "gone": "This account no longer exists, or you can no longer see it.",
+    "addText": "You enter the balance yourself and change it whenever you like.",
+    "added": "Account added",
+    "listGone": "You can no longer see the accounts of this household.",
+    "edit": "Edit account",
+    "updated": "Account saved",
+    "delete": {
+      "action": "Delete account",
+      "title": "Delete “{name}”?",
+      "text": "The account and its balance are deleted for good. This can’t be undone.",
+      "done": "“{name}” deleted",
+      "blockedTitle": "“{name}” is still in use",
+      "blockedGoals": "Move these savings goals to another account first:",
+      "blockedHidden": "Savings goals use this account, but you can’t see them. Ask a manager to move them to another account.",
+      "understood": "Got it"
+    },
+    "overdrawn": "Overdrawn"
   },
   "goal": {
     "create": "Create savings goal",
@@ -321,7 +375,9 @@
     "doDeposit": "Deposit",
     "doWithdraw": "Withdraw",
     "count": "{n, plural, one {# transaction} other {# transactions}}",
-    "depositSaved": "Deposit saved"
+    "depositSaved": "Deposit saved",
+    "line": "{date} · {type}",
+    "lineRate": "{date} · Savings rate · {type}"
   },
   "rate": {
     "name": "Savings rate",
@@ -369,14 +425,22 @@
   "offline": {
     "title": "You are offline",
     "asOf": "As of: {when}. You can make changes again once you are online.",
-    "sheetHint": "You are offline. You can make changes again once you are online."
+    "sheetHint": "You are offline. You can make changes again once you are online.",
+    "notAvailable": {
+      "title": "Not available offline",
+      "body": "This page hasn’t been opened yet."
+    }
   },
   "error": {
     "notSaved": {
       "title": "Not saved",
       "body": "Saving didn’t work. Your entries are kept."
     },
-    "forbidden": "You don’t have permission for this in this household."
+    "forbidden": "You don’t have permission for this in this household.",
+    "notFound": {
+      "title": "Not found",
+      "body": "This doesn’t exist, or you can’t see it."
+    }
   },
   "errors": {
     "withdrawal": {
@@ -488,7 +552,8 @@
       "title": "No savings goals yet"
     },
     "accounts": {
-      "title": "No accounts yet"
+      "title": "No accounts yet",
+      "body": "Add your accounts and enter the balances yourself – for example a checking account, a savings account or a piggy bank."
     },
     "transactions": {
       "title": "No transactions yet"

@@ -1,12 +1,4 @@
-/**
- * The largest amount FinTrack accepts as input: €999,999,999.99. Far above any savings goal or
- * account balance of a household, far below `Number.MAX_SAFE_INTEGER`, so sums of many amounts
- * stay exact integers.
- *
- * TODO(first API that validates amounts): move this constant to `packages/shared`, so the API's DTO
- * validation and the web app use the same limit.
- */
-export const MAX_AMOUNT_CENTS = 99_999_999_999;
+import { MAX_AMOUNT_CENTS } from '@fintrack/shared';
 
 /** Digits, then optionally the last separator and one or two decimals. */
 const DECIMAL_PART = /^(.*)[.,](\d{1,2})$/;
@@ -47,4 +39,15 @@ export function parseAmountToCents(input: string): number | null {
   const max = String(MAX_AMOUNT_CENTS);
   if (cents.length > max.length || (cents.length === max.length && cents > max)) return null;
   return Number(cents);
+}
+
+/**
+ * As {@link parseAmountToCents}, but with an optional minus sign before the amount (`-` or `−`):
+ * the balance of an overdrawn account.
+ */
+export function parseSignedAmountToCents(input: string): number | null {
+  const [, minus, amount = ''] = /^\s*([-−]?)(.*)$/s.exec(input) ?? [];
+  const cents = parseAmountToCents(amount);
+  // Not `-cents` for zero: that would be a negative zero.
+  return minus && cents ? -cents : cents;
 }

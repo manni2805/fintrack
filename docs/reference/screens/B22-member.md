@@ -32,6 +32,7 @@ No primary action.
 - Built in `features/household/member-sheet.ts`, opened from a member row on S13 by admins.
 - "Can edit" exists only for members: managers may edit everything anyway. It applies at once and moves back if the change fails.
 - The user's own row offers "Make member" (step down, confirmed with `PnDialog.confirm()`) and no "Remove member" – leaving is on S13. `409 LAST_ADMIN` shows "Make someone else a manager first." above the buttons.
+- The question before “Remove member” says that the accounts of the person stay in the household without an owner.
 - A member who is gone (404) closes the sheet with a toast; S13 reads the household again whenever the sheet closes.
 
 ## Data

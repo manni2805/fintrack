@@ -28,7 +28,8 @@ const SUB_THRESHOLD = 24;
  * - **Tab root** (`large`): the large title (`h1`) on the page background, without a bar surface;
  *   after 44 px of scrolling a sticky compact bar with the same title fades in over the content.
  *   It repeats the title without being a heading and is hidden and inert until then. Content marked
- *   `pnTrailing` sits at the height of the large title and scrolls away with it.
+ *   `pnTrailing` sits at the height of the large title and scrolls away with it, content marked
+ *   `pnSubtitle` (the household link) below it.
  * - **Sub-page**: one sticky compact bar with Back (unless `back` is false) and the title as `h1`;
  *   at the top without a bar surface, the glass surface comes after 24 px of scrolling. Content
  *   marked `pnTrailing` (the page's `pn-icon-group`) goes to the right of the bar.
@@ -59,6 +60,9 @@ const SUB_THRESHOLD = 24;
       </div>
       <div class="ft-bar-large">
         <pn-nav-bar mode="large" [title]="title()">
+          <ng-container ngProjectAs="[pnSubtitle]"
+            ><ng-content select="[pnSubtitle]"
+          /></ng-container>
           <ng-container ngProjectAs="[pnTrailing]" [ngTemplateOutlet]="trailing" />
         </pn-nav-bar>
       </div>
@@ -66,7 +70,7 @@ const SUB_THRESHOLD = 24;
       <div class="ft-bar" [class.ft-bar-flat]="!scrolled()">
         <pn-nav-bar mode="inline" [title]="title()" *transloco="let t">
           @if (back()) {
-            <pn-tooltip pnLeading [label]="t('common.back')">
+            <pn-tooltip pnLeading side="bottom" [label]="t('common.back')">
               <button
                 pnIconButton
                 icon="chevron-left"
