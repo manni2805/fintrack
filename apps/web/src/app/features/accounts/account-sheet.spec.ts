@@ -6,7 +6,7 @@ import {
   ErrorCode,
 } from '@fintrack/shared';
 import { NOW, SAVINGS_ID, accountInfo } from '../../../testing/accounts';
-import { PRIVATE_ID, openSheet } from '../../../testing/households';
+import { answerRefresh, PRIVATE_ID, openSheet } from '../../../testing/households';
 import {
   answerCsrf,
   button,
@@ -231,6 +231,7 @@ describe('B09 account sheet', () => {
       click(sheet, 'Add account');
       await answerCsrf();
       failWith(POST, 404, ErrorCode.NOT_FOUND);
+      await answerRefresh(me({}, 'en'));
       await refresh();
       expect(await ref.closed).toBe('gone');
     });
@@ -297,6 +298,7 @@ describe('B09 account sheet', () => {
       click(sheet, 'Save changes');
       await answerCsrf();
       failWith(PATCH, 404, ErrorCode.NOT_FOUND);
+      await answerRefresh(me({}, 'en'));
       await refresh();
       expect(await ref.closed).toBe('gone');
     });

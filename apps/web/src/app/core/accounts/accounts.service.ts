@@ -11,8 +11,9 @@ import {
   canPerform,
   needsBalanceCheck,
 } from '@fintrack/shared';
-import { type Observable, firstValueFrom } from 'rxjs';
-import { type ApiError, toApiError } from '../api/api-error';
+import { ErrorCode } from '@fintrack/shared/error-code';
+import type { Observable } from 'rxjs';
+import { ApiError, toApiError } from '../api/api-error';
 import { SessionService } from '../auth/session.service';
 import { CLOCK } from '../clock';
 import { HouseholdsService } from '../households/households.service';
@@ -37,9 +38,9 @@ interface AccountsState {
 const isNotFound = (error: unknown): boolean => toApiError(error).status === 404;
 
 /** `null` instead of a 404: the user cannot see this part (ADR 0011). */
-async function visibleOrNull<T>(request: Observable<T>): Promise<T | null> {
+async function visibleOrNull<T>(answer: Promise<T>): Promise<T | null> {
   try {
-    return await firstValueFrom(request);
+    return await answer;
   } catch (error) {
     if (isNotFound(error)) return null;
     throw error;
@@ -51,10 +52,9 @@ async function visibleOrNull<T>(request: Observable<T>): Promise<T | null> {
  * and its badge, the pages read it again when they open; every change goes through here, so the
  * list, the total and the badge follow at once.
  *
- * Whether a member can see the accounts is not in the session: the sharing switches are only in
- * `GET /api/households/:hid`. The list says it as well – the API answers 404 while the balances are
- * not shared – so no second request is needed. Permissions come from the shared policy; the server
- * stays the authority.
+ * Whether the user can see the accounts says `HouseholdsService.can()`; without that right the list
+ * is not asked for. The API stays the authority: when it answers 404 all the same, the accounts are
+ * hidden and the rights are read again.
  */
 @Injectable({ providedIn: 'root' })
 export class AccountsService {
@@ -71,18 +71,20 @@ export class AccountsService {
     const state = this.state();
     return state?.householdId === this.households.activeId() ? state : null;
   });
+  /** The rights of the session; a signal of its own, so that only a change of it counts. */
+  readonly allowed = computed(() => this.households.can('accounts.read'));
+  private readonly refused = computed(() => this.current()?.hidden ?? false);
   /** The accounts in the order they were created; `null` until they are known. */
-  readonly list = computed(() => this.current()?.accounts ?? null);
-  readonly hidden = computed(() => this.current()?.hidden ?? false);
-  readonly error = computed(() => this.current()?.error ?? null);
+  readonly list = computed(() => (this.allowed() ? (this.current()?.accounts ?? null) : null));
+  /** Why there is no list, or no newer one. Without the right it is the 404 the API would answer. */
+  readonly error = computed(() => {
+    if (this.households.activeId() === null || this.allowed()) return this.current()?.error ?? null;
+    return new ApiError(404, ErrorCode.NOT_FOUND);
+  });
   /** How many accounts show “Check balance” (the badge of the tab). */
   readonly toCheck = computed(() => (this.list() ?? []).filter((a) => this.needsCheck(a)).length);
-  /** Whether the user has the area: admins always, members once the API has shown the list. */
-  readonly visible = computed(() => {
-    const household = this.households.active();
-    if (!household || this.hidden()) return false;
-    return household.role === 'admin' || this.list() !== null;
-  });
+  /** Whether the user has the area: the tab of the shell. */
+  readonly visible = computed(() => this.allowed() && !this.refused());
 
   constructor() {
     const subscription = inject(SessionService).ended.subscribe(() => this.state.set(null));
@@ -102,29 +104,19 @@ export class AccountsService {
   can(action: 'accounts.create'): boolean;
   can(action: Exclude<AccountAction, 'accounts.create'>, account: AccountInfo): boolean;
   can(action: AccountAction, account?: AccountInfo): boolean {
-    const household = account
-      ? this.households.households().find(({ id }) => id === account.householdId)
-      : this.households.active();
-    if (!household) return false;
-    // Only the balances matter here; who was given an account can see them.
-    const shared = account !== undefined || this.list() !== null;
-    return canPerform(
-      {
-        ...household,
-        shareBalances: shared,
-        shareGoals: false,
-        shareRates: false,
-        shareExemption: false,
-      },
-      action,
-      { ownsAccount: account?.ownedByMe === true },
+    if (!account) return this.visible() && this.households.can(action);
+    const household = this.households.membershipIn(account.householdId);
+    // Who was given an account can see it.
+    return (
+      household !== null &&
+      canPerform({ ...household, shareBalances: true }, action, { ownsAccount: account.ownedByMe })
     );
   }
 
-  /** Reads the list of the active household; a failure is in `error` and `hidden`. */
+  /** Reads the list of the active household, if the user may; a failure is in `error`. */
   load(): Promise<void> {
     const householdId = this.households.activeId();
-    if (householdId === null) return Promise.resolve();
+    if (householdId === null || !this.allowed()) return Promise.resolve();
     if (this.running?.householdId === householdId) return this.running.done;
     const done = this.read(householdId).finally(() => {
       if (this.running?.done === done) this.running = null;
@@ -139,7 +131,7 @@ export class AccountsService {
       let changes: number;
       do {
         changes = this.changes;
-        accounts = await firstValueFrom(
+        accounts = await this.households.send(
           this.http.get<AccountInfo[]>(`/api/households/${householdId}/accounts`),
         );
       } while (changes !== this.changes);
@@ -148,10 +140,7 @@ export class AccountsService {
       const error = toApiError(thrown);
       const hidden = error.status === 404;
       const accounts = hidden ? null : this.list();
-      const wasAdmin = this.households.active()?.role === 'admin';
       this.store({ householdId, accounts, hidden, error });
-      // An admin always sees the accounts: the role or the household is gone.
-      if (hidden && wasAdmin) await this.households.refresh().catch(() => undefined);
     }
   }
 
@@ -162,22 +151,35 @@ export class AccountsService {
 
   /** S07. The id comes from the address bar, so it must not reach another path. */
   get(id: string): Promise<AccountInfo> {
-    return firstValueFrom(this.http.get<AccountInfo>(`/api/accounts/${encodeURIComponent(id)}`));
+    return this.households.send(
+      this.http.get<AccountInfo>(`/api/accounts/${encodeURIComponent(id)}`),
+    );
   }
 
   /** The savings goals that use the account; `null` if the user cannot see the goals. */
-  goals(id: string): Promise<GoalInfo[] | null> {
-    return visibleOrNull(this.http.get<GoalInfo[]>(`/api/accounts/${id}/goals`));
+  async goals(account: AccountInfo): Promise<GoalInfo[] | null> {
+    if (!this.seesGoals(account)) return null;
+    return visibleOrNull(
+      this.households.send(this.http.get<GoalInfo[]>(`/api/accounts/${account.id}/goals`)),
+    );
   }
 
   /** The newest bookings of the goals on this account; `null` if the user cannot see the goals. */
   async recentBookings(account: AccountInfo): Promise<BookingInfo[] | null> {
+    if (!this.seesGoals(account)) return null;
     const page = await visibleOrNull(
-      this.http.get<BookingPage>(`/api/households/${account.householdId}/bookings`, {
-        params: { accountId: account.id, pageSize: RECENT_BOOKINGS },
-      }),
+      this.households.send(
+        this.http.get<BookingPage>(`/api/households/${account.householdId}/bookings`, {
+          params: { accountId: account.id, pageSize: RECENT_BOOKINGS },
+        }),
+      ),
     );
     return page?.items ?? null;
+  }
+
+  /** Not known for another household than the active one; the API says it then. */
+  private seesGoals({ householdId }: AccountInfo): boolean {
+    return householdId !== this.households.activeId() || this.households.can('goals.read');
   }
 
   /** B09. The same body can be sent again after a lost answer (ADR 0017). */
@@ -205,13 +207,13 @@ export class AccountsService {
 
   /** Deletes an account for good; `409 ACCOUNT_HAS_GOALS` while savings goals use it. */
   async remove(id: string): Promise<void> {
-    await firstValueFrom(this.http.delete<null>(`/api/accounts/${id}`));
+    await this.households.send(this.http.delete<null>(`/api/accounts/${id}`));
     this.edit((accounts) => accounts.filter((account) => account.id !== id));
   }
 
   /** Sends a change and puts the account it answers into the list, a new one at the end. */
   private async change(request: Observable<AccountInfo>): Promise<AccountInfo> {
-    const saved = await firstValueFrom(request);
+    const saved = await this.households.send(request);
     this.edit((accounts) => {
       if (this.state()?.householdId !== saved.householdId) return accounts;
       return accounts.some(({ id }) => id === saved.id)

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { type AccountInfo, ErrorCode } from '@fintrack/shared';
 import { NOW, SAVINGS_ID, accountInfo } from '../../../testing/accounts';
-import { openSheet } from '../../../testing/households';
+import { answerRefresh, openSheet } from '../../../testing/households';
 import {
   answerCsrf,
   button,
@@ -112,6 +112,7 @@ describe('B10 change balance', () => {
     click(sheet, 'Save balance');
     await answerCsrf();
     failWith(PUT, 403, ErrorCode.FORBIDDEN);
+    await answerRefresh(me({}, 'en'));
     await refresh();
     expect(textOf(sheet.querySelector('pn-banner'))).toContain('You don’t have permission');
   });
@@ -122,6 +123,7 @@ describe('B10 change balance', () => {
     click(sheet, 'Save balance');
     await answerCsrf();
     failWith(PUT, 404, ErrorCode.NOT_FOUND);
+    await answerRefresh(me({}, 'en'));
     await refresh();
     expect(await ref.closed).toBe('gone');
   });

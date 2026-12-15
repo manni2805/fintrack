@@ -192,15 +192,15 @@ describe('S06 accounts', () => {
     expect(textOf(rows(root)[0])).toContain('Spardose');
   });
 
-  it('is a page that does not exist for a member who cannot see the accounts (404)', async () => {
+  it('is a page that does not exist for a member who cannot see the accounts', async () => {
     const user = withHouseholds(
       me({}, 'en'),
       [privateSummary(), sharedSummary({ role: 'member', canEdit: true })],
       SHARED_ID,
+      { shareBalances: false },
     );
     const { root, refresh } = await openSignedIn('/accounts', null, user);
-    failWith(listOf(SHARED_ID), 404, ErrorCode.NOT_FOUND);
-    await refresh();
+    http().expectNone(listOf(SHARED_ID));
     expect(textOf(root.querySelector('pn-empty-state'))).toContain('Not found');
     expect(textOf(root)).not.toContain('Total balance');
     click(root, 'Back');

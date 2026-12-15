@@ -2,12 +2,11 @@
 import {
   type AccountInfo,
   type BookingInfo,
-  ErrorCode,
   type GoalInfo,
   type MeResponse,
 } from '@fintrack/shared';
 import { PRIVATE_ID } from './households';
-import { failWith, http, openSignedIn, settle } from './test-app';
+import { http, openSignedIn, settle } from './test-app';
 
 /** "Now" of the account specs; give it to `CLOCK`. */
 export const NOW = new Date('2026-12-15T10:00:00.000Z');
@@ -77,7 +76,7 @@ export const bookingInfo = (overrides: Partial<BookingInfo> = {}): BookingInfo =
   ...overrides,
 });
 
-/** Opens S07 for `account` and answers what it loads; `null` goals are a 404 (not visible). */
+/** Opens S07 for `account` and answers what it loads; with `null` goals the user cannot see them. */
 export async function openAccount(
   account: AccountInfo,
   options: { goals?: GoalInfo[] | null; bookings?: BookingInfo[]; user?: MeResponse } = {},
@@ -92,7 +91,7 @@ export async function openAccount(
   return page;
 }
 
-/** Answers the goals and the recent bookings of an account. */
+/** Answers the goals and the recent bookings of an account; nothing asks for `null` goals. */
 export function answerAccountParts(
   account: AccountInfo,
   goals: GoalInfo[] | null = [],
@@ -100,11 +99,7 @@ export function answerAccountParts(
 ): void {
   const goalsUrl = `/api/accounts/${account.id}/goals`;
   const bookingsUrl = `/api/households/${account.householdId}/bookings?accountId=${account.id}&pageSize=5`;
-  if (goals === null) {
-    failWith(goalsUrl, 404, ErrorCode.NOT_FOUND);
-    failWith(bookingsUrl, 404, ErrorCode.NOT_FOUND);
-    return;
-  }
+  if (goals === null) return;
   http().expectOne(goalsUrl).flush(goals);
   http()
     .expectOne(bookingsUrl)

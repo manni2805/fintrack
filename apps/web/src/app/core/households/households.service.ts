@@ -77,17 +77,25 @@ export class HouseholdsService {
 
   /** The membership in the active household with its sharing switches; `null` without one. */
   readonly membership = computed<HouseholdMembership | null>(() => {
-    const known = this.session.me()?.activeMembership;
-    if (known && known.householdId === this.activeId()) return known;
-    // Only after a switch whose new rights could not be read.
-    const household = this.active();
-    return household && { ...household, ...NOTHING_SHARED };
+    const id = this.activeId();
+    return id === null ? null : this.membershipIn(id);
   });
 
   constructor() {
     // Nothing of a previous user may stay (sign-out, another user signed in; ADR 0014).
     const subscription = this.session.ended.subscribe(() => this.summaries.set(null));
     inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
+  }
+
+  /**
+   * The membership in one of the user's households. The switches are known only for the active one;
+   * for another, or after a switch whose new rights could not be read, they count as off.
+   */
+  membershipIn(id: string): HouseholdMembership | null {
+    const known = this.session.me()?.activeMembership;
+    if (known?.householdId === id) return known;
+    const household = this.households().find((one) => one.id === id);
+    return household ? { ...household, ...NOTHING_SHARED } : null;
   }
 
   /** Whether the user may do it in the active household (ADR 0011). */

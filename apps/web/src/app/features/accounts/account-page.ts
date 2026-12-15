@@ -316,7 +316,7 @@ export class AccountPage {
         await this.households.switchTo(account.householdId);
       }
       const [goals, bookings] = await Promise.all([
-        this.accounts.goals(account.id),
+        this.accounts.goals(account),
         this.accounts.recentBookings(account),
       ]);
       if (load === this.loads) this.parts.set(goals && bookings && { goals, bookings });
