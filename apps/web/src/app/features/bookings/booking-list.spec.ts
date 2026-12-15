@@ -275,6 +275,8 @@ describe('ft-booking-list', () => {
     click(root, 'Reset filters');
     await refresh();
     expect(url()).toBe('/transactions');
+    // Not “No transactions yet” before that is known, and the button is still there.
+    expect(textOf(root.querySelector('pn-empty-state'))).toContain('No results');
     answer('page=1&pageSize=10', some(2));
     await refresh();
     expect(status(root)).toBe('2 transactions');

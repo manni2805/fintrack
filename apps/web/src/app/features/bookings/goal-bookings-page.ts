@@ -186,7 +186,7 @@ export class GoalBookingsPage {
   });
   /** Nothing to filter for a goal that has no bookings at all. */
   protected readonly hasEntries = computed(
-    () => this.type() !== null || this.list()?.total() !== 0 || this.cycles().length > 0,
+    () => !this.list()?.nothing() || this.cycles().length > 0,
   );
   protected readonly typeOf = typeOf;
   protected readonly types = computed(() => {

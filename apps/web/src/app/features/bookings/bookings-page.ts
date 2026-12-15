@@ -62,12 +62,12 @@ const options = (records: readonly { id: string; name: string }[]) =>
       <ft-page-header [title]="t('transaction.title')" (navigate)="leave()" />
       <div class="ft-page">
         @if (filter(); as current) {
-          @if (!online() && found() !== null) {
+          @if (!online() && list()?.known()) {
             <pn-banner tone="warning" [title]="t('offline.title')">
               {{ t('offline.sheetHint') }}
             </pn-banner>
           }
-          @if (found() !== 0 || narrowed()) {
+          @if (!list()?.nothing()) {
             <div class="ft-stack">
               <ft-filter-bar
                 [count]="hiddenFilters()"
@@ -144,7 +144,7 @@ export class BookingsPage {
   private readonly language = inject(LanguageService);
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
   private readonly format = inject(FormatService);
-  private readonly list = viewChild(BookingList);
+  protected readonly list = viewChild(BookingList);
 
   /** The years with bookings; `null` until they are known. */
   private readonly years = signal<{ householdId: string; years: readonly number[] } | null>(null);
@@ -176,8 +176,7 @@ export class BookingsPage {
   protected readonly skeleton = delayedLoading(
     computed(() => this.filter() === null && this.problem() === null),
   );
-  /** How many bookings the filters find; `null` until that is known. */
-  protected readonly found = computed(() => this.list()?.total() ?? null);
+
   protected readonly goalNames = computed(
     () => new Map(this.goals.list()?.map(({ id, name }) => [id, name])),
   );

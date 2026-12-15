@@ -80,7 +80,7 @@ import {
               [goalNames]="goalNames()"
               (open)="link.open($event)"
             />
-          } @else if (narrowed()) {
+          } @else if (!nothing()) {
             <pn-empty-state icon="search" [title]="t('empty.filter.title')">
               <button
                 pnButton
@@ -166,8 +166,12 @@ export class BookingList {
   private readonly moreButton = viewChild('moreButton', { read: ElementRef<HTMLElement> });
 
   protected readonly reader = new BookingListReader();
-  /** How many bookings the filter finds; `null` until that is known. */
-  readonly total = computed(() => this.reader.shown()?.total ?? null);
+  /** Whether `narrowed` was true for the entries that are shown, while others may be loading. */
+  private readonly shownNarrowed = signal(false);
+  /** Whether anything is known to show: the entries, or that there are none. */
+  readonly known = computed(() => this.reader.shown() !== null);
+  /** Nothing was booked at all, so there is nothing to filter either. */
+  readonly nothing = computed(() => this.reader.shown()?.total === 0 && !this.shownNarrowed());
   private readonly request = computed<ListRequest>(
     () => ({
       householdId: this.householdId(),
@@ -213,12 +217,14 @@ export class BookingList {
   private async show(request: ListRequest): Promise<void> {
     const before = this.reader.shown();
     const filtered = before !== null && !sameList(before, request);
+    const narrowed = this.narrowed();
     // Empty first, so that the same number is said again.
     if (filtered) this.announced.set('');
     const result = await this.reader.read(request);
     const shown = this.reader.shown();
     if (result === 'failed' && this.reader.error()?.status === 404) this.missing.emit();
     if (result !== 'shown' || !shown) return;
+    this.shownNarrowed.set(narrowed);
     if (filtered) {
       this.announced.set(this.transloco.translate('transaction.count', { n: shown.total }));
     }

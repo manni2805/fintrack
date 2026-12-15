@@ -80,6 +80,7 @@ describe('S08 all transactions', () => {
     click(root, 'Reset filters');
     await refresh();
     expect(url()).toBe('/transactions');
+    expect(root.querySelector('pn-segmented')).not.toBeNull();
     await answerBookings('', someBookings(2));
   });
 

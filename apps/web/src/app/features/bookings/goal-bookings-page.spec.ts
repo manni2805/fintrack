@@ -253,6 +253,16 @@ describe('S04 transactions of a savings goal', () => {
     expect(root.querySelector('pn-segmented')).toBeNull();
   });
 
+  it('keeps the types while they are reset', async () => {
+    const { root, refresh } = await open(goalInfo(), 'type=in&page=1&', [], { query: '?type=in' });
+    click(root, 'Reset filters');
+    await refresh();
+    expect(root.querySelector('pn-segmented')).not.toBeNull();
+    await answerList('page=1&', []);
+    await refresh();
+    expect(root.querySelector('pn-segmented')).toBeNull();
+  });
+
   it('does not exist when the API answers 404, and leads back to the goals', async () => {
     const { root, refresh } = await openSignedIn(PAGE);
     failWith(GOAL, 404, ErrorCode.NOT_FOUND);
