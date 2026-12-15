@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import type { AccountDeletionRequest, MeResponse } from '@fintrack/shared';
+import type { AccountDeletionRequest, HouseholdSummary, MeResponse } from '@fintrack/shared';
 import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
 import { CsrfService } from '../../core/api/csrf.service';
@@ -64,6 +64,17 @@ export class AccountDeletion {
       return;
     }
     await this.leave('deleted');
+  }
+
+  /**
+   * The names of the shared households that go with the account, because nobody else is in them. Read
+   * here and not through `HouseholdsService`, which would keep an answer that comes after the end.
+   */
+  async householdsWithoutOthers(): Promise<string[]> {
+    const households = await firstValueFrom(this.http.get<HouseholdSummary[]>('/api/households'));
+    return households
+      .filter(({ isPrivate, memberCount }) => !isPrivate && memberCount === 1)
+      .flatMap(({ name }) => name ?? []);
   }
 
   /** Whether the user is still signed in. If not, the app has moved on once this resolves. */

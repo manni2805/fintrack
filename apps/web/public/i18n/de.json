@@ -589,6 +589,17 @@
     "mfaOn": "An",
     "mfaOff": "Aus",
     "deletion": {
+      "title": "Konto löschen",
+      "hint": "Löscht dein Konto und deinen privaten Haushalt für immer.",
+      "intro": "Das lässt sich nicht rückgängig machen. Wenn du dein Konto löschst, passiert das:",
+      "private": "Dein privater Haushalt wird mit allem gelöscht, was darin ist.",
+      "manager": "Bist du in einem gemeinsamen Haushalt der einzige Verwalter, übernimmt das Mitglied, das am längsten dabei ist.",
+      "records": "Was du in gemeinsamen Haushalten eingetragen hast, bleibt dort. Deine Buchungen zeigen „Gelöschte Person“ statt deines Namens.",
+      "last": "Ein gemeinsamer Haushalt ohne weiteres Mitglied wird gelöscht.",
+      "lastNames": "Zurzeit: {names}.",
+      "proof": "Gib zum Löschen dein aktuelles Passwort ein.",
+      "proofWithCode": "Gib zum Löschen dein aktuelles Passwort und einen Code ein.",
+      "keep": "Konto behalten",
       "unanswered": "Keine Antwort von FinTrack. Dein Konto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal.",
       "notYet": "Keine Antwort von FinTrack. Dein Konto ist noch nicht gelöscht. Versuche es noch einmal."
     }

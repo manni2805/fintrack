@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   output,
   signal,
@@ -80,6 +81,8 @@ export class SecuritySection {
   private readonly manage = viewChild(MfaManageSheet);
 
   protected readonly mfa = signal<MfaStatusResponse | null>(null);
+  /** For the page: whether the second factor is on, as far as it is known (B26). */
+  readonly mfaEnabled = computed(() => this.mfa()?.enabled ?? false);
   /** Requests for the state so far, and the newest of them that was answered. */
   private reads = 0;
   private newestRead = 0;

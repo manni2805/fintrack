@@ -15,6 +15,7 @@ import { PnButton } from '@manni2805/pane/button';
 import { PnDialog } from '@manni2805/pane/dialog';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
+import { PnSheet } from '@manni2805/pane/sheet';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnTextField } from '@manni2805/pane/text-field';
 import { PnToast } from '@manni2805/pane/toast';
@@ -26,6 +27,7 @@ import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
 import type { AsksBeforeLeaving } from '../../core/routing/may-leave.guard';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { type DeleteAccountData, DeleteAccountSheet } from './delete-account-sheet';
 import { describeDevice } from './device';
 import { SecuritySection } from './security-section';
 
@@ -39,8 +41,8 @@ interface SessionRow {
 /**
  * S15 · Profile: the display name (`PATCH /api/me`; the e-mail is shown read-only until e-mail
  * change exists), "Security" (password and second factor) and the active sessions (the current one first, "Sign out"
- * for each other one and "Sign out everywhere else"), and "Sign out" (D01). Username, photo,
- * passkeys and "Delete account" (B26) come with later slices. Offline (read-only, ADR 0014) the
+ * for each other one and "Sign out everywhere else"), "Sign out" (D01) and "Delete account" (B26).
+ * Username, photo and passkeys come with later slices. Offline (read-only, ADR 0014) the
  * changes are disabled with the offline note; "Sign out" still ends the session on this device.
  */
 @Component({
@@ -161,6 +163,22 @@ interface SessionRow {
         <button pnButton variant="destructive" size="lg" block icon="logout" (click)="signOut()">
           {{ t('auth.signOut') }}
         </button>
+        <div>
+          <button
+            pnButton
+            variant="destructive"
+            size="lg"
+            block
+            icon="trash"
+            aria-describedby="ft-delete-account-hint"
+            (click)="deleteAccount()"
+          >
+            {{ t('profile.deletion.title') }}
+          </button>
+          <p id="ft-delete-account-hint" class="ft-section-hint t-footnote">
+            {{ t('profile.deletion.hint') }}
+          </p>
+        </div>
       </div>
     </ng-container>
   `,
@@ -170,6 +188,7 @@ export class ProfilePage implements AsksBeforeLeaving {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly dialog = inject(PnDialog);
+  private readonly sheet = inject(PnSheet);
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
   private readonly format = inject(FormatService);
@@ -281,6 +300,12 @@ export class ProfilePage implements AsksBeforeLeaving {
     } catch (error) {
       this.showError(error);
     }
+  }
+
+  protected deleteAccount(): void {
+    const data: DeleteAccountData = { needsCode: this.security()?.mfaEnabled() ?? false };
+    const title = this.transloco.translate('profile.deletion.title');
+    this.sheet.open(DeleteAccountSheet, data, { title });
   }
 
   protected go(url: string): void {
