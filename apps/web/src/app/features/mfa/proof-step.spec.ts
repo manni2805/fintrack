@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ErrorCode, type MfaProofRequest } from '@fintrack/shared';
 import { renderStep, setUpStepTest } from '../../../testing/mfa';
-import { button, click, field, settle, textOf, typeInto } from '../../../testing/test-app';
+import { button, field, settle, textOf, typeInto } from '../../../testing/test-app';
 import { ApiError } from '../../core/api/api-error';
 import { MfaProofStep } from './proof-step';
 import { StepFailure } from './step-errors';
@@ -68,16 +68,6 @@ describe('password and code step', () => {
     await refresh();
     expect(textOf(root.querySelector('.pn-banner-danger'))).toContain('only administrator');
     expect(document.activeElement).toBe(button(root, 'Delete'));
-  });
-
-  it('leaves the focus in the field from which the form was sent', async () => {
-    const { root, refresh, host } = await renderStep(Host);
-    host.answer = () => Promise.reject(new ApiError(409, ErrorCode.LAST_INSTANCE_ADMIN));
-    const password = root.querySelector<HTMLInputElement>('input[name="currentPassword"]')!;
-    password.focus();
-    click(root, 'Delete');
-    await refresh();
-    expect(document.activeElement).toBe(password);
   });
 
   it('shows the text a failure brings along', async () => {

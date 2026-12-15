@@ -1,11 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DOCUMENT,
-  DestroyRef,
-  ElementRef,
-  Injector,
-  afterNextRender,
   booleanAttribute,
   computed,
   inject,
@@ -20,6 +15,7 @@ import { PnButton } from '@manni2805/pane/button';
 import { PnCheckbox } from '@manni2805/pane/checkbox';
 import { PnSheetOffline } from '@manni2805/pane/sheet';
 import { PnTextField } from '@manni2805/pane/text-field';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import type { Message } from '../../core/api/error-message';
 import { Connectivity } from '../../core/network/connectivity';
@@ -93,7 +89,6 @@ let nextId = 0;
           </pn-banner>
         }
         <button
-          #submit
           pnButton
           type="submit"
           [variant]="destructive() ? 'destructive' : 'filled'"
@@ -128,14 +123,9 @@ export class MfaProofStep {
 
   protected readonly online = inject(Connectivity).online;
   protected readonly offlineId = `ft-mfa-proof-offline-${++nextId}`;
-  private readonly document = inject(DOCUMENT);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly injector = inject(Injector);
+  private readonly focusError = errorFocus();
   private readonly passwordField = viewChild<PnTextField>('passwordField');
   private readonly codeField = viewChild(MfaCodeField);
-  private readonly submit = viewChild<string, ElementRef<HTMLButtonElement>>('submit', {
-    read: ElementRef,
-  });
 
   protected readonly password = signal('');
   protected readonly code = signal('');
@@ -171,26 +161,11 @@ export class MfaProofStep {
       this.errors.show(error);
       if (this.errors.fields()['currentPassword']) this.passwordField()?.focus();
       else if (this.errors.fields()['code'] && this.codeField()) this.codeField()?.focus();
-      else this.focusAfterRendering();
+      // A code field that the API has just asked for, or the button.
+      else this.focusError();
     } finally {
       this.busy.set(false);
     }
-  }
-
-  /**
-   * The code field that the API has just asked for; otherwise the button the form was sent with: a
-   * browser takes the focus away from it while it is disabled.
-   */
-  private focusAfterRendering(): void {
-    if (this.destroyRef.destroyed) return;
-    afterNextRender(
-      () => {
-        const { activeElement, body } = this.document;
-        if (this.errors.fields()['code']) this.codeField()?.focus();
-        else if (!activeElement || activeElement === body) this.submit()?.nativeElement.focus();
-      },
-      { injector: this.injector },
-    );
   }
 
   protected switchKind(): void {
