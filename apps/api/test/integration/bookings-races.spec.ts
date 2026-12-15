@@ -249,4 +249,34 @@ describe('bookings under the household lock', () => {
       },
     );
   });
+
+  describe('POST /api/bookings/:id/restore', () => {
+    const restore = (person: Person, id: string) => () =>
+      t.send(person, 'post', `/bookings/${id}/restore`);
+
+    it('restores once for two requests', async () => {
+      const id = await seedBooking(t.app, hid, goal, { deletedAt: t.clock.now() });
+      const responses = await whileLocked(t.dataSource, householdLock(hid), [
+        restore('editor', id),
+        restore('admin', id),
+      ]);
+      expect(statuses(responses)).toEqual([200, 200]);
+      expect(await saved()).toBe(10_000);
+    });
+
+    it.each(CHANGES)(
+      'restores nothing if the member %s while the request waited',
+      async (_, change, status) => {
+        const id = await seedBooking(t.app, hid, goal, { deletedAt: t.clock.now() });
+        const [response] = await whileLocked(
+          t.dataSource,
+          householdLock(hid),
+          [restore('editor', id)],
+          change,
+        );
+        expect(response!.status).toBe(status);
+        expect((await t.storedBookings(hid))[0]!.deletedAt).not.toBeNull();
+      },
+    );
+  });
 });

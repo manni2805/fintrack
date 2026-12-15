@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { HouseholdAccessModule } from '../households/access/household-access.module.js';
 import { BookingsController } from './bookings.controller.js';
 import { BookingsService } from './bookings.service.js';
+import { DeletedCleanup } from './deleted-cleanup.js';
 import { GoalCyclesController } from './goal-cycles.controller.js';
 import { HouseholdBookingsController } from './household-bookings.controller.js';
 
@@ -9,6 +10,6 @@ import { HouseholdBookingsController } from './household-bookings.controller.js'
 @Module({
   imports: [HouseholdAccessModule],
   controllers: [HouseholdBookingsController, BookingsController, GoalCyclesController],
-  providers: [BookingsService],
+  providers: [BookingsService, DeletedCleanup],
 })
 export class BookingsModule {}

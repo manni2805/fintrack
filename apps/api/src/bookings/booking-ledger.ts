@@ -41,8 +41,14 @@ interface DeleteWrite {
   at: Date;
 }
 
+/** A deleted booking back into its cycle, if that is still the current one. */
+interface RestoreWrite {
+  kind: 'restore';
+  booking: Booking;
+}
+
 /** A write of one booking, with the booking as it is stored before it. */
-export type LedgerWrite = CreateWrite | UpdateWrite | DeleteWrite;
+export type LedgerWrite = CreateWrite | UpdateWrite | DeleteWrite | RestoreWrite;
 
 export interface LedgerResult<B extends Booking | null = Booking> {
   /** The booking as stored now; null after a delete. */
@@ -95,13 +101,17 @@ export class BookingLedger {
 
   /** Applies one write: checks it, stores the booking and reports the events. */
   static apply(manager: EntityManager, write: DeleteWrite): Promise<LedgerResult<null>>;
-  static apply(manager: EntityManager, write: CreateWrite | UpdateWrite): Promise<LedgerResult>;
+  static apply(
+    manager: EntityManager,
+    write: CreateWrite | UpdateWrite | RestoreWrite,
+  ): Promise<LedgerResult>;
   static apply(manager: EntityManager, write: LedgerWrite): Promise<LedgerResult<Booking | null>> {
     return new BookingLedger(manager, write.booking.householdId).apply(write);
   }
 
   private async apply(write: LedgerWrite): Promise<LedgerResult<Booking | null>> {
-    const before = write.kind === 'create' ? null : write.booking;
+    // A restore puts a booking in like a new one.
+    const before = write.kind === 'create' || write.kind === 'restore' ? null : write.booking;
     const targetId =
       write.kind === 'delete'
         ? null
@@ -118,6 +128,9 @@ export class BookingLedger {
     if (before !== null && before.cycleNo !== own.goal.cycleNo) {
       if (write.kind === 'update') return this.updateCompleted(own, write);
       goals.set(own.goal.id, await this.reopen(own.goal, before));
+    }
+    if (write.kind === 'restore' && write.booking.cycleNo !== own.goal.cycleNo) {
+      throw new ApiException(409, ErrorCode.RESTORE_NOT_POSSIBLE);
     }
     const after =
       write.kind === 'delete' ? null : this.afterWrite(write, target?.goal.cycleNo ?? 1);
@@ -139,7 +152,7 @@ export class BookingLedger {
     for (const { goal, savedCents } of goals.values()) {
       const result = saved.get(goal.id) ?? savedCents;
       const reached = savedCents < goal.targetCents && result >= goal.targetCents;
-      if (write.kind !== 'delete' && reached) {
+      if ((write.kind === 'create' || write.kind === 'update') && reached) {
         this.events.push({ type: 'goalReached', goalId: goal.id, cycleNo: goal.cycleNo });
       }
       const payout = after?.goalId === goal.id && after.type === 'out';
@@ -154,8 +167,9 @@ export class BookingLedger {
    * The booking as the write leaves it, in the current cycle of its goal. An edit counts as one only
    * if a value changes.
    */
-  private afterWrite(write: CreateWrite | UpdateWrite, cycleNo: number): Booking {
+  private afterWrite(write: Exclude<LedgerWrite, DeleteWrite>, cycleNo: number): Booking {
     if (write.kind === 'create') return { ...write.booking, cycleNo };
+    if (write.kind === 'restore') return { ...write.booking, deletedAt: null };
     const { booking, values, at } = write;
     return {
       ...booking,
@@ -168,11 +182,11 @@ export class BookingLedger {
   private async store(write: LedgerWrite, after: Booking | null): Promise<void> {
     if (write.kind === 'create') {
       await this.manager.insert(Booking, { ...write.booking, cycleNo: after?.cycleNo ?? 1 });
-    } else if (write.kind === 'delete') {
+    } else if (write.kind === 'delete' || write.kind === 'restore') {
       await this.manager.update(
         Booking,
         { householdId: this.householdId, id: write.booking.id },
-        { deletedAt: write.at },
+        { deletedAt: write.kind === 'delete' ? write.at : null },
       );
     } else if (after !== null && after.editedAt !== write.booking.editedAt) {
       const { goalId, cycleNo, type, amountCents, bookingDate, note, editedAt } = after;
@@ -250,10 +264,11 @@ export class BookingLedger {
   /**
    * What the user is told when the saved amount of a goal would leave its range: at the amount for
    * the goal the booking is in after the write (`target`), at the goal for the one it leaves. A
-   * delete takes something away and so cannot withdraw too much.
+   * delete takes something away and so cannot withdraw too much; a restore just comes too late.
    */
   private refusal(write: LedgerWrite, target: boolean, problem: BalanceProblem): ApiException {
     const { code, ...params } = problem;
+    if (write.kind === 'restore') return new ApiException(409, ErrorCode.RESTORE_NOT_POSSIBLE);
     if (write.kind !== 'delete') return fieldError(target ? 'amountCents' : 'goalId', code, params);
     if (code === 'WITHDRAWAL_EXCEEDS_SAVED') throw new Error('A delete withdrew money');
     return new ApiException(409, ErrorCode[code]);

@@ -1,4 +1,5 @@
 import {
+  BOOKING_RESTORE_MINUTES,
   type BookingCreateRequest,
   type BookingUpdateRequest,
   CYCLE_NEEDS_GOAL,
@@ -291,6 +292,32 @@ export class BookingsService {
         at,
       });
       return { goals: goals.map((goal) => goalDto(goal, household.membership)), events };
+    });
+  }
+
+  /**
+   * Brings a deleted booking back into its cycle (S05) within the undo window, for everybody who may
+   * edit the goals. A booking that is not deleted is answered as it is.
+   */
+  async restore(record: RecordContext): Promise<BookingWriteResponseDto> {
+    const now = this.clock.now();
+    return this.dataSource.transaction(async (manager) => {
+      const household = await this.records.requireLocked(record, 'goals.write', manager);
+      const booking = await manager.findOneByOrFail(Booking, {
+        householdId: record.householdId,
+        id: record.recordId,
+      });
+      if (booking.deletedAt === null) {
+        const goal = await readSavedGoal(manager, record.householdId, booking.goalId);
+        return this.response(manager, { booking, goals: [goal], events: [] }, household.membership);
+      }
+      if (now.getTime() - booking.deletedAt.getTime() > BOOKING_RESTORE_MINUTES * 60_000) {
+        throw new ApiException(409, ErrorCode.RESTORE_WINDOW_ENDED, {
+          minutes: BOOKING_RESTORE_MINUTES,
+        });
+      }
+      const result = await BookingLedger.apply(manager, { kind: 'restore', booking });
+      return this.response(manager, result, household.membership);
     });
   }
 

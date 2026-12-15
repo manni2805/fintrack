@@ -1,5 +1,5 @@
 import { BOOKING_RESTORE_MINUTES } from '@fintrack/shared';
-import { Body, Controller, Delete, Get, HttpCode, Patch } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   CurrentRecord,
@@ -84,5 +84,31 @@ export class BookingsController {
   })
   deleteBooking(@CurrentRecord() booking: RecordContext): Promise<BookingDeleteResponseDto> {
     return this.bookings.delete(booking);
+  }
+
+  @Post('restore')
+  @HttpCode(200)
+  @RecordAction('restorableBooking', 'goals.write')
+  @ApiOperation({
+    summary: 'Undo the delete of a booking',
+    description: `Within ${BOOKING_RESTORE_MINUTES} minutes of the delete, for everybody who may edit the goals; it puts the booking back into its cycle. A booking that is not deleted is answered as it is. Restoring the payout whose delete reopened a cycle completes the cycle again.`,
+  })
+  @ApiOkResponse({ type: BookingWriteResponseDto })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...forbiddenResponse })
+  @ApiResponse({
+    status: 404,
+    ...problemResponse(
+      'NOT_FOUND: no such booking, it was purged a day after the delete, or it is in a household whose goals the user cannot see.',
+    ),
+  })
+  @ApiResponse({
+    status: 409,
+    ...problemResponse(
+      'RESTORE_WINDOW_ENDED with `minutes`; RESTORE_NOT_POSSIBLE: its cycle is completed, or the saved amount would leave its range.',
+    ),
+  })
+  restoreBooking(@CurrentRecord() booking: RecordContext): Promise<BookingWriteResponseDto> {
+    return this.bookings.restore(booking);
   }
 }

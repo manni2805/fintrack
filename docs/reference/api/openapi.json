@@ -4184,6 +4184,78 @@
         ]
       }
     },
+    "/api/bookings/{id}/restore": {
+      "post": {
+        "description": "Within 10 minutes of the delete, for everybody who may edit the goals; it puts the booking back into its cycle. A booking that is not deleted is answered as it is. Restoring the payout whose delete reopened a cycle completes the cycle again.",
+        "operationId": "restoreBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingWriteResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such booking, it was purged a day after the delete, or it is in a household whose goals the user cannot see.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RESTORE_WINDOW_ENDED with `minutes`; RESTORE_NOT_POSSIBLE: its cycle is completed, or the saved amount would leave its range.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Undo the delete of a booking",
+        "tags": [
+          "bookings"
+        ]
+      }
+    },
     "/api/goals/{id}/cycles": {
       "get": {
         "description": "A payout that takes the last of the money of a repeating goal completes its cycle. The current cycle is not listed.",
