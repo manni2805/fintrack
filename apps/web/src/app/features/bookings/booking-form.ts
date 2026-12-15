@@ -6,6 +6,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   model,
   output,
   signal,
@@ -15,7 +16,9 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   BOOKING_NOTE_MAX_LENGTH,
   type BookingCreateRequest,
+  type BookingInfo,
   type BookingType,
+  type BookingUpdateRequest,
   type BookingWriteResponse,
   ErrorCode,
   type GoalInfo,
@@ -35,7 +38,7 @@ import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { hasErrorCode } from '../../core/api/api-error';
 import { type Message, fieldMessage, fieldMessages } from '../../core/api/error-message';
-import { rebalance } from '../../core/bookings/balance';
+import { type Balance, rebalance } from '../../core/bookings/balance';
 import { BookingsService } from '../../core/bookings/bookings.service';
 import { clientId } from '../../core/client-id';
 import { CLOCK } from '../../core/clock';
@@ -54,6 +57,8 @@ export interface BookingStart {
   goal: GoalInfo | null;
   /** “Pay out now” fills in the saved amount. */
   amountCents: number | null;
+  /** The booking to edit (B05); without one the form makes a new one. */
+  booking?: BookingInfo;
 }
 
 /**
@@ -73,11 +78,13 @@ type Errors = Partial<Record<Field, Message>>;
 let nextId = 0;
 
 /**
- * The form of B03 and B04: a deposit into a savings goal or a withdrawal from it. `BookingSheet`
- * shows it and makes a new one each time it opens.
+ * The form of B03, B04 and B05: a deposit into a savings goal or a withdrawal from it, new or to be
+ * edited. `BookingSheet` shows it and makes a new one each time it opens.
  *
  * The id of the booking is made with the form, so sending it again after a lost answer does not book
  * twice (ADR 0017); after the server has refused the time in it, the next try takes a new one.
+ *
+ * An edit sends only what has changed, and its limits start from what is saved without the booking.
  */
 @Component({
   selector: 'ft-booking-form',
@@ -155,10 +162,18 @@ let nextId = 0;
           size="lg"
           block
           [loading]="showBusy()"
-          [disabled]="busy() || !online()"
+          [disabled]="busy() || !online() || !changed()"
           [attr.aria-describedby]="online() ? null : offlineId"
         >
-          {{ t(type() === 'in' ? 'transaction.saveDeposit' : 'transaction.saveWithdrawal') }}
+          {{
+            t(
+              booking()
+                ? 'common.saveChanges'
+                : type() === 'in'
+                  ? 'transaction.saveDeposit'
+                  : 'transaction.saveWithdrawal'
+            )
+          }}
         </button>
       </div>
     </form>
@@ -198,8 +213,13 @@ export class BookingForm implements OnInit {
     amountCents: this.amountCents(),
     bookingDate: this.bookingDate(),
     goalId: this.goalId(),
-    note: this.note(),
+    note: this.note().trim() || null,
   }));
+
+  /** The booking to edit as the form started with it; `null` for a new one. */
+  protected readonly booking = computed(() => this.start().booking ?? null);
+  /** The booking as it is stored now: its amount counts for the limits. */
+  private readonly stored = linkedSignal(() => this.booking());
 
   /** The list of goals was read since the form opened. */
   private readonly goalsRead = signal(false);
@@ -216,17 +236,43 @@ export class BookingForm implements OnInit {
     this.choices().map(({ id, name }) => ({ value: id, label: name })),
   );
   private readonly goal = computed(() => this.choices().find(({ id }) => id === this.goalId()));
+  /** The goal that the booking to edit is in. */
+  private readonly storedGoal = computed(() =>
+    this.choices().find(({ id }) => id === this.stored()?.goalId),
+  );
+
+  /** What an edit sends, also the fields of an earlier try: its answer may have got lost. */
+  private readonly changes = computed<BookingUpdateRequest>(() => {
+    const booking = this.booking();
+    const changed = Object.entries(this.values()).filter(
+      ([key, value]) => value !== booking?.[key as keyof BookingInfo] || this.tried().includes(key),
+    );
+    return Object.fromEntries(changed) as BookingUpdateRequest;
+  });
+  private readonly tried = signal<readonly string[]>([]);
+  protected readonly changed = computed(
+    () => this.booking() === null || Object.keys(this.changes()).length > 0,
+  );
 
   /** What the goal has saved afterwards; `null` without a goal. */
   private readonly balance = computed(() => {
     const goal = this.goal();
+    const stored = this.stored();
     const entry = { type: this.type(), amountCents: this.amountCents() ?? 0 };
-    return goal ? rebalance(goal.savedCents, null, entry) : null;
+    return goal
+      ? rebalance(goal.savedCents, stored?.goalId === goal.id ? stored : null, entry)
+      : null;
   });
-  /** The saved amount of the goal would leave its range. */
-  private readonly outOfRange = computed<Message | undefined>(() => {
-    const problem = this.balance()?.problem;
-    return problem && fieldMessage(problem.code, problem.params);
+  /** The saved amount of the goal would leave its range, or that of the goal the booking leaves. */
+  private readonly outOfRange = computed<Errors>(() => {
+    const message = (problem?: Balance['problem']) =>
+      problem && fieldMessage(problem.code, problem.params);
+    const left = this.storedGoal();
+    const leaves = left !== undefined && this.goalId() !== left.id;
+    return {
+      amountCents: message(this.balance()?.problem),
+      goalId: leaves ? message(rebalance(left.savedCents, this.stored(), null).problem) : undefined,
+    };
   });
   /** “+ €25.00 · Balance afterwards €105.00”, also before an amount is entered. */
   protected readonly preview = computed(() => {
@@ -257,33 +303,49 @@ export class BookingForm implements OnInit {
       ERROR_IS_ABOUT[field].every((key) => values[key] === now[key]),
     ).map((field) => [field, errors[field]]);
     const shown = Object.fromEntries(holding) as Errors;
-    return { ...shown, amountCents: this.outOfRange() ?? shown.amountCents };
+    const { amountCents, goalId } = this.outOfRange();
+    return {
+      ...shown,
+      amountCents: amountCents ?? shown.amountCents,
+      goalId: goalId ?? shown.goalId,
+    };
   });
   protected readonly formError = signal<Message | null>(null);
   /** A booking is on its way. */
   readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
   private readonly focusError = errorFocus();
-  /** The goal as it was known at the first try. */
-  private before: GoalInfo | null = null;
+  /** The goals as they were known at the first try with each of them. */
+  private readonly before = new Map<string, GoalInfo>();
 
   ngOnInit(): void {
-    const { goal, amountCents } = this.start();
+    const { goal, amountCents, booking } = this.start();
     this.goalId.set(goal?.id);
     this.amount.setValue(amountCents);
-    void this.readGoals();
+    if (booking) {
+      this.bookingDate.set(booking.bookingDate);
+      this.note.set(booking.note ?? '');
+    }
+    void this.read();
   }
 
-  /** The saved amounts limit a withdrawal, so they have to be up to date. */
-  private async readGoals(): Promise<void> {
-    await this.goals.load();
+  /** The saved amounts and the stored booking set the limits, so they have to be up to date. */
+  private async read(): Promise<void> {
+    const booking = this.booking();
+    const [, stored] = await Promise.all([
+      this.goals.load(),
+      // Without an answer the booking stays as it was; saving says when it is gone.
+      booking && this.bookings.get(booking.id).catch(() => null),
+    ]);
     const read = this.goals.list() !== null && this.goals.error() === null;
-    if (read && this.households.activeId() === this.start().householdId) this.goalsRead.set(true);
+    if (!read || this.households.activeId() !== this.start().householdId) return;
+    if (stored) this.stored.set(stored);
+    this.goalsRead.set(true);
   }
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.busy() || !this.online()) return;
+    if (this.busy() || !this.online() || !this.changed()) return;
     this.formError.set(null);
     this.amount.markAsTouched();
     const { type, amountCents, bookingDate, note } = this.values();
@@ -292,21 +354,14 @@ export class BookingForm implements OnInit {
       goalId: goal ? undefined : fieldMessage('IS_NOT_EMPTY'),
       bookingDate: bookingDate ? undefined : { key: 'transaction.dateMissing', params: {} },
     });
-    const valid = this.amount.valid && !this.outOfRange();
+    const { amountCents: tooMuch, goalId: staysAway } = this.outOfRange();
+    const valid = this.amount.valid && !tooMuch && !staysAway;
     if (!goal || !bookingDate || amountCents === null || !valid) return this.focusError();
 
-    if (this.before?.id !== goal.id) this.before = goal;
-    const body: BookingCreateRequest = {
-      id: this.id,
-      goalId: goal.id,
-      type,
-      amountCents,
-      bookingDate,
-      note: note.trim() || null,
-    };
+    const body = { goalId: goal.id, type, amountCents, bookingDate, note };
     this.busy.set(true);
     try {
-      const answer = await this.bookings.create(this.start().householdId, body, this.before);
+      const answer = await this.send(body, goal);
       if (!this.destroyRef.destroyed) this.booked.emit(answer);
     } catch (error) {
       if (this.destroyRef.destroyed) return;
@@ -315,6 +370,20 @@ export class BookingForm implements OnInit {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private send(values: Omit<BookingCreateRequest, 'id'>, goal: GoalInfo) {
+    for (const one of [goal, this.storedGoal()]) {
+      if (one && !this.before.has(one.id)) this.before.set(one.id, one);
+    }
+    const booking = this.booking();
+    if (booking) {
+      const changes = this.changes();
+      this.tried.set(Object.keys(changes));
+      return this.bookings.update(booking, changes, [...this.before.values()]);
+    }
+    const before = this.before.get(goal.id) ?? goal;
+    return this.bookings.create(this.start().householdId, { id: this.id, ...values }, before);
   }
 
   private refuse(errors: Errors): void {
@@ -330,7 +399,7 @@ export class BookingForm implements OnInit {
     }
     // Stored by an earlier try, or the goal has changed: what the form knows is out of date.
     if (hasErrorCode(error, ErrorCode.ID_CONFLICT) || fields['goalId'] || fields['amountCents']) {
-      void this.readGoals();
+      void this.read();
     }
     this.focusError();
   }
