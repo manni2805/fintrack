@@ -38,11 +38,12 @@ The household’s accounts with their balance; entry point to all bookings.
 - “+” and “Add account” in the empty state exist only for users who may create accounts ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)).
 - An account without a bank shows the icon of its type instead of initials, and the type instead of the bank name.
 - “Up to date” counts the balances set within the last 30 days, also when the reminder of an older one is ignored.
-- Not built yet: the bell (notifications), the row “All transactions” (with S08), own bank logos (S17, B27).
+- The row “All transactions” ([S08](S08-all-transactions.md)) is there once something was booked (`GET …/bookings/years` is not empty), for members who can see the savings goals.
+- Not built yet: the bell (notifications), own bank logos (S17, B27).
 
 ## Data
 
-- `GET /api/households/:hid/accounts`
+- `GET /api/households/:hid/accounts`, `GET /api/households/:hid/bookings/years`
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 

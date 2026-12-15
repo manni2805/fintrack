@@ -43,10 +43,10 @@ One savings goal in detail: progress, key data, savings rates and bookings of th
 - A rate that runs “Until the goal” is ended by the API at its next due date, not by the deposit that reaches the goal, so it can still show as active until then. Undoing that deposit therefore leaves no ended rate behind.
 - After the payout of the last cent “Withdraw” is disabled, so the focus goes to “Deposit”.
 - Savings rates are read-only. The section is missing without the right to see them and when there are none. Dates are short, so that a rate fits two lines; on phones below 390 px a rate whose next and last date are both in another year ends in “…”.
-- Transactions: the last five of the current cycle; each opens [S05](S05-transaction.md). The page is read again when a deleted one comes back (“Undo”).
+- Transactions: the last five of the current cycle; each opens [S05](S05-transaction.md). “Show all” ([S04](S04-savings-goal-transactions.md)) is there once the goal has a transaction, also when only an earlier cycle has some. The page is read again when a deleted one comes back (“Undo”).
 - “Back” and deleting the goal lead to S02 with the segment the goal was opened from.
 - “More actions” is missing for a member who may only view. The question before deleting says that transactions, savings rates and previous cycles go with the goal and that this cannot be undone.
-- Not built yet: the bell, the notification “Goal reached”, “Show all” (S04), “Add savings rate” (B06) and opening a rate (B07).
+- Not built yet: the bell, the notification “Goal reached”, “Add savings rate” (B06) and opening a rate (B07).
 
 ## Data
 
