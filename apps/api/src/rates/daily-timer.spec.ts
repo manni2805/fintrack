@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DailyTimer, nextDailyTime } from './daily-timer.js';
 
@@ -78,6 +79,7 @@ describe('DailyTimer', () => {
   it('keeps firing after a task failed, and not twice for one morning', async () => {
     vi.setSystemTime(at('2027-01-10T12:00:00Z'));
     let calls = 0;
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     const timer = new DailyTimer(clock, 6, BERLIN);
     timer.start(async () => {
       calls += 1;
@@ -88,6 +90,11 @@ describe('DailyTimer', () => {
     await vi.advanceTimersToNextTimerAsync();
     await vi.advanceTimersToNextTimerAsync();
     expect(calls).toBe(2);
+    expect(logged).toHaveBeenCalledWith(
+      'The daily task failed',
+      expect.objectContaining({ errorName: 'Error' }),
+    );
+    logged.mockRestore();
     expect(new Date().toISOString()).toBe('2027-01-12T04:59:59.999Z');
     timer.stop();
   });
