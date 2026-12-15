@@ -74,6 +74,12 @@ export class AccountsController {
   @ApiResponse({ status: 401, ...unauthenticated })
   @ApiResponse({ status: 403, ...forbiddenResponse })
   @ApiResponse({ status: 404, ...notFound })
+  @ApiResponse({
+    status: 409,
+    ...problemResponse(
+      'ACCOUNT_HAS_GOALS: savings goals use the account; the answer does not say which.',
+    ),
+  })
   deleteAccount(@CurrentRecord() account: RecordContext): Promise<void> {
     return this.accounts.delete(account);
   }

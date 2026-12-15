@@ -58,8 +58,20 @@ export type {
 export { BALANCE_CHECK_DAYS, isBalanceCheckIgnored, needsBalanceCheck } from './balance-check.js';
 export { BANKS, bankByKey, isBankKey } from './banks.js';
 export type { Bank, BankKey } from './banks.js';
+export { MAX_CALENDAR_DATE, MIN_CALENDAR_DATE, isCalendarDate } from './calendar-date.js';
 export { CLIENT_ID_OUT_OF_WINDOW } from './client-id.js';
 export { ErrorCode, isErrorCode } from './error-code.js';
+export { GOAL_ICONS } from './goal-icons.js';
+export type { GoalIcon } from './goal-icons.js';
+export {
+  ACCOUNT_UNKNOWN,
+  GOALS_PER_HOUSEHOLD,
+  GOAL_NAME_MAX_LENGTH,
+  GOAL_NAME_TAKEN,
+  MAX_GOAL_TARGET_CENTS,
+  MIN_GOAL_TARGET_CENTS,
+} from './goals.js';
+export type { GoalCreateRequest, GoalInfo, GoalUpdateRequest } from './goals.js';
 export type { HealthResponse } from './health.js';
 export {
   HOUSEHOLD_ACTIONS,
@@ -126,3 +138,5 @@ export type {
   MailTemplate,
   PasswordResetMailParams,
 } from './mail.js';
+export { MAX_REPEAT_EVERY, REPEAT_TYPES, REPEAT_UNITS } from './repeat-rule.js';
+export type { RepeatRule, RepeatType, RepeatUnit } from './repeat-rule.js';

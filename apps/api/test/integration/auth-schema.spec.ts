@@ -63,7 +63,7 @@ describe('authentication schema', () => {
     return id;
   };
 
-  it('creates the tables of the authentication and household slices and of the accounts, and nothing for later slices', async () => {
+  it('creates the tables of the authentication and household slices, of the accounts and the savings goals, and nothing for later slices', async () => {
     const rows: { table_name: string }[] = await dataSource.query(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`,
     );
@@ -72,6 +72,7 @@ describe('authentication schema', () => {
       'app_invitation',
       'app_user',
       'audit_event',
+      'goal',
       'household',
       'household_invitation',
       'household_member',

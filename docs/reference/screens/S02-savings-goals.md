@@ -25,13 +25,13 @@ All savings goals of the household, split into active and reached.
 
 ## Rules
 
-- Sorted by due date, goals without a date last, then by name.
+- Sorted by due date, goals without a date last, then by name without regard to case; the API answers in this order. A household has at most 100 savings goals (`409 GOAL_LIMIT_REACHED`).
 - “Reached”: the current cycle is fully saved and (when repeating) not yet paid out.
-- Without edit rights (shared household, `can_edit` false) there is no “+”.
+- Without edit rights (shared household, `can_edit` false) there is no “+”. Nor for a member who can edit but cannot see the accounts (`share_balances` off): a goal needs an account.
 
 ## Data
 
-- `GET /api/households/:hid/goals` (with progress and rate summary)
+- `GET /api/households/:hid/goals` (implemented; progress follows with the bookings, the rate summary with the savings rates)
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 

@@ -1,4 +1,4 @@
-import type { ErrorCode, FieldError } from '@fintrack/shared';
+import { ErrorCode, type FieldError } from '@fintrack/shared';
 import { HttpException } from '@nestjs/common';
 
 /**
@@ -16,3 +16,7 @@ export class ApiException extends HttpException {
     super(code, status);
   }
 }
+
+/** 400 for one field of the request, with an error code of the service. */
+export const fieldError = (field: string, code: string) =>
+  new ApiException(400, ErrorCode.VALIDATION_FAILED, {}, { [field]: { code, params: {} } });

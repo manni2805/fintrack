@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import {
   ACCOUNT_NAME_TAKEN,
+  ACCOUNT_UNKNOWN,
   BANK_KEY_AND_NAME,
   CLIENT_ID_OUT_OF_WINDOW,
   ErrorCode,
+  GOAL_NAME_TAKEN,
   HOUSEHOLD_NAME_TAKEN,
   MAIL_DISABLED,
 } from '@fintrack/shared';
@@ -82,6 +84,8 @@ describe('error messages (ADR 0017)', () => {
     CLIENT_ID_OUT_OF_WINDOW,
     ACCOUNT_NAME_TAKEN,
     BANK_KEY_AND_NAME,
+    ACCOUNT_UNKNOWN,
+    GOAL_NAME_TAKEN,
   ])('translates the field error %s in both languages', (code) => {
     const error = new ApiError(
       400,

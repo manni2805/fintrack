@@ -55,15 +55,17 @@ export const householdNotFound = () => new ApiException(404, ErrorCode.NOT_FOUND
 /** 403: visible to the member, but not permitted (ADR 0011). */
 export const forbidden = () => new ApiException(403, ErrorCode.FORBIDDEN);
 
-/** Throws 404 or 403 unless the policy allows the action. */
+/** Throws 404 or 403 unless the policy allows every action; 404 wins, so nothing hidden shows. */
 export function authorize(
   membership: HouseholdMembership,
-  action: Action,
+  actions: Action | readonly Action[],
   context: PermissionContext = {},
 ): void {
-  const decision = householdPermission(membership, action, context);
-  if (decision === 'hide') throw householdNotFound();
-  if (decision === 'forbid') throw forbidden();
+  const decisions = [actions]
+    .flat()
+    .map((action) => householdPermission(membership, action, context));
+  if (decisions.includes('hide')) throw householdNotFound();
+  if (decisions.includes('forbid')) throw forbidden();
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

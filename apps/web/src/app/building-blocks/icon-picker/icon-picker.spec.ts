@@ -1,10 +1,11 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { GOAL_ICONS } from '@fintrack/shared';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import de from '../../../../public/i18n/de.json';
 import en from '../../../../public/i18n/en.json';
-import { GOAL_ICONS, provideFinTrackIcons } from '../../core/icons/fintrack-icons';
+import { provideFinTrackIcons } from '../../core/icons/fintrack-icons';
 import { provideIcuTranspiler } from '../../i18n/icu-transpiler';
 import { type AppLang, LanguageService } from '../../i18n/language.service';
 import { translocoConfig } from '../../i18n/transloco-config';

@@ -34,6 +34,7 @@ describe('redactSensitive', () => {
     'balanceCents',
     'balanceUpdatedAt',
     'savedCents',
+    'targetCents',
     'ip',
     'clientIp',
     'ipAddress',
