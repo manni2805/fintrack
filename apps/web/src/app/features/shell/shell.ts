@@ -100,12 +100,13 @@ export class Shell {
   );
 
   /**
-   * The first path segment: `more`, `settings`, `profile`. A booking (S05) belongs to its savings
-   * goal, so it keeps the tab of the goals.
+   * The first path segment: `more`, `settings`, `profile`. All transactions (S08) are a sub-page of the
+   * accounts; one of them (S05) belongs to its savings goal and has the tab of the goals.
    */
   protected readonly active = computed(() => {
-    const segment = this.url().split(/[/?#]/)[1] ?? '';
-    return segment === 'transactions' ? 'goals' : segment;
+    const [, segment = '', id] = (this.url().split(/[?#]/)[0] ?? '').split('/');
+    if (segment !== 'transactions') return segment;
+    return id ? 'goals' : 'accounts';
   });
 
   /** The areas of the household, then "Manage" (Household) and "App" (Settings); More is phone only. */

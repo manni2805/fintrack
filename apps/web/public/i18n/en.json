@@ -491,7 +491,13 @@
       "out": "Withdrawal restored"
     },
     "loadMore": "Load more",
-    "showAll": "Show all {n}"
+    "showAll": "Show all {n}",
+    "title": "Transactions",
+    "show": {
+      "all": "All",
+      "in": "Paid in",
+      "out": "Paid out"
+    }
   },
   "rate": {
     "name": "Savings rate",

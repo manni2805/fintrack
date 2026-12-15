@@ -491,7 +491,13 @@
       "out": "Auszahlung wiederhergestellt"
     },
     "loadMore": "Mehr laden",
-    "showAll": "Alle {n} anzeigen"
+    "showAll": "Alle {n} anzeigen",
+    "title": "Transaktionen",
+    "show": {
+      "all": "Alle",
+      "in": "Eingezahlt",
+      "out": "Ausgezahlt"
+    }
   },
   "rate": {
     "name": "Sparrate",
