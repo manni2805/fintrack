@@ -27,6 +27,7 @@ import { FormatService } from '../../core/format/format.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
+import { BookingLink } from '../bookings/booking-link';
 import { AccountActions, type AccountInUse } from './account-actions';
 import { accountBank } from './account-view';
 
@@ -38,8 +39,7 @@ interface AccountGoals {
 
 /**
  * S07 · Account: the balance, details, savings goals and last bookings of one account. An account
- * the user cannot see does not exist (404, ADR 0011). The rows of the bookings open nothing
- * until S05 exists.
+ * the user cannot see does not exist (404, ADR 0011).
  */
 @Component({
   selector: 'ft-account-page',
@@ -182,6 +182,7 @@ interface AccountGoals {
                   @let type =
                     t(booking.type === 'in' ? 'transaction.deposit' : 'transaction.withdrawal');
                   <pn-list-row
+                    chevron
                     [icon]="booking.type === 'in' ? 'arrow-down-left' : 'arrow-up-right'"
                     [title]="goalNames().get(booking.goalId) ?? type"
                     [subtitle]="
@@ -190,6 +191,7 @@ interface AccountGoals {
                         type,
                       })
                     "
+                    (click)="link.open(booking.id)"
                   >
                     <span pnValue>{{ format.signedMoney(booking.amountCents, booking.type) }}</span>
                   </pn-list-row>
@@ -217,6 +219,7 @@ export class AccountPage {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
+  protected readonly link = inject(BookingLink);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
   private readonly page = new HouseholdRecordPage<AccountInfo, AccountGoals>({

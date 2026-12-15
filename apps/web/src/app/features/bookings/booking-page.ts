@@ -19,6 +19,7 @@ import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { BookingLink } from './booking-link';
 
 /** What S05 shows besides the booking itself. */
 interface BookingParts {
@@ -157,6 +158,7 @@ export class BookingPage {
   private readonly goals = inject(GoalsService);
   private readonly households = inject(HouseholdsService);
   private readonly router = inject(Router);
+  private readonly link = inject(BookingLink);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
   private readonly page = new HouseholdRecordPage<BookingInfo, BookingParts>({
@@ -202,10 +204,9 @@ export class BookingPage {
     void this.router.navigateByUrl(url);
   }
 
-  /** The goal of the booking. */
+  /** Where the user came from; after a direct visit the goal of the booking. */
   protected goBack(): void {
     const booking = this.booking();
-    if (booking) this.go(`/goals/${booking.goalId}`);
-    else this.page.goToList();
+    void this.link.leave(booking ? `/goals/${booking.goalId}` : '/goals');
   }
 }

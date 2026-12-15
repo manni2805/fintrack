@@ -14,6 +14,7 @@ import {
   openAccount,
   outdatedCash,
 } from '../../../testing/accounts';
+import { answerBooking } from '../../../testing/bookings';
 import {
   PRIVATE_ID,
   SHARED_ID,
@@ -123,11 +124,26 @@ describe('S07 account', () => {
       ['Urlaub Portugal', '26 November · Savings rate · Deposit', '+ €10.00'],
       ['Urlaub Portugal', '1 November · Withdrawal', '− €45.00'],
     ]);
-    // The bookings open nothing until S05 exists.
-    expect(root.querySelectorAll('button.pn-row')).toHaveLength(1);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     root.querySelector<HTMLButtonElement>('button.pn-row')?.click();
     expect(navigate).toHaveBeenCalledWith(`/goals/${GOAL_ID}`);
+  });
+
+  it('opens a booking (S05), whose Back returns here', async () => {
+    const { root, refresh } = await openAccount(accountInfo(), { bookings: [bookingInfo()] });
+    const router = TestBed.inject(Router);
+    section(root, 'Recent transactions')?.querySelector<HTMLButtonElement>('button')?.click();
+    await refresh();
+    expect(router.url).toBe(`/transactions/${bookingInfo().id}`);
+    await answerBooking(bookingInfo());
+    await refresh();
+
+    root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
+    await refresh();
+    expect(router.url).toBe(`/accounts/${SAVINGS_ID}`);
+    http().expectOne(URL).flush(accountInfo());
+    await settle();
+    answerAccountParts(accountInfo());
   });
 
   it('says so when no goal uses the account and nothing was booked', async () => {

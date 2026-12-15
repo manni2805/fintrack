@@ -11,7 +11,8 @@ import {
   bookingInfo,
   goalInfo,
 } from '../../../testing/accounts';
-import { cycleInfo, openGoal, rateInfo } from '../../../testing/goals';
+import { answerBooking } from '../../../testing/bookings';
+import { answerGoalParts, cycleInfo, openGoal, rateInfo } from '../../../testing/goals';
 import {
   PRIVATE_ID,
   SHARED_ID,
@@ -158,7 +159,7 @@ describe('S03 savings goal', () => {
     expect(rates?.querySelector('button')).toBeNull();
   });
 
-  it('shows the bookings of the current cycle, read-only', async () => {
+  it('shows the bookings of the current cycle', async () => {
     const { root } = await openGoal(goalInfo(), {
       bookings: [
         bookingInfo({ source: 'rate', bookingDate: '2026-12-13', amountCents: 4_500 }),
@@ -172,7 +173,33 @@ describe('S03 savings goal', () => {
       ['Withdrawal', '1 November', '− €10.00'],
       ['Deposit', 'Today', '+ €10.00'],
     ]);
-    expect(bookings?.querySelector('button')).toBeNull();
+  });
+
+  it('opens a booking (S05), whose Back returns as the user left this page', async () => {
+    const { root, refresh } = await openGoal(goalInfo(), { bookings: [bookingInfo()] });
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl(router.url, {
+      state: { goalsUrl: '/goals?show=reached' },
+      onSameUrlNavigation: 'reload',
+    });
+    row(root, 'Deposit')?.click();
+    await refresh();
+    expect(router.url).toBe(`/transactions/${bookingInfo().id}`);
+    await answerBooking(bookingInfo());
+    await refresh();
+
+    root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
+    await refresh();
+    expect(router.url).toBe(`/goals/${GOAL_ID}`);
+    http().expectOne(URL).flush(goalInfo());
+    await settle();
+    answerGoalParts(goalInfo());
+    await refresh();
+
+    root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
+    await refresh();
+    expect(router.url).toBe('/goals?show=reached');
+    http().expectOne(`/api/households/${PRIVATE_ID}/goals`).flush([]);
   });
 
   it('does not exist when the API answers 404, and leads back to the goals', async () => {
