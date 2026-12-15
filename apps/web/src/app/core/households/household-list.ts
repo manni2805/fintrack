@@ -45,8 +45,8 @@ export async function visibleOrNull<T>(answer: Promise<T>): Promise<T | null> {
 
 /**
  * The records of one kind in the active household, for the service of that kind: create it in a
- * field, as it uses `inject()`. Every change goes through `save()`, `put()` or `remove()`, so the pages and
- * the shell follow at once; after a switch nothing of the old household is shown.
+ * field, as it uses `inject()`. Every change goes through `save()`, `put()` or `remove()`, so the
+ * pages and the shell follow at once; after a switch nothing of the old household is shown.
  *
  * Whether the user can see the records says `HouseholdsService.can()`; without that right the list is
  * not asked for. The API stays the authority: when it answers 404 all the same, the records are
