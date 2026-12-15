@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   type AccountInfo,
   BALANCE_CHECK_DAYS,
@@ -37,8 +38,8 @@ interface AccountGoals {
 
 /**
  * S07 · Account: the balance, details, savings goals and last bookings of one account. An account
- * the user cannot see does not exist (404, ADR 0011). The rows of goals and bookings open nothing
- * until S03 and S08 exist.
+ * the user cannot see does not exist (404, ADR 0011). The rows of the bookings open nothing
+ * until S05 exists.
  */
 @Component({
   selector: 'ft-account-page',
@@ -160,6 +161,7 @@ interface AccountGoals {
               <pn-list [footer]="shown.goals.length ? undefined : t('account.noGoals')">
                 @for (goal of shown.goals; track goal.id) {
                   <pn-list-row
+                    chevron
                     [icon]="goal.icon"
                     [title]="goal.name"
                     [subtitle]="
@@ -168,6 +170,7 @@ interface AccountGoals {
                         target: format.money(goal.targetCents),
                       })
                     "
+                    (click)="open(goal)"
                   />
                 }
               </pn-list>
@@ -213,6 +216,7 @@ export class AccountPage {
   private readonly actions = inject(AccountActions);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
+  private readonly router = inject(Router);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
   private readonly page = new HouseholdRecordPage<AccountInfo, AccountGoals>({
@@ -272,6 +276,10 @@ export class AccountPage {
   protected readonly inUse = signal<AccountInUse | null>(null);
   protected readonly inUseOpen = signal(false);
   protected readonly skeleton = delayedLoading(this.page.loading);
+
+  protected open({ id }: GoalInfo): void {
+    void this.router.navigateByUrl(`/goals/${id}`);
+  }
 
   protected load(): void {
     void this.page.load();

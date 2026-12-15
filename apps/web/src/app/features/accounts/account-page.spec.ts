@@ -5,6 +5,7 @@ import { PnDialog, PnToast } from '@manni2805/pane';
 import {
   NOW,
   CASH_ID,
+  GOAL_ID,
   SAVINGS_ID,
   accountInfo,
   answerAccountParts,
@@ -102,7 +103,7 @@ describe('S07 account', () => {
     expect(rowTexts(section(root, 'Details'))).toEqual([['Account type', '', 'Cash']]);
   });
 
-  it('shows the goals on the account and its last bookings, not clickable yet', async () => {
+  it('shows the goals on the account, which open S03, and its last bookings', async () => {
     const { root } = await openAccount(accountInfo(), {
       goals: [goalInfo()],
       bookings: [
@@ -117,7 +118,11 @@ describe('S07 account', () => {
       ['Urlaub Portugal', '26 November · Savings rate · Deposit', '+ €10.00'],
       ['Urlaub Portugal', '1 November · Withdrawal', '− €45.00'],
     ]);
-    expect(root.querySelector('button.pn-row')).toBeNull();
+    // The bookings open nothing until S05 exists.
+    expect(root.querySelectorAll('button.pn-row')).toHaveLength(1);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    root.querySelector<HTMLButtonElement>('button.pn-row')?.click();
+    expect(navigate).toHaveBeenCalledWith(`/goals/${GOAL_ID}`);
   });
 
   it('says so when no goal uses the account and nothing was booked', async () => {
