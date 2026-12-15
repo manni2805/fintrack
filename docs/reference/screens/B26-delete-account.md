@@ -49,6 +49,7 @@ Primary action: “Delete account” (`variant="destructive"`, `lg block`; Pane 
 - API since 2026-12-14, the sheet since 2026-12-15: `features/profile/delete-account-sheet.ts`, with password and code from `features/mfa/proof-step.ts`; the request and what follows from it are in `features/profile/account-deletion.ts`.
 - Notifications, push subscriptions and tax exemption data do not exist yet, so the list does not mention them; it gets a line with the tax exemption slice. What happens to today's tables: [data model](../data-model.md#account-deletion).
 - Not in the list, although the data model has it: accounts of the user in a shared household stay without an owner, savings rates keep running, and open invitations the user sent are revoked.
+- German texts say “Benutzerkonto” here, at the end of S15 and on A03 (“Benutzerkonto löschen”, “Benutzerkonto behalten”), because “Konto löschen” is what [S07](S07-account-detail.md) calls deleting an account with money.
 - The label is “Current password” as in B25 and B30, not “Password to confirm” as in the prototype.
 
 ## Pane components
