@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PnToaster } from '@manni2805/pane/toaster';
+import { ToastAnnouncer } from './building-blocks/toast-announcer/toast-announcer';
 import { ReloginService } from './core/auth/relogin.service';
 import { SessionService } from './core/auth/session.service';
 import { WideLayout } from './core/layout/wide-layout';
@@ -12,8 +13,9 @@ import { ReloginDialog } from './features/auth/relogin-dialog';
  *
  * D02 is deferred, so it stays out of the initial bundle: its chunk is fetched when the browser is
  * idle (the service worker keeps it with the app) and the dialog is rendered once a session expires.
- * The toaster is deferred until the browser is idle for the same reason; a toast shown before that
- * waits in Pane's `PnToast` service.
+ * The toaster is deferred for the same reason, but fetched right after the first render and not when
+ * idle: a toast waits for it in Pane's `PnToast` service only as long as it would be shown.
+ * The live region around `ft-toast-announcer` is not deferred: it must be there before its text.
  *
  * Pane's Toast doc lifts the toaster by `size-tabbar` + `space-6` only while a `TabBar` lies
  * underneath: the shell's tab bar, shown while signed in and below 840 px. From 840 px the sidebar
@@ -22,7 +24,7 @@ import { ReloginDialog } from './features/auth/relogin-dialog';
  */
 @Component({
   selector: 'ft-root',
-  imports: [PnToaster, ReloginDialog, RouterOutlet],
+  imports: [PnToaster, ReloginDialog, RouterOutlet, ToastAnnouncer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
 })
