@@ -484,6 +484,10 @@
       "doneReopened": "Auszahlung gelöscht – Durchlauf {n} von „{name}“ geht weiter",
       "refused": "Nicht gelöscht",
       "cycleCompleted": "Dieser Durchlauf ist abgeschlossen, deshalb bleiben seine Transaktionen. Löschen lässt sich nur die Auszahlung, die ihn abgeschlossen hat, solange der nächste Durchlauf noch keine Transaktionen hat."
+    },
+    "restored": {
+      "in": "Einzahlung wiederhergestellt",
+      "out": "Auszahlung wiederhergestellt"
     }
   },
   "rate": {

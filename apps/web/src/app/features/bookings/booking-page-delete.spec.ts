@@ -57,6 +57,11 @@ describe('S05 deleting a transaction', () => {
     http()
       .expectOne(DELETE)
       .flush({ goals: [goal], events });
+  /** What a toast with “Undo” is shown with. */
+  const withUndo = expect.objectContaining({
+    tone: 'success',
+    action: expect.objectContaining({ label: 'Undo' }) as object,
+  }) as object;
   /** Answers S03, which opens after the delete. */
   const answerGoal = async (goal: GoalInfo) => {
     http().expectOne(`/api/goals/${goal.id}`).flush(goal);
@@ -95,7 +100,7 @@ describe('S05 deleting a transaction', () => {
     await answerGoal(left);
     await refresh();
     expect(textOf(root.querySelector('ft-goal-header-card'))).toContain('€30.00');
-    expect(toast.mock.calls.map(([message]) => message)).toEqual(['Deposit deleted']);
+    expect(toast.mock.calls).toEqual([['Deposit deleted', withUndo]]);
     // The menu that had the focus is gone with the page.
     expect(document.activeElement).toBe(root.querySelector(LEVEL_1));
   });
@@ -112,7 +117,7 @@ describe('S05 deleting a transaction', () => {
     await page.refresh();
     expect(TestBed.inject(Router).url).toBe(`/goals/${GOAL_ID}`);
     await answerGoal(portugal);
-    expect(toast.mock.calls[0]?.[0]).toBe('Withdrawal deleted');
+    expect(toast.mock.calls[0]).toEqual(['Withdrawal deleted', withUndo]);
   });
 
   it('says that the goal is no longer reached', async () => {
@@ -158,9 +163,10 @@ describe('S05 deleting a transaction', () => {
       deleted(reopened, [{ type: 'cycleReopened', goalId: GOAL_ID, cycleNo: 1 }]);
       await page.refresh();
       await answerGoal(reopened);
-      expect(toast.mock.calls[0]?.[0]).toBe(
+      expect(toast.mock.calls[0]).toEqual([
         'Withdrawal deleted – cycle 1 of “Urlaub Portugal” goes on',
-      );
+        withUndo,
+      ]);
     });
 
     // The API does not say which payout completed a cycle, so only a single one is certain.
@@ -246,7 +252,7 @@ describe('S05 deleting a transaction', () => {
     await page.refresh();
     expect(TestBed.inject(Router).url).toBe(`/goals/${GOAL_ID}`);
     await answerGoal(portugal);
-    expect(toast.mock.calls.at(-1)?.[0]).toBe('Deposit deleted');
+    expect(toast.mock.calls.at(-1)).toEqual(['Deposit deleted', withUndo]);
     expect(focused()).not.toBe('nothing');
   });
 });

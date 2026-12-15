@@ -10,6 +10,7 @@ import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { HouseholdFeedback, isGone } from '../household/household-feedback';
+import { BookingUndo } from './booking-undo';
 
 /**
  * How deleting ended: `gone` when the booking no longer exists for the user (a toast has said so),
@@ -22,6 +23,7 @@ export type DeleteResult = 'deleted' | 'gone' | Message | undefined;
 export class BookingActions {
   private readonly bookings = inject(BookingsService);
   private readonly goals = inject(GoalsService);
+  private readonly undo = inject(BookingUndo);
   private readonly feedback = inject(HouseholdFeedback);
   private readonly dialog = inject(PnDialog);
   private readonly transloco = inject(TranslocoService);
@@ -69,9 +71,8 @@ export class BookingActions {
       const { events } = await this.bookings.remove(booking.id);
       const reopened = events.find(({ type }) => type === 'cycleReopened');
       if (reopened) {
-        const params = { n: reopened.cycleNo, name: goal.name };
-        this.feedback.done('transaction.delete.doneReopened', params);
-      } else this.sayDeleted(booking);
+        this.undo.offer(booking, t('doneReopened', { n: reopened.cycleNo, name: goal.name }));
+      } else this.offerUndo(booking);
       return 'deleted';
     } catch (error) {
       return this.refused(booking, error);
@@ -94,7 +95,7 @@ export class BookingActions {
     if (isGone(error)) {
       void this.goals.load();
       if (this.unanswered.delete(booking.id)) {
-        this.sayDeleted(booking);
+        this.offerUndo(booking);
         return 'deleted';
       }
       this.feedback.notice('transaction.gone');
@@ -111,7 +112,8 @@ export class BookingActions {
     return undefined;
   }
 
-  private sayDeleted({ type }: BookingInfo): void {
-    this.feedback.done(`transaction.delete.${type === 'in' ? 'doneIn' : 'doneOut'}`);
+  private offerUndo(booking: BookingInfo): void {
+    const key = booking.type === 'in' ? 'doneIn' : 'doneOut';
+    this.undo.offer(booking, this.transloco.translate(`transaction.delete.${key}`));
   }
 }
