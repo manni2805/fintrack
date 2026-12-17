@@ -16,9 +16,9 @@ import { HouseholdFeedback } from '../household/household-feedback';
 import { RateForm, type RateStart } from './rate-form';
 
 /**
- * B06 and B07 · Add, edit and end a savings rate, on the page of a savings goal (S03): put it into the page
- * and call `add()` or `edit()`. It says in a toast how that ended, except when a deposit booked at once reached the goal:
- * then the page congratulates (B08).
+ * B06 and B07 · Add, edit and end a savings rate, on the page of a savings goal (S03): put it into
+ * the page and call `add()` or `edit()`. It says in a toast how that ended, except when a deposit
+ * booked at once reached the goal: then the page congratulates (B08).
  */
 @Component({
   selector: 'ft-rate-sheet',
