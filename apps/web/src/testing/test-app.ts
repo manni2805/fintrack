@@ -10,7 +10,7 @@ import {
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { type EnvironmentProviders, type Provider, importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { type Routes, provideRouter } from '@angular/router';
+import { Router, type Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type {
   AccountInfo,
@@ -65,24 +65,34 @@ export interface TestAppOptions {
    * tab and badge (none by default). With `backend` the spec answers the request itself.
    */
   accounts?: AccountInfo[] | 'backend';
+  /**
+   * What the API answers for the years with bookings, which S06 reads for its row “All transactions”
+   * (none by default). With `backend` the spec answers the request itself.
+   */
+  years?: number[] | 'backend';
 }
 
 const ACCOUNTS_URL = /^\/api\/households\/[^/]+\/accounts$/;
-const answerAccounts =
-  (accounts: AccountInfo[]): HttpInterceptorFn =>
-  (request, next) =>
-    request.method === 'GET' && ACCOUNTS_URL.test(request.url)
-      ? of(new HttpResponse({ status: 200, body: accounts }))
-      : next(request);
+const YEARS_URL = /^\/api\/households\/[^/]+\/bookings\/years$/;
+/** Nothing for `backend`; otherwise answers every GET of `url` with `body`. */
+const answering = (url: RegExp, body: unknown): HttpInterceptorFn[] =>
+  body === 'backend'
+    ? []
+    : [
+        (request, next) =>
+          request.method === 'GET' && url.test(request.url)
+            ? of(new HttpResponse({ status: 200, body }))
+            : next(request),
+      ];
 
 /** Providers for a spec that renders FinTrack pages or uses its services. */
 export function provideTestApp(options: TestAppOptions = {}): (Provider | EnvironmentProviders)[] {
-  const accounts = options.accounts ?? [];
   return [
     provideHttpClient(
       withInterceptors([
         apiInterceptor,
-        ...(accounts === 'backend' ? [] : [answerAccounts(accounts)]),
+        ...answering(ACCOUNTS_URL, options.accounts ?? []),
+        ...answering(YEARS_URL, options.years ?? []),
       ]),
     ),
     provideHttpClientTesting(),
@@ -221,6 +231,9 @@ const MFA_OFF: MfaStatusResponse = {
   policy: 'optional',
 };
 
+/** A menu that stands on the page itself: a `pn-menu` without its trigger does, also without items. */
+export const menuInPlace = (root: HTMLElement) => root.querySelector('.pn-menu');
+
 /**
  * Opens a signed-in page as "Test User" (English, or the given user). With `sessions` it answers
  * what the profile asks for: `GET /api/me/sessions` and `GET /api/me/mfa` (off, unless given).
@@ -232,6 +245,8 @@ export async function openSignedIn(
   mfa: MfaStatusResponse = MFA_OFF,
 ) {
   const harness = await RouterTestingHarness.create();
+  // As at the start of the app; without it the router does not notice a step back in the history.
+  TestBed.inject(Router).setUpLocationChangeListener();
   const navigation = harness.navigateByUrl(url);
   await startSession({}, user);
   await navigation;

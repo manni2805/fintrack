@@ -13,9 +13,9 @@ All bookings of one savings goal, with filters.
 
 ## Layout
 
-- Like S08, pre-filtered to the goal (“Filters · 1”).
-- When repeating, grouped by cycle (“Cycle 2 (current) · 11 transactions”); the counts per cycle come from `GET /api/goals/:id/cycles`.
-- “Show all n” at the end of each group.
+- The name of the goal, `pn-segmented` All / Paid in / Paid out as in S08. Without the filter bar: year, month and goal are filters of S08.
+- When the goal repeats or has had several cycles: first the section “Cycle 2 (current)” with its number of transactions, its first ten and “Show all n”; below it “Previous cycles”, a list with one row per cycle (payout date, number of transactions, amount paid out). A row opens the cycle.
+- Otherwise one list with the paging of S08.
 
 ## Actions
 
@@ -25,6 +25,14 @@ All bookings of one savings goal, with filters.
 ## Rules
 
 - See S08 for filters and paging. `cycleNo` filters only together with exactly one goal.
+
+## Implementation status
+
+- Built in `features/bookings/goal-bookings-page.ts` with `ft-booking-list`, which also does the paging, the announcements and the way back from S05 as described in [S08](S08-all-transactions.md).
+- One cycle is the same page with `?cycle=2` in the address and “Cycle 2” as its title. The entries of an earlier cycle are read only then, so a goal with fifty cycles is as fast as one with two. “Back” leads to the cycles again, with the focus on the one that was open.
+- `GET /api/goals/:id/cycles` counts deposits and withdrawals together. While “Paid in” or “Paid out” is chosen, the rows of the previous cycles therefore leave the number out.
+- A goal the user cannot see does not exist. Switching the household leads to [S02](S02-savings-goals.md).
+- Not built yet: “Export” (B11) and the bell (notifications).
 
 ## Data
 

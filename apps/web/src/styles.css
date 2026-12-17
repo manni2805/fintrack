@@ -132,17 +132,27 @@
   gap: var(--space-3);
 }
 
-/* B08: the trophy, the name and the amount of a reached goal, centred. */
-.ft-goal-reached {
+/* B08: the trophy, the name and the amount of a reached goal, centred. S05: the direction, the
+   amount and the type of a booking. */
+.ft-goal-reached,
+.ft-booking-head {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   align-items: center;
   text-align: center;
 }
-.ft-goal-reached > p {
+.ft-goal-reached > p,
+.ft-booking-head > p {
   max-width: 100%;
   margin: 0;
+}
+
+/* S05: a note as it was typed, with its line breaks; a long word breaks instead of leaving the card. */
+.ft-note {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 /* Goal rows (building-blocks/goal/goal-list): the progress bar sits in the subtitle of a
@@ -405,6 +415,26 @@
   }
 }
 
+/* Rows of bookings (building-blocks/booking-rows): a list as wide as its page or section. */
+.ft-booking-rows {
+  display: block;
+}
+
+/* S04: the savings goal the entries belong to. */
+.ft-goal-name {
+  margin: 0;
+}
+
+/* S08, S04: the number of entries above the list, with the spinner of a slow filter next to it. */
+.ft-booking-list-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ft-booking-list-head > p {
+  margin: 0;
+}
+
 /* Text for screen readers only. */
 .ft-visually-hidden {
   position: absolute;
@@ -448,6 +478,13 @@
 
 ft-page-header {
   display: contents;
+}
+
+/* The title gets the focus only after an action that took its control away (PageFocus). */
+ft-page-header [tabindex='-1']:focus-visible {
+  border-radius: var(--radius-xs);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .ft-bar {

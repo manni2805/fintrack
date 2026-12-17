@@ -76,7 +76,7 @@ export class GoalsService {
   }
 
   /** The savings rates, the active ones first; none for a member who cannot see them. */
-  async rates({ id, householdId }: GoalInfo): Promise<RateInfo[]> {
+  async rates({ id, householdId }: Pick<GoalInfo, 'id' | 'householdId'>): Promise<RateInfo[]> {
     // Not known for another household than the active one; the API says it then.
     if (householdId === this.households.activeId() && !this.households.can('rates.read')) return [];
     const rates = this.households.send(this.http.get<RateInfo[]>(`/api/goals/${id}/rates`));

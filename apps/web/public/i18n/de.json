@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "FinTrack"
+    "name": "FinTrack",
+    "toastAction": "{message}. „{action}“ steht am Ende der Seite."
   },
   "nav": {
     "overview": "Übersicht",
@@ -428,7 +429,9 @@
     },
     "reachedText": "Geschafft! Der ganze Betrag ist angespart.",
     "payOutNow": "Jetzt auszahlen",
-    "payOutLater": "Später auszahlen"
+    "payOutLater": "Später auszahlen",
+    "currentCycle": "Durchlauf {n} (aktuell)",
+    "cyclePaidOut": "Ausgezahlt am {date}"
   },
   "transaction": {
     "deposit": "Einzahlung",
@@ -459,7 +462,48 @@
     "depositSavedFor": "Einzahlung in „{name}“ gespeichert",
     "withdrawalSavedFor": "Auszahlung aus „{name}“ gespeichert",
     "restarted": "Ausgezahlt – „{name}“ beginnt wieder bei {zero}",
-    "amount": "Betrag"
+    "amount": "Betrag",
+    "one": "Transaktion",
+    "noteTitle": "Notiz",
+    "source": "Quelle",
+    "manual": "Von Hand",
+    "created": "Erstellt",
+    "createdBy": "von {name}",
+    "changed": "Geändert",
+    "fromRate": "Aus Sparrate {rate}",
+    "fromUnknownRate": "Aus einer Sparrate",
+    "rateStays": "Die Änderung gilt nur für diese Transaktion. Die Sparrate bleibt unverändert.",
+    "cycleLocked": "Art, Betrag und Sparziel lassen sich nicht mehr ändern, weil dieser Durchlauf abgeschlossen ist.",
+    "edit": "Transaktion bearbeiten",
+    "updated": "Transaktion gespeichert",
+    "gone": "Diese Transaktion gibt es nicht mehr, oder du kannst sie nicht mehr sehen.",
+    "delete": {
+      "titleIn": "Einzahlung löschen?",
+      "titleOut": "Auszahlung löschen?",
+      "balance": "„{name}“ steht danach bei {balance}.",
+      "notReached": "„{name}“ steht danach bei {balance} und ist nicht mehr erreicht.",
+      "reopens": "Danach geht Durchlauf {n} von „{name}“ weiter.",
+      "undoHint": "Direkt danach kannst du das rückgängig machen.",
+      "doneIn": "Einzahlung gelöscht",
+      "doneOut": "Auszahlung gelöscht",
+      "doneReopened": "Auszahlung gelöscht – Durchlauf {n} geht weiter",
+      "refused": "Nicht gelöscht",
+      "cycleCompleted": "Dieser Durchlauf ist abgeschlossen, deshalb bleiben seine Transaktionen. Löschen lässt sich nur die Auszahlung, die ihn abgeschlossen hat, solange der nächste Durchlauf noch keine Transaktionen hat."
+    },
+    "restored": {
+      "in": "Einzahlung wiederhergestellt",
+      "out": "Auszahlung wiederhergestellt"
+    },
+    "loadMore": "Mehr laden",
+    "showAll": "Alle {n} anzeigen",
+    "title": "Transaktionen",
+    "show": {
+      "all": "Alle",
+      "in": "Eingang",
+      "out": "Ausgang"
+    },
+    "several": "Transaktionen",
+    "all": "Alle Transaktionen"
   },
   "rate": {
     "name": "Sparrate",
@@ -523,7 +567,11 @@
   },
   "filter": {
     "toggle": "{count, plural, =0 {Filter} other {Filter · #}}",
-    "toggleLabel": "{count, plural, =0 {Filter} other {Filter · # aktiv}}"
+    "toggleLabel": "{count, plural, =0 {Filter} other {Filter · # aktiv}}",
+    "year": "Jahr",
+    "month": "Monat",
+    "account": "Konto",
+    "goal": "Sparziel"
   },
   "offline": {
     "title": "Du bist offline",
@@ -659,7 +707,8 @@
       "body": "Lege deine Konten an und trage die Kontostände selbst ein – zum Beispiel ein Girokonto, ein Tagesgeldkonto oder ein Sparschwein."
     },
     "transactions": {
-      "title": "Noch keine Transaktionen"
+      "title": "Noch keine Transaktionen",
+      "body": "Hier erscheinen Einzahlungen und Auszahlungen deiner Sparziele."
     },
     "notifications": {
       "title": "Keine Mitteilungen"

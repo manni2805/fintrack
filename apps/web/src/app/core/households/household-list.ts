@@ -59,6 +59,8 @@ export class HouseholdList<T extends HouseholdRecord> {
   private running: { householdId: string; done: Promise<void> } | null = null;
   /** Counts the changes made here, to notice a list that was read before one of them. */
   private changes = 0;
+  /** Counts the sessions that ended here: their questions fail, which is no error of the next one. */
+  private ends = 0;
 
   /** The state of the active household only. */
   private readonly current = computed(() => {
@@ -79,7 +81,10 @@ export class HouseholdList<T extends HouseholdRecord> {
   readonly visible = computed(() => this.allowed() && !this.refused());
 
   constructor(private readonly options: HouseholdListOptions<T>) {
-    const subscription = inject(SessionService).ended.subscribe(() => this.state.set(null));
+    const subscription = inject(SessionService).ended.subscribe(() => {
+      this.ends++;
+      this.state.set(null);
+    });
     inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
   }
 
@@ -96,6 +101,7 @@ export class HouseholdList<T extends HouseholdRecord> {
   }
 
   private async read(householdId: string): Promise<void> {
+    const ends = this.ends;
     try {
       let records: T[];
       let changes: number;
@@ -107,6 +113,7 @@ export class HouseholdList<T extends HouseholdRecord> {
       } while (changes !== this.changes);
       this.store({ householdId, records, hidden: false, error: null });
     } catch (thrown) {
+      if (ends !== this.ends) return;
       const error = toApiError(thrown);
       const hidden = error.status === 404;
       this.store({ householdId, records: hidden ? null : this.list(), hidden, error });

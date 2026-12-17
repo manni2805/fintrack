@@ -11,7 +11,8 @@ import {
   bookingInfo,
   goalInfo,
 } from '../../../testing/accounts';
-import { cycleInfo, openGoal, rateInfo } from '../../../testing/goals';
+import { answerBooking } from '../../../testing/bookings';
+import { answerGoalParts, cycleInfo, openGoal, rateInfo } from '../../../testing/goals';
 import {
   PRIVATE_ID,
   SHARED_ID,
@@ -27,6 +28,7 @@ import {
   failWith,
   http,
   me,
+  menuInPlace,
   openSignedIn,
   provideTestApp,
   settle,
@@ -97,6 +99,17 @@ describe('S03 savings goal', () => {
     ]);
     expect(section(root, 'Savings rates')).toBeUndefined();
     expect(textOf(section(root, 'Transactions'))).toContain('No transactions yet');
+    expect(root.querySelector('button[aria-label="Show all transactions"]')).toBeNull();
+  });
+
+  it.each([
+    ['in the current cycle', goalInfo(), { bookings: [bookingInfo()] }],
+    ['in an earlier one', yearly(), { cycles: [cycleInfo()] }],
+  ])('leads to all transactions (S04) once the goal has some %s', async (_, goal, parts) => {
+    const { root } = await openGoal(goal, parts);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    root.querySelector<HTMLButtonElement>('button[aria-label="Show all transactions"]')?.click();
+    expect(navigate.mock.calls[0]?.[0]).toEqual(['/goals', GOAL_ID, 'transactions']);
   });
 
   it('opens the account', async () => {
@@ -158,7 +171,7 @@ describe('S03 savings goal', () => {
     expect(rates?.querySelector('button')).toBeNull();
   });
 
-  it('shows the bookings of the current cycle, read-only', async () => {
+  it('shows the bookings of the current cycle', async () => {
     const { root } = await openGoal(goalInfo(), {
       bookings: [
         bookingInfo({ source: 'rate', bookingDate: '2026-12-13', amountCents: 4_500 }),
@@ -172,14 +185,42 @@ describe('S03 savings goal', () => {
       ['Withdrawal', '1 November', '− €10.00'],
       ['Deposit', 'Today', '+ €10.00'],
     ]);
-    expect(bookings?.querySelector('button')).toBeNull();
+  });
+
+  it('opens a booking (S05), whose Back returns as the user left this page', async () => {
+    const { root, refresh } = await openGoal(goalInfo(), { bookings: [bookingInfo()] });
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl(router.url, {
+      state: { goalsUrl: '/goals?show=reached' },
+      onSameUrlNavigation: 'reload',
+    });
+    row(root, 'Deposit')?.click();
+    await refresh();
+    expect(router.url).toBe(`/transactions/${bookingInfo().id}`);
+    await answerBooking(bookingInfo());
+    await refresh();
+
+    root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
+    await refresh();
+    expect(router.url).toBe(`/goals/${GOAL_ID}`);
+    http().expectOne(URL).flush(goalInfo());
+    await settle();
+    answerGoalParts(goalInfo());
+    await refresh();
+
+    root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
+    await refresh();
+    expect(router.url).toBe('/goals?show=reached');
+    http().expectOne(`/api/households/${PRIVATE_ID}/goals`).flush([]);
   });
 
   it('does not exist when the API answers 404, and leads back to the goals', async () => {
     const { root, refresh } = await openSignedIn(`/goals/${GOAL_ID}`);
+    expect(menuInPlace(root)).toBeNull();
     failWith(URL, 404, ErrorCode.NOT_FOUND);
     await answerRefresh(me({}, 'en'));
     await refresh();
+    expect(menuInPlace(root)).toBeNull();
     const empty = root.querySelector<HTMLElement>('pn-empty-state')!;
     expect(textOf(empty)).toContain('Not found');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -226,6 +267,7 @@ describe('S03 savings goal', () => {
     it('is missing for a member who may only view', async () => {
       const { root } = await openGoal(goalInfo({ householdId: SHARED_ID }), {}, viewer);
       expect(more(root)).toBeNull();
+      expect(menuInPlace(root)).toBeNull();
     });
 
     it('edits the goal and shows it as saved', async () => {

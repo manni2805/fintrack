@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
   type AccountInfo,
@@ -19,14 +20,17 @@ import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnStat } from '@manni2805/pane/stat';
 import { PnTooltip } from '@manni2805/pane/tooltip';
+import { BookingRows } from '../../building-blocks/booking-rows/booking-rows';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
+import { BookingsService } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
+import { BookingLink } from '../bookings/booking-link';
 import { AccountActions, type AccountInUse } from './account-actions';
 import { accountBank } from './account-view';
 
@@ -38,12 +42,12 @@ interface AccountGoals {
 
 /**
  * S07 · Account: the balance, details, savings goals and last bookings of one account. An account
- * the user cannot see does not exist (404, ADR 0011). The rows of the bookings open nothing
- * until S05 exists.
+ * the user cannot see does not exist (404, ADR 0011).
  */
 @Component({
   selector: 'ft-account-page',
   imports: [
+    BookingRows,
     LoadProblem,
     PageHeader,
     PnBanner,
@@ -74,11 +78,12 @@ interface AccountGoals {
                 [label]="t('common.moreActions')"
                 [pnMenuTrigger]="menu"
               ></button>
+              <!-- Only with its trigger: without one Pane shows a menu in place. -->
+              <pn-menu #menu [label]="account()?.name ?? t('nav.accounts')" [items]="menuItems()" />
             </pn-tooltip>
           </pn-icon-group>
         }
       </ft-page-header>
-      <pn-menu #menu [label]="account()?.name ?? t('nav.accounts')" [items]="menuItems()" />
       <pn-dialog
         [title]="t('account.delete.blockedTitle', { name: account()?.name ?? '' })"
         [open]="inUseOpen()"
@@ -176,25 +181,17 @@ interface AccountGoals {
               </pn-list>
             </section>
             <section>
-              <pn-section-header [title]="t('account.recent')" />
-              <pn-list [footer]="shown.bookings.length ? undefined : t('empty.transactions.title')">
-                @for (booking of shown.bookings; track booking.id) {
-                  @let type =
-                    t(booking.type === 'in' ? 'transaction.deposit' : 'transaction.withdrawal');
-                  <pn-list-row
-                    [icon]="booking.type === 'in' ? 'arrow-down-left' : 'arrow-up-right'"
-                    [title]="goalNames().get(booking.goalId) ?? type"
-                    [subtitle]="
-                      t(booking.source === 'rate' ? 'transaction.lineRate' : 'transaction.line', {
-                        date: format.date(booking.bookingDate),
-                        type,
-                      })
-                    "
-                  >
-                    <span pnValue>{{ format.signedMoney(booking.amountCents, booking.type) }}</span>
-                  </pn-list-row>
-                }
-              </pn-list>
+              <pn-section-header
+                [title]="t('account.recent')"
+                [showAll]="shown.bookings.length ? t('transaction.several') : undefined"
+                (showAllClick)="link.openList({ accountId: [current.id] })"
+              />
+              <ft-booking-rows
+                [bookings]="shown.bookings"
+                [goalNames]="goalNames()"
+                [footer]="shown.bookings.length ? undefined : t('empty.transactions.title')"
+                (open)="link.open($event)"
+              />
             </section>
           }
         } @else if (!error()) {
@@ -217,6 +214,7 @@ export class AccountPage {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
+  protected readonly link = inject(BookingLink);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
   private readonly page = new HouseholdRecordPage<AccountInfo, AccountGoals>({
@@ -276,6 +274,14 @@ export class AccountPage {
   protected readonly inUse = signal<AccountInUse | null>(null);
   protected readonly inUseOpen = signal(false);
   protected readonly skeleton = delayedLoading(this.page.loading);
+
+  constructor() {
+    // “Undo” after a delete on S05, which led back here.
+    const restored = inject(BookingsService).restored;
+    restored.pipe(takeUntilDestroyed()).subscribe(({ goals }) => {
+      if (goals.some(({ accountId }) => accountId === this.account()?.id)) this.load();
+    });
+  }
 
   protected open({ id }: GoalInfo): void {
     void this.router.navigateByUrl(`/goals/${id}`);

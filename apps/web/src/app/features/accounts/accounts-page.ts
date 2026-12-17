@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  signal,
   untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -30,9 +31,12 @@ import { delayedLoading } from '../../building-blocks/loading-delay/loading-dela
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { HOME_URL } from '../../core/auth/session.service';
+import { BookingsService } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
+import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { BookingLink } from '../bookings/booking-link';
 import { HouseholdActions } from '../household/household-actions';
 import { AccountActions } from './account-actions';
 import { ACCOUNT_ICONS, accountBank } from './account-view';
@@ -41,7 +45,7 @@ import { ACCOUNT_ICONS, accountBank } from './account-view';
  * S06 · Accounts: the accounts of the active household with their total. “Check balance” comes from
  * the shared `needsBalanceCheck()`. The page reads the list whenever it opens or the household
  * changes; a member who cannot see the accounts finds a page that does not exist (404, ADR 0011).
- * “All transactions” follows with S08.
+ * “All transactions” (S08) is there once something was booked, for members who can see the goals.
  */
 @Component({
   selector: 'ft-accounts-page',
@@ -169,6 +173,16 @@ import { ACCOUNT_ICONS, accountBank } from './account-view';
                 </pn-list-row>
               }
             </pn-list>
+            @if (hasBookings()) {
+              <pn-list>
+                <pn-list-row
+                  chevron
+                  icon="arrow-left-right"
+                  [title]="t('transaction.all')"
+                  (click)="link.openList()"
+                />
+              </pn-list>
+            }
           }
         } @else if (accounts.error(); as error) {
           <ft-load-problem [error]="error" (retry)="load()" (back)="go(homeUrl)" />
@@ -190,6 +204,9 @@ export class AccountsPage {
   protected readonly accountActions = inject(AccountActions);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
+  protected readonly link = inject(BookingLink);
+  private readonly bookings = inject(BookingsService);
+  private readonly goals = inject(GoalsService);
   private readonly router = inject(Router);
 
   protected readonly homeUrl = HOME_URL;
@@ -228,10 +245,27 @@ export class AccountsPage {
     computed(() => this.accounts.list() === null && this.accounts.error() === null),
   );
 
+  /** The household in which something was booked, as far as the user can see it. */
+  private readonly bookedIn = signal<string | null>(null);
+  protected readonly hasBookings = computed(
+    () => this.goals.allowed() && this.bookedIn() === this.households.activeId(),
+  );
+
   constructor() {
     effect(() => {
       if (this.households.activeId()) untracked(() => this.load());
     });
+    effect(() => {
+      const householdId = this.households.activeId();
+      if (householdId && this.goals.allowed()) untracked(() => void this.findBookings(householdId));
+    });
+  }
+
+  /** The years with bookings are the smallest answer that says whether there are any. */
+  private async findBookings(householdId: string): Promise<void> {
+    // The row is only a shortcut: without an answer it is missing.
+    const years = await this.bookings.years(householdId).catch(() => []);
+    if (years.length > 0) this.bookedIn.set(householdId);
   }
 
   protected load(): void {

@@ -38,10 +38,11 @@ One account: keep the balance up to date, see its savings goals and bookings.
 - Built in `features/accounts/account-page.ts`; `AccountActions` opens the sheets and says in a toast how an action ended.
 - An account of another household makes that household active first (online only). Switching the household while the page is open leads to S06.
 - “More actions” lists only what the user may do; without any item the button is missing. A member who may only view still sees the warning “Check balance”, without its actions.
-- A savings goal opens [S03](S03-savings-goal-detail.md).
+- A savings goal opens [S03](S03-savings-goal-detail.md), a booking opens [S05](S05-transaction.md). The page is read again when a deleted booking comes back (“Undo”).
 - Goals and bookings are left out, and not asked for, when the goals are not shared with the user; also when the API answers `404` for them.
 - Deleting while savings goals use the account: the dialog lists the goals the user can see; without any it says to ask a manager.
-- Not built yet: the bell, “Show all” and opening a booking (S08, S05), “View” (B23) and “Layout” (B24).
+- “Show all” opens [S08](S08-all-transactions.md) with this account chosen; it is missing without transactions.
+- Not built yet: the bell, “View” (B23) and “Layout” (B24).
 
 ## Data
 

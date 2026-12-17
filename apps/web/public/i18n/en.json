@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "FinTrack"
+    "name": "FinTrack",
+    "toastAction": "{message}. “{action}” is at the end of the page."
   },
   "nav": {
     "overview": "Overview",
@@ -428,7 +429,9 @@
     },
     "reachedText": "Well done! You’ve saved the full amount.",
     "payOutNow": "Pay out now",
-    "payOutLater": "Pay out later"
+    "payOutLater": "Pay out later",
+    "currentCycle": "Cycle {n} (current)",
+    "cyclePaidOut": "Paid out on {date}"
   },
   "transaction": {
     "deposit": "Deposit",
@@ -459,7 +462,48 @@
     "depositSavedFor": "Deposit into “{name}” saved",
     "withdrawalSavedFor": "Withdrawal from “{name}” saved",
     "restarted": "Paid out – “{name}” starts again at {zero}",
-    "amount": "Amount"
+    "amount": "Amount",
+    "one": "Transaction",
+    "noteTitle": "Note",
+    "source": "Source",
+    "manual": "Manual",
+    "created": "Created",
+    "createdBy": "by {name}",
+    "changed": "Changed",
+    "fromRate": "From savings rate {rate}",
+    "fromUnknownRate": "From a savings rate",
+    "rateStays": "The change applies only to this transaction. The savings rate stays unchanged.",
+    "cycleLocked": "Type, amount and savings goal can’t be changed because this cycle is completed.",
+    "edit": "Edit transaction",
+    "updated": "Transaction saved",
+    "gone": "This transaction no longer exists, or you can no longer see it.",
+    "delete": {
+      "titleIn": "Delete deposit?",
+      "titleOut": "Delete withdrawal?",
+      "balance": "“{name}” then has {balance} saved.",
+      "notReached": "“{name}” then has {balance} saved and is no longer reached.",
+      "reopens": "Cycle {n} of “{name}” then goes on.",
+      "undoHint": "You can undo this right afterwards.",
+      "doneIn": "Deposit deleted",
+      "doneOut": "Withdrawal deleted",
+      "doneReopened": "Withdrawal deleted – cycle {n} goes on",
+      "refused": "Not deleted",
+      "cycleCompleted": "This cycle is completed, so its transactions stay. You can only delete the withdrawal that completed it, as long as the next cycle has no transactions yet."
+    },
+    "restored": {
+      "in": "Deposit restored",
+      "out": "Withdrawal restored"
+    },
+    "loadMore": "Load more",
+    "showAll": "Show all {n}",
+    "title": "Transactions",
+    "show": {
+      "all": "All",
+      "in": "Paid in",
+      "out": "Paid out"
+    },
+    "several": "transactions",
+    "all": "All transactions"
   },
   "rate": {
     "name": "Savings rate",
@@ -523,7 +567,11 @@
   },
   "filter": {
     "toggle": "{count, plural, =0 {Filters} other {Filters · #}}",
-    "toggleLabel": "{count, plural, =0 {Filters} other {Filters · # active}}"
+    "toggleLabel": "{count, plural, =0 {Filters} other {Filters · # active}}",
+    "year": "Year",
+    "month": "Month",
+    "account": "Account",
+    "goal": "Savings goal"
   },
   "offline": {
     "title": "You are offline",
@@ -659,7 +707,8 @@
       "body": "Add your accounts and enter the balances yourself – for example a checking account, a savings account or a piggy bank."
     },
     "transactions": {
-      "title": "No transactions yet"
+      "title": "No transactions yet",
+      "body": "Deposits and withdrawals of your savings goals appear here."
     },
     "notifications": {
       "title": "No notifications"

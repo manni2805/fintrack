@@ -257,6 +257,8 @@ export class SessionService {
     if (before === undefined) return 'retry';
     try {
       const me = await firstValueFrom(this.http.get<MeResponse>('/api/auth/me', noRelogin()));
+      // Signed out meanwhile.
+      if (this.meState()?.user.id !== before) return 'give-up';
       if (me.user.id === before) return 'retry';
       this.signedIn(me);
       return 'other-user';

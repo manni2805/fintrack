@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { type AccountInfo, ErrorCode, type MeResponse } from '@fintrack/shared';
+import { type AccountInfo, ErrorCode, type GoalInfo, type MeResponse } from '@fintrack/shared';
 import { PnDialog, PnToast } from '@manni2805/pane';
 import {
   NOW,
@@ -14,6 +14,7 @@ import {
   openAccount,
   outdatedCash,
 } from '../../../testing/accounts';
+import { answerBooking } from '../../../testing/bookings';
 import {
   PRIVATE_ID,
   SHARED_ID,
@@ -31,6 +32,7 @@ import {
   failWith,
   http,
   me,
+  menuInPlace,
   openSignedIn,
   provideTestApp,
   settle,
@@ -38,6 +40,7 @@ import {
   typeInto,
 } from '../../../testing/test-app';
 import { FakeWideQuery } from '../../../testing/wide-layout';
+import { BookingsService } from '../../core/bookings/bookings.service';
 import { CLOCK } from '../../core/clock';
 import { WIDE_LAYOUT_QUERY } from '../../core/layout/wide-layout';
 import { SessionService } from '../../core/auth/session.service';
@@ -123,11 +126,65 @@ describe('S07 account', () => {
       ['Urlaub Portugal', '26 November · Savings rate · Deposit', '+ €10.00'],
       ['Urlaub Portugal', '1 November · Withdrawal', '− €45.00'],
     ]);
-    // The bookings open nothing until S05 exists.
-    expect(root.querySelectorAll('button.pn-row')).toHaveLength(1);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     root.querySelector<HTMLButtonElement>('button.pn-row')?.click();
     expect(navigate).toHaveBeenCalledWith(`/goals/${GOAL_ID}`);
+  });
+
+  it('leads to all transactions of the account once there are some', async () => {
+    const { root } = await openAccount(accountInfo(), { bookings: [bookingInfo()] });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const showAll = section(root, 'Recent transactions')?.querySelector('pn-section-header button');
+    expect(showAll?.getAttribute('aria-label')).toBe('Show all transactions');
+    (showAll as HTMLButtonElement).click();
+    expect(navigate).toHaveBeenCalledWith(
+      ['/transactions'],
+      expect.objectContaining({ queryParams: { accountId: [SAVINGS_ID] } }),
+    );
+  });
+
+  it('opens a booking (S05), whose Back returns here', async () => {
+    const { root, refresh } = await openAccount(accountInfo(), { bookings: [bookingInfo()] });
+    const router = TestBed.inject(Router);
+    section(root, 'Recent transactions')
+      ?.querySelector<HTMLButtonElement>('button.pn-row')
+      ?.click();
+    await refresh();
+    expect(router.url).toBe(`/transactions/${bookingInfo().id}`);
+    await answerBooking(bookingInfo());
+    await refresh();
+
+    root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
+    await refresh();
+    expect(router.url).toBe(`/accounts/${SAVINGS_ID}`);
+    http().expectOne(URL).flush(accountInfo());
+    await settle();
+    answerAccountParts(accountInfo());
+  });
+
+  it('shows a deleted booking again that comes back (“Undo” on S05)', async () => {
+    const { root, refresh } = await openAccount(accountInfo(), { goals: [goalInfo()] });
+    const restore = async (goal: GoalInfo) => {
+      const restoring = TestBed.inject(BookingsService).restore('b1');
+      await settle();
+      http()
+        .match('/api/auth/csrf')
+        .forEach((request) => request.flush({ csrfToken: 'csrf-1' }));
+      await settle();
+      http()
+        .expectOne({ method: 'POST', url: '/api/bookings/b1/restore' })
+        .flush({ booking: bookingInfo(), goals: [goal], events: [] });
+      await restoring;
+    };
+    await restore(goalInfo({ id: 'other', accountId: 'other' }));
+    http().expectNone(URL);
+
+    await restore(goalInfo());
+    http().expectOne(URL).flush(accountInfo());
+    await settle();
+    answerAccountParts(accountInfo(), [goalInfo()], [bookingInfo()]);
+    await refresh();
+    expect(rowTexts(section(root, 'Recent transactions'))).toHaveLength(1);
   });
 
   it('says so when no goal uses the account and nothing was booked', async () => {
@@ -136,6 +193,7 @@ describe('S07 account', () => {
       'No savings goal uses this account.',
     );
     expect(textOf(section(root, 'Recent transactions'))).toContain('No transactions yet');
+    expect(button(root, 'Show all')).toBeUndefined();
   });
 
   it('leaves out goals and bookings for a member who cannot see the goals', async () => {
@@ -149,9 +207,11 @@ describe('S07 account', () => {
 
   it('does not exist when the API answers 404, and leads back to the accounts', async () => {
     const { root, refresh } = await openSignedIn(`/accounts/${SAVINGS_ID}`);
+    expect(menuInPlace(root)).toBeNull();
     failWith(URL, 404, ErrorCode.NOT_FOUND);
     await answerRefresh(me({}, 'en'));
     await refresh();
+    expect(menuInPlace(root)).toBeNull();
     const empty = root.querySelector<HTMLElement>('pn-empty-state')!;
     expect(textOf(empty)).toContain('Not found');
     click(empty, 'Back');
@@ -317,6 +377,7 @@ describe('S07 account', () => {
       const account = accountInfo({ householdId: SHARED_ID, ownedByMe: false });
       const { root } = await openAccount(account, { user: member(false) });
       expect(more(root)).toBeNull();
+      expect(menuInPlace(root)).toBeNull();
     });
 
     describe('Delete account', () => {

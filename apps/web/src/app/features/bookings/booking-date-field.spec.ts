@@ -6,14 +6,14 @@ import { BookingDateField } from './booking-date-field';
 
 describe('BookingDateField', () => {
   /** The field shortly before midnight of the device on 1 January 2027. */
-  async function create() {
+  async function create(initial = '2027-01-01') {
     let now = new Date(2027, 0, 1, 23, 50);
     TestBed.configureTestingModule({
       providers: [...provideTestApp(), { provide: CLOCK, useValue: () => now }],
     });
     TestBed.inject(LanguageService).useAccountLanguage('en');
     const fixture = TestBed.createComponent(BookingDateField);
-    fixture.componentRef.setInput('value', '2027-01-01');
+    fixture.componentRef.setInput('value', initial);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     return {
@@ -68,6 +68,40 @@ describe('BookingDateField', () => {
     expect(value()).toBeUndefined();
     await type('1999-12-31');
     expect(value()).toBeUndefined();
+  });
+
+  describe('with the date of a saved booking', () => {
+    const shown = (root: ParentNode) =>
+      root.querySelector<HTMLInputElement>('input[name="bookingDate"]');
+
+    it.each([
+      ['2027-01-01', 'Today'],
+      ['2026-12-31', 'Yesterday'],
+      ['2026-12-30', '2 days ago'],
+    ])('%s starts with “%s”', async (date, label) => {
+      const { root, pressed, value } = await create(date);
+      expect(pressed()).toEqual([label]);
+      expect(shown(root)).toBeNull();
+      expect(value()).toBe(date);
+    });
+
+    it('starts with an older date in its field', async () => {
+      const { root, pressed, value } = await create('2026-11-03');
+      expect(pressed()).toEqual(['Other date']);
+      expect(shown(root)?.value).toBe('2026-11-03');
+      expect(value()).toBe('2026-11-03');
+    });
+
+    // Somebody east of here booked it when their day had begun.
+    it('keeps a date that is still tomorrow here', async () => {
+      const { root, value, choose, type } = await create('2027-01-02');
+      expect([shown(root)?.value, shown(root)?.max]).toEqual(['2027-01-02', '2027-01-02']);
+      await choose('Today');
+      await choose('Other date');
+      expect(value()).toBe('2027-01-02');
+      await type('2027-01-03');
+      expect(value()).toBeUndefined();
+    });
   });
 
   it('follows the clock past midnight', async () => {
