@@ -191,6 +191,7 @@ describe('ForegroundRefresh', () => {
       .flush(me({ id: '99999999-9999-4999-8999-999999999999' }));
     await settle();
     expect(ended).toHaveBeenCalledOnce();
-    expect(TestBed.inject(Router).url).toBe('/');
+    // The start page is loaded lazily; its first import can take longer than a few rounds.
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
   });
 });
