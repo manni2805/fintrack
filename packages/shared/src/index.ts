@@ -145,8 +145,10 @@ export type {
   PermissionDecision,
   SharedArea,
 } from './household-permissions.js';
+export { OVERVIEW_GOALS_DUE, OVERVIEW_RECENT_BOOKINGS } from './overview.js';
 export type {
   OverviewBalance,
+  OverviewBooking,
   OverviewPaidIn,
   OverviewResponse,
   OverviewSaved,

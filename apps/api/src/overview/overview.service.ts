@@ -1,14 +1,23 @@
-import { canPerform, rateToday } from '@fintrack/shared';
+import {
+  type HouseholdMembership,
+  OVERVIEW_GOALS_DUE,
+  OVERVIEW_RECENT_BOOKINGS,
+  canPerform,
+  rateToday,
+} from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { Account } from '../accounts/account.entity.js';
-import { bookingQuery } from '../bookings/booking-query.js';
+import { bookingDto } from '../bookings/booking-dto.js';
+import { bookingQuery, namedBookings, newestFirst } from '../bookings/booking-query.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { centsTransformer } from '../database/cents.transformer.js';
-import { readSavedGoals } from '../goals/saved-goals.js';
+import { goalDto } from '../goals/goals.service.js';
+import { type SavedGoal, readSavedGoals } from '../goals/saved-goals.js';
 import type { HouseholdContext } from '../households/access/household-access.js';
 import type {
   OverviewBalanceDto,
+  OverviewBookingDto,
   OverviewPaidInDto,
   OverviewResponseDto,
 } from './dto/overview.dto.js';
@@ -52,10 +61,34 @@ async function readPaidIn(
   return { month, totalCents: sumOf(row) };
 }
 
+/** The newest bookings; `goals` are all goals of the household, which have their names. */
+async function readRecentBookings(
+  manager: EntityManager,
+  { householdId, membership }: HouseholdContext,
+  goals: readonly SavedGoal[],
+): Promise<OverviewBookingDto[]> {
+  const names = new Map(goals.map(({ goal }) => [goal.id, goal.name]));
+  const bookings = await namedBookings(
+    newestFirst(bookingQuery(manager, householdId)).limit(OVERVIEW_RECENT_BOOKINGS),
+  );
+  return bookings.map((named) => {
+    const goalName = names.get(named.booking.goalId);
+    if (goalName === undefined) throw new Error('A booking without its goal');
+    return { ...bookingDto(named, membership), goalName };
+  });
+}
+
+/** The goals with the earliest due dates; `goals` are in this order, those without a date last. */
+const goalsDue = (goals: readonly SavedGoal[], membership: HouseholdMembership) =>
+  goals
+    .filter(({ goal }) => goal.dueDate !== null)
+    .slice(0, OVERVIEW_GOALS_DUE)
+    .map((goal) => goalDto(goal, membership));
+
 /**
  * The start page of a household in one answer (S01). It adds no rules of its own: rights, saved
- * amounts and deleted bookings are those of the other endpoints. What the member may not see is not
- * even read.
+ * amounts and deleted bookings are those of the other endpoints. Accounts and goals that the member
+ * may not see are not even read.
  */
 @Injectable()
 export class OverviewService {
@@ -64,12 +97,15 @@ export class OverviewService {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async read({ householdId, membership }: HouseholdContext): Promise<OverviewResponseDto> {
+  async read(household: HouseholdContext): Promise<OverviewResponseDto> {
+    const { householdId, membership } = household;
     const manager = this.dataSource.manager;
     const balance = canPerform(membership, 'accounts.read')
       ? await readBalance(manager, householdId)
       : null;
-    if (!canPerform(membership, 'goals.read')) return { balance, saved: null, paidIn: null };
+    if (!canPerform(membership, 'goals.read')) {
+      return { balance, saved: null, paidIn: null, goalsDue: null, recentBookings: null };
+    }
 
     const goals = await readSavedGoals(manager, householdId);
     // The month of today in Europe/Berlin (ADR 0025).
@@ -81,6 +117,8 @@ export class OverviewService {
         goalCount: goals.length,
       },
       paidIn: await readPaidIn(manager, householdId, month),
+      goalsDue: goalsDue(goals, membership),
+      recentBookings: await readRecentBookings(manager, household, goals),
     };
   }
 }

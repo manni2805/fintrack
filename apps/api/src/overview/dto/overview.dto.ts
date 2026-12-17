@@ -1,12 +1,18 @@
 import {
   ACCOUNTS_PER_HOUSEHOLD,
   GOALS_PER_HOUSEHOLD,
+  GOAL_NAME_MAX_LENGTH,
+  OVERVIEW_GOALS_DUE,
+  OVERVIEW_RECENT_BOOKINGS,
   type OverviewBalance,
+  type OverviewBooking,
   type OverviewPaidIn,
   type OverviewResponse,
   type OverviewSaved,
 } from '@fintrack/shared';
 import { ApiProperty } from '@nestjs/swagger';
+import { BookingDto } from '../../bookings/dto/booking.dto.js';
+import { GoalDto } from '../../goals/dto/goal.dto.js';
 
 export class OverviewBalanceDto implements OverviewBalance {
   @ApiProperty({ type: 'integer', description: 'Negative if the accounts are overdrawn in total.' })
@@ -53,6 +59,11 @@ export class OverviewPaidInDto implements OverviewPaidIn {
   totalCents!: number;
 }
 
+export class OverviewBookingDto extends BookingDto implements OverviewBooking {
+  @ApiProperty({ maxLength: GOAL_NAME_MAX_LENGTH })
+  goalName!: string;
+}
+
 export class OverviewResponseDto implements OverviewResponse {
   @ApiProperty({
     type: OverviewBalanceDto,
@@ -74,4 +85,22 @@ export class OverviewResponseDto implements OverviewResponse {
     description: '`null` for a member who cannot see the savings goals.',
   })
   paidIn!: OverviewPaidInDto | null;
+
+  @ApiProperty({
+    type: [GoalDto],
+    nullable: true,
+    maxItems: OVERVIEW_GOALS_DUE,
+    description:
+      'The savings goals with the earliest due dates, in the order of the list of goals; overdue and reached ones too. `null` for a member who cannot see the savings goals.',
+  })
+  goalsDue!: GoalDto[] | null;
+
+  @ApiProperty({
+    type: [OverviewBookingDto],
+    nullable: true,
+    maxItems: OVERVIEW_RECENT_BOOKINGS,
+    description:
+      'The newest bookings, in the order of the list of bookings. `null` for a member who cannot see the savings goals.',
+  })
+  recentBookings!: OverviewBookingDto[] | null;
 }
