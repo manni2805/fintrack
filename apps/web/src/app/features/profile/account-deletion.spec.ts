@@ -81,7 +81,7 @@ describe('deleting the account (B26)', () => {
     const request = http().expectOne({ method: 'POST', url: URL });
     expect(request.request.body).toEqual(BODY);
     request.flush(null, { status: 204, statusText: 'No Content' });
-    expect(await signInPage()).toContain('Your account is deleted.');
+    expect(await signInPage()).toContain('Your user account is deleted.');
     expect(outcome()).toBe('done');
     expect(TestBed.inject(Router).url).toBe('/login');
     expect(session().user()).toBeNull();
@@ -98,7 +98,7 @@ describe('deleting the account (B26)', () => {
     await settle();
     expect(relogin().open()).toBe(true);
     succeed();
-    expect(await signInPage()).toContain('Your account is deleted.');
+    expect(await signInPage()).toContain('Your user account is deleted.');
     expect(relogin().open()).toBe(false);
     await expect(read).rejects.toMatchObject({ status: 401 });
   });
@@ -135,7 +135,7 @@ describe('deleting the account (B26)', () => {
       lose();
       await settle();
       failWith('/api/auth/me', 401, ErrorCode.UNAUTHENTICATED);
-      expect(await signInPage()).toContain('Your account has probably been deleted.');
+      expect(await signInPage()).toContain('Your user account has probably been deleted.');
       expect(outcome()).toBe('done');
       expect(relogin().open()).toBe(false);
       expect(session().user()).toBeNull();
@@ -158,7 +158,7 @@ describe('deleting the account (B26)', () => {
       http().expectOne('/api/auth/me').flush(me());
       await settle();
       succeed();
-      expect(await signInPage()).toContain('Your account is deleted.');
+      expect(await signInPage()).toContain('Your user account is deleted.');
     });
 
     it('no connection: says that the account may be gone, and finds out with the next try', async () => {
@@ -174,7 +174,7 @@ describe('deleting the account (B26)', () => {
       const second = start('has a token');
       await second.ready;
       failWith('/api/auth/me', 401, ErrorCode.UNAUTHENTICATED);
-      expect(await signInPage()).toContain('Your account has probably been deleted.');
+      expect(await signInPage()).toContain('Your user account has probably been deleted.');
       http().expectNone(URL);
     });
 
@@ -190,7 +190,7 @@ describe('deleting the account (B26)', () => {
       http().expectOne('/api/auth/me').flush(me());
       await settle();
       failWith(URL, 401, ErrorCode.UNAUTHENTICATED);
-      expect(await signInPage()).toContain('Your account has probably been deleted.');
+      expect(await signInPage()).toContain('Your user account has probably been deleted.');
       expect(relogin().open()).toBe(false);
     });
 
@@ -234,7 +234,7 @@ describe('deleting the account (B26)', () => {
       const request = http().expectOne(URL);
       expect(request.request.headers.get('X-CSRF-Token')).toBe('new');
       request.flush(null, { status: 204, statusText: 'No Content' });
-      expect(await signInPage()).toContain('Your account is deleted.');
+      expect(await signInPage()).toContain('Your user account is deleted.');
     });
 
     it('somebody else signs in: their account is never deleted', async () => {

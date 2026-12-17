@@ -95,8 +95,8 @@
         "expired": "The sign-in has expired. Sign in again.",
         "alreadySetUp": "The second factor is already set up. Sign in again with a code.",
         "required": "This FinTrack now requires two-factor sign-in. Sign in to set it up.",
-        "deleted": "Your account is deleted.",
-        "maybeDeleted": "Your account has probably been deleted. The confirmation didn’t arrive. If you can still sign in, it still exists."
+        "deleted": "Your user account is deleted.",
+        "maybeDeleted": "Your user account has probably been deleted. The confirmation didn’t arrive. If you can still sign in, it still exists."
       }
     },
     "forgot": {
@@ -622,7 +622,7 @@
       "EMAIL_TAKEN": "There is already an account for this email.",
       "RESET_TOKEN_INVALID": "This link is no longer valid.",
       "LAST_ADMIN": "Make someone else a manager first.",
-      "LAST_INSTANCE_ADMIN": "You’re the only administrator of this FinTrack, so your account can’t be deleted.",
+      "LAST_INSTANCE_ADMIN": "You’re the only administrator of this FinTrack, so your user account can’t be deleted.",
       "ALREADY_MEMBER": "You’re already a member of this household.",
       "MAIL_DELIVERY_FAILED": "The email couldn’t be sent. Nothing was changed – try again later or invite by link.",
       "MFA_SIGN_IN_EXPIRED": "The sign-in has expired. Sign in again.",
@@ -740,21 +740,21 @@
     "mfaOn": "On",
     "mfaOff": "Off",
     "deletion": {
-      "title": "Delete account",
-      "hint": "Deletes your account and your private household for good.",
-      "intro": "This can’t be undone. If you delete your account, this happens:",
+      "title": "Delete user account",
+      "hint": "Deletes your user account and your private household for good.",
+      "intro": "This can’t be undone. If you delete your user account, this happens:",
       "private": "Your private household is deleted with everything in it.",
       "manager": "If you’re the only manager of a shared household, its longest-standing member takes over.",
       "records": "What you entered in shared households stays there. Your bookings show “Deleted user” instead of your name.",
       "last": "A shared household with no other member is deleted.",
       "lastNames": "At the moment: {names}.",
       "quotedName": "“{name}”",
-      "proof": "Enter your current password to delete your account.",
-      "proofWithCode": "Enter your current password and a code to delete your account.",
-      "keep": "Keep account",
-      "unanswered": "No answer from FinTrack. Your account may already be deleted. Check your connection and try again.",
-      "notYet": "No answer from FinTrack. Your account isn’t deleted yet. Try again.",
-      "signedInAgain": "You’re signed in again, but your account isn’t deleted yet."
+      "proof": "Enter your current password to delete your user account.",
+      "proofWithCode": "Enter your current password and a code to delete your user account.",
+      "keep": "Keep user account",
+      "unanswered": "No answer from FinTrack. Your user account may already be deleted. Check your connection and try again.",
+      "notYet": "No answer from FinTrack. Your user account isn’t deleted yet. Try again.",
+      "signedInAgain": "You’re signed in again, but your user account isn’t deleted yet."
     }
   },
   "more": {

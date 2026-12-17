@@ -42,7 +42,7 @@ interface SessionRow {
 /**
  * S15 · Profile: the display name (`PATCH /api/me`; the e-mail is shown read-only until e-mail
  * change exists), "Security" (password and second factor) and the active sessions (the current one first, "Sign out"
- * for each other one and "Sign out everywhere else"), "Sign out" (D01) and "Delete account" (B26).
+ * for each other one and "Sign out everywhere else"), "Sign out" (D01) and "Delete user account" (B26).
  * Username, photo and passkeys come with later slices. Offline (read-only, ADR 0014) the
  * changes are disabled with the offline note; "Sign out" still ends the session on this device.
  */

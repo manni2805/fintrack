@@ -73,7 +73,8 @@ export class AccountDeletion {
 
   /**
    * The names of the shared households that go with the account, because nobody else is in them. Read
-   * here and not through `HouseholdsService`, which would keep an answer that comes after the end.
+   * here and not from `HouseholdsService`: before its list is loaded it does not know how many members
+   * a household has, and loading it there would change what the rest of the app shows.
    */
   async householdsWithoutOthers(): Promise<string[]> {
     const households = await firstValueFrom(this.http.get<HouseholdSummary[]>('/api/households'));
