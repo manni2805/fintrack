@@ -5,6 +5,8 @@ import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnCheckbox } from '@manni2805/pane/checkbox';
 import { PnTextField } from '@manni2805/pane/text-field';
+import { EmptyFields, emptyErrors } from '../../building-blocks/error-focus/empty-fields';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
@@ -14,7 +16,8 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
 
 /**
  * A03 · Sign in with e-mail and password. Wrong credentials get one message that does not say
- * which field is wrong; `429` says how long to wait. A note says why a user whose sign-in with a
+ * which field is wrong; `429` says how long to wait. An empty field is not sent: an empty password
+ * would count as a wrong one. A note says why a user whose sign-in with a
  * second factor ended is here again, or that the account was deleted (B26).
  */
 @Component({
@@ -50,6 +53,10 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
           [error]="passwordError ? t(passwordError.key, passwordError.params) : undefined"
           [(value)]="password"
         />
+        @let firstError = emailError ?? passwordError;
+        <p class="ft-visually-hidden" role="alert">
+          {{ firstError ? t(firstError.key, firstError.params) : '' }}
+        </p>
         <pn-checkbox name="showPassword" [(checked)]="showPassword">{{
           t('auth.field.showPassword')
         }}</pn-checkbox>
@@ -92,6 +99,8 @@ export class SignInPage {
   protected readonly email = signal('');
   protected readonly password = signal('');
   protected readonly showPassword = signal(false);
+  private readonly focusError = errorFocus();
+  private readonly empty = new EmptyFields();
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);
   protected readonly busy = signal(false);
@@ -100,12 +109,17 @@ export class SignInPage {
   protected async send(event: Event): Promise<void> {
     event.preventDefault();
     if (this.busy()) return;
-    this.busy.set(true);
+    this.empty.clear();
     this.errors.set({});
     this.formError.set(null);
     this.note.set(null);
+    const email = this.email();
+    const password = this.password();
+    const errors = emptyErrors({ email: email.trim(), password });
+    if (this.empty.found(errors, (found) => this.showEmpty(found))) return;
+    this.busy.set(true);
     try {
-      await this.session.signIn(this.email(), this.password());
+      await this.session.signIn(email, password);
       await this.flow.next();
     } catch (error) {
       const fields = fieldMessages(error);
@@ -114,6 +128,11 @@ export class SignInPage {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private showEmpty(errors: Record<string, Message>): void {
+    this.errors.set(errors);
+    this.focusError();
   }
 
   protected go(url: string): void {

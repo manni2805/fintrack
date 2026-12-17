@@ -58,7 +58,8 @@ export class ReloginCodeStep {
   protected readonly code = signal('');
   protected readonly recovery = signal(false);
   protected readonly errors = new StepErrors();
-  private busy = false;
+  /** The code is being checked. */
+  busy = false;
 
   constructor() {
     focusStep(() => this.field());

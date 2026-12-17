@@ -23,6 +23,7 @@ Primary action: “Change password” (`filled lg block`).
 
 - Other sessions are signed out; this session gets a new token ([ADR 0012](../../adr/0012-passwords-and-sessions.md)).
 - Wrong current password: field error; rate-limited.
+- An empty current password is not sent, because the API would count it as a wrong one: “Fill in this field.” at the field, with the focus and announced at every try. Different new passwords are shown at the same time.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Data

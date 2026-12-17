@@ -6,6 +6,8 @@ import { PnCheckbox } from '@manni2805/pane/checkbox';
 import { PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
 import { PnTextField } from '@manni2805/pane/text-field';
 import { PnToast } from '@manni2805/pane/toast';
+import { EmptyFields, emptyErrors } from '../../building-blocks/error-focus/empty-fields';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { PasswordRules } from '../../building-blocks/password-rules/password-rules';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import {
@@ -19,7 +21,7 @@ import { Connectivity } from '../../core/network/connectivity';
 
 /**
  * B25 · Change password, a sheet opened with `PnSheet.open()`. The repeated password is checked
- * here; the current password and the rules of the new one by the API (field errors
+ * here, and so is an empty current one, which would count as wrong; the current password and the rules of the new one by the API (field errors
  * `CURRENT_PASSWORD_INCORRECT`, `PASSWORD_TOO_*`). Success replaces this session (new CSRF token)
  * and ends every other one. Offline the primary action is disabled with the offline line; a
  * failed save keeps the input and says so above the buttons; an expired session opens D02 over the
@@ -67,6 +69,10 @@ import { Connectivity } from '../../core/network/connectivity';
         [error]="repeatError ? t(repeatError.key, repeatError.params) : undefined"
         [(value)]="repeatPassword"
       />
+      @let firstError = currentError ?? newError ?? repeatError;
+      <p class="ft-visually-hidden" role="alert">
+        {{ firstError ? t(firstError.key, firstError.params) : '' }}
+      </p>
       <pn-checkbox name="showPassword" [(checked)]="showPassword">{{
         t('auth.field.showPassword')
       }}</pn-checkbox>
@@ -107,6 +113,8 @@ export class ChangePasswordSheet {
   protected readonly newPassword = signal('');
   protected readonly repeatPassword = signal('');
   protected readonly showPassword = signal(false);
+  private readonly focusError = errorFocus();
+  private readonly empty = new EmptyFields();
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);
   protected readonly busy = signal(false);
@@ -117,15 +125,22 @@ export class ChangePasswordSheet {
     inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
   }
 
+  private showRefused(errors: Record<string, Message>): void {
+    this.errors.set(errors);
+    this.focusError();
+  }
+
   protected async send(event: Event): Promise<void> {
     event.preventDefault();
     if (this.busy() || !this.online()) return;
+    this.empty.clear();
     this.errors.set({});
     this.formError.set(null);
+    const errors = emptyErrors({ currentPassword: this.currentPassword() });
     if (this.newPassword() !== this.repeatPassword()) {
-      this.errors.set({ repeatPassword: fieldMessage('PASSWORD_MISMATCH') });
-      return;
+      errors['repeatPassword'] = fieldMessage('PASSWORD_MISMATCH');
     }
+    if (this.empty.found(errors, (found) => this.showRefused(found))) return;
     this.busy.set(true);
     try {
       await this.session.changePassword({

@@ -33,6 +33,8 @@ The fields of each step are in one native `<form>`; “Sign in” and Enter in a
 - A 401 on a read (navigation) shows the same dialog without a replay.
 - Second step: the waiting requests are sent again only after the right code. Field, errors and `429` as on A06. If the sign-in expired (`401 MFA_SIGN_IN_EXPIRED`), the dialog returns to the password and says so.
 - `mfaEnrolmentRequired` (the instance requires a second factor since then): setting it up does not fit into a dialog. The session ends here, the input is dropped, and A03 explains it; signing in there leads to [A07](A07-required-two-factor-setup.md).
+- An empty password is not sent, because the API would count it as a wrong one: “Fill in this field.” at the field, with the focus and announced at every try; so is an empty code (“Enter the code.”).
+- “Discard input” does nothing while the dialog signs in or checks the code, so the input cannot be thrown away after the sign-in was sent. Pane candidate: `disabled` for a `PnDialogAction`, so that the button also looks and reads disabled.
 - Wrong password: field error “Email or password is incorrect.”; `429`: message with the waiting time.
 - Offline a 401 cannot occur (no request reaches the server).
 

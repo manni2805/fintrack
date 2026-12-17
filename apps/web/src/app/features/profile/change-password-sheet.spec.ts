@@ -4,6 +4,7 @@ import { PnToast } from '@manni2805/pane';
 import {
   answerCsrf,
   click,
+  expectAnnouncedEachTime,
   failWith,
   field,
   fieldOf,
@@ -53,6 +54,20 @@ describe('B25 change password', () => {
     await refresh();
     expect(textOf(fieldOf(sheet, 'repeatPassword'))).toContain('The passwords don’t match.');
     http().expectNone('/api/auth/password');
+  });
+
+  it('does not send an empty current password, which would count as a wrong one', async () => {
+    const { sheet, refresh } = await openSheet();
+    typeInto(sheet, 'newPassword', 'new password 1234');
+    typeInto(sheet, 'repeatPassword', 'new password 12345');
+    await refresh();
+    await expectAnnouncedEachTime(sheet, 'Fill in this field.', () =>
+      click(sheet, 'Change password'),
+    );
+    http().expectNone('/api/auth/password');
+    expect(textOf(fieldOf(sheet, 'currentPassword'))).toContain('Fill in this field.');
+    expect(textOf(fieldOf(sheet, 'repeatPassword'))).toContain('The passwords don’t match.');
+    expect(document.activeElement).toBe(sheet.querySelector('input[name="currentPassword"]'));
   });
 
   it('shows a wrong current password and a common new one at their fields', async () => {

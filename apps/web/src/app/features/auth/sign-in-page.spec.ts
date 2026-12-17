@@ -6,6 +6,7 @@ import {
   answerCsrf,
   button,
   click,
+  expectAnnouncedEachTime,
   failWith,
   field,
   fieldOf,
@@ -54,6 +55,26 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
       );
       expect(textOf(root.querySelector('pn-banner'))).toContain('Email or password is incorrect.');
       expect(root.querySelector('input[aria-invalid="true"]')).toBeNull();
+    });
+
+    it('does not send an empty password, which would count as a wrong one', async () => {
+      const { root } = await openPage('/login');
+      typeInto(root, 'email', 'user@example.com');
+      await expectAnnouncedEachTime(root, 'Fill in this field.', () => click(root, 'Sign in'));
+      http().expectNone('/api/auth/csrf');
+      http().expectNone('/api/auth/login');
+      expect(textOf(fieldOf(root, 'password'))).toContain('Fill in this field.');
+      expect(textOf(fieldOf(root, 'email'))).not.toContain('Fill in this field.');
+      expect(document.activeElement).toBe(root.querySelector('input[name="password"]'));
+    });
+
+    it('starts with the e-mail when both fields are empty', async () => {
+      const { root, refresh } = await openPage('/login');
+      click(root, 'Sign in');
+      await refresh();
+      expect(textOf(fieldOf(root, 'email'))).toContain('Fill in this field.');
+      expect(textOf(fieldOf(root, 'password'))).toContain('Fill in this field.');
+      expect(document.activeElement).toBe(root.querySelector('input[name="email"]'));
     });
 
     it('shows the waiting time of a 429', async () => {

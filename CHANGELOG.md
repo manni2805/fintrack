@@ -125,6 +125,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- An empty password is no longer sent on sign-in (A03), when signing in again (D02) and when changing the password (B25); the API counted it as a wrong one. The field now says “Fill in this field.”
+- “Discard input” (D02) does nothing while the dialog signs in.
 - When the session ends while an action outside a sheet is still running (deleting a transaction, a goal or an account, switching or leaving a household), no error message appears on the sign-in page any more.
 - Web app: an empty current password is no longer sent when two-factor sign-in is set up or changed (B29, B30); the API counted it as a wrong one. The field now says “Fill in this field.”
 - Profile: “Sign out everywhere else” is as large as the buttons below it.
