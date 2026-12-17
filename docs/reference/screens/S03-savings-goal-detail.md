@@ -40,13 +40,15 @@ One savings goal in detail: progress, key data, savings rates and bookings of th
 - The key data has the heading “Details”. “Account” opens S07. “Previous cycles” shows the last payout and the number and opens a sheet with one row per cycle; it stays when the goal no longer repeats. “Cycle n” in the header card shows only while the goal repeats.
 - “Deposit” and “Withdraw” stand below the header card and open the sheet of [B04](B04-withdraw-from-goal.md) with their type; only with `goals.write`. Both are disabled offline, “Withdraw” also while nothing is saved.
 - After a booking the progress, the cycle and the last transactions change at once from the answer. The page is read again only when the goal was reached or no longer is, or a new cycle began (rates, previous cycles), when a reading was still under way, and when the sheet closes after a failed try. A booking for another goal changes nothing on the page.
-- A rate that runs “Until the goal” is ended by the API at its next due date, not by the deposit that reaches the goal, so it can still show as active until then. Undoing that deposit therefore leaves no ended rate behind.
+- A rate that runs “Until the goal” is ended by the API at its next due date, not by the deposit that reaches the goal, so it is still active until then. Its row says “Ends because the goal is reached” instead of announcing a deposit that will not come. Undoing that deposit therefore leaves no ended rate behind.
 - After the payout of the last cent “Withdraw” is disabled, so the focus goes to “Deposit”.
-- Savings rates are read-only. The section is missing without the right to see them and when there are none. Dates are short, so that a rate fits two lines; on phones below 390 px a rate whose next and last date are both in another year ends in “…”.
+- Savings rates: “Add savings rate” opens [B06](B06-add-savings-rate.md) and an active rate [B07](B07-edit-savings-rate.md), both only with `rates.write`; ended rates and those of a member who may only view are plain rows. Without rates the section is there only for a member who may add one (“No savings rates yet”), and it is missing without the right to see them.
+- A rate has two lines below its title, so dates are short and the German texts are too (“Bis Ziel”, “24-mal”, “495,00 € in 11 Einzahlungen”). At 320 px a rate whose last date is in another year, and below 390 px one whose next date is too, ends in “…”; the title with the largest amounts does as well. B07 shows everything.
+- After adding, changing or ending a rate the list and the progress follow at once from the answer; the page is read again when the rate has booked a deposit.
 - Transactions: the last five of the current cycle; each opens [S05](S05-transaction.md). “Show all” ([S04](S04-savings-goal-transactions.md)) is there once the goal has a transaction, also when only an earlier cycle has some. The page is read again when a deleted one comes back (“Undo”).
 - “Back” and deleting the goal lead to S02 with the segment the goal was opened from.
 - “More actions” is missing for a member who may only view. The question before deleting says that transactions, savings rates and previous cycles go with the goal and that this cannot be undone.
-- Not built yet: the bell, the notification “Goal reached”, “Add savings rate” (B06) and opening a rate (B07).
+- Not built yet: the bell and the notification “Goal reached”.
 
 ## Data
 
