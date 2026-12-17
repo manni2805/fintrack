@@ -34,6 +34,7 @@ import {
   typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
+import { ReloginService } from '../../core/auth/relogin.service';
 import { SessionService } from '../../core/auth/session.service';
 
 const OTHER = memberInfo({
@@ -451,6 +452,69 @@ describe('S13 household', () => {
       await refresh();
       expect(households.cancelled).toBe(true);
       expect(toast).not.toHaveBeenCalled();
+    });
+
+    describe('when the session has expired (D02)', () => {
+      const LEAVE = { method: 'POST', url: `/api/households/${SHARED_ID}/leave` };
+      const DISSOLVE = { method: 'DELETE', url: `/api/households/${SHARED_ID}` };
+
+      /** Opens S13 as a manager and confirms what `start` chooses. */
+      async function confirmed(start: (page: Awaited<ReturnType<typeof openShared>>) => unknown) {
+        const page = await openShared('admin', []);
+        vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+        const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+        await start(page);
+        return { ...page, toast };
+      }
+      /** The request gets a `401`, and the same user signs in again. */
+      async function expire(request: { method: string; url: string }): Promise<void> {
+        await answerCsrf();
+        failWith(request, 401, ErrorCode.UNAUTHENTICATED);
+        await settle();
+        const done = TestBed.inject(ReloginService).signIn('my password 123');
+        await settle();
+        http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
+        await answerCsrf('new');
+        http().expectOne('/api/auth/me').flush(sharedUser());
+        await done;
+        await settle();
+      }
+
+      it.each([
+        ['dissolving it', DISSOLVE, 'Dissolve household', null],
+        ['the last member leaves', LEAVE, 'Leave household', [memberInfo()]],
+        ['the last member may be leaving', LEAVE, 'Leave household', 'unknown'],
+      ] as const)(
+        'does not delete the household by itself: %s',
+        async (_, request, action, members) => {
+          const { toast } = await confirmed(async ({ root, refresh }) => {
+            await choose(root, refresh, action);
+            if (members === 'unknown') http().expectOne(MEMBERS).error(new ProgressEvent('error'));
+            else if (members)
+              http()
+                .expectOne(MEMBERS)
+                .flush([...members]);
+            await refresh();
+          });
+          await expire(request);
+          http().expectNone(request);
+          expect(toast).toHaveBeenCalledExactlyOnceWith(
+            'You’re signed in again. “Wir zwei” still exists.',
+            { tone: 'warning' },
+          );
+          expect(TestBed.inject(Router).url).toBe('/household');
+        },
+      );
+
+      it('still leaves by itself when others stay in the household', async () => {
+        const { refresh, toast } = await confirmed(({ root, refresh }) =>
+          chooseLeave(root, refresh, [memberInfo(), OTHER]),
+        );
+        await expire(LEAVE);
+        http().expectOne(LEAVE).flush(null, { status: 204, statusText: 'No Content' });
+        await afterwards(refresh);
+        expect(toast).toHaveBeenCalledWith('You left “Wir zwei”', { tone: 'success' });
+      });
     });
 
     it('sends nothing when the confirmation is cancelled or the device is offline', async () => {

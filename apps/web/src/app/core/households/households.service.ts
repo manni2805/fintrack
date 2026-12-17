@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import {
   type CreatedHouseholdInvitation,
@@ -21,6 +21,7 @@ import {
 import { ErrorCode } from '@fintrack/shared/error-code';
 import { type Observable, firstValueFrom } from 'rxjs';
 import { ApiError } from '../api/api-error';
+import { NO_REPLAY } from '../api/skip-relogin';
 import { SessionService } from '../auth/session.service';
 import { OfflineCache } from '../offline/offline-cache';
 
@@ -187,13 +188,19 @@ export class HouseholdsService {
 
   /**
    * S13: leaves a shared household, or dissolves it (admins). The server falls back to the private
-   * household where this one was active, so the session and the list are read again.
+   * household where this one was active, so the session and the list are read again. If the
+   * household goes with it (`deletes`: dissolved, or left by what may be its last member), the request
+   * is not sent again after D02 (ADR 0005).
    */
-  async leave(id: string, dissolve = false): Promise<void> {
+  async leave(
+    id: string,
+    { dissolve = false, deletes = dissolve }: { dissolve?: boolean; deletes?: boolean } = {},
+  ): Promise<void> {
+    const options = { context: new HttpContext().set(NO_REPLAY, deletes) };
     await this.send(
       dissolve
-        ? this.http.delete<null>(`/api/households/${id}`)
-        : this.http.post<null>(`/api/households/${id}/leave`, null),
+        ? this.http.delete<null>(`/api/households/${id}`, options)
+        : this.http.post<null>(`/api/households/${id}/leave`, null, options),
     );
     this.offlineCache.clear();
     await this.refreshQuietly();

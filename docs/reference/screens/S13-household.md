@@ -29,6 +29,7 @@ Manage the active household: members, invitations, sharing.
 - Permissions: [ADR 0011](../../adr/0011-household-permissions-and-isolation.md). Admins can do everything; members with `can_edit` manage goals, rates, bookings and balances of shared areas; accounts are changed only by their owner or an admin.
 - The last admin must hand over before leaving and cannot be demoted.
 - When the last member leaves or deletes their account, the household is deleted.
+- If the session expires while a household is being dissolved, or left by its last member (or by someone who may be the last), the request is not sent again after [D02](D02-dialog-sign-in-again.md). A toast says “You’re signed in again. “Wir zwei” still exists.”, and the user starts again ([ADR 0005](../../adr/0005-re-login-during-input.md)). Leaving a household in which others stay is sent again as everywhere.
 - Accounts of a member who leaves stay in the household without an owner; returning does not bring the ownership back. Dissolving deletes the accounts.
 - Private household: no invitations, no sharing, cannot be deleted.
 
