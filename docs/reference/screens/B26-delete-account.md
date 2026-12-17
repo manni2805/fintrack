@@ -1,4 +1,4 @@
-# B26 · Delete account
+# B26 · Delete user account
 
 Source: screen catalogue → B26 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
 
@@ -6,32 +6,32 @@ Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; ope
 
 ## Purpose
 
-Delete your own account.
+Delete your own user account.
 
 ## Content
 
-- Text “This can’t be undone. If you delete your account, this happens:” with a list: your private household is deleted with everything in it; if you are the only manager of a shared household, its longest-standing member takes over; what you entered in shared households stays there, and your bookings show “Deleted user” (German “Gelöschte Person”); a shared household with no other member is deleted – the ones that concerns now are named, each in the quotation marks of the language, because a name can read like a sentence
-- “Enter your current password to delete your account.” and the password
+- Text “This can’t be undone. If you delete your user account, this happens:” with a list: your private household is deleted with everything in it; if you are the only manager of a shared household, its longest-standing member takes over; what you entered in shared households stays there, and your bookings show “Deleted user” (German “Gelöschte Person”); a shared household with no other member is deleted – the ones that concerns now are named, each in the quotation marks of the language, because a name can read like a sentence
+- “Enter your current password to delete your user account.” and the password
 - With a second factor also a code of the authenticator app or a recovery code, as in [B30](B30-two-factor-sign-in.md)
 
 ## Action
 
-Primary action: “Delete account” (`variant="destructive"`, `lg block`; Pane never uses a filled red button).
+Primary action: “Delete user account” (`variant="destructive"`, `lg block`; Pane never uses a filled red button).
 
-- “Keep account” (`plain`, `lg block`), below it at the bottom edge; disabled while the deletion runs, as it could no longer stop it.
+- “Keep user account” (`plain`, `lg block`), below it at the bottom edge; disabled while the deletion runs, as it could no longer stop it.
 
 ## Rules
 
 - Cannot be undone. All sessions, tokens, notifications and push subscriptions are deleted, and the private household with all tax exemption data the user manages (persons, holders, years, orders, usages, shares). Persons in other users’ households linked to the user stay without a linked user (E2).
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; a failure at no field: `pn-banner tone="danger"` above the buttons, input is kept, without the title “Not saved”, because nothing is saved here and after a lost answer nobody knows; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 - An empty password is not sent, because the API would count it as a wrong one: “Fill in this field.” at the field, with the focus and announced at every try; an empty code is treated the same way (“Enter the code.”), and if both are missing, the focus goes to the password.
-- Focus: the sheet opens without moving the focus to the password, because the list comes first. After a failed submit it goes to the first field with an error, otherwise back to “Delete account”.
-- **Afterwards** the session ends here without another request: user, offline cache, open sheets and a D02 that another request has opened are gone. [A03](A03-sign-in.md) opens with “Your account is deleted.”
-- **Session expired (E5):** D02 opens, but the deletion is not sent again afterwards, because it cannot be undone ([ADR 0005](../../adr/0005-re-login-during-input.md#exception-requests-that-cannot-be-undone)). After the same user has signed in, the sheet is still open and says “You’re signed in again, but your account isn’t deleted yet.”; the user presses “Delete account” again. The password stays in the field (in memory only, as before), the code is cleared, because D02 may have used it up, and its field gets the focus. Nothing is ever sent for somebody else who signs in, also not after a user change in another tab.
+- Focus: the sheet opens without moving the focus to the password, because the list comes first. After a failed submit it goes to the first field with an error, otherwise back to “Delete user account”.
+- **Afterwards** the session ends here without another request: user, offline cache, open sheets and a D02 that another request has opened are gone. [A03](A03-sign-in.md) opens with “Your user account is deleted.”
+- **Session expired (E5):** D02 opens, but the deletion is not sent again afterwards, because it cannot be undone ([ADR 0005](../../adr/0005-re-login-during-input.md#exception-requests-that-cannot-be-undone)). After the same user has signed in, the sheet is still open and says “You’re signed in again, but your user account isn’t deleted yet.”; the user presses “Delete user account” again. The password stays in the field (in memory only, as before), the code is cleared, because D02 may have used it up, and its field gets the focus. Nothing is ever sent for somebody else who signs in, also not after a user change in another tab.
 - **Lost answer** (no connection after sending, or the error page of a proxy): the account may be gone. The deletion is never sent again by itself; `GET /api/auth/me` tells whether the session, which goes with the account, still exists.
-  - It does: “No answer from FinTrack. Your account isn’t deleted yet. Try again.”
-  - It does not (`401`): A03 opens with “Your account has probably been deleted. The confirmation didn’t arrive. If you can still sign in, it still exists.”
-  - No answer again: “No answer from FinTrack. Your account may already be deleted. Check your connection and try again.”
+  - It does: “No answer from FinTrack. Your user account isn’t deleted yet. Try again.”
+  - It does not (`401`): A03 opens with “Your user account has probably been deleted. The confirmation didn’t arrive. If you can still sign in, it still exists.”
+  - No answer again: “No answer from FinTrack. Your user account may already be deleted. Check your connection and try again.”
   - Until the API has answered a deletion, every further try asks for the session first, and a missing one leads to A03 instead of D02.
 
 - The only instance admin cannot delete the account (`409 LAST_INSTANCE_ADMIN`); the role cannot be passed on yet.
@@ -50,7 +50,7 @@ Primary action: “Delete account” (`variant="destructive"`, `lg block`; Pane 
 - Notifications, push subscriptions and tax exemption data do not exist yet, so the list does not mention them; it gets a line with the tax exemption slice. What happens to today's tables: [data model](../data-model.md#account-deletion).
 - Not in the list, although the data model has it: accounts of the user in a shared household stay without an owner, and open invitations the user sent are revoked.
 - Still to come with the sheets for savings rates ([B06](B06-add-savings-rate.md), [B07](B07-edit-savings-rate.md)): a line in the list that savings rates in shared households keep running. Until then nobody can add one in the app, so the list does not mention them (decided on 2026-12-15).
-- German texts say “Benutzerkonto” here, at the end of S15 and on A03 (“Benutzerkonto löschen”, “Benutzerkonto behalten”), because “Konto löschen” is what [S07](S07-account-detail.md) calls deleting an account with money.
+- The texts say “user account” (German “Benutzerkonto”) here, at the end of S15 and on A03, because “Delete account” (“Konto löschen”) is what [S07](S07-account-detail.md) calls deleting an account with money.
 - The label is “Current password” as in B25 and B30, not “Password to confirm” as in the prototype.
 
 ## Pane components

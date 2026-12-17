@@ -347,6 +347,8 @@ describe('A05 accept an invitation', () => {
         failWith('/api/auth/mfa/verify', 401, ErrorCode.MFA_SIGN_IN_EXPIRED);
         await page.refresh();
         expect(url()).toBe('/login');
+        typeInto(page.root(), 'email', 'user@example.com');
+        typeInto(page.root(), 'password', 'my password 123');
         click(page.root(), 'Sign in');
         await answerCsrf('pre-session');
         http().expectOne('/api/auth/login').flush({ status: 'signedIn' });

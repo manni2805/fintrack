@@ -1,18 +1,8 @@
 import { signal } from '@angular/core';
 import { ErrorCode } from '@fintrack/shared';
+import { EmptyFields, emptyErrors } from '../../building-blocks/error-focus/empty-fields';
 import { ApiError } from '../../core/api/api-error';
-import {
-  type Message,
-  errorMessage,
-  fieldMessage,
-  fieldMessages,
-} from '../../core/api/error-message';
-
-/**
- * How long a repeated error of an empty field stays away before it comes back: long enough for a browser
- * to tell a screen reader that the live region was empty in between.
- */
-const REPEAT_MS = 100;
+import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 
 const CODE_MISSING: Message = { key: 'mfa.code.missing', params: {} };
 
@@ -41,11 +31,10 @@ export class StepErrors {
    * say which limit it was, and the one of the password or the address stops recovery codes too.
    */
   readonly limited = signal(false);
-  private missingShown = false;
-  private repeat: ReturnType<typeof setTimeout> | undefined;
+  private readonly empty = new EmptyFields();
 
   clear(): void {
-    clearTimeout(this.repeat);
+    this.empty.clear();
     this.fields.set({});
     this.form.set(null);
     this.limited.set(false);
@@ -53,21 +42,12 @@ export class StepErrors {
 
   /**
    * An empty password or code is not sent: the API would count it as a wrong one. What is `null` is
-   * not asked for. `true`: nothing to send. Call `clear()` before. The same error a second time is
-   * nothing new to a live region, so it disappears for a moment and is announced again.
+   * not asked for. `true`: nothing to send. Call `clear()` before.
    */
   proofMissing(password: string | null, code: string | null): boolean {
-    const errors: Record<string, Message> = {};
-    if (password === '') errors['currentPassword'] = fieldMessage('IS_NOT_EMPTY');
+    const errors = password === null ? {} : emptyErrors({ currentPassword: password });
     if (code?.trim() === '') errors['code'] = CODE_MISSING;
-    const missing = Object.keys(errors).length > 0;
-    if (missing) {
-      const show = () => this.fields.set(errors);
-      if (this.missingShown) this.repeat = setTimeout(show, REPEAT_MS);
-      else show();
-    }
-    this.missingShown = missing;
-    return missing;
+    return this.empty.found(errors, (found) => this.fields.set(found));
   }
 
   /** As `proofMissing()` where only a code is asked for. */

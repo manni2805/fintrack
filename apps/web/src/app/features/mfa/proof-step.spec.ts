@@ -1,7 +1,15 @@
 import { Component, signal } from '@angular/core';
 import { ErrorCode, type MfaProofRequest } from '@fintrack/shared';
 import { renderStep, setUpStepTest } from '../../../testing/mfa';
-import { button, field, fieldOf, settle, textOf, typeInto } from '../../../testing/test-app';
+import {
+  button,
+  expectAnnouncedEachTime,
+  field,
+  fieldOf,
+  settle,
+  textOf,
+  typeInto,
+} from '../../../testing/test-app';
 import { ApiError } from '../../core/api/api-error';
 import { MfaProofStep } from './proof-step';
 import { StepFailure } from './step-errors';
@@ -146,18 +154,9 @@ describe('password and code step', () => {
 
     it('is announced every time the button is pressed', async () => {
       const { root } = await renderStep(Host);
-      const alert = root.querySelector('[role="alert"]')!;
-      const announced: string[] = [];
-      const observer = new MutationObserver(() => announced.push(textOf(alert)));
-      observer.observe(alert, { childList: true, characterData: true, subtree: true });
-      for (let press = 1; press <= 3; press++) {
-        button(root, 'Delete')!.click();
-        await vi.waitFor(() =>
-          expect(announced.filter((text) => text === 'Fill in this field.')).toHaveLength(press),
-        );
-      }
-      observer.disconnect();
-      expect(announced.filter((text) => text === '')).toHaveLength(2);
+      await expectAnnouncedEachTime(root, 'Fill in this field.', () =>
+        button(root, 'Delete')!.click(),
+      );
     });
   });
 });

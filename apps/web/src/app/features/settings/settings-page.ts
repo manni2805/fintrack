@@ -12,6 +12,7 @@ import { type PnSegmentedOption, PnSegmented } from '@manni2805/pane/segmented';
 import { PnToast } from '@manni2805/pane/toast';
 import { firstValueFrom } from 'rxjs';
 import { APP_VERSION, SOURCE_CODE_URL } from '../../core/about';
+import { SessionOverError } from '../../core/api/api-error';
 import { SessionService } from '../../core/auth/session.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { type ThemeChoice, ThemeService } from '../../core/theme/theme.service';
@@ -176,7 +177,8 @@ export class SettingsPage {
         this.http.patch<PreferencesResponse>('/api/me/preferences', change),
       );
       this.session.updatePreferences(preferences);
-    } catch {
+    } catch (error) {
+      if (error instanceof SessionOverError) return;
       this.toast.show(this.transloco.translate('settings.notSaved'), { tone: 'warning' });
     }
   }

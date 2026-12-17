@@ -2,9 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
 import {
   answerCsrf,
+  button,
   click,
+  expectAnnouncedEachTime,
   failWith,
   fieldOf,
+  focused,
   http,
   me,
   provideTestApp,
@@ -15,6 +18,7 @@ import {
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
 import { ReloginService } from '../../core/auth/relogin.service';
+import { SessionService } from '../../core/auth/session.service';
 import { ReloginDialog } from './relogin-dialog';
 
 describe('D02 re-login dialog', () => {
@@ -44,6 +48,7 @@ describe('D02 re-login dialog', () => {
       expect(getComputedStyle(dialog.querySelector('.pn-field-label')!).textAlign).toBe('start');
 
       typeInto(dialog, 'password', 'wrong one 12345');
+      button(dialog, 'Sign in')?.focus();
       click(dialog, 'Sign in');
       await answerCsrf();
       failWith('/api/auth/login', 401, ErrorCode.INVALID_CREDENTIALS);
@@ -51,6 +56,7 @@ describe('D02 re-login dialog', () => {
       fixture.detectChanges();
       await fixture.whenStable();
       expect(textOf(fieldOf(dialog, 'password'))).toContain('Email or password is incorrect.');
+      expect(focused()).toBe('password');
 
       typeInto(dialog, 'password', 'right one 12345');
       click(dialog, 'Sign in');
@@ -104,6 +110,33 @@ describe('D02 re-login dialog', () => {
       await answerCsrf('new');
       http().expectOne('/api/auth/me').flush(me());
       await expect(waiting).resolves.toBe(true);
+    });
+
+    it('does not send an empty password, which would count as a wrong one', async () => {
+      const { dialog } = await open();
+      await expectAnnouncedEachTime(dialog, 'Fill in this field.', () => click(dialog, 'Sign in'));
+      http().expectNone('/api/auth/csrf');
+      http().expectNone('/api/auth/login');
+      expect(textOf(fieldOf(dialog, 'password'))).toContain('Fill in this field.');
+      expect(document.activeElement).toBe(dialog.querySelector('input[name="password"]'));
+      TestBed.inject(ReloginService).discard();
+    });
+
+    it('cannot discard the input while it signs in', async () => {
+      const { dialog, waiting } = await open();
+      const relogin = TestBed.inject(ReloginService);
+      typeInto(dialog, 'password', 'wrong one 12345');
+      click(dialog, 'Sign in');
+      await answerCsrf();
+      click(dialog, 'Discard input');
+      expect(relogin.open()).toBe(true);
+      expect(TestBed.inject(SessionService).user()).not.toBeNull();
+
+      failWith('/api/auth/login', 401, ErrorCode.INVALID_CREDENTIALS);
+      await settle();
+      click(dialog, 'Discard input');
+      await expect(waiting).resolves.toBe(false);
+      expect(relogin.open()).toBe(false);
     });
 
     it.each([

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type PreferencesResponse } from '@fintrack/shared';
+import { PnToast } from '@manni2805/pane/toast';
 import {
   LEVEL_1,
   MemoryStorage,
@@ -132,6 +133,41 @@ describe('S16 Settings', () => {
 
     expect(TestBed.inject(LanguageService).lang()).toBe('de');
     expect(TestBed.inject(SessionService).me()?.preferences.language).toBe('de');
+  });
+
+  describe('a choice that could not be saved', () => {
+    const PATCH = { method: 'PATCH', url: '/api/me/preferences' };
+    async function choose() {
+      const { root } = await openSignedIn('/settings');
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      root.querySelector<HTMLElement>('.pn-accent-opt[aria-label="Blue"]')?.click();
+      await answerCsrf();
+      return toast;
+    }
+
+    it('says so', async () => {
+      const toast = await choose();
+      failWith(PATCH, 500, ErrorCode.INTERNAL_ERROR);
+      await settle();
+      expect(toast).toHaveBeenCalledExactlyOnceWith(expect.any(String), { tone: 'warning' });
+    });
+
+    it('says nothing after “Discard input”', async () => {
+      const toast = await choose();
+      failWith(PATCH, 401, ErrorCode.UNAUTHENTICATED);
+      await settle();
+      TestBed.inject(ReloginService).discard();
+      await settle();
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('says nothing when the session ends meanwhile', async () => {
+      const toast = await choose();
+      http().expectOne(PATCH);
+      TestBed.inject(SessionService).endLocally();
+      await settle();
+      expect(toast).not.toHaveBeenCalled();
+    });
   });
 
   it('heads every section with the same section header (level 2), not with labels or list headers', async () => {

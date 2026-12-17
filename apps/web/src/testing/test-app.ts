@@ -371,3 +371,22 @@ export const textOf = (element: Element | null | undefined): string =>
 
 /** Level-1 headings: `<h1>` and the compact nav bar's title (`role=heading`, `aria-level=1`). */
 export const LEVEL_1 = 'h1, [role="heading"][aria-level="1"]';
+
+/** Presses three times and expects a screen reader to hear `text` in the live region each time. */
+export async function expectAnnouncedEachTime(
+  root: HTMLElement,
+  text: string,
+  press: () => void,
+): Promise<void> {
+  const alert = root.querySelector('[role="alert"]');
+  if (!alert) throw new Error('no live region');
+  const announced: string[] = [];
+  const observer = new MutationObserver(() => announced.push(textOf(alert)));
+  observer.observe(alert, { childList: true, characterData: true, subtree: true });
+  for (let times = 1; times <= 3; times++) {
+    press();
+    await vi.waitFor(() => expect(announced.filter((heard) => heard === text)).toHaveLength(times));
+  }
+  observer.disconnect();
+  expect(announced.filter((heard) => heard === '')).toHaveLength(2);
+}

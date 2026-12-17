@@ -235,6 +235,8 @@
       "lastText": "Du bist das letzte Mitglied. Der Haushalt und alle seine Daten werden endgültig gelöscht.",
       "perhapsLastText": "Du siehst diesen Haushalt dann nicht mehr, und deine Konten bleiben ohne Besitzer darin. Bist du das letzte Mitglied, werden der Haushalt und alle seine Daten endgültig gelöscht."
     },
+    "stillExists": "Du bist wieder angemeldet. „{name}“ besteht noch.",
+    "stillMember": "Du bist wieder angemeldet. Du bist noch Mitglied von „{name}“.",
     "dissolve": {
       "action": "Haushalt auflösen",
       "title": "„{name}“ auflösen?",

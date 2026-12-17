@@ -23,6 +23,18 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * What a request fails with once the session it was sent in is over here: the user signed out or
+ * discarded the input in D02, or another user has taken over. The user is on another page by then,
+ * so there is nothing to say about it. Status and code stay those of the answer, if there was one.
+ */
+export class SessionOverError extends ApiError {
+  constructor({ status, code, params, fieldErrors, retryAfterSeconds }: ApiError) {
+    super(status, code, params, fieldErrors, retryAfterSeconds);
+    this.name = 'SessionOverError';
+  }
+}
+
 /** Whether a caught error is the API's problem with this code. */
 export const hasErrorCode = (error: unknown, code: ErrorCode): boolean =>
   error instanceof ApiError && error.code === code;

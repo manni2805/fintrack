@@ -18,6 +18,7 @@ import {
   failWith,
   field,
   fieldOf,
+  focused,
   http,
   me,
   provideTestApp,
@@ -122,6 +123,7 @@ describe('B20 invite person', () => {
     expect(textOf(fieldOf(sheet, 'email'))).toContain(
       'This FinTrack can’t send email. Ask the administrator.',
     );
+    expect(focused()).toBe('email');
   });
 
   it('says the e-mail could not be sent (503) and keeps the input', async () => {
@@ -142,6 +144,7 @@ describe('B20 invite person', () => {
     expect(sheet.querySelector<HTMLInputElement>('input[name="email"]')?.value).toBe(
       'drei@example.com',
     );
+    expect(focused()).toBe('Send invitation');
   });
 
   it('keeps the input and says "Not saved" when too many invitations were sent', async () => {

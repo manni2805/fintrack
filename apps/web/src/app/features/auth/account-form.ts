@@ -6,6 +6,7 @@ import { PnButton } from '@manni2805/pane/button';
 import { PnCheckbox } from '@manni2805/pane/checkbox';
 import { PnTextField } from '@manni2805/pane/text-field';
 import { PasswordRules } from '../../building-blocks/password-rules/password-rules';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { ApiError } from '../../core/api/api-error';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
@@ -86,6 +87,7 @@ export class AccountForm {
   protected readonly email = signal('');
   protected readonly password = signal('');
   protected readonly showPassword = signal(false);
+  private readonly focusError = errorFocus();
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);
   protected readonly busy = signal(false);
@@ -102,6 +104,7 @@ export class AccountForm {
       await this.submit()({ name: this.name(), email: this.email(), password: this.password() });
     } catch (error) {
       this.show(error);
+      this.focusError();
     } finally {
       this.busy.set(false);
     }
