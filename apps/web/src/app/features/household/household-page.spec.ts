@@ -458,6 +458,9 @@ describe('S13 household', () => {
       const LEAVE = { method: 'POST', url: `/api/households/${SHARED_ID}/leave` };
       const DISSOLVE = { method: 'DELETE', url: `/api/households/${SHARED_ID}` };
 
+      const EXISTS = 'You’re signed in again. “Wir zwei” still exists.';
+      const MEMBER = 'You’re signed in again. You’re still a member of “Wir zwei”.';
+
       /** Opens S13 as a manager and confirms what `start` chooses. */
       async function confirmed(start: (page: Awaited<ReturnType<typeof openShared>>) => unknown) {
         const page = await openShared('admin', []);
@@ -481,39 +484,24 @@ describe('S13 household', () => {
       }
 
       it.each([
-        ['dissolving it', DISSOLVE, 'Dissolve household', null],
-        ['the last member leaves', LEAVE, 'Leave household', [memberInfo()]],
-        ['the last member may be leaving', LEAVE, 'Leave household', 'unknown'],
-      ] as const)(
-        'does not delete the household by itself: %s',
-        async (_, request, action, members) => {
-          const { toast } = await confirmed(async ({ root, refresh }) => {
-            await choose(root, refresh, action);
-            if (members === 'unknown') http().expectOne(MEMBERS).error(new ProgressEvent('error'));
-            else if (members)
-              http()
-                .expectOne(MEMBERS)
-                .flush([...members]);
-            await refresh();
-          });
-          await expire(request);
-          http().expectNone(request);
-          expect(toast).toHaveBeenCalledExactlyOnceWith(
-            'You’re signed in again. “Wir zwei” still exists.',
-            { tone: 'warning' },
-          );
-          expect(TestBed.inject(Router).url).toBe('/household');
-        },
-      );
-
-      it('still leaves by itself when others stay in the household', async () => {
-        const { refresh, toast } = await confirmed(({ root, refresh }) =>
-          chooseLeave(root, refresh, [memberInfo(), OTHER]),
-        );
-        await expire(LEAVE);
-        http().expectOne(LEAVE).flush(null, { status: 204, statusText: 'No Content' });
-        await afterwards(refresh);
-        expect(toast).toHaveBeenCalledWith('You left “Wir zwei”', { tone: 'success' });
+        ['dissolving', DISSOLVE, 'Dissolve household', null, EXISTS],
+        ['leaving as the last member', LEAVE, 'Leave household', [memberInfo()], EXISTS],
+        ['leaving as perhaps the last member', LEAVE, 'Leave household', 'unknown', EXISTS],
+        ['leaving while others stay', LEAVE, 'Leave household', [memberInfo(), OTHER], MEMBER],
+      ] as const)('is not sent again by itself: %s', async (_, request, action, members, text) => {
+        const { toast } = await confirmed(async ({ root, refresh }) => {
+          await choose(root, refresh, action);
+          if (members === 'unknown') http().expectOne(MEMBERS).error(new ProgressEvent('error'));
+          else if (members)
+            http()
+              .expectOne(MEMBERS)
+              .flush([...members]);
+          await refresh();
+        });
+        await expire(request);
+        http().expectNone(request);
+        expect(toast).toHaveBeenCalledExactlyOnceWith(text, { tone: 'warning' });
+        expect(TestBed.inject(Router).url).toBe('/household');
       });
     });
 

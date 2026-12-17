@@ -235,7 +235,8 @@
       "lastText": "You are the last member. The household and all its data are deleted for good.",
       "perhapsLastText": "You will no longer see this household, and your accounts stay in it without an owner. If you are the last member, the household and all its data are deleted for good."
     },
-    "signedInAgain": "You’re signed in again. “{name}” still exists.",
+    "stillExists": "You’re signed in again. “{name}” still exists.",
+    "stillMember": "You’re signed in again. You’re still a member of “{name}”.",
     "dissolve": {
       "action": "Dissolve household",
       "title": "Dissolve “{name}”?",

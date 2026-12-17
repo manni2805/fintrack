@@ -351,11 +351,9 @@ export class HouseholdPage {
     if (!confirmed) return;
     if (!this.online()) return this.feedback.offline();
     const userId = this.userId();
-    /** The household goes with it, or may go with it. */
-    const deletes = text !== 'household.leave.text';
     try {
       this.leaving = true;
-      await this.households.leave(detail.id, { dissolve, deletes });
+      await this.households.leave(detail.id, dissolve);
       // The session ended while the households were read again; the app has already moved on.
       if (this.userId() !== userId) return;
       this.feedback.done(`${kind}.done`, { name: detail.name });
@@ -364,9 +362,11 @@ export class HouseholdPage {
       this.leaving = false;
       const signedInAgain =
         hasErrorCode(error, ErrorCode.UNAUTHENTICATED) && this.userId() === userId;
-      // After D02 nothing is deleted by itself; the user decides again (ADR 0005).
-      if (deletes && signedInAgain) {
-        return this.feedback.notice('household.signedInAgain', { name: detail.name });
+      // After D02 nothing is left or deleted by itself; the user decides again (ADR 0005).
+      if (signedInAgain) {
+        const othersStay = text === 'household.leave.text';
+        const key = othersStay ? 'household.stillMember' : 'household.stillExists';
+        return this.feedback.notice(key, { name: detail.name });
       }
       await this.feedback.failed(error);
     }
