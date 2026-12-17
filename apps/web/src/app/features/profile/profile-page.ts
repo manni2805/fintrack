@@ -22,6 +22,7 @@ import { PnToast } from '@manni2805/pane/toast';
 import { firstValueFrom } from 'rxjs';
 import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { SessionOverError } from '../../core/api/api-error';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
@@ -339,6 +340,7 @@ export class ProfilePage implements AsksBeforeLeaving {
   }
 
   private showError(error: unknown): void {
+    if (error instanceof SessionOverError) return;
     const message = errorMessage(error);
     this.toast.show(this.transloco.translate(message.key, message.params), { tone: 'danger' });
   }

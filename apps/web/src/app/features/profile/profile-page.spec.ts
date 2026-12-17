@@ -86,6 +86,44 @@ describe('S15 Profile', () => {
     expect(button(root, 'Sign out everywhere else')).toBeUndefined();
   });
 
+  describe.each([
+    ['ending a session', `/api/me/sessions/${OTHER}`, '.ft-sessions pn-list-row button'],
+    ['signing out everywhere else', '/api/me/sessions', '.ft-page > button.pn-btn-block'],
+  ])('%s fails', (_, url, selector) => {
+    const request = { method: 'DELETE', url };
+    async function start() {
+      const { root } = await openSignedIn('/profile', sessions);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      root.querySelector<HTMLButtonElement>(selector)?.click();
+      await answerCsrf();
+      return toast;
+    }
+
+    it('says why', async () => {
+      const toast = await start();
+      failWith(request, 500, ErrorCode.INTERNAL_ERROR);
+      await settle();
+      expect(toast).toHaveBeenCalledWith('Something went wrong. Try again.', { tone: 'danger' });
+    });
+
+    it('says nothing after “Discard input”', async () => {
+      const toast = await start();
+      failWith(request, 401, ErrorCode.UNAUTHENTICATED);
+      await settle();
+      TestBed.inject(ReloginService).discard();
+      await settle();
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('says nothing when the session ends meanwhile', async () => {
+      const toast = await start();
+      http().expectOne(request);
+      TestBed.inject(SessionService).endLocally();
+      await settle();
+      expect(toast).not.toHaveBeenCalled();
+    });
+  });
+
   it('gives the buttons at the end of the page one size', async () => {
     const { root } = await openSignedIn('/profile', sessions);
     const blocks = [...root.querySelectorAll('.ft-page > button.pn-btn-block')];
