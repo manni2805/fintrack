@@ -1,9 +1,19 @@
 import type { HttpEvent, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { ErrorCode } from '@fintrack/shared/error-code';
-import { type Observable, catchError, finalize, from, switchMap, throwError } from 'rxjs';
+import {
+  type Observable,
+  catchError,
+  finalize,
+  from,
+  mergeMap,
+  switchMap,
+  takeUntil,
+  throwError,
+} from 'rxjs';
 import { ReloginService } from '../auth/relogin.service';
-import { toApiError } from './api-error';
+import { SessionService } from '../auth/session.service';
+import { ApiError, toApiError } from './api-error';
 import { CsrfService } from './csrf.service';
 import { RunningWrites } from './running-writes';
 import { SKIP_RELOGIN } from './skip-relogin';
@@ -22,6 +32,10 @@ const isApi = (url: string) => url === '/api' || url.startsWith('/api/');
  *   new token and sends the request once more – the server refused it before doing anything. For a
  *   signed-in user it first checks that the cookie still belongs to that user (another tab may have
  *   signed in someone else), so input never lands in a different account;
+ * - when the session ends here or another user takes over, the app no longer waits for an answer: the
+ *   request is cancelled and fails with a `401` without a code. So no service has to check whether
+ *   an answer still belongs to the user it would store it for. Steps of the session itself
+ *   (`SKIP_RELOGIN`) go on;
  * - an error becomes an `ApiError` with the problem+json code and field errors;
  * - `401 UNAUTHENTICATED` of a signed-in user opens the re-login dialog D02 and sends the same
  *   request again once the same user signed in again; the caller keeps waiting meanwhile, so the
@@ -34,13 +48,19 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
   const writes = inject(RunningWrites);
   const unsafe = !SAFE_METHODS.has(request.method);
   const base = request.clone({ withCredentials: true });
+  const ofSession = !request.context.get(SKIP_RELOGIN);
+  const ended = inject(SessionService).ended.pipe(
+    mergeMap(() => throwError(() => new ApiError(401, null))),
+  );
 
-  const send = (): Observable<HttpEvent<unknown>> =>
-    unsafe
+  const send = (): Observable<HttpEvent<unknown>> => {
+    const sent = unsafe
       ? from(csrf.get()).pipe(
           switchMap((token) => next(base.clone({ setHeaders: { 'X-CSRF-Token': token } }))),
         )
       : next(base);
+    return ofSession ? sent.pipe(takeUntil(ended)) : sent;
+  };
 
   const attempt = (retried: { csrf: boolean; relogin: boolean }): Observable<HttpEvent<unknown>> =>
     send().pipe(
@@ -63,7 +83,7 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
           error.status === 401 &&
           error.code === ErrorCode.UNAUTHENTICATED &&
           !retried.relogin &&
-          !request.context.get(SKIP_RELOGIN)
+          ofSession
         ) {
           return from(relogin.handle()).pipe(
             switchMap((again) =>

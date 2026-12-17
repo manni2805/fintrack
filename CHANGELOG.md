@@ -138,6 +138,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Settings → About names the licence as it is: “AGPL-3.0-or-later” instead of “AGPL-3.0”, in German and English.
 - The development guide quotes the current commitlint rule for Dependabot headers (`[Bb]ump`).
 - Toasts from 840 px: next to the sidebar they keep Pane's distance from the bottom edge instead of the extra room for the tab bar, which only exists below 840 px.
+- Web app: an answer that arrives after the session has ended (sign-out, another user signed in) is dropped. Before, it could show the signed-out user again, or the next user of the same browser the households, profile or accounts of the previous one until the page was read again.
 
 ### Security
 
