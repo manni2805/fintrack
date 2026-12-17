@@ -124,6 +124,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- When the session ends while an action outside a sheet is still running (deleting a transaction, a goal or an account, switching or leaving a household), no error message appears on the sign-in page any more.
 - Web app: an empty current password is no longer sent when two-factor sign-in is set up or changed (B29, B30); the API counted it as a wrong one. The field now says “Fill in this field.”
 - Profile: “Sign out everywhere else” is as large as the buttons below it.
 - Two-factor sheets (B29, B30): when password and code were not the reason for a failure, the focus goes back to the button instead of getting lost.

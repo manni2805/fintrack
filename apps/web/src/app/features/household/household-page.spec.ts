@@ -34,6 +34,7 @@ import {
   typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
+import { SessionService } from '../../core/auth/session.service';
 
 const OTHER = memberInfo({
   userId: OTHER_ID,
@@ -429,6 +430,27 @@ describe('S13 household', () => {
         .flush(null, { status: 204, statusText: 'No Content' });
       await afterwards(refresh);
       expect(TestBed.inject(Router).url).toBe('/more');
+    });
+
+    it('says nothing when the session ends before the households are read again', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      await choose(root, refresh, 'Dissolve household');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'DELETE', url: `/api/households/${SHARED_ID}` })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+      http()
+        .expectOne('/api/auth/me')
+        .flush(withHouseholds(me({}, 'en'), [privateSummary()]));
+      await settle();
+      const households = http().expectOne('/api/households');
+      TestBed.inject(SessionService).endLocally();
+      await refresh();
+      expect(households.cancelled).toBe(true);
+      expect(toast).not.toHaveBeenCalled();
     });
 
     it('sends nothing when the confirmation is cancelled or the device is offline', async () => {

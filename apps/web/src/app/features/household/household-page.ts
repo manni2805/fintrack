@@ -348,9 +348,12 @@ export class HouseholdPage {
     });
     if (!confirmed) return;
     if (!this.online()) return this.feedback.offline();
+    const userId = this.userId();
     try {
       this.leaving = true;
       await this.households.leave(detail.id, dissolve);
+      // The session ended while the households were read again; the app has already moved on.
+      if (this.userId() !== userId) return;
       this.feedback.done(`${kind}.done`, { name: detail.name });
       this.go(HOME_URL);
     } catch (error) {
