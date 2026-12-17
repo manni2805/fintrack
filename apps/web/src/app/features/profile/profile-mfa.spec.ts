@@ -48,6 +48,7 @@ describe('S15 two-factor sign-in', () => {
   async function openWithCodes() {
     const page = await openProfile(OFF);
     await page.openRow();
+    typeInto(page.sheet(), 'currentPassword', 'my password 123');
     click(page.sheet(), 'Continue');
     await answerCsrf('old');
     http().expectOne('/api/me/mfa/enrolment').flush(ENROLMENT);
@@ -181,6 +182,7 @@ describe('S15 two-factor sign-in', () => {
   it('another user took over in another tab while the first code is checked: the start page opens', async () => {
     const page = await openProfile(OFF);
     await page.openRow();
+    typeInto(page.sheet(), 'currentPassword', 'my password 123');
     click(page.sheet(), 'Continue');
     await answerCsrf('old');
     http().expectOne('/api/me/mfa/enrolment').flush(ENROLMENT);
@@ -240,6 +242,7 @@ describe('S15 two-factor sign-in', () => {
   it('leaving the page while the first code is checked waits for the answer', async () => {
     const page = await openProfile(OFF);
     await page.openRow();
+    typeInto(page.sheet(), 'currentPassword', 'my password 123');
     click(page.sheet(), 'Continue');
     await answerCsrf('old');
     http().expectOne('/api/me/mfa/enrolment').flush(ENROLMENT);

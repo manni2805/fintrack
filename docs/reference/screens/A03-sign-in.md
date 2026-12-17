@@ -29,7 +29,7 @@ Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../a
 - OIDC and passkeys are not part of v1.
 - Too many attempts: field-independent message with the waiting time (`429`, progressive delay, no hard lock).
 - Sign-in creates a new session (rotation) and clears the offline cache if a different user was signed in before.
-- A note above the fields says why the user is here again: the sign-in with a code expired, the second factor was set up elsewhere, or this FinTrack now requires one (from [D02](D02-dialog-sign-in-again.md)). It is shown once and kept in memory only.
+- A note above the fields says why the user is here again: the sign-in with a code expired, the second factor was set up elsewhere, this FinTrack now requires one (from [D02](D02-dialog-sign-in-again.md)), or the account was (probably) deleted ([B26](B26-delete-account.md)). It is shown once and kept in memory only.
 - After sign-in the stored `user_preferences.language_code` wins over the device setting.
 
 ## Data

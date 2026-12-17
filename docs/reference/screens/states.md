@@ -38,7 +38,7 @@ German texts: the Transloco file `de.json`.
 
 - Saving failed (Z07): `pn-banner tone="danger"` “Not saved” – “Saving didn’t work. Your entries are kept.” with the action “Retry”, directly above the buttons in the sheet.
 - Field errors appear at the field (`error` of the Pane control, `aria-invalid`), not in a toast.
-- Session expired (401): the re-login dialog [D02](D02-dialog-sign-in-again.md) opens over the current page or sheet; the input stays in memory only and is saved after sign-in; if a different user signs in, the input is discarded, the caches are cleared and S01 opens (E5).
+- Session expired (401): the re-login dialog [D02](D02-dialog-sign-in-again.md) opens over the current page or sheet; the input stays in memory only and is saved after sign-in, except for a request that cannot be undone ([B26](B26-delete-account.md)): there the sheet says that nothing has happened yet, and the user sends it again; if a different user signs in, the input is discarded, the caches are cleared and S01 opens (E5).
 - No permission (403): toast “You don’t have permission for this in this household.”
 - Not found or another household’s data (404): `pn-empty-state` “Not found” with a way back.
 - Too many attempts (429): message with the waiting time.
