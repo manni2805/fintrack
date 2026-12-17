@@ -97,9 +97,22 @@ export class OverviewService {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async read(household: HouseholdContext): Promise<OverviewResponseDto> {
+  /**
+   * Reads every part from one snapshot of the database, so totals and lists fit each other: in
+   * REPEATABLE READ all statements see what was committed when the first one ran. Reading takes no
+   * row locks; no write waits for it, and it can never fail to serialise.
+   */
+  read(household: HouseholdContext): Promise<OverviewResponseDto> {
+    return this.dataSource.transaction('REPEATABLE READ', (manager) =>
+      this.readFrom(manager, household),
+    );
+  }
+
+  private async readFrom(
+    manager: EntityManager,
+    household: HouseholdContext,
+  ): Promise<OverviewResponseDto> {
     const { householdId, membership } = household;
-    const manager = this.dataSource.manager;
     const balance = canPerform(membership, 'accounts.read')
       ? await readBalance(manager, householdId)
       : null;
