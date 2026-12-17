@@ -176,7 +176,7 @@ export class ReloginDialog {
       if (this.relogin.needsCode()) await this.showCodeStep();
     } catch (error) {
       if (error instanceof ApiError && error.code === ErrorCode.INVALID_CREDENTIALS) {
-        this.passwordError.set(errorMessage(error));
+        this.showAtPassword(errorMessage(error));
       } else {
         this.formError.set(errorMessage(error));
       }

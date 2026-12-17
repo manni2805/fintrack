@@ -20,6 +20,7 @@ import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnTextField } from '@manni2805/pane/text-field';
 import { PnToast } from '@manni2805/pane/toast';
 import { firstValueFrom } from 'rxjs';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
@@ -201,6 +202,7 @@ export class ProfilePage implements AsksBeforeLeaving {
   protected readonly changed = computed(
     () => this.name().trim() !== '' && this.name() !== (this.session.user()?.name ?? ''),
   );
+  private readonly focusError = errorFocus();
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);
   protected readonly saving = signal(false);
@@ -257,6 +259,7 @@ export class ProfilePage implements AsksBeforeLeaving {
       const fields = fieldMessages(error);
       if (Object.keys(fields).length > 0) this.errors.set(fields);
       else this.formError.set(errorMessage(error));
+      this.focusError();
     } finally {
       this.saving.set(false);
     }

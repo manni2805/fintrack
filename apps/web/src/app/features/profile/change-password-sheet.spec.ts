@@ -8,6 +8,7 @@ import {
   failWith,
   field,
   fieldOf,
+  focused,
   http,
   openSignedIn,
   provideTestApp,
@@ -54,6 +55,7 @@ describe('B25 change password', () => {
     await refresh();
     expect(textOf(fieldOf(sheet, 'repeatPassword'))).toContain('The passwords don’t match.');
     http().expectNone('/api/auth/password');
+    expect(focused()).toBe('repeatPassword');
   });
 
   it('does not send an empty current password, which would count as a wrong one', async () => {
@@ -89,6 +91,20 @@ describe('B25 change password', () => {
       'The current password is incorrect.',
     );
     expect(textOf(fieldOf(sheet, 'newPassword'))).toContain('This password is too common.');
+    expect(focused()).toBe('currentPassword');
+  });
+
+  it('returns to the button when no field is to blame', async () => {
+    const { sheet, refresh } = await openSheet();
+    for (const name of ['currentPassword', 'newPassword', 'repeatPassword']) {
+      typeInto(sheet, name, 'a long password 1');
+    }
+    await refresh();
+    click(sheet, 'Change password');
+    await answerCsrf();
+    failWith({ method: 'PUT', url: '/api/auth/password' }, 429, ErrorCode.RATE_LIMITED);
+    await refresh();
+    expect(focused()).toBe('Change password');
   });
 
   it('changes the password, fetches the token of the new session and closes', async () => {

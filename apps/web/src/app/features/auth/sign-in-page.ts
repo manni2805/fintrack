@@ -125,6 +125,7 @@ export class SignInPage {
       const fields = fieldMessages(error);
       if (Object.keys(fields).length > 0) this.errors.set(fields);
       else this.formError.set(errorMessage(error));
+      this.focusError();
     } finally {
       this.busy.set(false);
     }

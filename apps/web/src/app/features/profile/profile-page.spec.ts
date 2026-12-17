@@ -8,6 +8,8 @@ import {
   button,
   click,
   failWith,
+  field,
+  focused,
   http,
   me,
   openSignedIn,
@@ -106,6 +108,26 @@ describe('S15 Profile', () => {
     request.flush(me({ name: 'New Name' }).user);
     await refresh();
     expect(TestBed.inject(SessionService).user()?.name).toBe('New Name');
+  });
+
+  it.each([
+    [
+      'at the name',
+      400,
+      ErrorCode.VALIDATION_FAILED,
+      { errors: { name: field('MAX_LENGTH') } },
+      'name',
+    ],
+    ['above the button', 500, ErrorCode.INTERNAL_ERROR, {}, 'Save changes'],
+  ] as const)('moves the focus to an error %s', async (_, status, code, problem, target) => {
+    const { root, refresh } = await openSignedIn('/profile', sessions);
+    typeInto(root, 'name', 'New Name');
+    await refresh();
+    click(root, 'Save changes');
+    await answerCsrf();
+    failWith({ method: 'PATCH', url: '/api/me' }, status, code, problem);
+    await refresh();
+    expect(focused()).toBe(target);
   });
 
   it('offline: says so and disables saving and ending sessions (ADR 0014)', async () => {

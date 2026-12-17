@@ -2,10 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
 import {
   answerCsrf,
+  button,
   click,
   expectAnnouncedEachTime,
   failWith,
   fieldOf,
+  focused,
   http,
   me,
   provideTestApp,
@@ -46,6 +48,7 @@ describe('D02 re-login dialog', () => {
       expect(getComputedStyle(dialog.querySelector('.pn-field-label')!).textAlign).toBe('start');
 
       typeInto(dialog, 'password', 'wrong one 12345');
+      button(dialog, 'Sign in')?.focus();
       click(dialog, 'Sign in');
       await answerCsrf();
       failWith('/api/auth/login', 401, ErrorCode.INVALID_CREDENTIALS);
@@ -53,6 +56,7 @@ describe('D02 re-login dialog', () => {
       fixture.detectChanges();
       await fixture.whenStable();
       expect(textOf(fieldOf(dialog, 'password'))).toContain('Email or password is incorrect.');
+      expect(focused()).toBe('password');
 
       typeInto(dialog, 'password', 'right one 12345');
       click(dialog, 'Sign in');

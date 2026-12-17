@@ -8,6 +8,7 @@ import {
   failWith,
   field,
   fieldOf,
+  focused,
   http,
   openPage,
   provideTestApp,
@@ -53,6 +54,7 @@ describe('A04 reset password from a link', () => {
         }),
       );
       expect(textOf(fieldOf(root, 'password'))).toContain('Use at least 12 characters.');
+      expect(focused()).toBe('password');
     });
 
     it('shows "Link expired" for an invalid link', async () => {

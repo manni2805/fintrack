@@ -16,6 +16,7 @@ import {
   failWith,
   field,
   fieldOf,
+  focused,
   http,
   me,
   provideTestApp,
@@ -45,6 +46,7 @@ describe('B18 create household and B19 rename household', () => {
     click(sheet, 'Create household');
     await refresh();
     expect(textOf(fieldOf(sheet, 'name'))).toContain('Fill in this field.');
+    expect(focused()).toBe('name');
     http().expectNone('/api/households');
   });
 
@@ -61,6 +63,7 @@ describe('B18 create household and B19 rename household', () => {
     expect(textOf(fieldOf(sheet, 'name'))).toContain(
       'You already have a household with this name.',
     );
+    expect(focused()).toBe('name');
     expect(sheet.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe('Wir zwei');
   });
 
@@ -96,6 +99,7 @@ describe('B18 create household and B19 rename household', () => {
     await refresh();
     expect(textOf(sheet.querySelector('pn-banner'))).toContain('Not saved');
     expect(sheet.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe('Familie');
+    expect(focused()).toBe('Create household');
   });
 
   it('disables the primary action offline and names the reason', async () => {

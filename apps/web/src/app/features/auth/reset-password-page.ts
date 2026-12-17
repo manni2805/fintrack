@@ -8,6 +8,7 @@ import { PnCheckbox } from '@manni2805/pane/checkbox';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnTextField } from '@manni2805/pane/text-field';
 import { PasswordRules } from '../../building-blocks/password-rules/password-rules';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { ApiError } from '../../core/api/api-error';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
@@ -101,6 +102,7 @@ export class ResetPasswordPage {
   protected readonly state = signal<State>(this.token ? 'form' : 'expired');
   protected readonly password = signal('');
   protected readonly showPassword = signal(false);
+  private readonly focusError = errorFocus();
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);
   protected readonly busy = signal(false);
@@ -124,6 +126,7 @@ export class ResetPasswordPage {
       const fields = fieldMessages(error);
       if (Object.keys(fields).length > 0) this.errors.set(fields);
       else this.formError.set(errorMessage(error));
+      this.focusError();
     } finally {
       this.busy.set(false);
     }
