@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -15,6 +15,7 @@ import {
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
 import { ApiError } from '../api/api-error';
+import { NO_REPLAY } from '../api/skip-relogin';
 import { OfflineCache } from '../offline/offline-cache';
 import { ReloginService } from './relogin.service';
 import { SessionService } from './session.service';
@@ -29,10 +30,10 @@ describe('ReloginService (E5)', () => {
   const session = () => TestBed.inject(SessionService);
 
   /** A signed-in user sends a PATCH that answers 401: the dialog opens. */
-  async function expire(): Promise<{ save: Promise<unknown> }> {
+  async function expire(context?: HttpContext): Promise<{ save: Promise<unknown> }> {
     await startSession({}, me());
     const save = firstValueFrom(
-      TestBed.inject(HttpClient).patch('/api/me', { name: 'Typed name' }),
+      TestBed.inject(HttpClient).patch('/api/me', { name: 'Typed name' }, { context }),
     );
     await answerCsrf('old');
     failWith('/api/me', 401, ErrorCode.UNAUTHENTICATED);
@@ -68,6 +69,22 @@ describe('ReloginService (E5)', () => {
     replay.flush(me({ name: 'Typed name' }).user);
     await expect(save).resolves.toMatchObject({ name: 'Typed name' });
     expect(relogin().email()).toBeNull();
+  });
+
+  it('does not send a request again that must not be repeated; the user is signed in again', async () => {
+    const { save } = await expire(new HttpContext().set(NO_REPLAY, true));
+    expect(relogin().email()).toBe('user@example.com');
+    const signedIn = relogin().signIn('my password 123');
+    await settle();
+    http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
+    await answerCsrf('new');
+    http().expectOne('/api/auth/me').flush(me());
+    await signedIn;
+    await settle();
+    http().expectNone('/api/me');
+    await expect(save).rejects.toMatchObject({ status: 401 });
+    expect(relogin().email()).toBeNull();
+    expect(session().user()).not.toBeNull();
   });
 
   it('keeps the dialog open after a wrong password', async () => {

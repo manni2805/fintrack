@@ -15,21 +15,23 @@ import { PnButton } from '@manni2805/pane/button';
 import { PnCheckbox } from '@manni2805/pane/checkbox';
 import { PnSheetOffline } from '@manni2805/pane/sheet';
 import { PnTextField } from '@manni2805/pane/text-field';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import type { Message } from '../../core/api/error-message';
 import { Connectivity } from '../../core/network/connectivity';
 import { MfaCodeField } from './code-field';
 import { focusStep } from './focus-step';
-import { StepErrors } from './step-errors';
+import { StepErrors, StepFailure } from './step-errors';
 
 let nextId = 0;
 
 /**
- * Proving who sits here before the second factor changes: the current password with "Show password"
- * (B29) and, with `askCode`, a code of the authenticator app or a recovery code (B30). The parent
- * passes what happens with it; a thrown `ApiError` is shown here. Further buttons go into the
- * content, above the bottom edge that only the primary action keeps. Password and code live in
- * this step only.
+ * Proving who sits here before the second factor changes or the account goes (B26): the current
+ * password with "Show password" (B29) and, with `askCode`, a code of the authenticator app or a
+ * recovery code (B30). The parent passes what happens with it; a thrown `ApiError` or
+ * `StepFailure` is shown here. Further buttons go into the content, above the bottom edge that only
+ * the primary action keeps, or with `ftProofAction` below that action; `ftProofDetails` is the
+ * place for more below the text. Password and code live in this step only.
  */
 @Component({
   selector: 'ft-mfa-proof-step',
@@ -46,6 +48,7 @@ let nextId = 0;
   template: `
     <form class="ft-form" novalidate (submit)="send($event)" *transloco="let t">
       <p class="t-body">{{ text() }}</p>
+      <ng-content select="[ftProofDetails]" />
       @let passwordError = errors.fields()['currentPassword'];
       <pn-text-field
         #passwordField
@@ -88,7 +91,7 @@ let nextId = 0;
         <button
           pnButton
           type="submit"
-          variant="filled"
+          [variant]="destructive() ? 'destructive' : 'filled'"
           size="lg"
           block
           [loading]="showBusy()"
@@ -97,6 +100,7 @@ let nextId = 0;
         >
           {{ submitLabel() }}
         </button>
+        <ng-content select="[ftProofAction]" />
       </div>
     </form>
   `,
@@ -106,6 +110,10 @@ export class MfaProofStep {
   readonly submitLabel = input.required<string>();
   /** Whether a code is asked for too. */
   readonly askCode = input(false, { transform: booleanAttribute });
+  /** The step deletes something for good. */
+  readonly destructive = input(false, { transform: booleanAttribute });
+  /** Off if there is something to read before the first field. */
+  readonly focusFirst = input(true, { transform: booleanAttribute });
   /** A question before anything is sent; `false`: stay here. */
   readonly ask = input<() => Promise<boolean>>();
   /** What happens with the proof; a thrown `ApiError` is shown by this step. */
@@ -115,8 +123,8 @@ export class MfaProofStep {
 
   protected readonly online = inject(Connectivity).online;
   protected readonly offlineId = `ft-mfa-proof-offline-${++nextId}`;
+  private readonly focusError = errorFocus();
   private readonly passwordField = viewChild<PnTextField>('passwordField');
-
   private readonly codeField = viewChild(MfaCodeField);
 
   protected readonly password = signal('');
@@ -132,7 +140,7 @@ export class MfaProofStep {
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
 
   constructor() {
-    focusStep(() => this.passwordField());
+    focusStep(() => (this.focusFirst() ? this.passwordField() : undefined));
   }
 
   protected async send(event: Event): Promise<void> {
@@ -140,19 +148,26 @@ export class MfaProofStep {
     if (this.busy() || !this.online()) return;
     this.errors.clear();
     this.tried.set(true);
-    if (this.askCode() && this.errors.codeMissing(this.code())) {
-      this.codeField()?.focus();
+    const password = this.password();
+    if (this.errors.proofMissing(password, this.askCode() ? this.code() : null)) {
+      if (password === '') this.passwordField()?.focus();
+      else this.codeField()?.focus();
       return;
     }
     const ask = this.ask();
     if (ask && !(await ask())) return;
     this.busy.set(true);
     try {
-      await this.prove()({ currentPassword: this.password(), code: this.code() });
+      await this.prove()({ currentPassword: password, code: this.code() });
     } catch (error) {
       this.errors.show(error);
-      if (this.errors.fields()['currentPassword']) this.passwordField()?.focus();
-      else if (this.errors.fields()['code']) this.codeField()?.focus();
+      const codeUsed = error instanceof StepFailure && error.codeUsed;
+      if (codeUsed) this.code.set('');
+      const { currentPassword, code } = this.errors.fields();
+      if (currentPassword) this.passwordField()?.focus();
+      else if ((code || codeUsed) && this.codeField()) this.codeField()?.focus();
+      // A code field that the API has just asked for, or the button.
+      else this.focusError();
     } finally {
       this.busy.set(false);
     }

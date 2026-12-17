@@ -84,6 +84,13 @@ describe('S15 Profile', () => {
     expect(button(root, 'Sign out everywhere else')).toBeUndefined();
   });
 
+  it('gives the buttons at the end of the page one size', async () => {
+    const { root } = await openSignedIn('/profile', sessions);
+    const blocks = [...root.querySelectorAll('.ft-page > button.pn-btn-block')];
+    expect(blocks.map(textOf)).toEqual(['Sign out everywhere else', 'Sign out']);
+    for (const block of blocks) expect(block.classList).toContain('pn-btn-lg');
+  });
+
   it('saves the name only once it changed', async () => {
     const { root, refresh } = await openSignedIn('/profile', sessions);
     const save = () => button(root, 'Save changes')!;
