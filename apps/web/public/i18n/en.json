@@ -566,7 +566,13 @@
     "bookedSoFar": "{n, plural, =0 {No deposits booked so far.} one {# deposit booked so far.} other {# deposits booked so far.}} All dates follow from the first deposit.",
     "edit": "Edit savings rate",
     "updated": "Savings rate saved",
-    "gone": "This savings rate no longer exists, or you can no longer see it."
+    "gone": "This savings rate no longer exists, or you can no longer see it.",
+    "endNow": {
+      "action": "End savings rate",
+      "title": "End savings rate?",
+      "text": "Nothing more is booked. Deposits booked so far stay. You can’t start this savings rate again.",
+      "done": "Savings rate ended"
+    }
   },
   "exemption": {
     "order": "Tax exemption order",

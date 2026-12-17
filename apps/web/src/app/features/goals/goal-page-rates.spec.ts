@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode, type GoalInfo, type RateWriteResponse } from '@fintrack/shared';
+import { PnDialog } from '@manni2805/pane/dialog';
 import { PnToast } from '@manni2805/pane/toast';
 import { GOAL_ID, NOW, accountInfo, bookingInfo } from '../../../testing/accounts';
 import { type GoalParts, answerGoalParts, openGoal, rateInfo } from '../../../testing/goals';
@@ -13,6 +14,7 @@ import {
 import { insurance, rateAnswer } from '../../../testing/rates';
 import {
   answerCsrf,
+  blur,
   button,
   click,
   failWith,
@@ -283,6 +285,77 @@ describe('S03 savings rates', () => {
       await answerAll(insurance(), {});
       await answerRefresh(me({}, 'en'));
       await refresh();
+    });
+  });
+
+  describe('“End savings rate”', () => {
+    const END = { method: 'POST', url: `/api/rates/${rateInfo().id}/end` };
+    const LABEL = 'End savings rate';
+
+    /** Opens B07 for the only rate and presses the button; `confirmed` answers the question. */
+    async function end(confirmed: boolean) {
+      const page = await open(insurance(), { rates: [rateInfo()] });
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(confirmed);
+      const row = page.root.querySelector<HTMLButtonElement>('ft-rate-rows button');
+      row?.focus();
+      row?.click();
+      await page.refresh();
+      button(sheet()!, LABEL)?.focus();
+      click(sheet()!, LABEL);
+      await page.refresh();
+      return { ...page, confirm };
+    }
+
+    it('asks first, and does nothing without a yes', async () => {
+      const { confirm } = await end(false);
+      expect(confirm).toHaveBeenCalledExactlyOnceWith({
+        title: 'End savings rate?',
+        text: 'Nothing more is booked. Deposits booked so far stay. You can’t start this savings rate again.',
+        confirmLabel: 'End savings rate',
+        cancelLabel: 'Cancel',
+        kind: 'destructive',
+      });
+      expect(title()).toBe('Edit savings rate');
+      http().expectNone(END);
+    });
+
+    it('ends the rate, and the focus stays on the page', async () => {
+      const { root, refresh, toasts } = await end(true);
+      await answerCsrf();
+      http()
+        .expectOne(END)
+        .flush(rateAnswer({ status: 'ended', nextDate: null }));
+      await refresh();
+      expect(sheet()).toBeUndefined();
+      expect(rates(root)[0]).toContain('Ended');
+      expect(root.querySelector('ft-rate-rows button')).toBeNull();
+      expect(toasts).toHaveBeenCalledExactlyOnceWith('Savings rate ended', { tone: 'success' });
+      expect(focused()).toBe(ADD);
+    });
+
+    it('says why it did not work, with the focus back on the button', async () => {
+      const { refresh } = await end(true);
+      await answerCsrf();
+      // The browser takes the focus from the button while it is disabled.
+      blur();
+      failWith(END, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(textOf(sheet()?.querySelector('pn-banner[tone="danger"]'))).toContain('Not saved');
+      expect(focused()).toBe(LABEL);
+    });
+
+    it('is disabled offline, and missing for a new rate', async () => {
+      const { root, refresh } = await open(insurance(), { rates: [rateInfo()] });
+      click(root, ADD);
+      await refresh();
+      expect(button(sheet()!, LABEL)).toBeUndefined();
+      closeSheet();
+      await refresh();
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      window.dispatchEvent(new Event('offline'));
+      root.querySelector<HTMLButtonElement>('ft-rate-rows button')?.click();
+      await refresh();
+      expect(button(sheet()!, LABEL)?.disabled).toBe(true);
     });
   });
 

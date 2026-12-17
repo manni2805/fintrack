@@ -566,7 +566,13 @@
     "bookedSoFar": "{n, plural, =0 {Bisher ist keine Einzahlung gebucht.} one {Bisher ist # Einzahlung gebucht.} other {Bisher sind # Einzahlungen gebucht.}} Alle Termine richten sich nach der ersten Einzahlung.",
     "edit": "Sparrate bearbeiten",
     "updated": "Sparrate gespeichert",
-    "gone": "Diese Sparrate gibt es nicht mehr, oder du kannst sie nicht mehr sehen."
+    "gone": "Diese Sparrate gibt es nicht mehr, oder du kannst sie nicht mehr sehen.",
+    "endNow": {
+      "action": "Sparrate beenden",
+      "title": "Sparrate beenden?",
+      "text": "Es wird nichts mehr gebucht. Bisherige Einzahlungen bleiben erhalten. Du kannst diese Sparrate nicht wieder starten.",
+      "done": "Sparrate beendet"
+    }
   },
   "exemption": {
     "order": "Freistellungs­auftrag",

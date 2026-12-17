@@ -3,12 +3,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
   type OnInit,
+  afterNextRender,
   computed,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -31,10 +35,11 @@ import {
   isCalendarDate,
   rateToday,
 } from '@fintrack/shared';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnDateField } from '@manni2805/pane/date-field';
+import { PnDialog } from '@manni2805/pane/dialog';
 import { PnSheetOffline } from '@manni2805/pane/sheet';
 import { AmountField } from '../../building-blocks/amount-field/amount-field';
 import { errorFocus } from '../../building-blocks/error-focus/error-focus';
@@ -97,7 +102,8 @@ function same(a: unknown, b: unknown): boolean {
  * second one (ADR 0017); after the server has refused the time in it, the next try takes a new one.
  * “Today” is the day of the savings rates, in Berlin (ADR 0025).
  *
- * An edit sends only what has changed, so a first deposit in the past can stay as it is.
+ * An edit sends only what has changed, so a first deposit in the past can stay as it is. “End savings
+ * rate” asks before it ends the rate.
  */
 @Component({
   selector: 'ft-rate-form',
@@ -179,12 +185,29 @@ function same(a: unknown, b: unknown): boolean {
           variant="filled"
           size="lg"
           block
-          [loading]="showBusy()"
+          [loading]="showSaving()"
           [disabled]="busy() || !online() || !changed()"
           [attr.aria-describedby]="online() ? (preview().length > 0 ? previewId : null) : offlineId"
         >
           {{ t(start().rate ? 'common.saveChanges' : 'rate.add') }}
         </button>
+        @if (start().rate; as rate) {
+          <button
+            #endButton
+            pnButton
+            type="button"
+            variant="destructive"
+            size="lg"
+            block
+            aria-haspopup="dialog"
+            [loading]="showEnding()"
+            [disabled]="busy() || !online()"
+            [attr.aria-describedby]="online() ? null : offlineId"
+            (click)="end(rate)"
+          >
+            {{ t('rate.endNow.action') }}
+          </button>
+        }
       </div>
     </form>
   `,
@@ -197,6 +220,9 @@ export class RateForm implements OnInit {
 
   private readonly rates = inject(RatesService);
   private readonly now = inject(CLOCK);
+  private readonly dialog = inject(PnDialog);
+  private readonly transloco = inject(TranslocoService);
+  private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
@@ -286,9 +312,18 @@ export class RateForm implements OnInit {
     return Object.fromEntries(holding.map((field) => [field, errors[field]])) as Errors;
   });
   protected readonly formError = signal<Message | null>(null);
-  /** The rate is on its way. */
-  readonly busy = signal(false);
-  protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
+  /** What is on its way. */
+  private readonly sending = signal<'save' | 'end' | null>(null);
+  readonly busy = computed(() => this.sending() !== null);
+  protected readonly showSaving = delayedLoading(
+    computed(() => this.sending() === 'save'),
+    LOADING_DELAY.button,
+  );
+  protected readonly showEnding = delayedLoading(
+    computed(() => this.sending() === 'end'),
+    LOADING_DELAY.button,
+  );
+  private readonly endButton = viewChild('endButton', { read: ElementRef<HTMLElement> });
   private readonly focusError = errorFocus();
 
   ngOnInit(): void {
@@ -309,18 +344,46 @@ export class RateForm implements OnInit {
     this.refuse(this.problems());
     const values = this.valid();
     if (!values) return this.focusError();
+    await this.run('save', () => this.send(values));
+  }
 
-    this.busy.set(true);
+  /** Asks, then ends the rate for good; what was changed in the form is dropped. */
+  protected async end(rate: RateInfo): Promise<void> {
+    const t = (key: string) => this.transloco.translate<string>(key);
+    const confirmed = await this.dialog.confirm({
+      title: t('rate.endNow.title'),
+      text: t('rate.endNow.text'),
+      confirmLabel: t('rate.endNow.action'),
+      cancelLabel: t('common.cancel'),
+      kind: 'destructive',
+    });
+    if (!confirmed || this.destroyRef.destroyed || this.busy() || !this.online()) return;
+    this.formError.set(null);
+    await this.run('end', () => this.rates.end(rate.id));
+  }
+
+  private async run(
+    action: 'save' | 'end',
+    request: () => Promise<RateWriteResponse>,
+  ): Promise<void> {
+    this.sending.set(action);
     try {
-      const answer = await this.send(values);
+      const answer = await request();
       if (!this.destroyRef.destroyed) this.saved.emit(answer);
     } catch (error) {
       if (this.destroyRef.destroyed) return;
       this.showError(error);
+      if (action === 'save') this.focusError();
+      else this.focusEnd();
       this.failed.emit(error);
     } finally {
-      this.busy.set(false);
+      this.sending.set(null);
     }
+  }
+
+  /** The button loses the focus while it is disabled. */
+  private focusEnd(): void {
+    afterNextRender(() => this.endButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
   private send(values: RateValues): Promise<RateWriteResponse> {
@@ -347,7 +410,6 @@ export class RateForm implements OnInit {
     if (!FIELDS.some((field) => errors[field])) {
       this.formError.set(fields['id'] ?? sheetError(error));
     }
-    this.focusError();
   }
 }
 
