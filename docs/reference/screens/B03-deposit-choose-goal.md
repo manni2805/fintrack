@@ -30,7 +30,7 @@ Primary action: “Save deposit / Save withdrawal” (`filled lg block`).
 
 ## Implementation status
 
-- Built in `features/bookings/`: `booking-sheet.ts` (the sheet, the toasts and B08), `booking-form.ts` and `booking-date-field.ts`, the same for B03 and [B04](B04-withdraw-from-goal.md). Nothing opens B03 without a goal yet; the overview [S01](S01-overview.md) will. The form can already start without one.
+- Built in `features/bookings/`: `booking-sheet.ts` (the sheet, the toasts and B08), `booking-form.ts` and `booking-date-field.ts`, the same for B03 and [B04](B04-withdraw-from-goal.md). The overview [S01](S01-overview.md) opens B03 and B04 without a goal; the goal select then starts empty and is required.
 - The title and the primary button follow the type.
 - The hint always shows, with €0.00 before an amount is entered: “+ €25.00 · Balance afterwards €105.00”. Without a goal only the amount. For a withdrawal of the last cent of a repeating goal it adds “The goal then starts again.”
 - Too high a withdrawal shows its message while typing (“At most €80.00 – that’s how much is saved.”) and is not sent; the API's refusal shows the same text. So does a deposit the goal cannot hold. The goals are read when the form opens and after such a refusal.
