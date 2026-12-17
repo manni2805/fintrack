@@ -14,6 +14,14 @@
     "profile": "Profile",
     "notifications": "Notifications"
   },
+  "overview": {
+    "keyFigures": "Key figures",
+    "totalBalance": "Total balance · All accounts",
+    "paidIn": "Paid in",
+    "inGoals": "{n, plural, one {In # savings goal} other {In # savings goals}}",
+    "since": "Since {date}",
+    "goalsDue": "Goals coming due"
+  },
   "common": {
     "back": "Back",
     "close": "Close",
@@ -342,6 +350,7 @@
   },
   "goal": {
     "create": "Create savings goal",
+    "several": "savings goals",
     "saved": "Saved",
     "reached": "Goal reached",
     "cycle": "Cycle {n}",
@@ -696,7 +705,12 @@
   },
   "empty": {
     "overview": {
-      "title": "Welcome to FinTrack"
+      "title": "Welcome to FinTrack",
+      "body": "Add an account to see your total balance, and create your first savings goal."
+    },
+    "nothingShared": {
+      "title": "Nothing shared with you yet",
+      "body": "The managers of this household decide what you can see."
     },
     "goals": {
       "title": "No savings goals yet",
