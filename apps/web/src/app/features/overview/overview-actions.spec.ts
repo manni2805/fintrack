@@ -150,6 +150,30 @@ describe('S01 overview: actions', () => {
       expect(textOf(root.querySelector('pn-stat'))).toContain('€1,635.00');
     });
 
+    it('congratulates with B08 when the deposit reaches the goal', async () => {
+      const { root, refresh } = await open();
+      await choice(root, refresh, 'Deposit');
+      http().expectOne(`/api/households/${PRIVATE_ID}/goals`).flush([portugal]);
+      await refresh();
+      choose(sheet()!, 'Savings goal', 'Urlaub Portugal');
+      typeInto(sheet()!, 'amount', '770');
+      await refresh();
+      click(sheet()!, 'Save deposit');
+      await answerCsrf();
+      const reached = { ...portugal, savedCents: portugal.targetCents };
+      http()
+        .expectOne({ method: 'POST', url: `/api/households/${PRIVATE_ID}/bookings` })
+        .flush({
+          booking: bookingInfo({ amountCents: 77_000 }),
+          goals: [reached],
+          events: [{ type: 'goalReached', goalId: portugal.id, cycleNo: 1 }],
+        });
+      await refresh();
+      http().expectOne(URL).flush(overviewInfo());
+      await vi.waitFor(() => expect(textOf(sheet()?.querySelector('h2'))).toBe('Goal reached'));
+      expect(textOf(sheet())).toContain('Urlaub Portugal');
+    });
+
     it('opens B04 as a withdrawal', async () => {
       const { root, refresh } = await open();
       await choice(root, refresh, 'Withdraw');
