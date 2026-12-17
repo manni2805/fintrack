@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { PnToast } from '@manni2805/pane/toast';
-import { ApiError } from '../../core/api/api-error';
+import { ApiError, SessionOverError } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { HouseholdsService } from '../../core/households/households.service';
 
@@ -28,7 +28,8 @@ export const invitationError = (error: unknown): Message =>
  * Feedback of the household screens (states.md, ADR 0017). A `404` means the household is gone or
  * the user was removed: say so and read the households again, so the app shows the active one the
  * server falls back to. A `403` gets the household text, an action outside a sheet that never
- * reached the server the offline sentence; anything else its error text.
+ * reached the server the offline sentence; anything else its error text. Once the session is
+ * over nothing is said: the user is on another page by then.
  */
 @Injectable({ providedIn: 'root' })
 export class HouseholdFeedback {
@@ -44,6 +45,8 @@ export class HouseholdFeedback {
 
   /** A failed action outside a sheet (menu item, switch). */
   async failed(error: unknown): Promise<void> {
+    // `null`: a list that was dropped with its session has no error.
+    if (error === null || error instanceof SessionOverError) return;
     if (isGone(error)) return this.gone();
     const t = (key: string, params?: Record<string, unknown>) =>
       this.transloco.translate(key, params);

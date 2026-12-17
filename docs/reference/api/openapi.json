@@ -4708,6 +4708,58 @@
           "rates"
         ]
       }
+    },
+    "/api/households/{hid}/overview": {
+      "get": {
+        "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals.",
+        "operationId": "getOverview",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, or the user is not a member.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Everything the start page of a household shows",
+        "tags": [
+          "overview"
+        ]
+      }
     }
   },
   "info": {
@@ -6944,6 +6996,223 @@
             ]
           }
         }
+      },
+      "OverviewBalanceDto": {
+        "type": "object",
+        "properties": {
+          "totalCents": {
+            "type": "integer",
+            "description": "Negative if the accounts are overdrawn in total."
+          },
+          "accountCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "oldestUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the oldest balance was set; `null` without accounts."
+          }
+        },
+        "required": [
+          "totalCents",
+          "accountCount",
+          "oldestUpdatedAt"
+        ]
+      },
+      "OverviewSavedDto": {
+        "type": "object",
+        "properties": {
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The sum of `savedCents` of all savings goals: their current cycles."
+          },
+          "goalCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "totalCents",
+          "goalCount"
+        ]
+      },
+      "OverviewPaidInDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$",
+            "example": "2026-12",
+            "description": "The month of today in Europe/Berlin."
+          },
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The deposits with a booking date in this month, in every cycle. Withdrawals are not taken off."
+          }
+        },
+        "required": [
+          "month",
+          "totalCents"
+        ]
+      },
+      "OverviewBookingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "householdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cycleNo": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The cycle of the goal it belongs to; only the current one counts for `savedCents`."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ],
+            "description": "`in` a deposit, `out` a withdrawal."
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 140
+          },
+          "createdByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who made the booking; `null` once they deleted their account (“Deleted user”)."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "editedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The last change of a value; `null` if there was none."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "rate"
+            ],
+            "description": "`rate` if a savings rate made it; it stays so after any edit, move or delete."
+          },
+          "rateId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The savings rate that made it; `null` when made by hand, once the rate is deleted, or for a member who cannot see the rates."
+          },
+          "goalName": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "id",
+          "householdId",
+          "goalId",
+          "cycleNo",
+          "type",
+          "amountCents",
+          "bookingDate",
+          "note",
+          "createdByName",
+          "createdAt",
+          "editedAt",
+          "source",
+          "rateId",
+          "goalName"
+        ]
+      },
+      "OverviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "balance": {
+            "nullable": true,
+            "description": "The total balance; `null` for a member who cannot see the accounts.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewBalanceDto"
+              }
+            ]
+          },
+          "saved": {
+            "nullable": true,
+            "description": "`null` for a member who cannot see the savings goals.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewSavedDto"
+              }
+            ]
+          },
+          "paidIn": {
+            "nullable": true,
+            "description": "`null` for a member who cannot see the savings goals.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewPaidInDto"
+              }
+            ]
+          },
+          "goalsDue": {
+            "nullable": true,
+            "maxItems": 3,
+            "description": "The savings goals with the earliest due dates, in the order of the list of goals; overdue and reached ones too. `null` for a member who cannot see the savings goals.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalDto"
+            }
+          },
+          "recentBookings": {
+            "nullable": true,
+            "maxItems": 5,
+            "description": "The newest bookings, in the order of the list of bookings. `null` for a member who cannot see the savings goals.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewBookingDto"
+            }
+          }
+        },
+        "required": [
+          "balance",
+          "saved",
+          "paidIn",
+          "goalsDue",
+          "recentBookings"
+        ]
       },
       "ProblemDetails": {
         "type": "object",

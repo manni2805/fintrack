@@ -25,6 +25,7 @@ Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../a
 ## Rules
 
 - Wrong credentials: one message “Email or password is incorrect.” (do not reveal which field is wrong).
+- An empty password or e-mail is not sent, because the API would count an empty password as a wrong one: “Fill in this field.” at the field, with the focus at the first one and announced at every try.
 - Offline: “You are offline. You need an internet connection to sign in.”
 - OIDC and passkeys are not part of v1.
 - Too many attempts: field-independent message with the waiting time (`429`, progressive delay, no hard lock).

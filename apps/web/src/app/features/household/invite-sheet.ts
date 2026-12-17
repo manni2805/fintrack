@@ -17,6 +17,7 @@ import { type PnSegmentedOption, PnSegmented } from '@manni2805/pane/segmented';
 import { PN_SHEET_DATA, PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
 import { PnSwitch } from '@manni2805/pane/switch';
 import { PnTextField } from '@manni2805/pane/text-field';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { type Message, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
@@ -154,6 +155,7 @@ export class InviteSheet {
   protected readonly email = signal('');
   protected readonly canEdit = signal(false);
   protected readonly link = signal<string | null>(null);
+  private readonly focusError = errorFocus();
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);
   protected readonly busy = signal(false);
@@ -190,6 +192,7 @@ export class InviteSheet {
       // Only the e-mail field is shown (and only for "By email"); any other field error goes above.
       if (this.via() === 'email' && fields['email']) this.errors.set({ email: fields['email'] });
       else this.formError.set(invitationError(error));
+      this.focusError();
     } finally {
       this.busy.set(false);
     }

@@ -8,6 +8,8 @@ import {
   button,
   click,
   failWith,
+  field,
+  focused,
   http,
   me,
   openSignedIn,
@@ -84,6 +86,44 @@ describe('S15 Profile', () => {
     expect(button(root, 'Sign out everywhere else')).toBeUndefined();
   });
 
+  describe.each([
+    ['ending a session', `/api/me/sessions/${OTHER}`, '.ft-sessions pn-list-row button'],
+    ['signing out everywhere else', '/api/me/sessions', '.ft-page > button.pn-btn-block'],
+  ])('%s fails', (_, url, selector) => {
+    const request = { method: 'DELETE', url };
+    async function start() {
+      const { root } = await openSignedIn('/profile', sessions);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      root.querySelector<HTMLButtonElement>(selector)?.click();
+      await answerCsrf();
+      return toast;
+    }
+
+    it('says why', async () => {
+      const toast = await start();
+      failWith(request, 500, ErrorCode.INTERNAL_ERROR);
+      await settle();
+      expect(toast).toHaveBeenCalledWith('Something went wrong. Try again.', { tone: 'danger' });
+    });
+
+    it('says nothing after “Discard input”', async () => {
+      const toast = await start();
+      failWith(request, 401, ErrorCode.UNAUTHENTICATED);
+      await settle();
+      TestBed.inject(ReloginService).discard();
+      await settle();
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('says nothing when the session ends meanwhile', async () => {
+      const toast = await start();
+      http().expectOne(request);
+      TestBed.inject(SessionService).endLocally();
+      await settle();
+      expect(toast).not.toHaveBeenCalled();
+    });
+  });
+
   it('gives the buttons at the end of the page one size', async () => {
     const { root } = await openSignedIn('/profile', sessions);
     const blocks = [...root.querySelectorAll('.ft-page > button.pn-btn-block')];
@@ -106,6 +146,26 @@ describe('S15 Profile', () => {
     request.flush(me({ name: 'New Name' }).user);
     await refresh();
     expect(TestBed.inject(SessionService).user()?.name).toBe('New Name');
+  });
+
+  it.each([
+    [
+      'at the name',
+      400,
+      ErrorCode.VALIDATION_FAILED,
+      { errors: { name: field('MAX_LENGTH') } },
+      'name',
+    ],
+    ['above the button', 500, ErrorCode.INTERNAL_ERROR, {}, 'Save changes'],
+  ] as const)('moves the focus to an error %s', async (_, status, code, problem, target) => {
+    const { root, refresh } = await openSignedIn('/profile', sessions);
+    typeInto(root, 'name', 'New Name');
+    await refresh();
+    click(root, 'Save changes');
+    await answerCsrf();
+    failWith({ method: 'PATCH', url: '/api/me' }, status, code, problem);
+    await refresh();
+    expect(focused()).toBe(target);
   });
 
   it('offline: says so and disables saving and ending sessions (ADR 0014)', async () => {

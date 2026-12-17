@@ -6,9 +6,11 @@ import {
   answerCsrf,
   button,
   click,
+  expectAnnouncedEachTime,
   failWith,
   field,
   fieldOf,
+  focused,
   http,
   me,
   openPage,
@@ -54,6 +56,27 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
       );
       expect(textOf(root.querySelector('pn-banner'))).toContain('Email or password is incorrect.');
       expect(root.querySelector('input[aria-invalid="true"]')).toBeNull();
+      expect(focused()).toBe('Sign in');
+    });
+
+    it('does not send an empty password, which would count as a wrong one', async () => {
+      const { root } = await openPage('/login');
+      typeInto(root, 'email', 'user@example.com');
+      await expectAnnouncedEachTime(root, 'Fill in this field.', () => click(root, 'Sign in'));
+      http().expectNone('/api/auth/csrf');
+      http().expectNone('/api/auth/login');
+      expect(textOf(fieldOf(root, 'password'))).toContain('Fill in this field.');
+      expect(textOf(fieldOf(root, 'email'))).not.toContain('Fill in this field.');
+      expect(document.activeElement).toBe(root.querySelector('input[name="password"]'));
+    });
+
+    it('starts with the e-mail when both fields are empty', async () => {
+      const { root, refresh } = await openPage('/login');
+      click(root, 'Sign in');
+      await refresh();
+      expect(textOf(fieldOf(root, 'email'))).toContain('Fill in this field.');
+      expect(textOf(fieldOf(root, 'password'))).toContain('Fill in this field.');
+      expect(document.activeElement).toBe(root.querySelector('input[name="email"]'));
     });
 
     it('shows the waiting time of a 429', async () => {
@@ -132,6 +155,7 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
         'Enter an email address such as name@example.com.',
       );
       expect(textOf(root)).not.toContain('Check your inbox');
+      expect(focused()).toBe('email');
     });
 
     it('says at the field when mail was turned off meanwhile (MAIL_DISABLED)', async () => {
@@ -157,6 +181,7 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
       );
       expect(textOf(root.querySelector('pn-banner'))).toContain('Try again in 30 minutes.');
       expect(root.querySelector('input[name="email"]')).not.toBeNull();
+      expect(focused()).toBe('Send link');
     });
   });
 });

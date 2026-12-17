@@ -14,7 +14,7 @@ import {
   startSession,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
-import { ApiError } from '../api/api-error';
+import { ApiError, SessionOverError } from '../api/api-error';
 import { NO_REPLAY } from '../api/skip-relogin';
 import { OfflineCache } from '../offline/offline-cache';
 import { ReloginService } from './relogin.service';
@@ -83,6 +83,7 @@ describe('ReloginService (E5)', () => {
     await settle();
     http().expectNone('/api/me');
     await expect(save).rejects.toMatchObject({ status: 401 });
+    await expect(save).rejects.not.toBeInstanceOf(SessionOverError);
     expect(relogin().email()).toBeNull();
     expect(session().user()).not.toBeNull();
   });
@@ -119,7 +120,7 @@ describe('ReloginService (E5)', () => {
     const reads = [...http().match('/api/me/sessions'), ...http().match('/api/me/mfa')];
     expect(reads.map((read) => read.cancelled)).toEqual([true, true]);
 
-    await expect(save).rejects.toBeInstanceOf(ApiError);
+    await expect(save).rejects.toBeInstanceOf(SessionOverError);
     http().expectNone('/api/me');
     expect(clear).toHaveBeenCalled();
     expect(ended).toHaveBeenCalled();
@@ -131,7 +132,8 @@ describe('ReloginService (E5)', () => {
     await RouterTestingHarness.create();
     const { save } = await expire();
     relogin().discard();
-    await expect(save).rejects.toMatchObject({ status: 401 });
+    await expect(save).rejects.toMatchObject({ status: 401, code: ErrorCode.UNAUTHENTICATED });
+    await expect(save).rejects.toBeInstanceOf(SessionOverError);
     await settle();
     expect(session().user()).toBeNull();
     expect(TestBed.inject(Router).url).toBe('/login');
@@ -143,6 +145,7 @@ describe('ReloginService (E5)', () => {
     await answerCsrf();
     failWith('/api/me', 401, ErrorCode.UNAUTHENTICATED);
     await expect(save).rejects.toMatchObject({ status: 401 });
+    await expect(save).rejects.not.toBeInstanceOf(SessionOverError);
     expect(relogin().email()).toBeNull();
   });
 
@@ -199,6 +202,7 @@ describe('ReloginService (E5)', () => {
         .expectOne('/api/auth/me')
         .flush(me({ id: OTHER_USER, email: 'other@example.com' }));
       await expect(save).rejects.toMatchObject({ status: 403, code: ErrorCode.CSRF_INVALID });
+      await expect(save).rejects.toBeInstanceOf(SessionOverError);
       await settle();
       http().expectNone({ method: 'PATCH', url: '/api/me' });
       expect(session().user()?.id).toBe(OTHER_USER);

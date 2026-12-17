@@ -216,6 +216,20 @@ describe('D02 with a second factor', () => {
     expect(TestBed.inject(SessionService).pendingStep()).toBeNull();
   });
 
+  it('cannot discard the input while the code is checked', async () => {
+    const { save, dialog, refresh, send } = await expireAndSignIn('mfaRequired');
+    await send('000000');
+    await answerCsrf('pending');
+    click(dialog(), 'Discard input');
+    expect(TestBed.inject(SessionService).user()).not.toBeNull();
+    failWith(VERIFY, 400, ErrorCode.VALIDATION_FAILED, {
+      errors: { code: field('MFA_CODE_INVALID') },
+    });
+    await refresh();
+    click(dialog(), 'Discard input');
+    await expect(save()).rejects.toMatchObject({ status: 401 });
+  });
+
   it('a second factor required meanwhile: ends the session here and A03 explains it', async () => {
     const { save, refresh } = await expireAndSignIn('mfaEnrolmentRequired');
     await expect(save()).rejects.toMatchObject({ status: 401 });

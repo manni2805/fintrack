@@ -16,7 +16,7 @@ export interface DeleteAccountData {
 }
 
 /**
- * B26 · Delete account, a sheet opened with `PnSheet.open()`: what goes and what stays, then the
+ * B26 · Delete user account, a sheet opened with `PnSheet.open()`: what goes and what stays, then the
  * current password and, with a second factor, a code (`MfaProofStep`). The focus does not jump to
  * the password, because the consequences come first.
  *

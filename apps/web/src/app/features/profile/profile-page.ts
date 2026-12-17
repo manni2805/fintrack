@@ -20,7 +20,9 @@ import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnTextField } from '@manni2805/pane/text-field';
 import { PnToast } from '@manni2805/pane/toast';
 import { firstValueFrom } from 'rxjs';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { SessionOverError } from '../../core/api/api-error';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
@@ -41,7 +43,7 @@ interface SessionRow {
 /**
  * S15 · Profile: the display name (`PATCH /api/me`; the e-mail is shown read-only until e-mail
  * change exists), "Security" (password and second factor) and the active sessions (the current one first, "Sign out"
- * for each other one and "Sign out everywhere else"), "Sign out" (D01) and "Delete account" (B26).
+ * for each other one and "Sign out everywhere else"), "Sign out" (D01) and "Delete user account" (B26).
  * Username, photo and passkeys come with later slices. Offline (read-only, ADR 0014) the
  * changes are disabled with the offline note; "Sign out" still ends the session on this device.
  */
@@ -201,6 +203,7 @@ export class ProfilePage implements AsksBeforeLeaving {
   protected readonly changed = computed(
     () => this.name().trim() !== '' && this.name() !== (this.session.user()?.name ?? ''),
   );
+  private readonly focusError = errorFocus();
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);
   protected readonly saving = signal(false);
@@ -257,6 +260,7 @@ export class ProfilePage implements AsksBeforeLeaving {
       const fields = fieldMessages(error);
       if (Object.keys(fields).length > 0) this.errors.set(fields);
       else this.formError.set(errorMessage(error));
+      this.focusError();
     } finally {
       this.saving.set(false);
     }
@@ -336,6 +340,7 @@ export class ProfilePage implements AsksBeforeLeaving {
   }
 
   private showError(error: unknown): void {
+    if (error instanceof SessionOverError) return;
     const message = errorMessage(error);
     this.toast.show(this.transloco.translate(message.key, message.params), { tone: 'danger' });
   }

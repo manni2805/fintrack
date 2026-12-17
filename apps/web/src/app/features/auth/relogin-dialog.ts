@@ -16,6 +16,7 @@ import { PnBanner } from '@manni2805/pane/banner';
 import { PnCheckbox } from '@manni2805/pane/checkbox';
 import { type PnDialogAction, PnDialogComponent } from '@manni2805/pane/dialog';
 import { PnTextField } from '@manni2805/pane/text-field';
+import { EmptyFields, emptyErrors } from '../../building-blocks/error-focus/empty-fields';
 import { ApiError } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { ReloginService } from '../../core/auth/relogin.service';
@@ -26,9 +27,10 @@ import type { ReloginCodeStep } from './relogin-code-step';
  * D02 · Sign in again (E5, ADR 0005): a `pn-dialog` over the page or sheet whose request answered
  * `401`. E-mail pre-filled and read-only, password, "Show password"; "Discard input" and "Sign in".
  * For an account with a second factor the dialog then shows `ReloginCodeStep` (ADR 0024). Escape
- * does not close it: closing would lose the input, so only "Discard input" does that. The
- * password lives in this component only and is cleared once it was right and when the
- * dialog closes.
+ * does not close it: closing would lose the input, so only "Discard input" does that, and not while
+ * the dialog signs in. An action of `pn-dialog` cannot be disabled (Pane candidate), so it does
+ * nothing then. The password lives in this component only and is cleared once it was right and when
+ * the dialog closes. An empty one is not sent: it would count as a wrong one.
  *
  * The fields of either step are in one native `<form>` (Pane 3.20.0). Pane renders the actions
  * outside the content and as plain buttons, so "Sign in" and Enter in a field both ask the form to
@@ -64,15 +66,19 @@ import type { ReloginCodeStep } from './relogin-code-step';
               [label]="t('auth.field.email')"
               [value]="email"
             />
+            @let error = passwordError();
             <pn-text-field
               name="password"
               autocomplete="current-password"
               enterkeyhint="go"
               [type]="showPassword() ? 'text' : 'password'"
               [label]="t('auth.field.password')"
-              [error]="passwordError() ? t('errors.code.INVALID_CREDENTIALS') : undefined"
+              [error]="error ? t(error.key, error.params) : undefined"
               [(value)]="password"
             />
+            <p class="ft-visually-hidden" role="alert">
+              {{ error ? t(error.key, error.params) : '' }}
+            </p>
             <pn-checkbox name="showPassword" [(checked)]="showPassword">{{
               t('auth.field.showPassword')
             }}</pn-checkbox>
@@ -92,12 +98,13 @@ export class ReloginDialog {
 
   protected readonly password = signal('');
   protected readonly showPassword = signal(false);
-  protected readonly passwordError = signal(false);
+  protected readonly passwordError = signal<Message | null>(null);
   protected readonly formError = signal<Message | null>(null);
   private readonly form = viewChild<ElementRef<HTMLFormElement>>('form');
   private readonly codeHost = viewChild('codeHost', { read: ViewContainerRef });
   private readonly passwordField = viewChildren(PnTextField);
   private codeStep: ReloginCodeStep | null = null;
+  private readonly empty = new EmptyFields();
   private busy = false;
 
   constructor() {
@@ -154,23 +161,33 @@ export class ReloginDialog {
 
   private async signIn(): Promise<void> {
     if (this.busy) return;
-    this.busy = true;
-    this.passwordError.set(false);
+    this.empty.clear();
+    this.passwordError.set(null);
     this.formError.set(null);
+    const password = this.password();
+    // Already past the password when the code step could not be loaded: try only that again.
+    const askPassword = !this.relogin.needsCode();
+    const errors = askPassword ? emptyErrors({ password }) : {};
+    if (this.empty.found(errors, (found) => this.showAtPassword(found['password']))) return;
+    this.busy = true;
     try {
-      // Already past the password when the code step could not be loaded: try only that again.
-      if (!this.relogin.needsCode()) await this.relogin.signIn(this.password());
+      if (askPassword) await this.relogin.signIn(password);
       this.reset();
       if (this.relogin.needsCode()) await this.showCodeStep();
     } catch (error) {
       if (error instanceof ApiError && error.code === ErrorCode.INVALID_CREDENTIALS) {
-        this.passwordError.set(true);
+        this.showAtPassword(errorMessage(error));
       } else {
         this.formError.set(errorMessage(error));
       }
     } finally {
       this.busy = false;
     }
+  }
+
+  private showAtPassword(error: Message | undefined): void {
+    this.passwordError.set(error ?? null);
+    this.passwordField().at(-1)?.focus();
   }
 
   /** Loaded on demand: only accounts with a second factor need it. */
@@ -187,14 +204,16 @@ export class ReloginDialog {
   }
 
   private discard(): void {
+    if (this.busy || this.codeStep?.busy) return;
     this.reset();
     this.relogin.discard();
   }
 
   private reset(): void {
+    this.empty.clear();
     this.password.set('');
     this.showPassword.set(false);
-    this.passwordError.set(false);
+    this.passwordError.set(null);
     this.formError.set(null);
   }
 }

@@ -46,7 +46,7 @@ describe('B26 delete account', () => {
     households = [privateSummary()] as HouseholdSummary[] | null,
   } = {}) {
     const page = await openSignedIn('/profile', [], me({}, 'en'), known);
-    click(page.root, 'Delete account');
+    click(page.root, 'Delete user account');
     await page.refresh();
     const answer = (url: string, body: object | null) => {
       const request = http().expectOne(url);
@@ -60,7 +60,7 @@ describe('B26 delete account', () => {
     const send = async (code?: string, token = true) => {
       typeInto(sheet(), 'currentPassword', PASSWORD);
       if (code) typeInto(sheet(), 'code', code);
-      click(sheet(), 'Delete account');
+      click(sheet(), 'Delete user account');
       if (token) await answerCsrf();
       else await settle();
     };
@@ -70,17 +70,17 @@ describe('B26 delete account', () => {
   it('S15 ends with the button and what it does', async () => {
     const { root } = await openSignedIn('/profile', []);
     const last = [...root.querySelectorAll<HTMLButtonElement>('.ft-page button')].at(-1)!;
-    expect(textOf(last)).toBe('Delete account');
+    expect(textOf(last)).toBe('Delete user account');
     expect([...last.classList]).toEqual(
       expect.arrayContaining(['pn-btn-destructive', 'pn-btn-lg', 'pn-btn-block']),
     );
     const hint = document.getElementById(last.getAttribute('aria-describedby') ?? '');
-    expect(textOf(hint)).toBe('Deletes your account and your private household for good.');
+    expect(textOf(hint)).toBe('Deletes your user account and your private household for good.');
   });
 
   it('says what happens before it asks for the password', async () => {
     await openSheet();
-    expect(textOf(sheet().querySelector('.pn-sheet-title'))).toBe('Delete account');
+    expect(textOf(sheet().querySelector('.pn-sheet-title'))).toBe('Delete user account');
     expect(textOf(sheet())).toContain('This can’t be undone.');
     const items = [...sheet().querySelectorAll('li')].map(textOf);
     expect(items).toHaveLength(5);
@@ -91,7 +91,7 @@ describe('B26 delete account', () => {
     expect(document.activeElement).not.toBe(input('currentPassword'));
     expect(input('code')).toBeNull();
     const actions = [...sheet().querySelectorAll('.pn-sheet-actions button')];
-    expect(actions.map(textOf)).toEqual(['Delete account', 'Keep account']);
+    expect(actions.map(textOf)).toEqual(['Delete user account', 'Keep user account']);
     expect(actions[0]?.classList).toContain('pn-btn-destructive');
     expect(actions[1]?.classList).toContain('pn-btn-plain');
     for (const action of actions) expect(action.classList).toContain('pn-btn-lg');
@@ -138,7 +138,7 @@ describe('B26 delete account', () => {
     request.flush(null, { status: 204, statusText: 'No Content' });
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/login'));
     harness.detectChanges();
-    expect(textOf(harness.routeNativeElement)).toContain('Your account is deleted.');
+    expect(textOf(harness.routeNativeElement)).toContain('Your user account is deleted.');
     // PnSheet removes the sheet after its closing animation (380 ms).
     await vi.waitFor(() => expect(input('currentPassword')).toBeNull());
     expect(await keptByBrowser()).not.toContain(PASSWORD);
@@ -185,9 +185,9 @@ describe('B26 delete account', () => {
     failWith(URL, 409, ErrorCode.LAST_INSTANCE_ADMIN);
     await refresh();
     expect(textOf(sheet().querySelector('.pn-banner-danger'))).toBe(
-      'You’re the only administrator of this FinTrack, so your account can’t be deleted.',
+      'You’re the only administrator of this FinTrack, so your user account can’t be deleted.',
     );
-    expect(button(sheet(), 'Delete account')?.disabled).toBe(false);
+    expect(button(sheet(), 'Delete user account')?.disabled).toBe(false);
   });
 
   it('after a lost answer says that the account may be gone', async () => {
@@ -198,7 +198,7 @@ describe('B26 delete account', () => {
     http().expectOne('/api/auth/me').error(new ProgressEvent('error'));
     await refresh();
     expect(textOf(sheet().querySelector('.pn-banner-danger'))).toContain(
-      'Your account may already be deleted.',
+      'Your user account may already be deleted.',
     );
     expect(input('currentPassword')?.value).toBe(PASSWORD);
   });
@@ -217,7 +217,7 @@ describe('B26 delete account', () => {
     await refresh();
     http().expectNone(URL);
     expect(textOf(sheet().querySelector('.pn-banner-danger'))).toBe(
-      'You’re signed in again, but your account isn’t deleted yet.',
+      'You’re signed in again, but your user account isn’t deleted yet.',
     );
     expect(input('currentPassword')?.value).toBe(PASSWORD);
     expect(input('code')?.value).toBe('');
@@ -234,15 +234,15 @@ describe('B26 delete account', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     window.dispatchEvent(new Event('offline'));
     await refresh();
-    const submit = button(sheet(), 'Delete account')!;
+    const submit = button(sheet(), 'Delete user account')!;
     expect(submit.disabled).toBe(true);
     const reason = document.getElementById(submit.getAttribute('aria-describedby') ?? '');
     expect(textOf(reason)).toContain('You are offline.');
-    expect(button(sheet(), 'Keep account')?.disabled).toBe(false);
+    expect(button(sheet(), 'Keep user account')?.disabled).toBe(false);
   });
 
   it.each([
-    ['"Keep account"', () => click(sheet(), 'Keep account')],
+    ['"Keep user account"', () => click(sheet(), 'Keep user account')],
     ['the end of the session (E5)', () => TestBed.inject(SessionService).endLocally()],
   ])('closes and drops the password with %s', async (_, close) => {
     await openSheet();

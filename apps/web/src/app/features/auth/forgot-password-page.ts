@@ -5,6 +5,7 @@ import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnTextField } from '@manni2805/pane/text-field';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
@@ -78,6 +79,7 @@ export class ForgotPasswordPage {
 
   protected readonly email = signal('');
   protected readonly sent = signal(false);
+  private readonly focusError = errorFocus();
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);
   protected readonly busy = signal(false);
@@ -96,6 +98,7 @@ export class ForgotPasswordPage {
       const fields = fieldMessages(error);
       if (Object.keys(fields).length > 0) this.errors.set(fields);
       else this.formError.set(errorMessage(error));
+      this.focusError();
     } finally {
       this.busy.set(false);
     }

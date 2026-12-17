@@ -63,7 +63,7 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | B23     | View (overview)           | [B23-view-overview.md](B23-view-overview.md)                         |
 | B24     | Layout (overview)         | [B24-layout-overview.md](B24-layout-overview.md)                     |
 | B25     | Change password           | [B25-change-password.md](B25-change-password.md)                     |
-| B26     | Delete account            | [B26-delete-account.md](B26-delete-account.md)                       |
+| B26     | Delete user account       | [B26-delete-account.md](B26-delete-account.md)                       |
 | B27     | Bank logo                 | [B27-bank-logo.md](B27-bank-logo.md)                                 |
 | B28     | Install app               | [B28-install-app.md](B28-install-app.md)                             |
 | B29     | Set up two-factor sign-in | [B29-set-up-two-factor-sign-in.md](B29-set-up-two-factor-sign-in.md) |

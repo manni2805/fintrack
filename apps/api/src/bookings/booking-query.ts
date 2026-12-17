@@ -18,6 +18,13 @@ export function bookingQuery(
     .andWhere('booking.deletedAt IS NULL');
 }
 
+/** The order of every list of bookings: newest booking date first, then the newest booking, then id. */
+export const newestFirst = (query: SelectQueryBuilder<Booking>): SelectQueryBuilder<Booking> =>
+  query
+    .orderBy('booking.bookingDate', 'DESC')
+    .addOrderBy('booking.createdAt', 'DESC')
+    .addOrderBy('booking.id', 'DESC');
+
 /** Runs a query of {@link bookingQuery} with the names of the users who made the bookings. */
 export async function namedBookings(query: SelectQueryBuilder<Booking>): Promise<NamedBooking[]> {
   const { entities, raw } = await query

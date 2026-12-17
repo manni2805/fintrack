@@ -12,6 +12,7 @@ import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PN_SHEET_DATA, PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
 import { PnTextField } from '@manni2805/pane/text-field';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import {
   type Message,
@@ -103,6 +104,7 @@ export class HouseholdNameSheet {
   protected readonly changed = computed(
     () => !this.renaming || this.name().trim() !== this.initial,
   );
+  private readonly focusError = errorFocus();
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);
   protected readonly busy = signal(false);
@@ -119,9 +121,11 @@ export class HouseholdNameSheet {
     this.errors.set({});
     this.formError.set(null);
     const name = this.name().trim();
-    if (name === '') return this.errors.set({ name: fieldMessage('IS_NOT_EMPTY') });
-    if ([...name].length > this.maxLength) {
-      return this.errors.set({ name: fieldMessage('MAX_LENGTH') });
+    const tooLong = [...name].length > this.maxLength;
+    if (name === '' || tooLong) {
+      this.errors.set({ name: fieldMessage(tooLong ? 'MAX_LENGTH' : 'IS_NOT_EMPTY') });
+      this.focusError();
+      return;
     }
     this.busy.set(true);
     try {
@@ -139,6 +143,7 @@ export class HouseholdNameSheet {
       const fields = fieldMessages(error);
       if (Object.keys(fields).length > 0) this.errors.set(fields);
       else this.formError.set(errorMessage(error));
+      this.focusError();
     } finally {
       this.busy.set(false);
     }

@@ -9,6 +9,7 @@ import {
   failWith,
   field,
   fieldOf,
+  focused,
   http,
   me,
   openPage,
@@ -89,6 +90,7 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
         'true',
       );
       expect(textOf(fieldOf(root, 'name'))).not.toContain('Fill in');
+      expect(focused()).toBe('email');
     });
 
     it('says when someone else finished the setup and leads to sign-in', async () => {
@@ -123,6 +125,7 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
       expect(textOf(fieldOf(root, 'email'))).toContain(
         'There is already an account for this email.',
       );
+      expect(focused()).toBe('email');
     });
 
     it('leads to the set-up of a required second factor (A07)', async () => {
@@ -145,6 +148,7 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
         failWith(url, 403, ErrorCode.REGISTRATION_CLOSED),
       );
       expect(textOf(root.querySelector('pn-banner'))).toContain('Signing up isn’t possible');
+      expect(focused()).toBe('Create account');
     });
 
     it('signs up without an invitation token and opens the start page', async () => {
