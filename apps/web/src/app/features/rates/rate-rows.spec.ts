@@ -54,6 +54,21 @@ describe('RateRows', () => {
     ]);
   });
 
+  // Longer texts are cut at 320 px, as a row has two lines for them.
+  it('is short in German', async () => {
+    const root = await create([
+      rateInfo({ nextDate: '2027-01-28' }),
+      rateInfo({ id: 'r2', endRule: { type: 'count', count: 24 } }),
+    ]);
+    TestBed.inject(LanguageService).useAccountLanguage('de');
+    await vi.waitFor(() =>
+      expect(lines(root).map((line) => line.replace(/\s/g, ' '))).toEqual([
+        'Nächste: 28. Jan. 2027 · Bis Ziel 495,00 € in 11 Einzahlungen',
+        'Nächste: 28. Dez. · 24-mal 495,00 € in 11 Einzahlungen',
+      ]),
+    );
+  });
+
   it('says that there is none', async () => {
     expect(textOf(await create([]))).toBe('No savings rates yet');
   });

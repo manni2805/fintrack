@@ -523,11 +523,11 @@
     "count": "{n, plural, one {# Sparrate} other {# Sparraten}}",
     "next": "Nächste: {date}",
     "until": {
-      "goal": "Bis zum Ziel",
+      "goal": "Bis Ziel",
       "date": "Bis {date}",
-      "count": "{n, plural, one {# Einzahlung} other {# Einzahlungen}}"
+      "count": "{n}-mal"
     },
-    "booked": "{n, plural, one {{amount} in # Einzahlung gebucht} other {{amount} in # Einzahlungen gebucht}}",
+    "booked": "{n, plural, one {{amount} in # Einzahlung} other {{amount} in # Einzahlungen}}",
     "ended": "Beendet",
     "preview": {
       "first": "Die erste Einzahlung wird sofort gebucht.",
