@@ -203,7 +203,7 @@ describe('S01 overview', () => {
     );
     expect(headings(root)).toEqual([]);
     expect(textOf(root.querySelector('pn-empty-state'))).toBe(
-      'Welcome to FinTrack Add an account to see your total balance, and create your first savings goal.',
+      'Welcome to FinTrack Add an account to see your total balance, and create your first savings goal. Add account',
     );
   });
 
