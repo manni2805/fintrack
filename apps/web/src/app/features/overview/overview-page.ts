@@ -268,11 +268,14 @@ export class OverviewPage {
   protected readonly mayAddAccount = computed(
     () => this.overview()?.balance != null && this.accounts.can('accounts.create'),
   );
-  /** S01m: only what the user may do and what can work; empty without the overview. */
+  /**
+   * S01m: only what the user may do and what can work; empty without the overview and beside the
+   * welcome or “nothing shared”, which say themselves what there is to do.
+   */
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
     this.language.lang();
     const overview = this.overview();
-    if (!overview) return [];
+    if (!overview || this.nothingShared() || overview.balance?.accountCount === 0) return [];
     const t = (key: string) => this.transloco.translate<string>(key);
     const { saved, balance } = overview;
     // Offline a booking cannot be sent, as on S03; the offline banner of the page says why.

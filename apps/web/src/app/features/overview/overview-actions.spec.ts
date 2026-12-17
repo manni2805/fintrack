@@ -5,7 +5,7 @@ import type { HouseholdSharing, MeResponse, OverviewResponse } from '@fintrack/s
 import { PnToast } from '@manni2805/pane/toast';
 import { NOW, accountInfo, bookingInfo, goalInfo, outdatedCash } from '../../../testing/accounts';
 import { PRIVATE_ID, SHARED_ID, sharedSummary, withHouseholds } from '../../../testing/households';
-import { overviewInfo } from '../../../testing/overview';
+import { nothingShared, overviewInfo } from '../../../testing/overview';
 import {
   answerCsrf,
   button,
@@ -128,6 +128,15 @@ describe('S01 overview: actions', () => {
       const disabled = items.filter((item) => (item as HTMLButtonElement).disabled).map(textOf);
       expect(disabled).toEqual(['Deposit', 'Withdraw']);
       expect(textOf(root.querySelector('pn-banner'))).toContain('You are offline');
+    });
+
+    it.each<[string, OverviewResponse]>([
+      ['the welcome', empty],
+      ['“nothing shared”', nothingShared],
+    ])('is missing beside %s, which says what to do', async (_, overview) => {
+      const { root } = await open(overview);
+      expect(root.querySelector('pn-empty-state')).not.toBeNull();
+      expect(more(root)).toBeNull();
     });
 
     it('is missing when it would be empty', async () => {
