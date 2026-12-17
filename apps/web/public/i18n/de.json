@@ -562,7 +562,8 @@
     "none": "Noch keine Sparraten",
     "endsReached": "Endet, weil das Ziel erreicht ist",
     "added": "Sparrate hinzugefügt",
-    "savedEnded": "Gespeichert. Die Sparrate ist beendet."
+    "savedEnded": "Gespeichert. Die Sparrate ist beendet.",
+    "bookedSoFar": "{n, plural, =0 {Bisher ist keine Einzahlung gebucht.} one {Bisher ist # Einzahlung gebucht.} other {Bisher sind # Einzahlungen gebucht.}} Alle Termine richten sich nach der ersten Einzahlung."
   },
   "exemption": {
     "order": "Freistellungs­auftrag",

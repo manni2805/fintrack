@@ -562,7 +562,8 @@
     "none": "No savings rates yet",
     "endsReached": "Ends because the goal is reached",
     "added": "Savings rate added",
-    "savedEnded": "Saved. The savings rate has ended."
+    "savedEnded": "Saved. The savings rate has ended.",
+    "bookedSoFar": "{n, plural, =0 {No deposits booked so far.} one {# deposit booked so far.} other {# deposits booked so far.}} All dates follow from the first deposit."
   },
   "exemption": {
     "order": "Tax exemption order",

@@ -1,7 +1,9 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  type OnInit,
   computed,
   inject,
   input,
@@ -11,6 +13,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  COUNT_BELOW_EXECUTED,
   DATE_IN_PAST,
   END_BEFORE_START,
   type GoalInfo,
@@ -20,7 +23,9 @@ import {
   MAX_REPEAT_EVERY,
   MIN_RATE_CENTS,
   type RateEndRule,
+  type RateInfo,
   type RateRhythm,
+  type RateUpdateRequest,
   type RateWriteResponse,
   type RepeatRule,
   isCalendarDate,
@@ -49,6 +54,8 @@ import { type RateValues, rateOutlook, ratePreview } from './rate-outlook';
 export interface RateStart {
   /** The goal of the rate as the page knows it. */
   goal: GoalInfo;
+  /** The rate to edit (B07); without one the form makes a new one. */
+  rate?: RateInfo;
 }
 
 /**
@@ -75,18 +82,28 @@ interface FormValues {
 
 let nextId = 0;
 
+/** Whether two values of the form are the same; a rhythm and an end have parts. */
+function same(a: unknown, b: unknown): boolean {
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return a === b;
+  const [x, y] = [a, b] as [Record<string, unknown>, Record<string, unknown>];
+  return [...Object.keys(x), ...Object.keys(y)].every((part) => x[part] === y[part]);
+}
+
 /**
- * The form of B06: a new savings rate for a goal. `RateSheet` shows it and makes a new one each time
- * it opens. Below the fields it says what the rate will do.
+ * The form of B06 and B07: a savings rate for a goal, new or to be edited. `RateSheet` shows it and
+ * makes a new one each time it opens. Below the fields it says what the rate will do.
  *
  * The id of the rate is made with the form, so sending it again after a lost answer does not create a
  * second one (ADR 0017); after the server has refused the time in it, the next try takes a new one.
  * “Today” is the day of the savings rates, in Berlin (ADR 0025).
+ *
+ * An edit sends only what has changed, so a first deposit in the past can stay as it is.
  */
 @Component({
   selector: 'ft-rate-form',
   imports: [
     AmountField,
+    NgTemplateOutlet,
     PnBanner,
     PnButton,
     PnDateField,
@@ -100,7 +117,11 @@ let nextId = 0;
   template: `
     <form class="ft-form" novalidate (submit)="save($event)" *transloco="let t">
       @let problems = errors();
-      <p class="ft-long-name">{{ t('rate.for', { name: start().goal.name }) }}</p>
+      @if (start().rate; as rate) {
+        <p>{{ t('rate.bookedSoFar', { n: rate.executedCount }) }}</p>
+      } @else {
+        <p class="ft-long-name">{{ t('rate.for', { name: start().goal.name }) }}</p>
+      }
       <ft-amount-field
         name="amount"
         [label]="t('rate.field.amount')"
@@ -128,11 +149,20 @@ let nextId = 0;
         [(value)]="endRule"
       />
       @if (preview().length > 0) {
-        <p class="ft-rate-preview t-footnote" [id]="previewId">
+        <ng-template #sentences>
           @for (sentence of preview(); track sentence.key) {
             {{ t(sentence.key, sentence.params) }}
           }
-        </p>
+        </ng-template>
+        @if (start().rate && outlook()?.ends) {
+          <pn-banner class="ft-rate-preview" tone="warning" [id]="previewId">
+            <ng-container [ngTemplateOutlet]="sentences" />
+          </pn-banner>
+        } @else {
+          <p class="ft-rate-preview t-footnote" [id]="previewId">
+            <ng-container [ngTemplateOutlet]="sentences" />
+          </p>
+        }
       }
       <div class="pn-sheet-actions">
         @if (!online()) {
@@ -150,19 +180,19 @@ let nextId = 0;
           size="lg"
           block
           [loading]="showBusy()"
-          [disabled]="busy() || !online()"
+          [disabled]="busy() || !online() || !changed()"
           [attr.aria-describedby]="online() ? (preview().length > 0 ? previewId : null) : offlineId"
         >
-          {{ t('rate.add') }}
+          {{ t(start().rate ? 'common.saveChanges' : 'rate.add') }}
         </button>
       </div>
     </form>
   `,
 })
-export class RateForm {
+export class RateForm implements OnInit {
   readonly start = input.required<RateStart>();
   readonly saved = output<RateWriteResponse>();
-  /** A try failed; the form shows why, unless the goal is gone (404). */
+  /** A try failed; the form shows why, unless the goal or the rate is gone (404). */
   readonly failed = output<unknown>();
 
   private readonly rates = inject(RatesService);
@@ -200,10 +230,11 @@ export class RateForm {
     const { rhythm, startDate, endRule } = this.values();
     return {
       ...(!rhythm && { rhythm: { key: 'goal.everyInvalid', params: { max: MAX_REPEAT_EVERY } } }),
-      ...((!isCalendarDate(startDate) || startDate < this.today()) && {
+      ...((!isCalendarDate(startDate) ||
+        (startDate < this.today() && startDate !== this.start().rate?.startDate)) && {
         startDate: fieldMessage(DATE_IN_PAST),
       }),
-      ...endProblem(endRule, startDate),
+      ...endProblem(endRule, startDate, this.start().rate?.executedCount ?? 0),
     };
   });
   /** The values as the API takes them; `null` while something is missing. */
@@ -215,14 +246,31 @@ export class RateForm {
     if (Object.keys(this.problems()).length > 0) return null;
     return { amountCents: amount, rhythm: rhythm as RateRhythm, startDate, endRule };
   });
-  /** What the rate will do, in sentences; empty until the form is complete. */
+  /** What the rate will do; `null` until the form is complete. */
+  protected readonly outlook = computed(() => {
+    const values = this.valid();
+    const { goal, rate } = this.start();
+    return values && rateOutlook(values, goal, this.today(), rate);
+  });
+  /** The outlook in sentences. */
   protected readonly preview = computed(() => {
     const values = this.valid();
-    if (!values) return [];
-    const { goal } = this.start();
-    const outlook = rateOutlook(values, goal, this.today());
-    return ratePreview(values, outlook, { goal, isNew: true, format: this.format });
+    const outlook = this.outlook();
+    const { goal, rate } = this.start();
+    if (!values || !outlook) return [];
+    return ratePreview(values, outlook, { goal, isNew: !rate, format: this.format });
   });
+
+  /** What an edit sends, also the fields of an earlier try: its answer may have got lost. */
+  private readonly changedKeys = computed(() => {
+    const { rate } = this.start();
+    const values = this.values();
+    return (Object.keys(values) as Field[]).filter(
+      (key) => !rate || !same(values[key], rate[key]) || this.tried().includes(key),
+    );
+  });
+  private readonly tried = signal<readonly Field[]>([]);
+  protected readonly changed = computed(() => this.changedKeys().length > 0);
 
   /** The errors of the last try, with the values it was about. */
   private readonly refused = signal<{ errors: Errors; values: FormValues | null }>({
@@ -233,7 +281,7 @@ export class RateForm {
     const { errors, values } = this.refused();
     const now = this.values();
     const holding = FIELDS.filter((field) =>
-      ERROR_IS_ABOUT[field].every((key) => values?.[key] === now[key]),
+      ERROR_IS_ABOUT[field].every((key) => same(values?.[key], now[key])),
     );
     return Object.fromEntries(holding.map((field) => [field, errors[field]])) as Errors;
   });
@@ -243,9 +291,18 @@ export class RateForm {
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
   private readonly focusError = errorFocus();
 
+  ngOnInit(): void {
+    const { rate } = this.start();
+    if (!rate) return;
+    this.amount.setValue(rate.amountCents);
+    this.rhythm.set(rate.rhythm);
+    this.startDate.set(rate.startDate);
+    this.endRule.set(rate.endRule);
+  }
+
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.busy() || !this.online()) return;
+    if (this.busy() || !this.online() || !this.changed()) return;
     this.formError.set(null);
     this.today.set(rateToday(this.now()));
     this.amount.markAsTouched();
@@ -255,7 +312,7 @@ export class RateForm {
 
     this.busy.set(true);
     try {
-      const answer = await this.rates.create(this.start().goal, { id: this.id, ...values });
+      const answer = await this.send(values);
       if (!this.destroyRef.destroyed) this.saved.emit(answer);
     } catch (error) {
       if (this.destroyRef.destroyed) return;
@@ -264,6 +321,15 @@ export class RateForm {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private send(values: RateValues): Promise<RateWriteResponse> {
+    const { goal, rate } = this.start();
+    if (!rate) return this.rates.create(goal, { id: this.id, ...values });
+    const keys = this.changedKeys();
+    this.tried.set(keys);
+    const changes: RateUpdateRequest = Object.fromEntries(keys.map((key) => [key, values[key]]));
+    return this.rates.update(rate, changes, goal);
   }
 
   private refuse(errors: Errors): void {
@@ -285,13 +351,16 @@ export class RateForm {
   }
 }
 
-/** Why a rate cannot end like this, if so. */
-function endProblem(endRule: RateEndRule, startDate: string): Errors {
+/** Why a rate that has booked `executedCount` deposits cannot end like this, if so. */
+function endProblem(endRule: RateEndRule, startDate: string, executedCount: number): Errors {
   if (endRule.type === 'date' && (!isCalendarDate(endRule.date) || endRule.date < startDate)) {
     return { endRule: fieldMessage(END_BEFORE_START) };
   }
   if (endRule.type === 'count' && (endRule.count < 1 || endRule.count > MAX_RATE_END_COUNT)) {
     return { endRule: { key: 'goal.everyInvalid', params: { max: MAX_RATE_END_COUNT } } };
+  }
+  if (endRule.type === 'count' && endRule.count < executedCount) {
+    return { endRule: fieldMessage(COUNT_BELOW_EXECUTED, { executedCount }) };
   }
   return {};
 }
