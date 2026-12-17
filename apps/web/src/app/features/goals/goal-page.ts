@@ -22,7 +22,6 @@ import {
   goalProgress,
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnBadge } from '@manni2805/pane/badge';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnIconButton } from '@manni2805/pane/icon-button';
@@ -50,6 +49,7 @@ import { LanguageService } from '../../i18n/language.service';
 import { accountBank } from '../accounts/account-view';
 import { BookingLink } from '../bookings/booking-link';
 import { BookingSheet } from '../bookings/booking-sheet';
+import { RateRows } from '../rates/rate-rows';
 import { GoalActions } from './goal-actions';
 import type { GoalsPageState } from './goals-page';
 
@@ -76,7 +76,6 @@ interface GoalParts {
     GoalHeaderCard,
     LoadProblem,
     PageHeader,
-    PnBadge,
     PnBanner,
     PnButton,
     PnIconButton,
@@ -89,6 +88,7 @@ interface GoalParts {
     PnSheetComponent,
     PnSkeleton,
     PnTooltip,
+    RateRows,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -195,26 +195,7 @@ interface GoalParts {
             @if (shown.rates.length) {
               <section>
                 <pn-section-header [title]="t('goal.rates')" />
-                <pn-list>
-                  @for (rate of shown.rates; track rate.id) {
-                    <pn-list-row [title]="format.rate(rate)">
-                      <span pnSubtitle>
-                        @if (rate.nextDate; as next) {
-                          <span class="ft-line">{{ rateDates(rate, next) }}</span>&ngsp;
-                        }
-                        <span class="ft-line">{{
-                          t('rate.booked', {
-                            amount: format.money(rate.bookedCents),
-                            n: rate.executedCount,
-                          })
-                        }}</span>
-                      </span>
-                      @if (rate.status === 'ended') {
-                        <pn-badge pnValue tone="neutral">{{ t('rate.ended') }}</pn-badge>
-                      }
-                    </pn-list-row>
-                  }
-                </pn-list>
+                <ft-rate-rows [rates]="shown.rates" [goalReached]="reached()" />
               </section>
             }
             <section>
@@ -297,6 +278,10 @@ export class GoalPage {
   protected readonly error = this.page.error;
   protected readonly skeleton = delayedLoading(this.page.loading);
   protected readonly cyclesOpen = signal(false);
+  protected readonly reached = computed(() => {
+    const goal = this.goal();
+    return goal !== null && goalProgress(goal).reached;
+  });
   private readonly bookingSheet = viewChild(BookingSheet);
   private readonly deposit = viewChild('deposit', { read: ElementRef<HTMLElement> });
   /** ADR 0011: `goals.write` in the household of the goal. */
@@ -330,19 +315,6 @@ export class GoalPage {
     this.bookings.restored.pipe(takeUntilDestroyed()).subscribe(({ goals }) => {
       if (goals.some(({ id }) => id === this.goal()?.id)) this.load();
     });
-  }
-
-  /** “Next: 28 Dec · Until the goal”; short dates, so that it fits one line on a phone. */
-  protected rateDates({ endRule }: RateInfo, nextDate: string): string {
-    const next = this.transloco.translate<string>('rate.next', {
-      date: this.format.date(nextDate, 'short'),
-    });
-    if (endRule.type === 'never') return next;
-    const end = this.transloco.translate<string>(`rate.until.${endRule.type}`, {
-      ...(endRule.type === 'date' && { date: this.format.date(endRule.date, 'short') }),
-      ...(endRule.type === 'count' && { n: endRule.count }),
-    });
-    return `${next} · ${end}`;
   }
 
   protected book(type: BookingType): void {

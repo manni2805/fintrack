@@ -556,7 +556,9 @@
     "field": {
       "amount": "Betrag pro Einzahlung",
       "startDate": "Erste Einzahlung"
-    }
+    },
+    "none": "Noch keine Sparraten",
+    "endsReached": "Endet, weil das Ziel erreicht ist"
   },
   "exemption": {
     "order": "Freistellungs­auftrag",

@@ -556,7 +556,9 @@
     "field": {
       "amount": "Amount per deposit",
       "startDate": "First deposit"
-    }
+    },
+    "none": "No savings rates yet",
+    "endsReached": "Ends because the goal is reached"
   },
   "exemption": {
     "order": "Tax exemption order",
