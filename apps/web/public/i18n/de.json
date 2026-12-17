@@ -526,7 +526,21 @@
       "count": "{n, plural, one {# Einzahlung} other {# Einzahlungen}}"
     },
     "booked": "{n, plural, one {{amount} in # Einzahlung gebucht} other {{amount} in # Einzahlungen gebucht}}",
-    "ended": "Beendet"
+    "ended": "Beendet",
+    "preview": {
+      "first": "Die erste Einzahlung wird sofort gebucht.",
+      "booked": "{n, plural, one {# Einzahlung wird sofort gebucht.} other {# Einzahlungen werden sofort gebucht.}}",
+      "endsAfter": "Danach ist die Sparrate beendet.",
+      "endsNow": "Mit dieser Änderung endet die Sparrate.",
+      "last": "Weitere Einzahlungen folgen nicht.",
+      "reached": "Das Ziel ist schon erreicht. Die Sparrate endet ohne weitere Einzahlung.",
+      "until": {
+        "never": "Ab {date} kommen {rate} dazu, bis du die Sparrate beendest.",
+        "goal": "Ab {date} kommen {rate} dazu, bis {amount} angespart sind.",
+        "date": "Ab {date} kommen {rate} dazu, längstens bis {end}.",
+        "count": "{n, plural, one {Ab {date} kommen {rate} dazu, bis # Einzahlung gebucht ist.} other {Ab {date} kommen {rate} dazu, bis # Einzahlungen gebucht sind.}}"
+      }
+    }
   },
   "exemption": {
     "order": "Freistellungs­auftrag",

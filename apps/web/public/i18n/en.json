@@ -526,7 +526,21 @@
       "count": "{n, plural, one {# deposit} other {# deposits}}"
     },
     "booked": "{n, plural, one {{amount} booked in # deposit} other {{amount} booked in # deposits}}",
-    "ended": "Ended"
+    "ended": "Ended",
+    "preview": {
+      "first": "The first deposit is booked at once.",
+      "booked": "{n, plural, one {# deposit is booked at once.} other {# deposits are booked at once.}}",
+      "endsAfter": "After that the savings rate ends.",
+      "endsNow": "This change ends the savings rate.",
+      "last": "No more deposits follow.",
+      "reached": "The goal is already reached. The savings rate ends without another deposit.",
+      "until": {
+        "never": "Adds {rate} from {date} until you end the savings rate.",
+        "goal": "Adds {rate} from {date} until {amount} is saved.",
+        "date": "Adds {rate} from {date} until {end} at the latest.",
+        "count": "{n, plural, one {Adds {rate} from {date} until # deposit is booked.} other {Adds {rate} from {date} until # deposits are booked.}}"
+      }
+    }
   },
   "exemption": {
     "order": "Tax exemption order",
