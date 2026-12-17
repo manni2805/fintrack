@@ -191,6 +191,6 @@ describe('ForegroundRefresh', () => {
       .flush(me({ id: '99999999-9999-4999-8999-999999999999' }));
     await settle();
     expect(ended).toHaveBeenCalledOnce();
-    expect(TestBed.inject(Router).url).toBe('/more');
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 });

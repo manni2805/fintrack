@@ -84,7 +84,7 @@ describe('A06 enter code', () => {
     await answerCsrf('signed-in');
     http().expectOne('/api/auth/me').flush(me());
     await refresh();
-    expect(url()).toBe('/more');
+    expect(url()).toBe('/');
   });
 
   it.each([
@@ -104,7 +104,7 @@ describe('A06 enter code', () => {
     await answerCsrf('signed-in');
     http().expectOne('/api/auth/me').flush(me());
     await refresh();
-    expect(url()).toBe('/more');
+    expect(url()).toBe('/');
   });
 
   it('never sends by itself, however many digits there are', async () => {
@@ -182,7 +182,7 @@ describe('A06 enter code', () => {
     await answerCsrf('signed-in');
     http().expectOne('/api/auth/me').flush(me());
     await refresh();
-    expect(url()).toBe('/more');
+    expect(url()).toBe('/');
   });
 
   it('after a 429 says how long to wait and that a recovery code still works', async () => {
@@ -220,7 +220,7 @@ describe('A06 enter code', () => {
     await answerCsrf('signed-in');
     http().expectOne('/api/auth/me').flush(me());
     await refresh();
-    expect(url()).toBe('/more');
+    expect(url()).toBe('/');
   });
 
   it('an expired sign-in leads back to the password and says why, once', async () => {
@@ -253,7 +253,7 @@ describe('A06 enter code', () => {
     http().expectNone(VERIFY);
     http().expectOne('/api/auth/me').flush(me());
     await refresh();
-    expect(url()).toBe('/more');
+    expect(url()).toBe('/');
   });
 
   it.each([
@@ -305,7 +305,7 @@ describe('A06 enter code', () => {
     await answerCsrf('signed-in');
     http().expectOne('/api/auth/me').flush(me());
     await refresh();
-    expect(url()).toBe('/more');
+    expect(url()).toBe('/');
   });
 
   it('an answer after Back changes nothing: no note for a later sign-in', async () => {

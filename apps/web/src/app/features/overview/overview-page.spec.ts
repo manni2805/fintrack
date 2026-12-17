@@ -46,7 +46,10 @@ const BOOKING_ID = bookingInfo().id;
 describe('S01 overview', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
-      providers: [...provideTestApp({ routes }), { provide: CLOCK, useValue: () => NOW }],
+      providers: [
+        ...provideTestApp({ routes, overview: 'backend' }),
+        { provide: CLOCK, useValue: () => NOW },
+      ],
     }),
   );
   afterEach(() => {

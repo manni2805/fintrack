@@ -24,10 +24,13 @@ import { Connectivity } from '../../core/network/connectivity';
 import { HouseholdActions } from '../household/household-actions';
 import { LanguageService } from '../../i18n/language.service';
 
+/** The value of the start page `/` (S01) in the navigation. */
+const OVERVIEW = 'overview';
+
 /**
  * The signed-in frame (`_foundations.md` → Navigation): `pn-app-shell` with a tab bar below
- * 840 px and the sidebar from there. Only entries whose pages exist are listed; each later slice
- * adds its own (Overview, Tax exemption). "Savings goals" and "Accounts" are missing for a member
+ * 840 px and the sidebar from there. Only entries whose pages exist are listed; a later slice adds
+ * Tax exemption. "Overview" comes first for every member; "Savings goals" and "Accounts" are missing for a member
  * who cannot see them; the badge of the accounts counts those with “Check balance”. "More" is phone only,
  * "Household" and "Settings" desktop only, in the groups "Manage" and "App"; the profile sits at
  * the bottom of the sidebar. From 1200 px the household switcher (B17) follows the app name in
@@ -100,16 +103,18 @@ export class Shell {
   );
 
   /**
-   * The first path segment: `more`, `settings`, `profile`. All transactions (S08) are a sub-page of the
-   * accounts; one of them (S05) belongs to its savings goal and has the tab of the goals.
+   * The first path segment: `more`, `settings`, `profile`; the start page `/` is `overview`. All
+   * transactions (S08) are a sub-page of the accounts; one of them (S05) belongs to its savings goal
+   * and has the tab of the goals.
    */
   protected readonly active = computed(() => {
     const [, segment = '', id] = (this.url().split(/[?#]/)[0] ?? '').split('/');
+    if (segment === '') return OVERVIEW;
     if (segment !== 'transactions') return segment;
     return id ? 'goals' : 'accounts';
   });
 
-  /** The areas of the household, then "Manage" (Household) and "App" (Settings); More is phone only. */
+  /** Overview, the areas of the household, then "Manage" (Household) and "App" (Settings); More is phone only. */
   protected readonly sections = computed<PnNavSection[]>(() => {
     this.language.lang();
     const t = (key: string) => this.transloco.translate(key);
@@ -126,12 +131,14 @@ export class Shell {
       icon: 'home',
       mobile: false,
     };
+    const overview: PnNavItem = { value: OVERVIEW, label: t('nav.overview'), icon: 'grid' };
     const areas = [
+      overview,
       ...(this.goals.visible() ? [goals] : []),
       ...(this.accounts.visible() ? [accounts] : []),
     ];
     return [
-      ...(areas.length ? [{ items: areas }] : []),
+      { items: areas },
       { title: t('more.manage'), items: [household] },
       {
         title: t('more.app'),
@@ -153,6 +160,6 @@ export class Shell {
   }
 
   protected open(value: string | undefined): void {
-    if (value) void this.router.navigateByUrl(`/${value}`);
+    if (value) void this.router.navigateByUrl(value === OVERVIEW ? '/' : `/${value}`);
   }
 }

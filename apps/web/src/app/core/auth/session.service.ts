@@ -25,11 +25,8 @@ import { CsrfService } from '../api/csrf.service';
 import { OfflineCache } from '../offline/offline-cache';
 import { ThemeService } from '../theme/theme.service';
 
-/**
- * The page a signed-in user starts on. S01 Overview does not exist yet, so until the goals slice
- * adds it the start page is S14 More.
- */
-export const HOME_URL = '/more';
+/** The page a signed-in user starts on: S01 Overview. */
+export const HOME_URL = '/';
 
 /** What a sign-in still needs after the right password (ADR 0024). */
 export type PendingStep = Exclude<SignInStatus, 'signedIn'>;

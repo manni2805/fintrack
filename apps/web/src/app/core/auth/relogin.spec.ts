@@ -125,7 +125,7 @@ describe('ReloginService (E5)', () => {
     expect(clear).toHaveBeenCalled();
     expect(ended).toHaveBeenCalled();
     expect(session().user()?.email).toBe('other@example.com');
-    expect(TestBed.inject(Router).url).toBe('/more');
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 
   it('Discard drops the request, ends the session locally and opens sign-in', async () => {
@@ -208,7 +208,7 @@ describe('ReloginService (E5)', () => {
       expect(session().user()?.id).toBe(OTHER_USER);
       expect(clear).toHaveBeenCalled();
       expect(ended).toHaveBeenCalledOnce();
-      expect(TestBed.inject(Router).url).toBe('/more');
+      expect(TestBed.inject(Router).url).toBe('/');
     });
 
     it('sends it again when the session is gone, so D02 opens for the same user', async () => {

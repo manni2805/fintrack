@@ -80,7 +80,7 @@ describe('A05 accept an invitation', () => {
       await answerCsrf('new');
       http().expectOne('/api/auth/me').flush(me());
       await refresh();
-      expect(TestBed.inject(Router).url).toBe('/more');
+      expect(TestBed.inject(Router).url).toBe('/');
     });
 
     it('shows a mismatching e-mail at the e-mail field', async () => {
@@ -174,14 +174,14 @@ describe('A05 accept an invitation', () => {
       http().expectOne('/api/households').flush([privateSummary(), sharedSummary()]);
       await refresh();
       expect(toast).toHaveBeenCalledWith('You joined “Wir zwei”', { tone: 'success' });
-      expect(TestBed.inject(Router).url).toBe('/more');
+      expect(TestBed.inject(Router).url).toBe('/');
     });
 
     it('"Not now" opens the start page and sends nothing', async () => {
       const { root, refresh } = await openAsUser();
       click(root, 'Not now');
       await refresh();
-      expect(TestBed.inject(Router).url).toBe('/more');
+      expect(TestBed.inject(Router).url).toBe('/');
     });
 
     it('says so when the user is already a member (409 ALREADY_MEMBER)', async () => {
@@ -415,7 +415,7 @@ describe('A05 accept an invitation', () => {
         await refresh();
         click(page, 'I have saved the codes');
         await refresh();
-        expect(url()).toBe('/more');
+        expect(url()).toBe('/');
       });
     });
   });

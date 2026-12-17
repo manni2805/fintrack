@@ -256,7 +256,7 @@ describe('S06 accounts', () => {
     expect(textOf(root)).not.toContain('Total balance');
     click(root, 'Back');
     await refresh();
-    expect(textOf(root.querySelector('h1'))).toBe('More');
+    expect(textOf(root.querySelector('h1'))).toBe('Overview');
   });
 
   it('offers to try again when loading fails', async () => {

@@ -30,7 +30,9 @@ const inShared = (): MeResponse =>
   withHouseholds(me(), [privateSummary(), sharedSummary()], SHARED_ID);
 
 describe('OverviewService', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp() }));
+  beforeEach(() =>
+    TestBed.configureTestingModule({ providers: provideTestApp({ overview: 'backend' }) }),
+  );
   afterEach(() => http().verify());
 
   const service = () => TestBed.inject(OverviewService);

@@ -48,7 +48,7 @@ describe('S01 overview: actions', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [
-        ...provideTestApp({ routes, accounts: [accountInfo()] }),
+        ...provideTestApp({ routes, accounts: [accountInfo()], overview: 'backend' }),
         { provide: CLOCK, useValue: () => NOW },
       ],
     }),

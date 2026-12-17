@@ -60,7 +60,7 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
         .expectOne('/api/auth/me')
         .flush(me({ isInstanceAdmin: true }));
       await refresh();
-      expect(TestBed.inject(Router).url).toBe('/more');
+      expect(TestBed.inject(Router).url).toBe('/');
     });
 
     it('leads to the set-up of a required second factor (A07)', async () => {
@@ -168,7 +168,7 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
       await answerCsrf('new');
       http().expectOne('/api/auth/me').flush(me());
       await refresh();
-      expect(TestBed.inject(Router).url).toBe('/more');
+      expect(TestBed.inject(Router).url).toBe('/');
     });
   });
 });
