@@ -1,0 +1,77 @@
+import {
+  ACCOUNTS_PER_HOUSEHOLD,
+  GOALS_PER_HOUSEHOLD,
+  type OverviewBalance,
+  type OverviewPaidIn,
+  type OverviewResponse,
+  type OverviewSaved,
+} from '@fintrack/shared';
+import { ApiProperty } from '@nestjs/swagger';
+
+export class OverviewBalanceDto implements OverviewBalance {
+  @ApiProperty({ type: 'integer', description: 'Negative if the accounts are overdrawn in total.' })
+  totalCents!: number;
+
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: ACCOUNTS_PER_HOUSEHOLD })
+  accountCount!: number;
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'When the oldest balance was set; `null` without accounts.',
+  })
+  oldestUpdatedAt!: string | null;
+}
+
+export class OverviewSavedDto implements OverviewSaved {
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    description: 'The sum of `savedCents` of all savings goals: their current cycles.',
+  })
+  totalCents!: number;
+
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: GOALS_PER_HOUSEHOLD })
+  goalCount!: number;
+}
+
+export class OverviewPaidInDto implements OverviewPaidIn {
+  @ApiProperty({
+    pattern: '^[0-9]{4}-[0-9]{2}$',
+    example: '2026-12',
+    description: 'The month of today in Europe/Berlin.',
+  })
+  month!: string;
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    description:
+      'The deposits with a booking date in this month, in every cycle. Withdrawals are not taken off.',
+  })
+  totalCents!: number;
+}
+
+export class OverviewResponseDto implements OverviewResponse {
+  @ApiProperty({
+    type: OverviewBalanceDto,
+    nullable: true,
+    description: 'The total balance; `null` for a member who cannot see the accounts.',
+  })
+  balance!: OverviewBalanceDto | null;
+
+  @ApiProperty({
+    type: OverviewSavedDto,
+    nullable: true,
+    description: '`null` for a member who cannot see the savings goals.',
+  })
+  saved!: OverviewSavedDto | null;
+
+  @ApiProperty({
+    type: OverviewPaidInDto,
+    nullable: true,
+    description: '`null` for a member who cannot see the savings goals.',
+  })
+  paidIn!: OverviewPaidInDto | null;
+}

@@ -4708,6 +4708,58 @@
           "rates"
         ]
       }
+    },
+    "/api/households/{hid}/overview": {
+      "get": {
+        "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals.",
+        "operationId": "getOverview",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, or the user is not a member.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Everything the start page of a household shows",
+        "tags": [
+          "overview"
+        ]
+      }
     }
   },
   "info": {
@@ -6944,6 +6996,110 @@
             ]
           }
         }
+      },
+      "OverviewBalanceDto": {
+        "type": "object",
+        "properties": {
+          "totalCents": {
+            "type": "integer",
+            "description": "Negative if the accounts are overdrawn in total."
+          },
+          "accountCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "oldestUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the oldest balance was set; `null` without accounts."
+          }
+        },
+        "required": [
+          "totalCents",
+          "accountCount",
+          "oldestUpdatedAt"
+        ]
+      },
+      "OverviewSavedDto": {
+        "type": "object",
+        "properties": {
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The sum of `savedCents` of all savings goals: their current cycles."
+          },
+          "goalCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "totalCents",
+          "goalCount"
+        ]
+      },
+      "OverviewPaidInDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$",
+            "example": "2026-12",
+            "description": "The month of today in Europe/Berlin."
+          },
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The deposits with a booking date in this month, in every cycle. Withdrawals are not taken off."
+          }
+        },
+        "required": [
+          "month",
+          "totalCents"
+        ]
+      },
+      "OverviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "balance": {
+            "nullable": true,
+            "description": "The total balance; `null` for a member who cannot see the accounts.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewBalanceDto"
+              }
+            ]
+          },
+          "saved": {
+            "nullable": true,
+            "description": "`null` for a member who cannot see the savings goals.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewSavedDto"
+              }
+            ]
+          },
+          "paidIn": {
+            "nullable": true,
+            "description": "`null` for a member who cannot see the savings goals.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewPaidInDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "balance",
+          "saved",
+          "paidIn"
+        ]
       },
       "ProblemDetails": {
         "type": "object",
