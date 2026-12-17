@@ -32,7 +32,7 @@ import {
   type LedgerResult,
   assertNotInFuture,
 } from './booking-ledger.js';
-import { bookingQuery, namedBookings, readNamedBooking } from './booking-query.js';
+import { bookingQuery, namedBookings, newestFirst, readNamedBooking } from './booking-query.js';
 import { Booking } from './booking.entity.js';
 import type { BookingDto, BookingListQueryDto, BookingPageDto } from './dto/booking.dto.js';
 import type { BookingDeleteResponseDto, BookingWriteResponseDto } from './dto/booking-write.dto.js';
@@ -147,10 +147,7 @@ export class BookingsService {
     const pageSize = filter.pageSize ?? 10;
     const total = await query.clone().getCount();
     const items = await namedBookings(
-      query
-        .orderBy('booking.bookingDate', 'DESC')
-        .addOrderBy('booking.createdAt', 'DESC')
-        .addOrderBy('booking.id', 'DESC')
+      newestFirst(query)
         .offset((page - 1) * pageSize)
         .limit(pageSize),
     );

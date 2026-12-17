@@ -578,6 +578,7 @@ Two tests guard this (`account-removal.spec.ts`): one looks for the id, the name
 | Progress                       | `goalProgress()`: saved / target, 0–100 %, 100 % only when reached; reached = saved ≥ target    |
 | Total balance                  | sum of `balance_cents` of the household's accounts                                              |
 | Oldest balance                 | smallest `balance_updated_at` of the accounts                                                   |
+| Paid in (S01)                  | sum `in` of the bookings (not deleted, every cycle) dated in the month of today (Europe/Berlin) |
 | Next date of a savings rate    | from `start_date`, `rhythm`, `last_run_on`; month ends clamp to the last day (31st → 30th/28th) |
 | Booked sum of a savings rate   | sum of the bookings with its `rate_id` that are not deleted, in every cycle                     |
 | Rates of a goal (S02)          | number of active rates, and amount and rhythm of the only one                                   |

@@ -40,9 +40,14 @@ State of the active household at a glance and a quick way into deposit/withdraw.
 - Order and visibility of the sections per user and household (B23/B24).
 - Below 360 px the header actions sit above the title.
 
+## Implementation status
+
+- The API is built ([overview](../api.md#overview)); the page is not.
+- Not built yet in the API: the data of the further sections (B23) and the preferences for view and layout (B23, B24).
+
 ## Data
 
-- `GET /api/households/:hid/overview` (key figures, goals coming due, recent bookings in one call)
+- `GET /api/households/:hid/overview` (key figures, goals coming due, recent bookings in one call). “Since 1 …” comes from `paidIn.month`, the month in Europe/Berlin, not from the clock of the device. A part that is `null` is not shared with the user: its card or section is missing.
 - `GET /api/me/preferences` (view/layout)
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
