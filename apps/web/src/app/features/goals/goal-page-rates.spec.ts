@@ -210,6 +210,82 @@ describe('S03 savings rates', () => {
     expect(toasts).toHaveBeenCalledWith('Savings rate added', { tone: 'success' });
   });
 
+  describe('opening a rate (B07)', () => {
+    const PATCH = { method: 'PATCH', url: `/api/rates/${rateInfo().id}` };
+    const ended = { status: 'ended' as const, nextDate: null };
+    const rows = (root: HTMLElement) => [
+      ...root.querySelectorAll<HTMLButtonElement>('ft-rate-rows button'),
+    ];
+
+    /** Opens B07 for the only rate, enters the amount and saves; the request waits. */
+    async function edit(amount = '50') {
+      const page = await open(insurance(), { rates: [rateInfo()] });
+      rows(page.root)[0]?.focus();
+      rows(page.root)[0]?.click();
+      await page.refresh();
+      expect(title()).toBe('Edit savings rate');
+      typeInto(sheet()!, 'amount', amount);
+      await page.refresh();
+      submit();
+      await answerCsrf();
+      return page;
+    }
+
+    it('shows the change at once, and the focus returns to the row', async () => {
+      const { root, refresh, toasts } = await edit();
+      http()
+        .expectOne(PATCH)
+        .flush(rateAnswer({ amountCents: 5_000 }));
+      await refresh();
+      expect(sheet()).toBeUndefined();
+      expect(rates(root)[0]).toContain('€50.00 monthly');
+      expect(toasts).toHaveBeenCalledExactlyOnceWith('Savings rate saved', { tone: 'success' });
+      expect(document.activeElement).toBe(rows(root)[0]);
+    });
+
+    it('is not possible for an ended rate', async () => {
+      const { root } = await open(insurance(), { rates: [rateInfo(ended)] });
+      expect(rates(root)).toHaveLength(1);
+      expect(rows(root)).toEqual([]);
+    });
+
+    it('is not possible for a member who may only view', async () => {
+      const summary = sharedSummary({ role: 'member', canEdit: false });
+      const user = withHouseholds(me({}, 'en'), [summary], SHARED_ID);
+      const goal = insurance({ householdId: SHARED_ID });
+      const { root } = await openGoal(goal, { rates: [rateInfo()] }, user);
+      expect(rates(root)).toHaveLength(1);
+      expect(rows(root)).toEqual([]);
+    });
+
+    it('keeps the focus on the page when the rate ended meanwhile', async () => {
+      const { root, refresh, answerAll } = await edit();
+      failWith(PATCH, 409, ErrorCode.RATE_ENDED);
+      await refresh();
+      expect(textOf(sheet())).toContain('This savings rate has ended');
+      closeSheet();
+      await refresh();
+      await answerAll(insurance(), { rates: [rateInfo(ended)] });
+      expect(rows(root)).toEqual([]);
+      expect(focused()).toBe(ADD);
+    });
+
+    it('says that the rate is gone', async () => {
+      const { refresh, answerAll, toasts } = await edit();
+      failWith(PATCH, 404, ErrorCode.NOT_FOUND);
+      await refresh();
+      expect(sheet()).toBeUndefined();
+      expect(toasts).toHaveBeenCalledExactlyOnceWith(
+        'This savings rate no longer exists, or you can no longer see it.',
+        { tone: 'warning' },
+      );
+      http().expectOne(`/api/households/${PRIVATE_ID}/goals`).flush([insurance()]);
+      await answerAll(insurance(), {});
+      await answerRefresh(me({}, 'en'));
+      await refresh();
+    });
+  });
+
   it('forgets what was entered when the session ends', async () => {
     const { root, refresh } = await open();
     click(root, ADD);

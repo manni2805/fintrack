@@ -4,6 +4,7 @@ import {
   Component,
   ElementRef,
   Injector,
+  type Signal,
   afterNextRender,
   computed,
   inject,
@@ -68,7 +69,7 @@ interface GoalParts {
 
 /**
  * S03 · Savings goal: the progress, details, savings rates and last bookings of one goal, and
- * depositing and withdrawing (B04) and adding a savings rate (B06). A goal the user cannot see does
+ * depositing and withdrawing (B04) and the savings rates (B06, B07). A goal the user cannot see does
  * not exist (404, ADR 0011).
  */
 @Component({
@@ -201,6 +202,7 @@ interface GoalParts {
                 <pn-section-header [title]="t('goal.rates')">
                   @if (mayChangeRates()) {
                     <button
+                      #addRate
                       pnButton
                       pnAction
                       type="button"
@@ -214,7 +216,12 @@ interface GoalParts {
                     </button>
                   }
                 </pn-section-header>
-                <ft-rate-rows [rates]="shown.rates" [goalReached]="reached()" />
+                <ft-rate-rows
+                  [rates]="shown.rates"
+                  [goalReached]="reached()"
+                  [editable]="mayChangeRates()"
+                  (open)="rateSheet()?.edit($event)"
+                />
               </section>
             }
             <section>
@@ -261,7 +268,11 @@ interface GoalParts {
       </pn-sheet>
       @if (goal(); as current) {
         <ft-booking-sheet [goal]="current" (booked)="onBooked($event)" (outdated)="load()" />
-        <ft-rate-sheet [goal]="current" (saved)="onRateSaved($event)" (outdated)="load()" />
+        <ft-rate-sheet
+          [goal]="current"
+          (saved)="onRateSaved($event)"
+          (outdated)="readRatesAgain()"
+        />
       }
     </ng-container>
   `,
@@ -306,6 +317,7 @@ export class GoalPage {
   private readonly bookingSheet = viewChild(BookingSheet);
   protected readonly rateSheet = viewChild(RateSheet);
   private readonly deposit = viewChild('deposit', { read: ElementRef<HTMLElement> });
+  private readonly addRate = viewChild('addRate', { read: ElementRef<HTMLElement> });
   /** ADR 0011: `goals.write` in the household of the goal. */
   protected readonly mayChange = computed(() => {
     const goal = this.goal();
@@ -361,7 +373,8 @@ export class GoalPage {
     const changesMore =
       now.cycleNo !== before.cycleNo || goalProgress(now).reached !== goalProgress(before).reached;
     if (changesMore || this.page.isReading()) this.load();
-    if (now.savedCents === 0) this.keepFocus();
+    // “Withdraw” opened the sheet and is now disabled, so the focus cannot return to it.
+    if (now.savedCents === 0) this.keepFocus(this.deposit);
   }
 
   /** Shows what a savings rate did; its deposits are not in the answer, so they are read. */
@@ -374,15 +387,20 @@ export class GoalPage {
     const booked = rate.executedCount !== (before?.executedCount ?? 0);
     if (booked || this.page.isReading()) this.load();
     if (events.some(({ type }) => type === 'goalReached')) this.bookingSheet()?.congratulate(now);
+    if (rate.status === 'ended') this.keepFocus(this.addRate);
   }
 
-  /** “Withdraw” opened the sheet and is now disabled, so the focus cannot return to it. */
-  private keepFocus(): void {
+  /** After a try that failed, e.g. because the rate has ended meanwhile. */
+  protected async readRatesAgain(): Promise<void> {
+    await this.page.load();
+    this.keepFocus(this.addRate);
+  }
+
+  /** Focuses `button` if the control that opened the sheet is gone, as the row of an ended rate. */
+  private keepFocus(button: Signal<ElementRef<HTMLElement> | undefined>): void {
     afterNextRender(
       () => {
-        if (isFocusLost(this.document)) {
-          this.deposit()?.nativeElement.focus({ preventScroll: true });
-        }
+        if (isFocusLost(this.document)) button()?.nativeElement.focus({ preventScroll: true });
       },
       { injector: this.injector },
     );

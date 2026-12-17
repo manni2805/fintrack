@@ -563,7 +563,10 @@
     "endsReached": "Endet, weil das Ziel erreicht ist",
     "added": "Sparrate hinzugefügt",
     "savedEnded": "Gespeichert. Die Sparrate ist beendet.",
-    "bookedSoFar": "{n, plural, =0 {Bisher ist keine Einzahlung gebucht.} one {Bisher ist # Einzahlung gebucht.} other {Bisher sind # Einzahlungen gebucht.}} Alle Termine richten sich nach der ersten Einzahlung."
+    "bookedSoFar": "{n, plural, =0 {Bisher ist keine Einzahlung gebucht.} one {Bisher ist # Einzahlung gebucht.} other {Bisher sind # Einzahlungen gebucht.}} Alle Termine richten sich nach der ersten Einzahlung.",
+    "edit": "Sparrate bearbeiten",
+    "updated": "Sparrate gespeichert",
+    "gone": "Diese Sparrate gibt es nicht mehr, oder du kannst sie nicht mehr sehen."
   },
   "exemption": {
     "order": "Freistellungs­auftrag",
