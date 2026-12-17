@@ -20,6 +20,7 @@ import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnStat } from '@manni2805/pane/stat';
 import { PnTooltip } from '@manni2805/pane/tooltip';
+import { BookingRows } from '../../building-blocks/booking-rows/booking-rows';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
@@ -46,6 +47,7 @@ interface AccountGoals {
 @Component({
   selector: 'ft-account-page',
   imports: [
+    BookingRows,
     LoadProblem,
     PageHeader,
     PnBanner,
@@ -179,27 +181,17 @@ interface AccountGoals {
               </pn-list>
             </section>
             <section>
-              <pn-section-header [title]="t('account.recent')" />
-              <pn-list [footer]="shown.bookings.length ? undefined : t('empty.transactions.title')">
-                @for (booking of shown.bookings; track booking.id) {
-                  @let type =
-                    t(booking.type === 'in' ? 'transaction.deposit' : 'transaction.withdrawal');
-                  <pn-list-row
-                    chevron
-                    [icon]="booking.type === 'in' ? 'arrow-down-left' : 'arrow-up-right'"
-                    [title]="goalNames().get(booking.goalId) ?? type"
-                    [subtitle]="
-                      t(booking.source === 'rate' ? 'transaction.lineRate' : 'transaction.line', {
-                        date: format.date(booking.bookingDate),
-                        type,
-                      })
-                    "
-                    (click)="link.open(booking.id)"
-                  >
-                    <span pnValue>{{ format.signedMoney(booking.amountCents, booking.type) }}</span>
-                  </pn-list-row>
-                }
-              </pn-list>
+              <pn-section-header
+                [title]="t('account.recent')"
+                [showAll]="shown.bookings.length ? t('transaction.several') : undefined"
+                (showAllClick)="link.openList({ accountId: [current.id] })"
+              />
+              <ft-booking-rows
+                [bookings]="shown.bookings"
+                [goalNames]="goalNames()"
+                [footer]="shown.bookings.length ? undefined : t('empty.transactions.title')"
+                (open)="link.open($event)"
+              />
             </section>
           }
         } @else if (!error()) {

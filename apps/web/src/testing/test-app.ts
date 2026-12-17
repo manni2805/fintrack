@@ -65,24 +65,34 @@ export interface TestAppOptions {
    * tab and badge (none by default). With `backend` the spec answers the request itself.
    */
   accounts?: AccountInfo[] | 'backend';
+  /**
+   * What the API answers for the years with bookings, which S06 reads for its row “All transactions”
+   * (none by default). With `backend` the spec answers the request itself.
+   */
+  years?: number[] | 'backend';
 }
 
 const ACCOUNTS_URL = /^\/api\/households\/[^/]+\/accounts$/;
-const answerAccounts =
-  (accounts: AccountInfo[]): HttpInterceptorFn =>
-  (request, next) =>
-    request.method === 'GET' && ACCOUNTS_URL.test(request.url)
-      ? of(new HttpResponse({ status: 200, body: accounts }))
-      : next(request);
+const YEARS_URL = /^\/api\/households\/[^/]+\/bookings\/years$/;
+/** Nothing for `backend`; otherwise answers every GET of `url` with `body`. */
+const answering = (url: RegExp, body: unknown): HttpInterceptorFn[] =>
+  body === 'backend'
+    ? []
+    : [
+        (request, next) =>
+          request.method === 'GET' && url.test(request.url)
+            ? of(new HttpResponse({ status: 200, body }))
+            : next(request),
+      ];
 
 /** Providers for a spec that renders FinTrack pages or uses its services. */
 export function provideTestApp(options: TestAppOptions = {}): (Provider | EnvironmentProviders)[] {
-  const accounts = options.accounts ?? [];
   return [
     provideHttpClient(
       withInterceptors([
         apiInterceptor,
-        ...(accounts === 'backend' ? [] : [answerAccounts(accounts)]),
+        ...answering(ACCOUNTS_URL, options.accounts ?? []),
+        ...answering(YEARS_URL, options.years ?? []),
       ]),
     ),
     provideHttpClientTesting(),

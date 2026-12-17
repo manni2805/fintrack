@@ -33,15 +33,15 @@ One booking in detail.
 ## Implementation status
 
 - Built in `features/bookings/booking-page.ts`, on `HouseholdRecordPage` like [S03](S03-savings-goal-detail.md) and [S07](S07-account-detail.md): a booking of another household makes that household active first, switching the household while the page is open leads to [S02](S02-savings-goals.md), and a booking the user cannot see does not exist.
-- Opened from the last transactions of S03 and S07. “Back” leads to the page before; a direct visit goes to the savings goal.
+- Opened from the last transactions of S03 and S07 and from the lists of S04 and S08. “Back” leads to the page before; a direct visit goes to the savings goal.
 - The cycle stands next to “Savings goal” while the goal repeats, or has had more than one cycle. The note has a section of its own with its line breaks, because Pane cuts the subtitle of a row to two lines; without a note there is none. “Created” names a person only in a shared household.
 - The amount and rhythm of a savings rate come from the rates of the goal. Only “Savings rate” shows when the rate is not among them: deleted, not shared with the user, or the booking has moved to another goal.
 - “Edit” and “Delete” only with `goals.write`; both are disabled offline, and what is loaded stays readable.
 - The question before deleting says what is saved afterwards, and when the goal is then no longer reached or the cycle before goes on. The API does not say which payout completed a cycle, so the latter is only said when it is the single withdrawal of that cycle; the toast afterwards always says it.
 - A refusal is explained in a dialog, because its text is too long for a toast. A delete whose answer got lost and that then finds nothing counts as done.
 - After the delete the page before opens again, with the focus on its title. “Undo” is offered for 30 seconds instead of Pane's 8, so that a keyboard or screen reader can reach it; screen readers hear where it is. When the restore was not sent or not answered, “Undo” is offered again; a refusal is said in words. The offer ends with the session and with a switch of the household.
-- S02, S03 and S07 follow an edit, a delete and “Undo” without a reload; moving a booking changes both goals.
-- Not built yet: the bell; opening a booking from [S01](S01-overview.md), [S04](S04-savings-goal-transactions.md) and [S08](S08-all-transactions.md).
+- S02, S03, S04, S07 and S08 follow an edit, a delete and “Undo” without a reload; moving a booking changes both goals.
+- Not built yet: the bell; opening a booking from [S01](S01-overview.md).
 
 ## Data
 

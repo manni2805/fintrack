@@ -99,6 +99,17 @@ describe('S03 savings goal', () => {
     ]);
     expect(section(root, 'Savings rates')).toBeUndefined();
     expect(textOf(section(root, 'Transactions'))).toContain('No transactions yet');
+    expect(root.querySelector('button[aria-label="Show all transactions"]')).toBeNull();
+  });
+
+  it.each([
+    ['in the current cycle', goalInfo(), { bookings: [bookingInfo()] }],
+    ['in an earlier one', yearly(), { cycles: [cycleInfo()] }],
+  ])('leads to all transactions (S04) once the goal has some %s', async (_, goal, parts) => {
+    const { root } = await openGoal(goal, parts);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    root.querySelector<HTMLButtonElement>('button[aria-label="Show all transactions"]')?.click();
+    expect(navigate.mock.calls[0]?.[0]).toEqual(['/goals', GOAL_ID, 'transactions']);
   });
 
   it('opens the account', async () => {

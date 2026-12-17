@@ -175,6 +175,15 @@ describe('FormatService', () => {
       expect(setup(lang).weekday(day)).toBe(text);
     });
 
+    it.each<[AppLang, string, string]>([
+      ['de', 'Januar', 'März'],
+      ['en', 'January', 'March'],
+    ])('%s: the months from %s on', (lang, january, march) => {
+      const format = setup(lang);
+      expect([format.month(1), format.month(3)]).toEqual([january, march]);
+      expect(new Set(Array.from({ length: 12 }, (_, i) => format.month(i + 1))).size).toBe(12);
+    });
+
     it.each<[AppLang, Date, string]>([
       ['de', new Date(2026, 10, 28, 9, 7), '28. November, 09:07 Uhr'],
       ['en', new Date(2025, 10, 28, 9, 7), '28 November 2025, 09:07'],

@@ -415,6 +415,26 @@
   }
 }
 
+/* Rows of bookings (building-blocks/booking-rows): a list as wide as its page or section. */
+.ft-booking-rows {
+  display: block;
+}
+
+/* S04: the savings goal the entries belong to. */
+.ft-goal-name {
+  margin: 0;
+}
+
+/* S08, S04: the number of entries above the list, with the spinner of a slow filter next to it. */
+.ft-booking-list-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ft-booking-list-head > p {
+  margin: 0;
+}
+
 /* Text for screen readers only. */
 .ft-visually-hidden {
   position: absolute;

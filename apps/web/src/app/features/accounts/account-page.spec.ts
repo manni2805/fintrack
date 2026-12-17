@@ -131,10 +131,24 @@ describe('S07 account', () => {
     expect(navigate).toHaveBeenCalledWith(`/goals/${GOAL_ID}`);
   });
 
+  it('leads to all transactions of the account once there are some', async () => {
+    const { root } = await openAccount(accountInfo(), { bookings: [bookingInfo()] });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const showAll = section(root, 'Recent transactions')?.querySelector('pn-section-header button');
+    expect(showAll?.getAttribute('aria-label')).toBe('Show all transactions');
+    (showAll as HTMLButtonElement).click();
+    expect(navigate).toHaveBeenCalledWith(
+      ['/transactions'],
+      expect.objectContaining({ queryParams: { accountId: [SAVINGS_ID] } }),
+    );
+  });
+
   it('opens a booking (S05), whose Back returns here', async () => {
     const { root, refresh } = await openAccount(accountInfo(), { bookings: [bookingInfo()] });
     const router = TestBed.inject(Router);
-    section(root, 'Recent transactions')?.querySelector<HTMLButtonElement>('button')?.click();
+    section(root, 'Recent transactions')
+      ?.querySelector<HTMLButtonElement>('button.pn-row')
+      ?.click();
     await refresh();
     expect(router.url).toBe(`/transactions/${bookingInfo().id}`);
     await answerBooking(bookingInfo());
@@ -179,6 +193,7 @@ describe('S07 account', () => {
       'No savings goal uses this account.',
     );
     expect(textOf(section(root, 'Recent transactions'))).toContain('No transactions yet');
+    expect(button(root, 'Show all')).toBeUndefined();
   });
 
   it('leaves out goals and bookings for a member who cannot see the goals', async () => {

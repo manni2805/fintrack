@@ -427,7 +427,9 @@
     },
     "reachedText": "Geschafft! Der ganze Betrag ist angespart.",
     "payOutNow": "Jetzt auszahlen",
-    "payOutLater": "Später auszahlen"
+    "payOutLater": "Später auszahlen",
+    "currentCycle": "Durchlauf {n} (aktuell)",
+    "cyclePaidOut": "Ausgezahlt am {date}"
   },
   "transaction": {
     "deposit": "Einzahlung",
@@ -489,7 +491,17 @@
     "restored": {
       "in": "Einzahlung wiederhergestellt",
       "out": "Auszahlung wiederhergestellt"
-    }
+    },
+    "loadMore": "Mehr laden",
+    "showAll": "Alle {n} anzeigen",
+    "title": "Transaktionen",
+    "show": {
+      "all": "Alle",
+      "in": "Eingang",
+      "out": "Ausgang"
+    },
+    "several": "Transaktionen",
+    "all": "Alle Transaktionen"
   },
   "rate": {
     "name": "Sparrate",
@@ -553,7 +565,11 @@
   },
   "filter": {
     "toggle": "{count, plural, =0 {Filter} other {Filter · #}}",
-    "toggleLabel": "{count, plural, =0 {Filter} other {Filter · # aktiv}}"
+    "toggleLabel": "{count, plural, =0 {Filter} other {Filter · # aktiv}}",
+    "year": "Jahr",
+    "month": "Monat",
+    "account": "Konto",
+    "goal": "Sparziel"
   },
   "offline": {
     "title": "Du bist offline",
@@ -689,7 +705,8 @@
       "body": "Lege deine Konten an und trage die Kontostände selbst ein – zum Beispiel ein Girokonto, ein Tagesgeldkonto oder ein Sparschwein."
     },
     "transactions": {
-      "title": "Noch keine Transaktionen"
+      "title": "Noch keine Transaktionen",
+      "body": "Hier erscheinen Einzahlungen und Auszahlungen deiner Sparziele."
     },
     "notifications": {
       "title": "Keine Mitteilungen"

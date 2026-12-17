@@ -41,7 +41,8 @@ One account: keep the balance up to date, see its savings goals and bookings.
 - A savings goal opens [S03](S03-savings-goal-detail.md), a booking opens [S05](S05-transaction.md). The page is read again when a deleted booking comes back (“Undo”).
 - Goals and bookings are left out, and not asked for, when the goals are not shared with the user; also when the API answers `404` for them.
 - Deleting while savings goals use the account: the dialog lists the goals the user can see; without any it says to ask a manager.
-- Not built yet: the bell, “Show all” (S08), “View” (B23) and “Layout” (B24).
+- “Show all” opens [S08](S08-all-transactions.md) with this account chosen; it is missing without transactions.
+- Not built yet: the bell, “View” (B23) and “Layout” (B24).
 
 ## Data
 

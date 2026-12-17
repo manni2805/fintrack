@@ -427,7 +427,9 @@
     },
     "reachedText": "Well done! You’ve saved the full amount.",
     "payOutNow": "Pay out now",
-    "payOutLater": "Pay out later"
+    "payOutLater": "Pay out later",
+    "currentCycle": "Cycle {n} (current)",
+    "cyclePaidOut": "Paid out on {date}"
   },
   "transaction": {
     "deposit": "Deposit",
@@ -489,7 +491,17 @@
     "restored": {
       "in": "Deposit restored",
       "out": "Withdrawal restored"
-    }
+    },
+    "loadMore": "Load more",
+    "showAll": "Show all {n}",
+    "title": "Transactions",
+    "show": {
+      "all": "All",
+      "in": "Paid in",
+      "out": "Paid out"
+    },
+    "several": "transactions",
+    "all": "All transactions"
   },
   "rate": {
     "name": "Savings rate",
@@ -553,7 +565,11 @@
   },
   "filter": {
     "toggle": "{count, plural, =0 {Filters} other {Filters · #}}",
-    "toggleLabel": "{count, plural, =0 {Filters} other {Filters · # active}}"
+    "toggleLabel": "{count, plural, =0 {Filters} other {Filters · # active}}",
+    "year": "Year",
+    "month": "Month",
+    "account": "Account",
+    "goal": "Savings goal"
   },
   "offline": {
     "title": "You are offline",
@@ -689,7 +705,8 @@
       "body": "Add your accounts and enter the balances yourself – for example a checking account, a savings account or a piggy bank."
     },
     "transactions": {
-      "title": "No transactions yet"
+      "title": "No transactions yet",
+      "body": "Deposits and withdrawals of your savings goals appear here."
     },
     "notifications": {
       "title": "No notifications"
