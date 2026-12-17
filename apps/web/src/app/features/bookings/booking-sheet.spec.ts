@@ -287,6 +287,87 @@ describe('B03 and B04 booking sheet', () => {
     });
   });
 
+  describe('B05 editing', () => {
+    const booking = bookingInfo({ amountCents: 1_000 });
+    const URL = `/api/bookings/${booking.id}`;
+    const withdrawal = { ...booking, type: 'out' as const };
+
+    /** Opens the sheet for `stored` and saves the amount `text`; the request waits. */
+    async function edit(text: string, stored = booking, goal = portugal) {
+      const page = await create(goal);
+      page.fixture.componentInstance.edit(stored, null);
+      await page.refresh();
+      http().expectOne(URL).flush(stored);
+      await page.answerGoals();
+      expect(title()).toBe('Edit transaction');
+      await page.save(text, 'Save changes');
+      return {
+        ...page,
+        answerEdit: async (goals: GoalInfo[], events: GoalEvent[] = [], more = {}) => {
+          http()
+            .expectOne({ method: 'PATCH', url: URL })
+            .flush({ booking: { ...stored, ...more }, goals, events });
+          await page.refresh();
+        },
+      };
+    }
+
+    it('closes, hands the booking on and says so', async () => {
+      const { answerEdit, booked, toasts } = await edit('12');
+      await answerEdit([{ ...portugal, savedCents: 8_200 }]);
+      expect(sheet()).toBeUndefined();
+      expect(booked).toHaveLength(1);
+      expect(toasts).toHaveBeenCalledExactlyOnceWith('Transaction saved', { tone: 'success' });
+    });
+
+    it('congratulates when the change reaches the goal', async () => {
+      const { answerEdit } = await edit('30');
+      await answerEdit(
+        [{ ...portugal, savedCents: 10_000 }],
+        [{ type: 'goalReached', goalId: GOAL_ID, cycleNo: 1 }],
+      );
+      await congratulation();
+      expect(textOf(sheet())).toContain('Urlaub Portugal');
+    });
+
+    it('congratulates for the goal that is reached without the withdrawal', async () => {
+      const { answerEdit } = await edit('20', withdrawal);
+      const reached = { ...portugal, savedCents: 10_000 };
+      await answerEdit([car, reached], [{ type: 'goalReached', goalId: GOAL_ID, cycleNo: 1 }], {
+        goalId: 'car',
+      });
+      await congratulation();
+      expect(textOf(sheet())).toContain('Urlaub Portugal');
+    });
+
+    it('says that a repeating goal starts again', async () => {
+      const yearly = { ...portugal, repeatRule: { type: 'yearly' as const } };
+      const { answerEdit, toasts } = await edit('90', withdrawal, yearly);
+      await answerEdit(
+        [{ ...yearly, savedCents: 0, cycleNo: 2 }],
+        [{ type: 'cycleRestarted', goalId: GOAL_ID, cycleNo: 2 }],
+      );
+      expect(toasts).toHaveBeenCalledExactlyOnceWith(
+        'Paid out – “Urlaub Portugal” starts again at €0.00',
+        { tone: 'success' },
+      );
+    });
+
+    it('closes when the booking is gone, and the page is read again', async () => {
+      const { refresh, answerGoals, outdated, toasts } = await edit('12');
+      failWith({ method: 'PATCH', url: URL }, 404, ErrorCode.NOT_FOUND);
+      await refresh();
+      expect(sheet()).toBeUndefined();
+      await answerGoals();
+      await answerRefresh(me({}, 'en'));
+      expect(outdated()).toBe(1);
+      expect(toasts).toHaveBeenCalledExactlyOnceWith(
+        'This transaction no longer exists, or you can no longer see it.',
+        { tone: 'warning' },
+      );
+    });
+  });
+
   it('closes and forgets what was entered when the session ends', async () => {
     const { start, refresh } = await create();
     await start('in');

@@ -165,6 +165,24 @@ describe('FormatService', () => {
     });
   });
 
+  describe('the details of a booking (S05)', () => {
+    it.each<[AppLang, string, string]>([
+      ['de', '2026-11-28', 'Samstag'],
+      ['en', '2026-11-28', 'Saturday'],
+      // A calendar day, not midnight UTC.
+      ['en', '2026-12-01', 'Tuesday'],
+    ])('%s: the weekday of %s is %s', (lang, day, text) => {
+      expect(setup(lang).weekday(day)).toBe(text);
+    });
+
+    it.each<[AppLang, Date, string]>([
+      ['de', new Date(2026, 10, 28, 9, 7), '28. November, 09:07 Uhr'],
+      ['en', new Date(2025, 10, 28, 9, 7), '28 November 2025, 09:07'],
+    ])('%s: the moment %s is %j', (lang, value, text) => {
+      expect(setup(lang).moment(value.toISOString())).toBe(text);
+    });
+  });
+
   describe('money', () => {
     it.each<[AppLang, number, string]>([
       ['de', 0, `0,00${NBSP}€`],

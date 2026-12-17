@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  type OnInit,
   computed,
   inject,
   input,
@@ -18,9 +19,11 @@ import { deviceDay } from '../../core/device-day';
 type Choice = 0 | 1 | 2 | 'date';
 
 /**
- * The date of a booking (B03, B04): today, one of the two days before or a chosen one, on the
+ * The date of a booking (B03, B04, B05): today, one of the two days before or a chosen one, on the
  * calendar of the device. The value is `YYYY-MM-DD`, or `undefined` while a date is to be chosen and
- * there is none from 2000 up to today yet. It starts with “Today”, so give it `deviceDay(now)`.
+ * there is none from 2000 up to today yet. It starts with the date it is given: `deviceDay(now)` for
+ * a new booking, its own date for a saved one. That one can be tomorrow here, when it was booked in a
+ * time zone further east, and then stays allowed.
  */
 @Component({
   selector: 'ft-booking-date-field',
@@ -46,7 +49,7 @@ type Choice = 0 | 1 | 2 | 'date';
           name="bookingDate"
           [label]="t('transaction.bookedOn')"
           [min]="min"
-          [max]="today()"
+          [max]="max()"
           [error]="error()"
           [value]="date()"
           (valueChange)="type($event)"
@@ -55,7 +58,7 @@ type Choice = 0 | 1 | 2 | 'date';
     </ng-container>
   `,
 })
-export class BookingDateField {
+export class BookingDateField implements OnInit {
   readonly value = model<string>();
   readonly error = input<string>();
 
@@ -64,11 +67,24 @@ export class BookingDateField {
   protected readonly choice = signal<Choice>(0);
   /** The text of the date field; the browser also reports years that are still being typed. */
   protected readonly date = signal('');
+  /** The date it started with. */
+  private readonly given = signal('');
   /** Read again with every choice: the sheet can be open past midnight. */
-  protected readonly today = computed(() => {
+  protected readonly max = computed(() => {
     this.choice();
-    return deviceDay(this.now());
+    const today = deviceDay(this.now());
+    return this.given() > today ? this.given() : today;
   });
+
+  ngOnInit(): void {
+    const given = this.value();
+    if (given === undefined) return;
+    const daysAgo = ([0, 1, 2] as const).find((days) => deviceDay(this.now(), days) === given);
+    this.choice.set(daysAgo ?? 'date');
+    if (daysAgo !== undefined) return;
+    this.given.set(given);
+    this.date.set(given);
+  }
 
   protected choose(choice: Choice): void {
     this.choice.set(choice);
@@ -78,6 +94,6 @@ export class BookingDateField {
 
   protected type(date: string): void {
     this.date.set(date);
-    this.value.set(isCalendarDate(date) && date <= this.today() ? date : undefined);
+    this.value.set(isCalendarDate(date) && date <= this.max() ? date : undefined);
   }
 }

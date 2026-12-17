@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "FinTrack"
+    "name": "FinTrack",
+    "toastAction": "{message}. “{action}” is at the end of the page."
   },
   "nav": {
     "overview": "Overview",
@@ -457,7 +458,38 @@
     "depositSavedFor": "Deposit into “{name}” saved",
     "withdrawalSavedFor": "Withdrawal from “{name}” saved",
     "restarted": "Paid out – “{name}” starts again at {zero}",
-    "amount": "Amount"
+    "amount": "Amount",
+    "one": "Transaction",
+    "noteTitle": "Note",
+    "source": "Source",
+    "manual": "Manual",
+    "created": "Created",
+    "createdBy": "by {name}",
+    "changed": "Changed",
+    "fromRate": "From savings rate {rate}",
+    "fromUnknownRate": "From a savings rate",
+    "rateStays": "The change applies only to this transaction. The savings rate stays unchanged.",
+    "cycleLocked": "Type, amount and savings goal can’t be changed because this cycle is completed.",
+    "edit": "Edit transaction",
+    "updated": "Transaction saved",
+    "gone": "This transaction no longer exists, or you can no longer see it.",
+    "delete": {
+      "titleIn": "Delete deposit?",
+      "titleOut": "Delete withdrawal?",
+      "balance": "“{name}” then has {balance} saved.",
+      "notReached": "“{name}” then has {balance} saved and is no longer reached.",
+      "reopens": "Cycle {n} of “{name}” then goes on.",
+      "undoHint": "You can undo this right afterwards.",
+      "doneIn": "Deposit deleted",
+      "doneOut": "Withdrawal deleted",
+      "doneReopened": "Withdrawal deleted – cycle {n} goes on",
+      "refused": "Not deleted",
+      "cycleCompleted": "This cycle is completed, so its transactions stay. You can only delete the withdrawal that completed it, as long as the next cycle has no transactions yet."
+    },
+    "restored": {
+      "in": "Deposit restored",
+      "out": "Withdrawal restored"
+    }
   },
   "rate": {
     "name": "Savings rate",

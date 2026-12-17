@@ -99,8 +99,14 @@ export class Shell {
     { initialValue: this.router.url },
   );
 
-  /** The first path segment: `more`, `settings`, `profile`. */
-  protected readonly active = computed(() => this.url().split(/[/?#]/)[1] ?? '');
+  /**
+   * The first path segment: `more`, `settings`, `profile`. A booking (S05) belongs to its savings
+   * goal, so it keeps the tab of the goals.
+   */
+  protected readonly active = computed(() => {
+    const segment = this.url().split(/[/?#]/)[1] ?? '';
+    return segment === 'transactions' ? 'goals' : segment;
+  });
 
   /** The areas of the household, then "Manage" (Household) and "App" (Settings); More is phone only. */
   protected readonly sections = computed<PnNavSection[]>(() => {

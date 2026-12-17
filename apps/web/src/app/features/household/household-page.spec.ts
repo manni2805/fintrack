@@ -26,6 +26,7 @@ import {
   failWith,
   http,
   me,
+  menuInPlace,
   openSignedIn,
   provideTestApp,
   settle,
@@ -187,6 +188,7 @@ describe('S13 household', () => {
 
   it('lets a member only look at the member list', async () => {
     const { root } = await openShared('member', null);
+    expect(menuInPlace(root)).toBeNull();
     const rows = [...root.querySelectorAll<HTMLElement>('.ft-members pn-list-row')];
     expect(rows.some((r) => r.querySelector('button.pn-row') !== null)).toBe(false);
   });

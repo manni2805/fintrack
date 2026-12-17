@@ -120,6 +120,160 @@ describe('BookingsService', () => {
     });
   });
 
+  describe('one booking (S05, B05)', () => {
+    const BOOKING = '0193c000-0000-7000-8000-0000000000b1';
+    const url = `/api/bookings/${BOOKING}`;
+    const portugal = goalInfo({ savedCents: 9_000, targetCents: 10_000 });
+    const car = goalInfo({ id: 'car', name: 'Auto', savedCents: 5_000, targetCents: 8_000 });
+
+    async function start(goals = [portugal, car]) {
+      await startSession({}, me());
+      const list = TestBed.inject(GoalsService);
+      const loading = list.load();
+      http().expectOne(`/api/households/${PRIVATE_ID}/goals`).flush(goals);
+      await loading;
+      return {
+        bookings: TestBed.inject(BookingsService),
+        saved: () => Object.fromEntries((list.list() ?? []).map((g) => [g.name, g.savedCents])),
+      };
+    }
+
+    it('is read by its id, which comes from the address bar', async () => {
+      const { bookings } = await start();
+      const reading = bookings.get('../me');
+      http().expectOne('/api/bookings/..%2Fme').flush(bookingInfo());
+      expect((await reading).id).toBe(BOOKING);
+    });
+
+    it('sends only what is to change; both goals follow when it moves', async () => {
+      const { bookings, saved } = await start();
+      const updating = bookings.update(bookingInfo(), { goalId: 'car' }, [portugal, car]);
+      await answerCsrf();
+      const patch = http().expectOne({ method: 'PATCH', url });
+      expect(patch.request.body).toEqual({ goalId: 'car' });
+      patch.flush({
+        booking: bookingInfo({ goalId: 'car' }),
+        goals: [
+          { ...car, savedCents: 6_000 },
+          { ...portugal, savedCents: 8_000 },
+        ],
+        events: [],
+      });
+      expect((await updating).events).toEqual([]);
+      expect(saved()).toEqual({ Auto: 6_000, 'Urlaub Portugal': 8_000 });
+    });
+
+    it('is deleted, and the goal follows', async () => {
+      const { bookings, saved } = await start();
+      const removing = bookings.remove(BOOKING);
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'DELETE', url })
+        .flush({ goals: [{ ...portugal, savedCents: 8_000 }], events: [] });
+      await removing;
+      expect(saved()['Urlaub Portugal']).toBe(8_000);
+    });
+
+    it('comes back; the goal and the open page follow', async () => {
+      const { bookings, saved } = await start();
+      const restored: string[] = [];
+      bookings.restored.subscribe(({ booking }) => restored.push(booking.id));
+      const restoring = bookings.restore(BOOKING);
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'POST', url: `${url}/restore` })
+        .flush({
+          booking: bookingInfo(),
+          goals: [{ ...portugal, savedCents: 9_500 }],
+          events: [],
+        });
+      await restoring;
+      expect(saved()['Urlaub Portugal']).toBe(9_500);
+      expect(restored).toEqual([BOOKING]);
+    });
+
+    // The answer to the first try got lost; the second one has no events (ADR 0017).
+    describe('works out what a repeated edit does not say', () => {
+      const yearly = goalInfo({ savedCents: 1_000, repeatRule: { type: 'yearly' }, cycleNo: 2 });
+      const restarted = { ...yearly, savedCents: 0, cycleNo: 3 };
+      const deposit = bookingInfo();
+      const payout = bookingInfo({ type: 'out', amountCents: 500, cycleNo: 2 });
+
+      it.each<[string, BookingInfo, BookingInfo, GoalInfo[], GoalInfo[], string[]]>([
+        [
+          'a higher deposit reached the goal',
+          deposit,
+          { ...deposit, amountCents: 2_000 },
+          [portugal],
+          [{ ...portugal, savedCents: 10_000 }],
+          [`goalReached ${GOAL_ID}`],
+        ],
+        [
+          'the goal is not reached',
+          deposit,
+          { ...deposit, amountCents: 1_999 },
+          [portugal],
+          [{ ...portugal, savedCents: 9_999 }],
+          [],
+        ],
+        [
+          'others deposited meanwhile',
+          deposit,
+          { ...deposit, amountCents: 2_000 },
+          [portugal],
+          [{ ...portugal, savedCents: 10_100 }],
+          [],
+        ],
+        [
+          'the goal it moved to is reached',
+          { ...deposit, amountCents: 3_000 },
+          { ...deposit, amountCents: 3_000, goalId: 'car' },
+          [portugal, car],
+          [
+            { ...car, savedCents: 8_000 },
+            { ...portugal, savedCents: 6_000 },
+          ],
+          ['goalReached car'],
+        ],
+        [
+          'the goal that lost a withdrawal is reached',
+          { ...payout, amountCents: 1_000, cycleNo: 1 },
+          { ...payout, amountCents: 1_000, goalId: 'car', cycleNo: 1 },
+          [portugal, car],
+          [
+            { ...car, savedCents: 4_000 },
+            { ...portugal, savedCents: 10_000 },
+          ],
+          [`goalReached ${GOAL_ID}`],
+        ],
+        [
+          'a higher payout ended the cycle',
+          payout,
+          { ...payout, amountCents: 1_500 },
+          [yearly],
+          [restarted],
+          [`cycleRestarted ${GOAL_ID}`],
+        ],
+        [
+          'another payout ended the cycle',
+          payout,
+          { ...payout, amountCents: 700 },
+          [yearly],
+          [restarted],
+          [],
+        ],
+      ])('%s', async (_, booking, after, before, goals, events) => {
+        const { bookings } = await start(before);
+        const updating = bookings.update(booking, { amountCents: after.amountCents }, before);
+        await answerCsrf();
+        http().expectOne({ method: 'PATCH', url }).flush({ booking: after, goals, events: [] });
+        expect((await updating).events.map(({ type, goalId }) => `${type} ${goalId}`)).toEqual(
+          events,
+        );
+      });
+    });
+  });
+
   describe('newestBookings', () => {
     const on = (id: string, bookingDate: string, more: Partial<BookingInfo> = {}) =>
       bookingInfo({ id, bookingDate, ...more });

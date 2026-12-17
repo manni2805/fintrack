@@ -10,7 +10,7 @@ import {
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { type EnvironmentProviders, type Provider, importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { type Routes, provideRouter } from '@angular/router';
+import { Router, type Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type {
   AccountInfo,
@@ -221,6 +221,9 @@ const MFA_OFF: MfaStatusResponse = {
   policy: 'optional',
 };
 
+/** A menu that stands on the page itself: a `pn-menu` without its trigger does, also without items. */
+export const menuInPlace = (root: HTMLElement) => root.querySelector('.pn-menu');
+
 /**
  * Opens a signed-in page as "Test User" (English, or the given user). With `sessions` it answers
  * what the profile asks for: `GET /api/me/sessions` and `GET /api/me/mfa` (off, unless given).
@@ -232,6 +235,8 @@ export async function openSignedIn(
   mfa: MfaStatusResponse = MFA_OFF,
 ) {
   const harness = await RouterTestingHarness.create();
+  // As at the start of the app; without it the router does not notice a step back in the history.
+  TestBed.inject(Router).setUpLocationChangeListener();
   const navigation = harness.navigateByUrl(url);
   await startSession({}, user);
   await navigation;

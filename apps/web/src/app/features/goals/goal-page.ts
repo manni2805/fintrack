@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
   type BookingInfo,
@@ -36,15 +37,17 @@ import { PnTooltip } from '@manni2805/pane/tooltip';
 import { GoalHeaderCard } from '../../building-blocks/goal/goal-header-card';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { isFocusLost } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
-import { newestBookings } from '../../core/bookings/bookings.service';
+import { BookingsService, newestBookings } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { accountBank } from '../accounts/account-view';
+import { BookingLink } from '../bookings/booking-link';
 import { BookingSheet } from '../bookings/booking-sheet';
 import { GoalActions } from './goal-actions';
 import type { GoalsPageState } from './goals-page';
@@ -62,8 +65,7 @@ interface GoalParts {
 /**
  * S03 · Savings goal: the progress, details, savings rates and last bookings of one goal, and
  * depositing and withdrawing (B04). A goal the user cannot see does not exist (404, ADR 0011).
- * Savings rates cannot be changed, and a booking cannot be opened, until their pages exist (B06,
- * B07, S04, S05).
+ * Savings rates cannot be changed until their sheets exist (B06, B07).
  */
 @Component({
   selector: 'ft-goal-page',
@@ -100,11 +102,12 @@ interface GoalParts {
                 [label]="t('common.moreActions')"
                 [pnMenuTrigger]="menu"
               ></button>
+              <!-- Only with its trigger: without one Pane shows a menu in place. -->
+              <pn-menu #menu [label]="goal()?.name ?? t('nav.goals')" [items]="menuItems()" />
             </pn-tooltip>
           </pn-icon-group>
         }
       </ft-page-header>
-      <pn-menu #menu [label]="goal()?.name ?? t('nav.goals')" [items]="menuItems()" />
       <div class="ft-page">
         @if (goal(); as current) {
           @if (!online()) {
@@ -220,11 +223,13 @@ interface GoalParts {
                     t(booking.type === 'in' ? 'transaction.deposit' : 'transaction.withdrawal');
                   @let date = format.relativeDay(booking.bookingDate);
                   <pn-list-row
+                    chevron
                     [icon]="booking.type === 'in' ? 'arrow-down-left' : 'arrow-up-right'"
                     [title]="booking.source === 'rate' ? t('rate.name') : type"
                     [subtitle]="
                       booking.source === 'rate' ? t('transaction.line', { date, type }) : date
                     "
+                    (click)="link.open(booking.id)"
                   >
                     <span pnValue>{{ format.signedMoney(booking.amountCents, booking.type) }}</span>
                   </pn-list-row>
@@ -265,11 +270,13 @@ interface GoalParts {
 })
 export class GoalPage {
   private readonly goals = inject(GoalsService);
+  private readonly bookings = inject(BookingsService);
   private readonly actions = inject(GoalActions);
   private readonly accounts = inject(AccountsService);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
+  protected readonly link = inject(BookingLink);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
   private readonly location = inject(Location);
@@ -321,6 +328,13 @@ export class GoalPage {
     return account && [account.name, accountBank(account)].filter(Boolean).join(' · ');
   });
 
+  constructor() {
+    // “Undo” after a delete on S05, which led back here.
+    this.bookings.restored.pipe(takeUntilDestroyed()).subscribe(({ goals }) => {
+      if (goals.some(({ id }) => id === this.goal()?.id)) this.load();
+    });
+  }
+
   /** “Next: 28 Dec · Until the goal”; short dates, so that it fits one line on a phone. */
   protected rateDates({ endRule }: RateInfo, nextDate: string): string {
     const next = this.transloco.translate<string>('rate.next', {
@@ -358,10 +372,9 @@ export class GoalPage {
   private keepFocus(): void {
     afterNextRender(
       () => {
-        const focus = this.document.activeElement;
-        const lost =
-          !focus || focus === this.document.body || focus.matches(':disabled, [inert] *');
-        if (lost) this.deposit()?.nativeElement.focus({ preventScroll: true });
+        if (isFocusLost(this.document)) {
+          this.deposit()?.nativeElement.focus({ preventScroll: true });
+        }
       },
       { injector: this.injector },
     );

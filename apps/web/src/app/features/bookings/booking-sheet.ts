@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   effect,
   inject,
   input,
@@ -9,7 +10,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { BookingType, BookingWriteResponse, GoalInfo } from '@fintrack/shared';
+import type {
+  BookingInfo,
+  BookingType,
+  BookingWriteResponse,
+  GoalInfo,
+  RateInfo,
+} from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnSheet, PnSheetComponent, type PnSheetRef } from '@manni2805/pane/sheet';
 import { PnToast } from '@manni2805/pane/toast';
@@ -24,10 +31,10 @@ import { GoalReachedSheet } from './goal-reached-sheet';
 const CLOSED_AFTER_MS = 400;
 
 /**
- * B03 and B04 · Deposit and withdraw, on the page of a savings goal (S03): put it into the page and
- * call `start()`. It says in a toast how a booking ended and congratulates when the goal is reached
- * (B08). `PnSheet.open()` cannot change its title (Pane candidate), and here it follows the type,
- * so the sheet is declared.
+ * B03 and B04 · Deposit and withdraw, on the page of a savings goal (S03), and B05 · Edit transaction
+ * on the page of a booking (S05): put it into the page and call `start()` or `edit()`. It says in a
+ * toast how that ended and congratulates when a goal is reached (B08). `PnSheet.open()` cannot change
+ * its title (Pane candidate), and here it follows the type, so the sheet is declared.
  *
  * A booking that is on its way when the sheet is closed still ends in a toast.
  */
@@ -38,7 +45,15 @@ const CLOSED_AFTER_MS = 400;
   template: `
     <pn-sheet
       *transloco="let t"
-      [title]="t(type() === 'in' ? 'transaction.doDeposit' : 'transaction.doWithdraw')"
+      [title]="
+        t(
+          editing()
+            ? 'transaction.edit'
+            : type() === 'in'
+              ? 'transaction.doDeposit'
+              : 'transaction.doWithdraw'
+        )
+      "
       [open]="open()"
       (closed)="close()"
     >
@@ -72,6 +87,7 @@ export class BookingSheet {
   protected readonly type = signal<BookingType>('in');
   /** What the form started with; empty without a form. */
   protected readonly starts = signal<BookingStart[]>([]);
+  protected readonly editing = computed(() => this.starts()[0]?.booking !== undefined);
   private readonly form = viewChild(BookingForm);
   /** A try has failed since the sheet was opened. */
   private hasFailed = false;
@@ -100,12 +116,22 @@ export class BookingSheet {
     this.begin(type, this.goal(), null);
   }
 
-  private begin(type: BookingType, goal: GoalInfo, amountCents: number | null): void {
+  /** Opens the form with a booking of the goal; `rate` made it, if it is known. */
+  edit(booking: BookingInfo, rate: RateInfo | null): void {
+    this.begin(booking.type, this.goal(), booking.amountCents, { booking, rate });
+  }
+
+  private begin(
+    type: BookingType,
+    goal: GoalInfo,
+    amountCents: number | null,
+    edited: Pick<BookingStart, 'booking' | 'rate'> = {},
+  ): void {
     if (!this.form()?.busy()) {
       this.endCongratulation();
       this.hasFailed = false;
       this.type.set(type);
-      this.starts.set([{ householdId: goal.householdId, goal, amountCents }]);
+      this.starts.set([{ householdId: goal.householdId, goal, amountCents, ...edited }]);
     }
     this.open.set(true);
   }
@@ -121,13 +147,16 @@ export class BookingSheet {
     this.open.set(false);
     this.booked.emit(answer);
     const { booking, goals, events } = answer;
-    const goal = goals.find(({ id }) => id === booking.goalId);
-    const event = events.find(({ goalId }) => goalId === booking.goalId)?.type;
+    // Taking a withdrawal out of a goal can reach that one, too; the goal of the booking comes first.
+    const event = events.find(({ goalId }) => goalId === booking.goalId) ?? events[0];
+    const goal = goals.find(({ id }) => id === (event?.goalId ?? booking.goalId));
     const name = goal?.name ?? '';
-    if (goal && event === 'goalReached') {
+    if (goal && event?.type === 'goalReached') {
       this.congratulation = setTimeout(() => void this.congratulate(goal), CLOSED_AFTER_MS);
-    } else if (event === 'cycleRestarted') {
+    } else if (event?.type === 'cycleRestarted') {
       this.feedback.done('transaction.restarted', { name, zero: this.format.money(0) });
+    } else if (this.editing()) {
+      this.feedback.done('transaction.updated');
     } else {
       const key = booking.type === 'in' ? 'depositSaved' : 'withdrawalSaved';
       if (booking.goalId === this.goal().id) this.feedback.done(`transaction.${key}`);
@@ -135,12 +164,12 @@ export class BookingSheet {
     }
   }
 
-  /** The form shows the error itself, unless the sheet is closed or the goals are gone. */
+  /** The form shows the error itself, unless the sheet is closed or the goals or booking are gone. */
   protected onFailed(error: unknown): void {
     this.hasFailed = true;
     const gone = isGone(error);
     if (gone) {
-      this.feedback.notice('goal.listGone');
+      this.feedback.notice(this.editing() ? 'transaction.gone' : 'goal.listGone');
       void this.goals.load();
     } else if (!this.open()) {
       void this.feedback.failed(error);
