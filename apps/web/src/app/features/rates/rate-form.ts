@@ -4,9 +4,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  Injector,
   type OnInit,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -222,7 +220,7 @@ export class RateForm implements OnInit {
   private readonly now = inject(CLOCK);
   private readonly dialog = inject(PnDialog);
   private readonly transloco = inject(TranslocoService);
-  private readonly injector = inject(Injector);
+
   private readonly destroyRef = inject(DestroyRef);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
@@ -373,17 +371,11 @@ export class RateForm implements OnInit {
     } catch (error) {
       if (this.destroyRef.destroyed) return;
       this.showError(error);
-      if (action === 'save') this.focusError();
-      else this.focusEnd();
+      this.focusError(action === 'end' ? this.endButton()?.nativeElement : undefined);
       this.failed.emit(error);
     } finally {
       this.sending.set(null);
     }
-  }
-
-  /** The button loses the focus while it is disabled. */
-  private focusEnd(): void {
-    afterNextRender(() => this.endButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
   private send(values: RateValues): Promise<RateWriteResponse> {

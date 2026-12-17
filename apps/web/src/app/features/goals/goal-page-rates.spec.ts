@@ -344,6 +344,21 @@ describe('S03 savings rates', () => {
       expect(focused()).toBe(LABEL);
     });
 
+    it('gives the focus back also after the loading state was shown', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true });
+      onTestFinished(() => void vi.useRealTimers());
+      const { refresh } = await end(true);
+      await answerCsrf();
+      await vi.advanceTimersByTimeAsync(400);
+      await refresh();
+      blur();
+      failWith(END, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      await vi.advanceTimersByTimeAsync(600);
+      await refresh();
+      expect(focused()).toBe(LABEL);
+    });
+
     it('is disabled offline, and missing for a new rate', async () => {
       const { root, refresh } = await open(insurance(), { rates: [rateInfo()] });
       click(root, ADD);
