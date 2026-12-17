@@ -27,6 +27,7 @@ The fields of each step are in one native `<form>`; “Sign in” and Enter in a
 - Focus: the dialog opens in the password field, not on an action; the second step moves it to the code.
 - The input stays in component memory only – never in `localStorage`, IndexedDB or the service-worker cache.
 - After sign-in: fetch a new CSRF token, then send the original request again with the same client id (no duplicate).
+- Exception: a request that cannot be undone, so far deleting the user account ([B26](B26-delete-account.md)), is not sent again. The sheet says that the user is signed in again and that nothing has happened yet; the user decides again.
 - The same user signs in again: the screen keeps what it showed. `GET /api/auth/me` of the new session may still hold older values than a choice whose write was waiting (an accent, the language); its appearance and language are not applied again, the replayed writes save the choice and their answers update the session.
 - A different user signs in (other user id): discard the input, clear all caches, open S01.
 - A 401 on a read (navigation) shows the same dialog without a replay.
@@ -47,7 +48,7 @@ Pane 3.20.0 / 3.21.0 (in Pane 0.3.0) describe this dialog: the one exception to 
 
 ## Implementation status (first slice, auth UI)
 
-- Built as `features/auth/relogin-dialog.ts` (`pn-dialog`, opened by `ReloginService`). Every `401` of a signed-in request opens it; the request waits, its body stays in memory only, and it is sent again after re-login. A different user signing in discards it, clears the cache and opens the start page (with the e-mail read-only this is a safety net); "Discard input" ends the session here and opens A03.
+- Built as `features/auth/relogin-dialog.ts` (`pn-dialog`, opened by `ReloginService`). Every `401` of a signed-in request opens it; the request waits, its body stays in memory only, and it is sent again after re-login, unless it carries `NO_REPLAY` (`core/api/skip-relogin.ts`): then its caller gets the `401` while the user is signed in again. A different user signing in discards it, clears the cache and opens the start page (with the e-mail read-only this is a safety net); "Discard input" ends the session here and opens A03.
 - A user change in another tab (sign-out and sign-in as someone else) is caught too: after `403 CSRF_INVALID` a signed-in request is sent again only if `GET /api/auth/me` still names the same user (or no session, which then opens D02); a different user takes over as above and the request is dropped.
 - Deviation for the owner to confirm: a `401` on a read is sent again after re-login too (the page then shows its data instead of an error); the "same client id" replay waits for the first create endpoint, as no request of this slice creates anything.
 - Escape does not close the dialog (it would lose the input silently). Since Pane 0.3.0 (specification 3.20.0) Pane allows exactly this: a dialog with the short form for signing in again that may ignore Escape; the difference reported earlier is resolved.

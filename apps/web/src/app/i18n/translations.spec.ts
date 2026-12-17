@@ -66,6 +66,17 @@ describe('translation files', () => {
     expect(invalid.map(([path]) => path)).toEqual([]);
   });
 
+  it('German: deleting the user account (B26) never says “Konto”, which S07 deletes too', () => {
+    const note = de.auth.signInPage.note;
+    const texts = [
+      ...leaves(de.profile.deletion),
+      ...Object.entries({ deleted: note.deleted, maybeDeleted: note.maybeDeleted }),
+      ['LAST_INSTANCE_ADMIN', de.errors.code.LAST_INSTANCE_ADMIN],
+    ];
+    expect(texts.filter(([, text]) => /\bKonto/.test(text ?? ''))).toEqual([]);
+    expect(de.profile.deletion.title).toBe('Benutzerkonto löschen');
+  });
+
   it('let long words of titles break at a soft hyphen: no part is longer than 16 letters', () => {
     // Titles whose key does not say so: sheet titles of B30 and the words of the tax exemption.
     const titles = [

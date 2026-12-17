@@ -94,7 +94,9 @@
       "note": {
         "expired": "Die Anmeldung ist abgelaufen. Melde dich noch einmal an.",
         "alreadySetUp": "Der zweite Faktor ist bereits eingerichtet. Melde dich noch einmal mit einem Code an.",
-        "required": "Dieses FinTrack verlangt jetzt die Zwei-Faktor-Anmeldung. Melde dich an, um sie einzurichten."
+        "required": "Dieses FinTrack verlangt jetzt die Zwei-Faktor-Anmeldung. Melde dich an, um sie einzurichten.",
+        "deleted": "Dein Benutzerkonto ist gelöscht.",
+        "maybeDeleted": "Dein Benutzerkonto ist wahrscheinlich gelöscht. Die Bestätigung ist nicht angekommen. Wenn du dich noch anmelden kannst, besteht es noch."
       }
     },
     "forgot": {
@@ -619,7 +621,7 @@
       "EMAIL_TAKEN": "Für diese E-Mail gibt es bereits ein Konto.",
       "RESET_TOKEN_INVALID": "Dieser Link ist nicht mehr gültig.",
       "LAST_ADMIN": "Mach zuerst eine andere Person zum Verwalter.",
-      "LAST_INSTANCE_ADMIN": "Du bist der einzige Administrator dieses FinTrack. Dein Konto kann deshalb nicht gelöscht werden.",
+      "LAST_INSTANCE_ADMIN": "Du bist der einzige Administrator dieses FinTrack. Dein Benutzerkonto kann deshalb nicht gelöscht werden.",
       "ALREADY_MEMBER": "Du bist bereits Mitglied in diesem Haushalt.",
       "MAIL_DELIVERY_FAILED": "Die E-Mail konnte nicht gesendet werden. Es wurde nichts geändert – versuche es später noch einmal oder lade per Link ein.",
       "MFA_SIGN_IN_EXPIRED": "Die Anmeldung ist abgelaufen. Melde dich noch einmal an.",
@@ -735,7 +737,24 @@
     "endedOthers": "Überall sonst abgemeldet",
     "mfa": "Zwei-Faktor-Anmeldung",
     "mfaOn": "An",
-    "mfaOff": "Aus"
+    "mfaOff": "Aus",
+    "deletion": {
+      "title": "Benutzerkonto löschen",
+      "hint": "Löscht dein Benutzerkonto und deinen privaten Haushalt für immer.",
+      "intro": "Das lässt sich nicht rückgängig machen. Wenn du dein Benutzerkonto löschst, passiert das:",
+      "private": "Dein privater Haushalt wird mit allem gelöscht, was darin ist.",
+      "manager": "Bist du in einem gemeinsamen Haushalt der einzige Verwalter, übernimmt das Mitglied, das am längsten dabei ist.",
+      "records": "Was du in gemeinsamen Haushalten eingetragen hast, bleibt dort. Deine Buchungen zeigen „Gelöschte Person“ statt deines Namens.",
+      "last": "Ein gemeinsamer Haushalt ohne weiteres Mitglied wird gelöscht.",
+      "lastNames": "Zurzeit: {names}.",
+      "quotedName": "„{name}“",
+      "proof": "Gib zum Löschen dein aktuelles Passwort ein.",
+      "proofWithCode": "Gib zum Löschen dein aktuelles Passwort und einen Code ein.",
+      "keep": "Benutzerkonto behalten",
+      "unanswered": "Keine Antwort von FinTrack. Dein Benutzerkonto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal.",
+      "notYet": "Keine Antwort von FinTrack. Dein Benutzerkonto ist noch nicht gelöscht. Versuche es noch einmal.",
+      "signedInAgain": "Du bist wieder angemeldet, aber dein Benutzerkonto ist noch nicht gelöscht."
+    }
   },
   "more": {
     "app": "App",

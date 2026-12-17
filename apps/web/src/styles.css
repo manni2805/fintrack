@@ -725,6 +725,13 @@ ft-page-header [tabindex='-1']:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* B26: what goes with the account; a long name of a household breaks instead of leaving the sheet. */
+.ft-consequences {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
 /* About in S16: the source code and licence links. */
 .ft-links {
   display: flex;

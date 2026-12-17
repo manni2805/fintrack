@@ -16,7 +16,7 @@ import { SessionService } from '../auth/session.service';
 import { ApiError, toApiError } from './api-error';
 import { CsrfService } from './csrf.service';
 import { RunningWrites } from './running-writes';
-import { SKIP_RELOGIN } from './skip-relogin';
+import { NO_REPLAY, SKIP_RELOGIN } from './skip-relogin';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
 
@@ -39,7 +39,8 @@ const isApi = (url: string) => url === '/api' || url.startsWith('/api/');
  * - an error becomes an `ApiError` with the problem+json code and field errors;
  * - `401 UNAUTHENTICATED` of a signed-in user opens the re-login dialog D02 and sends the same
  *   request again once the same user signed in again; the caller keeps waiting meanwhile, so the
- *   form's input stays where it is – in the component's memory.
+ *   form's input stays where it is – in the component's memory. With `NO_REPLAY` the caller gets the
+ *   `401` instead.
  */
 export const apiInterceptor: HttpInterceptorFn = (request, next) => {
   if (!isApi(request.url)) return next(request);
@@ -87,7 +88,9 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
         ) {
           return from(relogin.handle()).pipe(
             switchMap((again) =>
-              again ? attempt({ csrf: false, relogin: true }) : throwError(() => error),
+              again && !request.context.get(NO_REPLAY)
+                ? attempt({ csrf: false, relogin: true })
+                : throwError(() => error),
             ),
           );
         }
