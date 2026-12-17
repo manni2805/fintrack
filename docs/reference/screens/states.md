@@ -40,7 +40,7 @@ German texts: the Transloco file `de.json`.
 - Field errors appear at the field (`error` of the Pane control, `aria-invalid`), not in a toast.
 - After a failed try the focus goes to the first field with an error; if no field is to blame, back to the button (`errorFocus()`, `building-blocks/error-focus/`).
 - Session expired (401): the re-login dialog [D02](D02-dialog-sign-in-again.md) opens over the current page or sheet; the input stays in memory only and is saved after sign-in, except for deleting the user account ([B26](B26-delete-account.md)) and for leaving or dissolving a household ([S13](S13-household.md)): there the sheet or a toast says that nothing has happened yet, and the user decides again; if a different user signs in, the input is discarded, the caches are cleared and S01 opens (E5).
-- The session ends here while a request is running (signed out, another user took over): the app no longer waits for the answer and shows no error, neither in a sheet, which closes, nor as a toast on the next page.
+- The session ends here while a request is running or waiting for D02 (signed out, “Discard input”, another user took over): the app no longer waits for the answer and shows no error, neither in a sheet, which closes, nor as a toast on the next page.
 - No permission (403): toast “You don’t have permission for this in this household.”
 - Not found or another household’s data (404): `pn-empty-state` “Not found” with a way back.
 - Too many attempts (429): message with the waiting time.
