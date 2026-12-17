@@ -65,7 +65,7 @@ const sharesNothing = (overview: OverviewResponse): boolean =>
  * rights in it change – also those that a refused request (403, 404) or the return of the app to the
  * foreground read again. “More actions” (S01m) offers deposit, withdraw (B03 without a goal), a new
  * savings goal (B01) and a new account (B09), each only with the right and when it can work: a booking
- * needs a goal, a withdrawal something saved, a goal an account. After each of them, and after “Undo”
+ * needs a goal and a connection, a withdrawal something saved, a goal an account. After each of them, and after “Undo”
  * of a deleted booking, the overview is read again. View and Layout (B23, B24) do not exist yet.
  */
 @Component({
@@ -275,12 +275,15 @@ export class OverviewPage {
     if (!overview) return [];
     const t = (key: string) => this.transloco.translate<string>(key);
     const { saved, balance } = overview;
+    // Offline a booking cannot be sent, as on S03; the offline banner of the page says why.
+    const offline = !this.online();
     const mayBook = saved !== null && saved.goalCount > 0 && this.households.can('goals.write');
     const items: PnMenuItem[] = [];
     if (mayBook) {
       items.push({
         label: t('transaction.doDeposit'),
         icon: 'arrow-down-left',
+        disabled: offline,
         onSelect: () => this.book('in'),
       });
     }
@@ -288,6 +291,7 @@ export class OverviewPage {
       items.push({
         label: t('transaction.doWithdraw'),
         icon: 'arrow-up-right',
+        disabled: offline,
         onSelect: () => this.book('out'),
       });
     }

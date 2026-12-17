@@ -119,6 +119,17 @@ describe('S01 overview: actions', () => {
       expect((await menu(root, refresh)).map(textOf)).toEqual(items);
     });
 
+    it('offers no booking offline, as S03 does; the banner says why', async () => {
+      const { root, refresh } = await open();
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      window.dispatchEvent(new Event('offline'));
+      await refresh();
+      const items = await menu(root, refresh);
+      const disabled = items.filter((item) => (item as HTMLButtonElement).disabled).map(textOf);
+      expect(disabled).toEqual(['Deposit', 'Withdraw']);
+      expect(textOf(root.querySelector('pn-banner'))).toContain('You are offline');
+    });
+
     it('is missing when it would be empty', async () => {
       const { root } = await open(overviewInfo(), member(false));
       expect(more(root)).toBeNull();
