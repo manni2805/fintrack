@@ -558,7 +558,9 @@
       "startDate": "Erste Einzahlung"
     },
     "none": "Noch keine Sparraten",
-    "endsReached": "Endet, weil das Ziel erreicht ist"
+    "endsReached": "Endet, weil das Ziel erreicht ist",
+    "added": "Sparrate hinzugefügt",
+    "savedEnded": "Gespeichert. Die Sparrate ist beendet."
   },
   "exemption": {
     "order": "Freistellungs­auftrag",

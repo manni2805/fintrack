@@ -19,6 +19,7 @@ import {
   type GoalCycleInfo,
   type GoalInfo,
   type RateInfo,
+  type RateWriteResponse,
   goalProgress,
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -45,11 +46,13 @@ import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { Connectivity } from '../../core/network/connectivity';
+import { RatesService, withRate } from '../../core/rates/rates.service';
 import { LanguageService } from '../../i18n/language.service';
 import { accountBank } from '../accounts/account-view';
 import { BookingLink } from '../bookings/booking-link';
 import { BookingSheet } from '../bookings/booking-sheet';
 import { RateRows } from '../rates/rate-rows';
+import { RateSheet } from '../rates/rate-sheet';
 import { GoalActions } from './goal-actions';
 import type { GoalsPageState } from './goals-page';
 
@@ -65,8 +68,8 @@ interface GoalParts {
 
 /**
  * S03 · Savings goal: the progress, details, savings rates and last bookings of one goal, and
- * depositing and withdrawing (B04). A goal the user cannot see does not exist (404, ADR 0011).
- * Savings rates cannot be changed until their sheets exist (B06, B07).
+ * depositing and withdrawing (B04) and adding a savings rate (B06). A goal the user cannot see does
+ * not exist (404, ADR 0011).
  */
 @Component({
   selector: 'ft-goal-page',
@@ -89,6 +92,7 @@ interface GoalParts {
     PnSkeleton,
     PnTooltip,
     RateRows,
+    RateSheet,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -192,9 +196,24 @@ interface GoalParts {
             </pn-list>
           </section>
           @if (parts(); as shown) {
-            @if (shown.rates.length) {
+            @if (shown.rates.length || mayChangeRates()) {
               <section>
-                <pn-section-header [title]="t('goal.rates')" />
+                <pn-section-header [title]="t('goal.rates')">
+                  @if (mayChangeRates()) {
+                    <button
+                      pnButton
+                      pnAction
+                      type="button"
+                      variant="tinted"
+                      size="sm"
+                      aria-haspopup="dialog"
+                      [disabled]="!online()"
+                      (click)="rateSheet()?.add()"
+                    >
+                      {{ t('rate.add') }}
+                    </button>
+                  }
+                </pn-section-header>
                 <ft-rate-rows [rates]="shown.rates" [goalReached]="reached()" />
               </section>
             }
@@ -242,6 +261,7 @@ interface GoalParts {
       </pn-sheet>
       @if (goal(); as current) {
         <ft-booking-sheet [goal]="current" (booked)="onBooked($event)" (outdated)="load()" />
+        <ft-rate-sheet [goal]="current" (saved)="onRateSaved($event)" (outdated)="load()" />
       }
     </ng-container>
   `,
@@ -249,6 +269,7 @@ interface GoalParts {
 export class GoalPage {
   private readonly goals = inject(GoalsService);
   private readonly bookings = inject(BookingsService);
+  private readonly rates = inject(RatesService);
   private readonly actions = inject(GoalActions);
   private readonly accounts = inject(AccountsService);
   private readonly transloco = inject(TranslocoService);
@@ -283,11 +304,17 @@ export class GoalPage {
     return goal !== null && goalProgress(goal).reached;
   });
   private readonly bookingSheet = viewChild(BookingSheet);
+  protected readonly rateSheet = viewChild(RateSheet);
   private readonly deposit = viewChild('deposit', { read: ElementRef<HTMLElement> });
   /** ADR 0011: `goals.write` in the household of the goal. */
   protected readonly mayChange = computed(() => {
     const goal = this.goal();
     return goal !== null && this.goals.mayChange(goal);
+  });
+  /** ADR 0011: `rates.write`. */
+  protected readonly mayChangeRates = computed(() => {
+    const goal = this.goal();
+    return goal !== null && this.rates.mayChange(goal);
   });
   /** "More actions"; empty without the right to change the goal. */
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
@@ -335,6 +362,18 @@ export class GoalPage {
       now.cycleNo !== before.cycleNo || goalProgress(now).reached !== goalProgress(before).reached;
     if (changesMore || this.page.isReading()) this.load();
     if (now.savedCents === 0) this.keepFocus();
+  }
+
+  /** Shows what a savings rate did; its deposits are not in the answer, so they are read. */
+  protected onRateSaved({ rate, goals, events }: RateWriteResponse): void {
+    const now = goals.find(({ id }) => id === this.goal()?.id);
+    if (!now) return;
+    const before = this.parts()?.rates.find(({ id }) => id === rate.id);
+    this.page.record.set(now);
+    this.page.parts.update((parts) => parts && { ...parts, rates: withRate(parts.rates, rate) });
+    const booked = rate.executedCount !== (before?.executedCount ?? 0);
+    if (booked || this.page.isReading()) this.load();
+    if (events.some(({ type }) => type === 'goalReached')) this.bookingSheet()?.congratulate(now);
   }
 
   /** “Withdraw” opened the sheet and is now disabled, so the focus cannot return to it. */

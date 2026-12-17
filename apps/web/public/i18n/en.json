@@ -558,7 +558,9 @@
       "startDate": "First deposit"
     },
     "none": "No savings rates yet",
-    "endsReached": "Ends because the goal is reached"
+    "endsReached": "Ends because the goal is reached",
+    "added": "Savings rate added",
+    "savedEnded": "Saved. The savings rate has ended."
   },
   "exemption": {
     "order": "Tax exemption order",

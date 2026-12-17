@@ -129,7 +129,7 @@ export class BookingSheet {
     const goal = goals.find(({ id }) => id === (event?.goalId ?? booking.goalId));
     const name = goal?.name ?? '';
     if (goal && event?.type === 'goalReached') {
-      this.congratulation = setTimeout(() => void this.congratulate(goal), CLOSED_AFTER_MS);
+      this.congratulate(goal);
     } else if (event?.type === 'cycleRestarted') {
       this.feedback.done('transaction.restarted', { name, zero: this.format.money(0) });
     } else if (this.editing()) {
@@ -146,8 +146,14 @@ export class BookingSheet {
     if (gone) void this.goals.load();
   }
 
-  /** B08, after the form has left; “Pay out now” opens the form again with everything saved. */
-  private async congratulate(goal: GoalInfo): Promise<void> {
+  /** B08 for a goal that was reached, once the sheet that did it has left the screen. */
+  congratulate(goal: GoalInfo): void {
+    this.endCongratulation();
+    this.congratulation = setTimeout(() => void this.showReached(goal), CLOSED_AFTER_MS);
+  }
+
+  /** “Pay out now” opens the form with everything saved. */
+  private async showReached(goal: GoalInfo): Promise<void> {
     this.toast.dismiss();
     this.reachedSheet = this.sheet.open<'payOut'>(GoalReachedSheet, goal, {
       title: this.transloco.translate('goal.reached'),

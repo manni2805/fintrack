@@ -13,6 +13,15 @@ import { reachedAlone } from '../goals/goal-events';
 import { GoalsService } from '../goals/goals.service';
 import { HouseholdsService } from '../households/households.service';
 
+/** `rates` with `saved` as it is now, in the order of the API: active first, then by creation. */
+export function withRate(rates: readonly RateInfo[], saved: RateInfo): RateInfo[] {
+  const order = ({ status, createdAt, id }: RateInfo) =>
+    `${status === 'active' ? 0 : 1} ${createdAt} ${id}`;
+  return [...rates.filter(({ id }) => id !== saved.id), saved].sort((a, b) =>
+    order(a) < order(b) ? -1 : 1,
+  );
+}
+
 /**
  * Changes the savings rates of a goal (B06, B07); `GoalsService.rates()` reads them. The list of
  * goals follows every answer.

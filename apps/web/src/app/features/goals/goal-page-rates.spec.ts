@@ -1,0 +1,222 @@
+import { TestBed } from '@angular/core/testing';
+import { ErrorCode, type GoalInfo, type RateWriteResponse } from '@fintrack/shared';
+import { PnToast } from '@manni2805/pane/toast';
+import { GOAL_ID, NOW, accountInfo, bookingInfo } from '../../../testing/accounts';
+import { type GoalParts, answerGoalParts, openGoal, rateInfo } from '../../../testing/goals';
+import {
+  PRIVATE_ID,
+  SHARED_ID,
+  answerRefresh,
+  sharedSummary,
+  withHouseholds,
+} from '../../../testing/households';
+import { insurance, rateAnswer } from '../../../testing/rates';
+import {
+  answerCsrf,
+  button,
+  click,
+  failWith,
+  focused,
+  http,
+  me,
+  provideTestApp,
+  settle,
+  textOf,
+  typeInto,
+} from '../../../testing/test-app';
+import { routes } from '../../app.routes';
+import { SessionService } from '../../core/auth/session.service';
+import { CLOCK } from '../../core/clock';
+
+const POST = { method: 'POST', url: `/api/goals/${GOAL_ID}/rates` };
+const ADD = 'Add savings rate';
+
+/** The open sheet; one that is leaving is inert. */
+const sheet = () =>
+  document.body.querySelector<HTMLElement>('.pn-layer:not([inert]) .pn-sheet') ?? undefined;
+const title = () => textOf(sheet()?.querySelector('h2'));
+const submit = () => sheet()?.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+const closeSheet = () => sheet()?.querySelector<HTMLElement>('[aria-label="Close"]')?.click();
+const rates = (root: HTMLElement) =>
+  [...root.querySelectorAll('ft-rate-rows pn-list-row')].map(textOf);
+
+describe('S03 savings rates', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideTestApp({ routes, accounts: [accountInfo()] }),
+        { provide: CLOCK, useValue: () => NOW },
+      ],
+    }),
+  );
+  afterEach(() => {
+    vi.restoreAllMocks();
+    http().verify();
+  });
+
+  async function open(goal: GoalInfo = insurance(), parts: GoalParts = {}) {
+    const page = await openGoal(goal, parts);
+    const toasts = vi.spyOn(TestBed.inject(PnToast), 'show');
+    return {
+      ...page,
+      toasts,
+      /** Answers everything the page reads. */
+      answerAll: async (now: GoalInfo, more: GoalParts) => {
+        await settle();
+        http()
+          .expectOne({ method: 'GET', url: `/api/goals/${now.id}` })
+          .flush(now);
+        await settle();
+        answerGoalParts(now, more);
+        await page.refresh();
+      },
+      /** Opens B06, enters €45.00 and saves; the request waits. */
+      add: async () => {
+        button(page.root, ADD)?.focus();
+        click(page.root, ADD);
+        await page.refresh();
+        typeInto(sheet()!, 'amount', '45');
+        await page.refresh();
+        submit();
+        await answerCsrf();
+      },
+      answer: async (answer: RateWriteResponse) => {
+        http().expectOne(POST).flush(answer);
+        await page.refresh();
+      },
+    };
+  }
+
+  describe('“Add savings rate”', () => {
+    it('is there without any rate, too', async () => {
+      const { root, refresh } = await open();
+      expect(textOf(root)).toContain('No savings rates yet');
+      click(root, ADD);
+      await refresh();
+      expect(title()).toBe(ADD);
+      expect(textOf(sheet())).toContain('For “Kfz-Versicherung”.');
+    });
+
+    it('is disabled offline', async () => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      const { root } = await open();
+      expect(button(root, ADD)?.disabled).toBe(true);
+    });
+
+    it('is missing, with the empty section, for a member who may only view', async () => {
+      const summary = sharedSummary({ role: 'member', canEdit: false });
+      const user = withHouseholds(me({}, 'en'), [summary], SHARED_ID);
+      const { root } = await openGoal(insurance({ householdId: SHARED_ID }), {}, user);
+      expect(button(root, ADD)).toBeUndefined();
+      expect(textOf(root)).not.toContain('Savings rates');
+    });
+  });
+
+  it('shows a new rate at once and gives the focus back', async () => {
+    const ended = rateInfo({ id: 'old', status: 'ended', nextDate: null });
+    const { root, add, answer, toasts } = await open(insurance(), { rates: [ended] });
+    await add();
+    await answer(rateAnswer({ executedCount: 0, bookedCents: 0 }));
+    expect(sheet()).toBeUndefined();
+    expect(rates(root)).toHaveLength(2);
+    expect(rates(root)[0]).toContain('Next: 28 Dec');
+    expect(rates(root)[1]).toContain('Ended');
+    expect(toasts).toHaveBeenCalledExactlyOnceWith('Savings rate added', { tone: 'success' });
+    expect(focused()).toBe(ADD);
+  });
+
+  it('shows the deposit that was booked at once', async () => {
+    const { root, add, answer, answerAll } = await open();
+    await add();
+    const rate = { executedCount: 1, bookedCents: 4_500 };
+    await answer(rateAnswer(rate, { savedCents: 17_500 }));
+    expect(textOf(root.querySelector('ft-goal-header-card'))).toContain('€175.00');
+    await answerAll(insurance({ savedCents: 17_500 }), {
+      rates: [rateInfo(rate)],
+      bookings: [bookingInfo({ source: 'rate', amountCents: 4_500, bookingDate: '2026-12-15' })],
+    });
+    expect(textOf(root.querySelector('ft-booking-rows'))).toContain(
+      'Savings rateToday · Deposit+ €45.00',
+    );
+  });
+
+  it('says so when the rate has ended with its first deposit', async () => {
+    const { add, answer, answerAll, toasts } = await open();
+    await add();
+    const rate = { executedCount: 1, status: 'ended' as const, nextDate: null };
+    await answer(rateAnswer(rate));
+    await answerAll(insurance(), { rates: [rateInfo(rate)] });
+    expect(toasts).toHaveBeenCalledExactlyOnceWith('Saved. The savings rate has ended.', {
+      tone: 'success',
+    });
+  });
+
+  it('congratulates when the first deposit reaches the goal, and offers the payout', async () => {
+    const { add, answer, answerAll, toasts, refresh } = await open(
+      insurance({ savedCents: 47_500 }),
+    );
+    await add();
+    const rate = { executedCount: 1, status: 'ended' as const, nextDate: null };
+    const full = insurance({ savedCents: 52_000 });
+    await answer(
+      rateAnswer(rate, full, { events: [{ type: 'goalReached', goalId: GOAL_ID, cycleNo: 1 }] }),
+    );
+    await answerAll(full, { rates: [rateInfo(rate)] });
+    await vi.waitFor(() => expect(title()).toBe('Goal reached'));
+    expect(toasts).not.toHaveBeenCalled();
+    click(sheet()!, 'Pay out now');
+    await refresh();
+    await refresh();
+    http().expectOne(`/api/households/${PRIVATE_ID}/goals`).flush([full]);
+    expect(title()).toBe('Withdraw');
+  });
+
+  it('reads the page again when the sheet closes after a failure', async () => {
+    const { root, add, refresh, answerAll } = await open();
+    await add();
+    failWith(POST, 500, ErrorCode.INTERNAL_ERROR);
+    await refresh();
+    expect(textOf(sheet())).toContain('Not saved');
+    closeSheet();
+    await refresh();
+    // It was created after all.
+    await answerAll(insurance(), { rates: [rateInfo()] });
+    expect(rates(root)).toHaveLength(1);
+  });
+
+  it('closes when the goal is gone', async () => {
+    const { add, refresh, toasts } = await open();
+    await add();
+    failWith(POST, 404, ErrorCode.NOT_FOUND);
+    await refresh();
+    expect(sheet()).toBeUndefined();
+    expect(toasts).toHaveBeenCalledExactlyOnceWith(
+      'This savings goal no longer exists, or you can no longer see it.',
+      { tone: 'warning' },
+    );
+    failWith({ method: 'GET', url: `/api/goals/${GOAL_ID}` }, 404, ErrorCode.NOT_FOUND);
+    http().expectOne(`/api/households/${PRIVATE_ID}/goals`).flush([]);
+    await answerRefresh(me({}, 'en'));
+    await refresh();
+  });
+
+  it('still shows a rate whose sheet was closed while it was on its way', async () => {
+    const { root, add, answer, refresh, toasts } = await open();
+    await add();
+    closeSheet();
+    await refresh();
+    await answer(rateAnswer({ executedCount: 0 }));
+    expect(rates(root)).toHaveLength(1);
+    expect(toasts).toHaveBeenCalledWith('Savings rate added', { tone: 'success' });
+  });
+
+  it('forgets what was entered when the session ends', async () => {
+    const { root, refresh } = await open();
+    click(root, ADD);
+    await refresh();
+    typeInto(sheet()!, 'amount', '45');
+    TestBed.inject(SessionService).endLocally();
+    await refresh();
+    expect(document.body.querySelector('input[name="amount"]')).toBeNull();
+  });
+});
