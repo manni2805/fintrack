@@ -550,6 +550,12 @@
       "lastDay": "Last day",
       "number": "Number of deposits",
       "goalRepeats": "The savings rate then ends and doesn’t go on in the next cycle."
+    },
+    "add": "Add savings rate",
+    "for": "For “{name}”. Deposits are booked automatically on the due date.",
+    "field": {
+      "amount": "Amount per deposit",
+      "startDate": "First deposit"
     }
   },
   "exemption": {

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   type OnInit,
+  booleanAttribute,
   computed,
   inject,
   input,
@@ -74,7 +75,7 @@ const LABELS: Partial<Record<RepeatType, string>> = {
 })
 export class RepeatField implements OnInit {
   readonly value = model<RepeatRule | undefined>({ type: 'none' });
-  readonly always = input(false);
+  readonly always = input(false, { transform: booleanAttribute });
   readonly hint = input<string>();
   /** An error of the form; it shows at the number of “Custom”, otherwise at the rhythm. */
   readonly error = input<string>();

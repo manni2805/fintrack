@@ -1,0 +1,297 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  DATE_IN_PAST,
+  END_BEFORE_START,
+  type GoalInfo,
+  MAX_CALENDAR_DATE,
+  MAX_RATE_CENTS,
+  MAX_RATE_END_COUNT,
+  MAX_REPEAT_EVERY,
+  MIN_RATE_CENTS,
+  type RateEndRule,
+  type RateRhythm,
+  type RateWriteResponse,
+  type RepeatRule,
+  isCalendarDate,
+  rateToday,
+} from '@fintrack/shared';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
+import { PnDateField } from '@manni2805/pane/date-field';
+import { PnSheetOffline } from '@manni2805/pane/sheet';
+import { AmountField } from '../../building-blocks/amount-field/amount-field';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
+import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { type Message, fieldMessage, fieldMessages } from '../../core/api/error-message';
+import { clientId } from '../../core/client-id';
+import { CLOCK } from '../../core/clock';
+import { FormatService } from '../../core/format/format.service';
+import { Connectivity } from '../../core/network/connectivity';
+import { RatesService } from '../../core/rates/rates.service';
+import { RepeatField } from '../goals/repeat-field';
+import { sheetError } from '../household/household-feedback';
+import { RateEndField } from './rate-end-field';
+import { type RateValues, rateOutlook, ratePreview } from './rate-outlook';
+
+/** What the form starts with. */
+export interface RateStart {
+  /** The goal of the rate as the page knows it. */
+  goal: GoalInfo;
+}
+
+/**
+ * The fields that can show an error, each with the values its error is about: once one of them has
+ * changed, the error no longer holds. Any other field error goes above the button.
+ */
+const ERROR_IS_ABOUT = {
+  amountCents: ['amountCents'],
+  rhythm: ['rhythm'],
+  startDate: ['startDate'],
+  endRule: ['endRule', 'startDate'],
+} as const;
+type Field = keyof typeof ERROR_IS_ABOUT;
+const FIELDS = Object.keys(ERROR_IS_ABOUT) as Field[];
+type Errors = Partial<Record<Field, Message>>;
+
+/** The values of the form; `null` or `undefined` is missing or not valid. */
+interface FormValues {
+  amountCents: number | null;
+  rhythm: RepeatRule | undefined;
+  startDate: string;
+  endRule: RateEndRule;
+}
+
+let nextId = 0;
+
+/**
+ * The form of B06: a new savings rate for a goal. `RateSheet` shows it and makes a new one each time
+ * it opens. Below the fields it says what the rate will do.
+ *
+ * The id of the rate is made with the form, so sending it again after a lost answer does not create a
+ * second one (ADR 0017); after the server has refused the time in it, the next try takes a new one.
+ * “Today” is the day of the savings rates, in Berlin (ADR 0025).
+ */
+@Component({
+  selector: 'ft-rate-form',
+  imports: [
+    AmountField,
+    PnBanner,
+    PnButton,
+    PnDateField,
+    PnSheetOffline,
+    RateEndField,
+    ReactiveFormsModule,
+    RepeatField,
+    TranslocoDirective,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <form class="ft-form" novalidate (submit)="save($event)" *transloco="let t">
+      @let problems = errors();
+      <p class="ft-long-name">{{ t('rate.for', { name: start().goal.name }) }}</p>
+      <ft-amount-field
+        name="amount"
+        [label]="t('rate.field.amount')"
+        [placeholder]="format.amountText(0)"
+        [error]="problems.amountCents && t(problems.amountCents.key, problems.amountCents.params)"
+        [formControl]="amount"
+      />
+      <ft-repeat-field
+        always
+        [error]="problems.rhythm && t(problems.rhythm.key, problems.rhythm.params)"
+        [(value)]="rhythm"
+      />
+      <pn-date-field
+        name="startDate"
+        [label]="t('rate.field.startDate')"
+        [min]="today()"
+        [max]="maxDate"
+        [error]="problems.startDate && t(problems.startDate.key, problems.startDate.params)"
+        [(value)]="startDate"
+      />
+      <ft-rate-end-field
+        [goalRepeats]="start().goal.repeatRule.type !== 'none'"
+        [min]="startDate()"
+        [error]="problems.endRule && t(problems.endRule.key, problems.endRule.params)"
+        [(value)]="endRule"
+      />
+      @if (preview().length > 0) {
+        <p class="ft-rate-preview t-footnote" [id]="previewId">
+          @for (sentence of preview(); track sentence.key) {
+            {{ t(sentence.key, sentence.params) }}
+          }
+        </p>
+      }
+      <div class="pn-sheet-actions">
+        @if (!online()) {
+          <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
+        }
+        @if (formError(); as error) {
+          <pn-banner tone="danger" [title]="t('error.notSaved.title')">
+            {{ t(error.key, error.params) }}
+          </pn-banner>
+        }
+        <button
+          pnButton
+          type="submit"
+          variant="filled"
+          size="lg"
+          block
+          [loading]="showBusy()"
+          [disabled]="busy() || !online()"
+          [attr.aria-describedby]="online() ? (preview().length > 0 ? previewId : null) : offlineId"
+        >
+          {{ t('rate.add') }}
+        </button>
+      </div>
+    </form>
+  `,
+})
+export class RateForm {
+  readonly start = input.required<RateStart>();
+  readonly saved = output<RateWriteResponse>();
+  /** A try failed; the form shows why, unless the goal is gone (404). */
+  readonly failed = output<unknown>();
+
+  private readonly rates = inject(RatesService);
+  private readonly now = inject(CLOCK);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly format = inject(FormatService);
+  protected readonly online = inject(Connectivity).online;
+
+  private readonly number = ++nextId;
+  protected readonly offlineId = `ft-rate-offline-${this.number}`;
+  protected readonly previewId = `ft-rate-preview-${this.number}`;
+  protected readonly maxDate = MAX_CALENDAR_DATE;
+
+  private id = clientId(this.now());
+  /** Read again with every try: the sheet can be open past midnight. */
+  protected readonly today = signal(rateToday(this.now()));
+  protected readonly amount = new FormControl<number | null>(null, [
+    Validators.required,
+    Validators.min(MIN_RATE_CENTS),
+    Validators.max(MAX_RATE_CENTS),
+  ]);
+  private readonly amountCents = toSignal(this.amount.valueChanges, { initialValue: null });
+  protected readonly rhythm = signal<RepeatRule | undefined>({ type: 'monthly' });
+  protected readonly startDate = signal(this.today());
+  protected readonly endRule = signal<RateEndRule>({ type: 'never' });
+  private readonly values = computed<FormValues>(() => ({
+    amountCents: this.amountCents(),
+    rhythm: this.rhythm(),
+    startDate: this.startDate(),
+    endRule: this.endRule(),
+  }));
+
+  /** What is missing or not possible; the amount field checks itself. */
+  private readonly problems = computed<Errors>(() => {
+    const { rhythm, startDate, endRule } = this.values();
+    return {
+      ...(!rhythm && { rhythm: { key: 'goal.everyInvalid', params: { max: MAX_REPEAT_EVERY } } }),
+      ...((!isCalendarDate(startDate) || startDate < this.today()) && {
+        startDate: fieldMessage(DATE_IN_PAST),
+      }),
+      ...endProblem(endRule, startDate),
+    };
+  });
+  /** The values as the API takes them; `null` while something is missing. */
+  private readonly valid = computed<RateValues | null>(() => {
+    const { amountCents, rhythm, startDate, endRule } = this.values();
+    const amount = amountCents ?? 0;
+    const inRange = amount >= MIN_RATE_CENTS && amount <= MAX_RATE_CENTS;
+    if (!inRange || !rhythm || rhythm.type === 'none') return null;
+    if (Object.keys(this.problems()).length > 0) return null;
+    return { amountCents: amount, rhythm: rhythm as RateRhythm, startDate, endRule };
+  });
+  /** What the rate will do, in sentences; empty until the form is complete. */
+  protected readonly preview = computed(() => {
+    const values = this.valid();
+    if (!values) return [];
+    const { goal } = this.start();
+    const outlook = rateOutlook(values, goal, this.today());
+    return ratePreview(values, outlook, { goal, isNew: true, format: this.format });
+  });
+
+  /** The errors of the last try, with the values it was about. */
+  private readonly refused = signal<{ errors: Errors; values: FormValues | null }>({
+    errors: {},
+    values: null,
+  });
+  protected readonly errors = computed<Errors>(() => {
+    const { errors, values } = this.refused();
+    const now = this.values();
+    const holding = FIELDS.filter((field) =>
+      ERROR_IS_ABOUT[field].every((key) => values?.[key] === now[key]),
+    );
+    return Object.fromEntries(holding.map((field) => [field, errors[field]])) as Errors;
+  });
+  protected readonly formError = signal<Message | null>(null);
+  /** The rate is on its way. */
+  readonly busy = signal(false);
+  protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
+  private readonly focusError = errorFocus();
+
+  protected async save(event: Event): Promise<void> {
+    event.preventDefault();
+    if (this.busy() || !this.online()) return;
+    this.formError.set(null);
+    this.today.set(rateToday(this.now()));
+    this.amount.markAsTouched();
+    this.refuse(this.problems());
+    const values = this.valid();
+    if (!values) return this.focusError();
+
+    this.busy.set(true);
+    try {
+      const answer = await this.rates.create(this.start().goal, { id: this.id, ...values });
+      if (!this.destroyRef.destroyed) this.saved.emit(answer);
+    } catch (error) {
+      if (this.destroyRef.destroyed) return;
+      this.showError(error);
+      this.failed.emit(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private refuse(errors: Errors): void {
+    this.refused.set({ errors, values: this.values() });
+  }
+
+  private showError(error: unknown): void {
+    const fields = fieldMessages(error);
+    if (fields['id']) this.id = clientId(this.now());
+    // An error in a part, e.g. `endRule.date`, belongs to the field of the whole.
+    const errors = Object.fromEntries(
+      Object.entries(fields).map(([path, message]) => [path.split('.')[0], message]),
+    ) as Errors;
+    this.refuse(errors);
+    if (!FIELDS.some((field) => errors[field])) {
+      this.formError.set(fields['id'] ?? sheetError(error));
+    }
+    this.focusError();
+  }
+}
+
+/** Why a rate cannot end like this, if so. */
+function endProblem(endRule: RateEndRule, startDate: string): Errors {
+  if (endRule.type === 'date' && (!isCalendarDate(endRule.date) || endRule.date < startDate)) {
+    return { endRule: fieldMessage(END_BEFORE_START) };
+  }
+  if (endRule.type === 'count' && (endRule.count < 1 || endRule.count > MAX_RATE_END_COUNT)) {
+    return { endRule: { key: 'goal.everyInvalid', params: { max: MAX_RATE_END_COUNT } } };
+  }
+  return {};
+}

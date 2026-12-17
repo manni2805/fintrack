@@ -550,6 +550,12 @@
       "lastDay": "Letzter Tag",
       "number": "Anzahl der Einzahlungen",
       "goalRepeats": "Die Sparrate endet dann und geht im nächsten Durchlauf nicht weiter."
+    },
+    "add": "Sparrate hinzufügen",
+    "for": "Für „{name}“. Einzahlungen werden am Fälligkeitstag automatisch gebucht.",
+    "field": {
+      "amount": "Betrag pro Einzahlung",
+      "startDate": "Erste Einzahlung"
     }
   },
   "exemption": {
