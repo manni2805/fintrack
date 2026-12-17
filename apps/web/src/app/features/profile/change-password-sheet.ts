@@ -22,10 +22,11 @@ import { Connectivity } from '../../core/network/connectivity';
 /**
  * B25 · Change password, a sheet opened with `PnSheet.open()`. The repeated password is checked
  * here, and so is an empty current one, which would count as wrong; the current password and the
- * rules of the new one by the API (field errors `CURRENT_PASSWORD_INCORRECT`, `PASSWORD_TOO_*`). Success replaces this session (new CSRF token)
- * and ends every other one. Offline the primary action is disabled with the offline line; a
- * failed save keeps the input and says so above the buttons; an expired session opens D02 over the
- * sheet (E5). The sheet closes when the session ends here or another user signs in.
+ * rules of the new one by the API (field errors `CURRENT_PASSWORD_INCORRECT`, `PASSWORD_TOO_*`).
+ * Success replaces this session (new CSRF token) and ends every other one. Offline the primary
+ * action is disabled with the offline line; a failed save keeps the input and says so above the
+ * buttons; an expired session opens D02 over the sheet (E5). The sheet closes when the session ends
+ * here or another user signs in.
  */
 @Component({
   selector: 'ft-change-password-sheet',
