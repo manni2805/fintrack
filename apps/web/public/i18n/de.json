@@ -789,6 +789,7 @@
       "private": "Dein privater Haushalt wird mit allem gelöscht, was darin ist.",
       "manager": "Bist du in einem gemeinsamen Haushalt der einzige Verwalter, übernimmt das Mitglied, das am längsten dabei ist.",
       "records": "Was du in gemeinsamen Haushalten eingetragen hast, bleibt dort. Deine Buchungen zeigen „Gelöschte Person“ statt deines Namens.",
+      "rates": "Sparraten in gemeinsamen Haushalten laufen weiter.",
       "last": "Ein gemeinsamer Haushalt ohne weiteres Mitglied wird gelöscht.",
       "lastNames": "Zurzeit: {names}.",
       "quotedName": "„{name}“",

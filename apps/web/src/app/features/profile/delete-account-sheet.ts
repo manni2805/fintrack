@@ -44,6 +44,7 @@ export interface DeleteAccountData {
           <li>{{ t('profile.deletion.private') }}</li>
           <li>{{ t('profile.deletion.manager') }}</li>
           <li>{{ t('profile.deletion.records') }}</li>
+          <li>{{ t('profile.deletion.rates') }}</li>
           <li>
             {{ t('profile.deletion.last') }}
             @if (households().length > 0) {
