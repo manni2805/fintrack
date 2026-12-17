@@ -540,6 +540,16 @@
         "date": "Ab {date} kommen {rate} dazu, längstens bis {end}.",
         "count": "{n, plural, one {Ab {date} kommen {rate} dazu, bis # Einzahlung gebucht ist.} other {Ab {date} kommen {rate} dazu, bis # Einzahlungen gebucht sind.}}"
       }
+    },
+    "end": {
+      "label": "Ende",
+      "never": "Nie",
+      "goal": "Wenn das Ziel erreicht ist",
+      "date": "An einem Datum",
+      "count": "Nach einer Anzahl Einzahlungen",
+      "lastDay": "Letzter Tag",
+      "number": "Anzahl der Einzahlungen",
+      "goalRepeats": "Die Sparrate endet dann und geht im nächsten Durchlauf nicht weiter."
     }
   },
   "exemption": {

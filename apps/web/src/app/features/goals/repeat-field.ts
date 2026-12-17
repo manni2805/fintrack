@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import {
   MAX_REPEAT_EVERY,
+  RATE_RHYTHM_TYPES,
   REPEAT_TYPES,
   REPEAT_UNITS,
   type RepeatRule,
@@ -29,7 +30,8 @@ const LABELS: Partial<Record<RepeatType, string>> = {
 
 /**
  * How often a savings goal repeats (B01, B02): not, weekly to yearly, or “Custom” every 1 to 999
- * days, weeks, months or years. The value is `undefined` while that number is not valid.
+ * days, weeks, months or years. The value is `undefined` while that number is not valid. With
+ * `always` it is the rhythm of a savings rate (B06, B07), which cannot be without one.
  */
 @Component({
   selector: 'ft-repeat-field',
@@ -40,7 +42,7 @@ const LABELS: Partial<Record<RepeatType, string>> = {
     <ng-container *transloco="let t">
       <pn-select
         name="repeat"
-        [label]="t('goal.field.repeat')"
+        [label]="t(always() ? 'goal.field.rhythm' : 'goal.field.repeat')"
         [hint]="hint()"
         [options]="types()"
         [error]="custom() ? undefined : error()"
@@ -72,6 +74,7 @@ const LABELS: Partial<Record<RepeatType, string>> = {
 })
 export class RepeatField implements OnInit {
   readonly value = model<RepeatRule | undefined>({ type: 'none' });
+  readonly always = input(false);
   readonly hint = input<string>();
   /** An error of the form; it shows at the number of “Custom”, otherwise at the rhythm. */
   readonly error = input<string>();
@@ -84,7 +87,10 @@ export class RepeatField implements OnInit {
   protected readonly unit = signal<string | undefined>('month');
   protected readonly custom = computed(() => this.type() === 'custom');
   protected readonly types = computed<PnSelectOption[]>(() =>
-    REPEAT_TYPES.map((value) => ({ value, label: this.text(LABELS[value] ?? `rhythm.${value}`) })),
+    (this.always() ? RATE_RHYTHM_TYPES : REPEAT_TYPES).map((value) => ({
+      value,
+      label: this.text(LABELS[value] ?? `rhythm.${value}`),
+    })),
   );
   protected readonly units = computed<PnSelectOption[]>(() =>
     REPEAT_UNITS.map((value) => ({ value, label: this.text(`goal.unit.${value}`) })),

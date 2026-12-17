@@ -540,6 +540,16 @@
         "date": "Adds {rate} from {date} until {end} at the latest.",
         "count": "{n, plural, one {Adds {rate} from {date} until # deposit is booked.} other {Adds {rate} from {date} until # deposits are booked.}}"
       }
+    },
+    "end": {
+      "label": "End",
+      "never": "Never",
+      "goal": "When the goal is reached",
+      "date": "On a date",
+      "count": "After a number of deposits",
+      "lastDay": "Last day",
+      "number": "Number of deposits",
+      "goalRepeats": "The savings rate then ends and doesn’t go on in the next cycle."
     }
   },
   "exemption": {

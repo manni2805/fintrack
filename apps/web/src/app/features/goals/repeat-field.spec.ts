@@ -46,6 +46,16 @@ describe('RepeatField', () => {
     expect(value()).toEqual({ type: 'none' });
   });
 
+  it('asks for the rhythm of a savings rate, which always repeats', async () => {
+    const { root, fixture, value } = await create({ type: 'monthly' });
+    fixture.componentRef.setInput('always', true);
+    await fixture.whenStable();
+    expect(textOf(root.querySelector('label'))).toBe('Rhythm');
+    expect([...root.querySelectorAll('option')].map(textOf)).not.toContain('Don’t repeat');
+    expect(selected(root)).toEqual(['Monthly']);
+    expect(value()).toEqual({ type: 'monthly' });
+  });
+
   it('has the chosen rhythm as its value', async () => {
     const { root, choose, value } = await create();
     await choose('Repeat', 'Yearly');
