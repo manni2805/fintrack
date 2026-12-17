@@ -152,25 +152,24 @@ function same(a: unknown, b: unknown): boolean {
         [error]="problems.endRule && t(problems.endRule.key, problems.endRule.params)"
         [(value)]="endRule"
       />
-      @if (preview().length > 0) {
-        <ng-template #sentences>
-          @for (sentence of preview(); track sentence.key) {
-            {{ t(sentence.key, sentence.params) }}
-          }
-        </ng-template>
-        @if (start().rate && outlook()?.ends) {
-          <pn-banner class="ft-rate-preview" tone="warning" [id]="previewId">
-            <ng-container [ngTemplateOutlet]="sentences" />
-          </pn-banner>
-        } @else {
-          <p class="ft-rate-preview t-footnote" [id]="previewId">
-            <ng-container [ngTemplateOutlet]="sentences" />
-          </p>
+      <ng-template #sentences>
+        @for (sentence of preview(); track sentence.key) {
+          {{ t(sentence.key, sentence.params) }}
         }
+      </ng-template>
+      @if (preview().length > 0 && !endsRate()) {
+        <p class="ft-rate-preview t-footnote" [id]="previewId">
+          <ng-container [ngTemplateOutlet]="sentences" />
+        </p>
       }
       <div class="pn-sheet-actions">
         @if (!online()) {
           <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
+        }
+        @if (endsRate()) {
+          <pn-banner class="ft-rate-preview" tone="warning" [id]="previewId">
+            <ng-container [ngTemplateOutlet]="sentences" />
+          </pn-banner>
         }
         @if (formError(); as error) {
           <pn-banner tone="danger" [title]="t('error.notSaved.title')">
@@ -220,7 +219,6 @@ export class RateForm implements OnInit {
   private readonly now = inject(CLOCK);
   private readonly dialog = inject(PnDialog);
   private readonly transloco = inject(TranslocoService);
-
   private readonly destroyRef = inject(DestroyRef);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
@@ -276,6 +274,10 @@ export class RateForm implements OnInit {
     const { goal, rate } = this.start();
     return values && rateOutlook(values, goal, this.today(), rate);
   });
+  /** Saving ends the rate to edit: a warning next to the button, so that it is always in view. */
+  protected readonly endsRate = computed(
+    () => this.start().rate !== undefined && this.outlook()?.ends === true,
+  );
   /** The outlook in sentences. */
   protected readonly preview = computed(() => {
     const values = this.valid();

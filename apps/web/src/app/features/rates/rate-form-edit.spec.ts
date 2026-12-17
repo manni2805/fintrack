@@ -134,6 +134,8 @@ describe('B07 form of a savings rate to edit', () => {
       await pick(choice);
       await type(name, text);
       expect(warning(root)).toBe('This change ends the savings rate.');
+      // In view with the button, also while the sheet is scrolled.
+      expect(root.querySelector('.pn-sheet-actions pn-banner[tone="warning"]')).not.toBeNull();
       const submit = root.querySelector('button[type="submit"]');
       expect(root.querySelector('.ft-rate-preview')?.id).toBe(
         submit?.getAttribute('aria-describedby'),
