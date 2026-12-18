@@ -7,7 +7,7 @@ import { pdfContent } from '../pdf-text.js';
 import type { Person } from './account-support.js';
 import { BookingsTestApp } from './booking-support.js';
 import { fieldCodes } from './goal-support.js';
-import { seedAccount, seedBooking, seedGoal, seedRate, seedUser } from './support.js';
+import { auditEvents, seedAccount, seedBooking, seedGoal, seedRate, seedUser } from './support.js';
 
 /** Reads the body as bytes, whatever its type. */
 const binary = (response: Response, done: (error: Error | null, body: Buffer) => void) => {
@@ -34,7 +34,8 @@ describe('exporting bookings (B11)', () => {
   beforeAll(() => t.start());
   afterAll(() => t.stop());
   beforeEach(async () => {
-    // Every test starts without a stored language.
+    // Every test starts with fresh limits and without a stored language.
+    await t.dataSource.query('DELETE FROM rate_limit_counter');
     await t.dataSource.query('UPDATE user_preferences SET language_code = NULL');
     hid = await t.household();
     account = await seedAccount(t.app, hid, { name: 'Tagesgeld' });
@@ -314,6 +315,9 @@ describe('exporting bookings (B11)', () => {
   });
 
   describe('limits', () => {
+    /** Moves the clock to the start of the next window of this length. */
+    const startOfWindow = (windowMs: number) =>
+      t.clock.advance(windowMs - (t.clock.now().getTime() % windowMs));
     /** `count` deposits of 1 cent in one statement. */
     const seedMany = (count: number) =>
       t.dataSource.query(
@@ -343,6 +347,90 @@ describe('exporting bookings (B11)', () => {
       });
       // A narrower filter fits again.
       expect((await exportOf('viewer', '?format=csv&year=2026&month=12')).status).toBe(200);
+    });
+
+    it('allows 10 exports a minute per account', async () => {
+      startOfWindow(60_000);
+      for (let i = 0; i < 10; i++)
+        expect((await exportOf('viewer', '?format=csv')).status).toBe(200);
+      const limited = await exportOf('viewer', '?format=csv');
+      expect(limited.status).toBe(429);
+      expect(limited.headers['retry-after']).toBe('60');
+      expect((await exportOf('editor', '?format=csv')).status).toBe(200);
+      t.clock.advance(60_000);
+      expect((await exportOf('viewer', '?format=csv')).status).toBe(200);
+    });
+
+    it('allows 60 exports an hour per account', async () => {
+      startOfWindow(60 * 60_000);
+      const from = (address: string) =>
+        exportOf('viewer', '?format=csv').set('X-Forwarded-For', address);
+      // From another address each minute, so only the limits of the account count.
+      for (let minute = 0; minute < 6; minute++) {
+        for (let i = 0; i < 10; i++) expect((await from(`192.0.2.${minute}`)).status).toBe(200);
+        t.clock.advance(60_000);
+      }
+      const limited = await from('192.0.2.99');
+      expect(limited.status).toBe(429);
+      expect(limited.headers['retry-after']).toBe(String(54 * 60));
+      t.clock.advance(54 * 60_000);
+      expect((await from('192.0.2.99')).status).toBe(200);
+    });
+
+    it('allows 30 exports in 15 minutes per client address', async () => {
+      startOfWindow(15 * 60_000);
+      const from = (person: Person, householdId = hid) =>
+        exportOf(person, '?format=csv', householdId).set('X-Forwarded-For', '198.51.100.7');
+      for (const person of ['admin', 'editor', 'viewer'] as const) {
+        for (let i = 0; i < 10; i++) expect((await from(person)).status).toBe(200);
+      }
+      const own = t.users.stranger.householdId;
+      const limited = await from('stranger', own);
+      expect(limited.status).toBe(429);
+      expect(limited.headers['retry-after']).toBe(String(15 * 60));
+      expect(JSON.parse(body(limited).toString('utf8'))).toMatchObject({
+        code: ErrorCode.RATE_LIMITED,
+      });
+      const elsewhere = exportOf('stranger', '?format=csv', own).set(
+        'X-Forwarded-For',
+        '198.51.100.8',
+      );
+      expect((await elsewhere).status).toBe(200);
+    });
+  });
+
+  describe('audit', () => {
+    it('records each successful export with its format and number of bookings', async () => {
+      await seed();
+      await seed({}, goal, 1);
+      for (const query of [
+        `?format=pdf&goalId=${goal}`,
+        '?format=csv&year=2024',
+        '?format=csv&cycleNo=1',
+      ]) {
+        await exportOf('viewer', query);
+        t.clock.advance(1_000);
+      }
+      // The export that failed (a cycle without a goal) is not recorded.
+      const events = (await auditEvents(t.app, 'bookings.exported')).filter(
+        (event) => event.household_id === hid,
+      );
+      expect(events).toEqual([
+        {
+          actor_user_id: t.users.viewer.id,
+          household_id: hid,
+          target_type: 'household',
+          target_id: hid,
+          meta: { format: 'pdf', rows: 2 },
+        },
+        {
+          actor_user_id: t.users.viewer.id,
+          household_id: hid,
+          target_type: 'household',
+          target_id: hid,
+          meta: { format: 'csv', rows: 0 },
+        },
+      ]);
     });
   });
 });

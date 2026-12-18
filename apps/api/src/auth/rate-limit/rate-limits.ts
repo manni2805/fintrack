@@ -127,6 +127,17 @@ export const RATE_LIMITS = {
     limit: 50,
     windowMs: 60 * MINUTE,
   },
+  /**
+   * `GET /api/households/:hid/bookings/export` per account: a PDF of 10,000 bookings takes
+   * seconds of CPU and a few hundred MB, so a user can start a few in a row but not flood the
+   * instance (B11).
+   */
+  bookingExportAccount: [
+    { name: 'bookingExport.account.1m', limit: 10, windowMs: MINUTE },
+    { name: 'bookingExport.account.1h', limit: 60, windowMs: 60 * MINUTE },
+  ],
+  /** The same per client address, from every account together. */
+  bookingExportIp: { name: 'bookingExport.ip', limit: 30, windowMs: 15 * MINUTE },
 } as const satisfies Record<string, RateLimit | readonly RateLimit[]>;
 
 /** Windows older than this are over for every limit and are deleted by the clean-up. */

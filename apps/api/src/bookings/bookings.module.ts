@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AuditModule } from '../audit/audit.module.js';
+import { AuthModule } from '../auth/auth.module.js';
 import { HouseholdAccessModule } from '../households/access/household-access.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { BookingsController } from './bookings.controller.js';
@@ -10,7 +12,7 @@ import { HouseholdBookingsController } from './household-bookings.controller.js'
 
 /** The deposits and withdrawals of the savings goals, their cycles and their export. */
 @Module({
-  imports: [HouseholdAccessModule, NotificationsModule],
+  imports: [AuditModule, AuthModule, HouseholdAccessModule, NotificationsModule],
   controllers: [HouseholdBookingsController, BookingsController, GoalCyclesController],
   providers: [BookingsService, BookingsExportService, DeletedCleanup],
 })

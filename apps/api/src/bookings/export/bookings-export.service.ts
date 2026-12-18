@@ -9,6 +9,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager, In } from 'typeorm';
 import { Account } from '../../accounts/account.entity.js';
+import { AuditService } from '../../audit/audit.service.js';
 import { CLOCK, type Clock } from '../../common/clock.js';
 import { Goal } from '../../goals/goal.entity.js';
 import type { HouseholdContext } from '../../households/access/household-access.js';
@@ -50,13 +51,14 @@ interface RawRow {
 
 /**
  * The bookings of a household as CSV or PDF (B11, ADR 0004, ADR 0016): the same bookings the list
- * shows with the same filters, newest first.
+ * shows with the same filters, newest first. Exports are audited; bookings themselves are not.
  */
 @Injectable()
 export class BookingsExportService {
   constructor(
     private readonly dataSource: DataSource,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly audit: AuditService,
   ) {}
 
   async export(
@@ -71,6 +73,14 @@ export class BookingsExportService {
       this.read(manager, household, query, acceptLanguage, createdAt),
     );
     const body = query.format === 'csv' ? bookingsCsv(document) : await bookingsPdf(document);
+    await this.audit.record({
+      action: 'bookings.exported',
+      actorUserId: household.userId,
+      householdId: household.householdId,
+      target: { type: 'household', id: household.householdId },
+      // Never the filter or the content: the number of rows says enough.
+      meta: { format: query.format, rows: document.rows.length },
+    });
     return {
       body,
       contentType: CONTENT_TYPE[query.format],

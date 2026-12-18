@@ -3,7 +3,7 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { uuidv7 } from '../common/uuid.js';
 
-/** The security events FinTrack records so far (ADR 0012, ADR 0011). */
+/** The security events FinTrack records so far (ADR 0012, ADR 0011), and the exports of data. */
 export type AuditAction =
   | 'setup.completed'
   | 'auth.signUp'
@@ -40,6 +40,7 @@ export type AuditAction =
   | 'invitation.household.mailFailed'
   | 'invitation.household.revoked'
   | 'invitation.household.accepted'
+  | 'bookings.exported'
   | 'rateLimit.exceeded';
 
 /** What an audit event is about (`audit_event.target_type`). */

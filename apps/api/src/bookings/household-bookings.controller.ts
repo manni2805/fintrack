@@ -20,6 +20,9 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { RateLimiter, perAddress } from '../auth/rate-limit/rate-limiter.js';
+import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
+import { clientAddress } from '../http/client-address.js';
 import {
   CurrentHousehold,
   HouseholdAction,
@@ -45,6 +48,7 @@ export class HouseholdBookingsController {
   constructor(
     private readonly bookings: BookingsService,
     private readonly exports: BookingsExportService,
+    private readonly limiter: RateLimiter,
   ) {}
 
   @Get()
@@ -88,7 +92,7 @@ export class HouseholdBookingsController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'The bookings of the list as a CSV or PDF file (B11)',
-    description: `The bookings that \`GET /api/households/{hid}/bookings\` lists with the same filters, all of them, newest booking date first, in the language of \`lang\` (ADR 0004, ADR 0016). The account column only for a member who may see the accounts. At most ${EXPORT_MAX_BOOKINGS} bookings.`,
+    description: `The bookings that \`GET /api/households/{hid}/bookings\` lists with the same filters, all of them, newest booking date first, in the language of \`lang\` (ADR 0004, ADR 0016). The account column only for a member who may see the accounts. At most ${EXPORT_MAX_BOOKINGS} bookings. Per account 10 a minute and 60 an hour, per client address 30 in 15 minutes. Every export is audited with its format and number of bookings.`,
   })
   @ApiProduces('text/csv', 'application/pdf')
   @ApiOkResponse({
@@ -116,12 +120,21 @@ export class HouseholdBookingsController {
       `EXPORT_TOO_LARGE with \`limit\` (${EXPORT_MAX_BOOKINGS}) and \`count\`: the filter matches more bookings.`,
     ),
   })
+  @ApiResponse({ status: 429, ...problemResponse('RATE_LIMITED, with Retry-After.') })
   async exportBookings(
     @CurrentHousehold() household: HouseholdContext,
     @Query() query: BookingExportQueryDto,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
+    const ip = clientAddress(request);
+    await this.limiter.consume(
+      [
+        ...RATE_LIMITS.bookingExportAccount.map((limit) => ({ limit, subject: household.userId })),
+        perAddress(RATE_LIMITS.bookingExportIp, ip),
+      ],
+      ip,
+    );
     const file = await this.exports.export(household, query, request.headers['accept-language']);
     // Sent as a stream: Express adds no ETag, and the file is never stored anyway.
     response.setHeader('Content-Type', file.contentType);
