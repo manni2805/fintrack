@@ -14,8 +14,8 @@ import { inTimeZone } from './time-zone.js';
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * The daily run of the reminders (ADR 0026): `rateReminder` and `goalDue`, after the savings rates
- * run, on the same timer (06:00 Europe/Berlin), under a lock of its own.
+ * The daily run of the reminders (ADR 0026): `rateReminder`, `goalDue` and `accountAttention`,
+ * after the savings rates run, on the same timer (06:00 Europe/Berlin), under a lock of its own.
  * The clock of the tests is 2026-12-14T09:00Z, 10:00 in Berlin.
  */
 describe('the daily run of the notifications', () => {
@@ -138,14 +138,56 @@ describe('the daily run of the notifications', () => {
     });
   });
 
+  describe('accountAttention', () => {
+    it('tells once an account needs “Check balance”', async () => {
+      const stale = await seedAccount(t.app, hid, {
+        name: 'Depot',
+        balanceUpdatedAt: new Date('2026-11-13T08:00:00Z'),
+      });
+      await seedAccount(t.app, hid, { balanceUpdatedAt: new Date('2026-11-15T08:00:00Z') });
+      await seedAccount(t.app, hid, {
+        balanceUpdatedAt: new Date('2026-10-01T08:00:00Z'),
+        attentionIgnoredAt: new Date('2026-12-01T08:00:00Z'),
+      });
+      await run.run();
+      const rows = await of('accountAttention');
+      expect(t.people(rows)).toEqual(['admin', 'editor', 'viewer']);
+      expect(rows.map((row) => row.subjectId)).toEqual([stale, stale, stale]);
+      expect(rows[0]).toMatchObject({
+        // 30 days after the balance was set, in Berlin.
+        aboutDate: '2026-12-13',
+        params: { accountName: 'Depot', date: '2026-11-13' },
+        target: { accountId: stale },
+      });
+    });
+
+    it('tells only admins while the accounts are not shared', async () => {
+      const hidden = await t.household({ balances: false });
+      await seedAccount(t.app, hidden, { balanceUpdatedAt: new Date('2026-10-01T08:00:00Z') });
+      await run.run();
+      expect(t.people(await of('accountAttention', hidden))).toEqual(['admin']);
+    });
+
+    it('tells again when the reminder was ignored and is due again', async () => {
+      const ignored = await seedAccount(t.app, hid, {
+        balanceUpdatedAt: new Date('2026-09-01T08:00:00Z'),
+        attentionIgnoredAt: new Date('2026-11-01T08:00:00Z'),
+      });
+      await run.run();
+      const days = (await of('accountAttention')).filter((row) => row.subjectId === ignored);
+      expect(days.map((row) => row.aboutDate)).toEqual(['2026-12-01', '2026-12-01', '2026-12-01']);
+    });
+  });
+
   it('makes nothing twice, in a second run or on the next day', async () => {
     await seedRate(t.app, hid, await goal({ dueDate: '2026-12-20' }), { startDate: '2026-12-15' });
+    await seedAccount(t.app, hid, { balanceUpdatedAt: new Date('2026-10-01T08:00:00Z') });
     const first = await run.run();
-    expect(first.created).toBeGreaterThanOrEqual(6);
+    expect(first.created).toBeGreaterThanOrEqual(9);
     const mine = async () =>
       (await t.storedNotifications()).filter((row) => row.householdId === hid).length;
     const count = await mine();
-    expect(count).toBe(6);
+    expect(count).toBe(9);
     expect(await run.run()).toMatchObject({ skipped: false, created: 0 });
     await at(new Date('2026-12-14T23:30:00Z'), () => run.run());
     expect(await mine()).toBe(count);

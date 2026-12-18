@@ -1,6 +1,15 @@
-import { NOTIFICATION_LEADS, rateToday } from '@fintrack/shared';
+import {
+  BALANCE_CHECK_DAYS,
+  NOTIFICATION_LEADS,
+  RATES_TIME_ZONE,
+  balanceCheckFrom,
+  calendarDateIn,
+  needsBalanceCheck,
+  rateToday,
+} from '@fintrack/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
+import { Account } from '../accounts/account.entity.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { readSavedGoals } from '../goals/saved-goals.js';
 import { lockHousehold } from '../households/access/household-access.js';
@@ -34,11 +43,13 @@ const plusDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
+const berlinDate = (instant: Date) => calendarDateIn(RATES_TIME_ZONE, instant);
 
 /**
  * The daily reminders (data model: jobs `notify.*`, ADR 0026): `rateReminder` for the next deposit
- * of an active rate and `goalDue` for a goal that is not reached, when the date is at most the
- * user's lead time ahead.
+ * of an active rate, `goalDue` for a goal that is not reached, both when the date is at most the
+ * user's lead time ahead, and `accountAttention` once an account needs “Check balance”. `RatesRun`
+ * starts it after its own run, on the same timer and at the start of the API.
  *
  * The run holds an advisory lock of its own; a second process skips. Each household is done in its
  * own transaction under its lock, like a write of a user, so one that fails does not stop the
@@ -84,19 +95,23 @@ export class NotificationsRun {
   private async remindAll(result: NotificationsRunResult): Promise<void> {
     const now = this.clock.now();
     const today = rateToday(now);
+    const unchecked = new Date(now.getTime() - BALANCE_CHECK_DAYS * DAY);
     // Every household that may have something to tell; the transaction decides.
     const households = (await this.dataSource.query(
       `SELECT household_id FROM rate WHERE status = 'active'
        UNION SELECT household_id FROM goal WHERE due_date > $1 AND due_date <= $2
+       UNION SELECT household_id FROM account
+              WHERE balance_updated_at < $3
+                AND (attention_ignored_at IS NULL OR attention_ignored_at < $3)
        ORDER BY household_id`,
-      [today, plusDays(today, MAX_LEAD)],
+      [today, plusDays(today, MAX_LEAD), unchecked],
     )) as { household_id: string }[];
     result.households = households.length;
     for (const { household_id: householdId } of households) {
       try {
         result.created += await this.dataSource.transaction(async (manager) => {
           await lockHousehold(manager, householdId);
-          const drafts = await this.drafts(manager, householdId, today);
+          const drafts = await this.drafts(manager, householdId, today, now);
           return this.notifications.notify(manager, householdId, drafts);
         });
       } catch (error) {
@@ -112,6 +127,7 @@ export class NotificationsRun {
     manager: EntityManager,
     householdId: string,
     today: string,
+    now: Date,
   ): Promise<NotificationDraft[]> {
     const drafts: NotificationDraft[] = [];
     const ahead = (date: string | null): date is string =>
@@ -156,6 +172,21 @@ export class NotificationsRun {
       });
     }
 
+    for (const account of await manager.findBy(Account, { householdId })) {
+      const times = {
+        balanceUpdatedAt: account.balanceUpdatedAt.toISOString(),
+        attentionIgnoredAt: account.attentionIgnoredAt?.toISOString() ?? null,
+      };
+      if (!needsBalanceCheck(times, now)) continue;
+      drafts.push({
+        kind: 'accountAttention',
+        subjectId: account.id,
+        // The day it began to need the check: once per such time, not once a day.
+        aboutDate: berlinDate(balanceCheckFrom(times)),
+        params: { accountName: account.name, date: berlinDate(account.balanceUpdatedAt) },
+        target: { accountId: account.id },
+      });
+    }
     return drafts;
   }
 }
