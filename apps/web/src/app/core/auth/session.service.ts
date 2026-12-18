@@ -280,8 +280,8 @@ export class SessionService {
     this.meState.update((me) => me && { ...me, user });
   }
 
-  /** S16: the preferences after `PATCH /api/me/preferences`. */
-  updatePreferences(preferences: PreferencesResponse): void {
+  /** S16: the preferences after `PATCH /api/me/preferences`; the notification settings are not kept here. */
+  updatePreferences(preferences: Omit<PreferencesResponse, 'notifications'>): void {
     this.meState.update(
       (me) =>
         me && {

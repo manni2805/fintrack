@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { ErrorCode, type PreferencesResponse } from '@fintrack/shared';
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  ErrorCode,
+  type PreferencesResponse,
+} from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane/toast';
 import {
   LEVEL_1,
@@ -111,6 +115,7 @@ describe('S16 Settings', () => {
     accent: 'petrol',
     palette: 'standard',
     language: 'en',
+    notifications: DEFAULT_NOTIFICATION_PREFERENCES,
     ...change,
   });
 

@@ -13,10 +13,14 @@ import {
   type Theme,
 } from '@fintrack/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsIn, IsNotEmpty, IsString, IsUUID } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsIn, IsNotEmpty, IsObject, IsString, IsUUID, ValidateNested } from 'class-validator';
 import { IfPresent, MaxCodePoints, OneLine } from '../../http/dto-fields.js';
 import { NAME_MAX_LENGTH } from '../../instance/dto/setup-request.dto.js';
+import {
+  NotificationPreferencesDto,
+  NotificationPreferencesUpdateDto,
+} from '../../notifications/dto/notification-preferences.dto.js';
 
 export class SessionInfoDto implements SessionInfo {
   @ApiProperty({ format: 'uuid', description: 'Random id; never the internal session id.' })
@@ -71,6 +75,9 @@ export class PreferencesResponseDto implements PreferencesResponse {
     description: 'null until chosen: the device language applies.',
   })
   language!: Language | null;
+
+  @ApiProperty({ type: NotificationPreferencesDto })
+  notifications!: NotificationPreferencesDto;
 }
 
 /** Only the fields to change; `null` is not a value of any of them. */
@@ -102,6 +109,17 @@ export class PreferencesUpdateRequestDto implements PreferencesUpdateRequest {
   @IfPresent()
   @IsIn(LANGUAGES)
   language?: Language;
+
+  @ApiPropertyOptional({
+    type: NotificationPreferencesUpdateDto,
+    description:
+      'Only the keys to change; the others keep their value. Unknown keys are refused (UNKNOWN_FIELD).',
+  })
+  @IfPresent()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => NotificationPreferencesUpdateDto)
+  notifications?: NotificationPreferencesUpdateDto;
 }
 
 export class ProfileUpdateRequestDto implements ProfileUpdateRequest {

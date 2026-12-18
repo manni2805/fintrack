@@ -73,7 +73,7 @@ export class MeController {
   @ApiOperation({
     summary: 'Change the own preferences',
     description:
-      'Only the fields sent change. Notification settings, page views and layouts come with their screens.',
+      'Only the fields sent change; notification settings are merged per key. Page views and layouts come with their screens.',
   })
   @ApiOkResponse({ type: PreferencesResponseDto })
   @ApiResponse({ status: 400, ...problemResponse('VALIDATION_FAILED') })

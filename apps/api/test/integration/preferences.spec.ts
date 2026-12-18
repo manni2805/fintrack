@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { ErrorCode } from '@fintrack/shared';
+import { DEFAULT_NOTIFICATION_PREFERENCES, ErrorCode } from '@fintrack/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -75,6 +75,7 @@ describe('own preferences and profile (S15, S16, B17)', () => {
         accent: 'petrol',
         palette: 'standard',
         language: null,
+        notifications: DEFAULT_NOTIFICATION_PREFERENCES,
       });
     });
 
@@ -98,6 +99,7 @@ describe('own preferences and profile (S15, S16, B17)', () => {
         accent: 'berry',
         palette: 'standard',
         language: null,
+        notifications: DEFAULT_NOTIFICATION_PREFERENCES,
       });
       const second = await patchPreferences(session, { palette: 'soft', language: 'en' });
       expect(second.body).toEqual({
@@ -106,6 +108,7 @@ describe('own preferences and profile (S15, S16, B17)', () => {
         accent: 'berry',
         palette: 'soft',
         language: 'en',
+        notifications: DEFAULT_NOTIFICATION_PREFERENCES,
       });
       expect((await getPreferences(session)).body).toEqual(second.body);
       const me = await request(server)
@@ -166,7 +169,7 @@ describe('own preferences and profile (S15, S16, B17)', () => {
       [{ language: null }, 'language', 'IS_IN'],
       [{ activeHouseholdId: 'not-a-uuid' }, 'activeHouseholdId', 'IS_UUID'],
       [{ activeHouseholdId: null }, 'activeHouseholdId', 'IS_UUID'],
-      [{ notifications: { email: true } }, 'notifications', 'UNKNOWN_FIELD'],
+      [{ notifications: { email: true } }, 'notifications.email', 'UNKNOWN_FIELD'],
       [{ userId: randomUUID() }, 'userId', 'UNKNOWN_FIELD'],
     ])('rejects %j', async (body, field, code) => {
       const user = await seedUser(app, { email: `reject-${++ipCounter}@example.org` });

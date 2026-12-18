@@ -2630,7 +2630,7 @@
         ]
       },
       "patch": {
-        "description": "Only the fields sent change. Notification settings, page views and layouts come with their screens.",
+        "description": "Only the fields sent change; notification settings are merged per key. Page views and layouts come with their screens.",
         "operationId": "updatePreferences",
         "parameters": [],
         "requestBody": {
@@ -5793,6 +5793,87 @@
           "name"
         ]
       },
+      "LeadSettingDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "lead": {
+            "type": "number",
+            "enum": [
+              1,
+              3,
+              7
+            ],
+            "description": "Days before the date."
+          }
+        },
+        "required": [
+          "on",
+          "lead"
+        ]
+      },
+      "NotificationPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "rateReminder": {
+            "description": "Default `{ on: true, lead: 1 }`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeadSettingDto"
+              }
+            ]
+          },
+          "rateExecuted": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "goalDue": {
+            "description": "Default `{ on: true, lead: 7 }`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeadSettingDto"
+              }
+            ]
+          },
+          "goalReached": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "accountAttention": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "householdActivity": {
+            "type": "boolean",
+            "description": "Default `true`. Its notifications come later."
+          },
+          "exemption80": {
+            "type": "boolean",
+            "description": "Default `true`. Its notifications come later."
+          },
+          "lockScreen": {
+            "type": "string",
+            "enum": [
+              "full",
+              "noAmounts",
+              "minimal"
+            ],
+            "description": "For Web Push, which comes later. Default `noAmounts`."
+          }
+        },
+        "required": [
+          "rateReminder",
+          "rateExecuted",
+          "goalDue",
+          "goalReached",
+          "accountAttention",
+          "householdActivity",
+          "exemption80",
+          "lockScreen"
+        ]
+      },
       "PreferencesResponseDto": {
         "type": "object",
         "properties": {
@@ -5834,6 +5915,9 @@
             ],
             "nullable": true,
             "description": "null until chosen: the device language applies."
+          },
+          "notifications": {
+            "$ref": "#/components/schemas/NotificationPreferencesDto"
           }
         },
         "required": [
@@ -5841,8 +5925,43 @@
           "theme",
           "accent",
           "palette",
-          "language"
+          "language",
+          "notifications"
         ]
+      },
+      "NotificationPreferencesUpdateDto": {
+        "type": "object",
+        "properties": {
+          "rateReminder": {
+            "$ref": "#/components/schemas/LeadSettingDto"
+          },
+          "rateExecuted": {
+            "type": "boolean"
+          },
+          "goalDue": {
+            "$ref": "#/components/schemas/LeadSettingDto"
+          },
+          "goalReached": {
+            "type": "boolean"
+          },
+          "accountAttention": {
+            "type": "boolean"
+          },
+          "householdActivity": {
+            "type": "boolean"
+          },
+          "exemption80": {
+            "type": "boolean"
+          },
+          "lockScreen": {
+            "type": "string",
+            "enum": [
+              "full",
+              "noAmounts",
+              "minimal"
+            ]
+          }
+        }
       },
       "PreferencesUpdateRequestDto": {
         "type": "object",
@@ -5881,6 +6000,14 @@
             "enum": [
               "de",
               "en"
+            ]
+          },
+          "notifications": {
+            "description": "Only the keys to change; the others keep their value. Unknown keys are refused (UNKNOWN_FIELD).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationPreferencesUpdateDto"
+              }
             ]
           }
         }
