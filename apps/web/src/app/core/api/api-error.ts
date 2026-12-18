@@ -49,6 +49,28 @@ export function toApiError(error: unknown): ApiError {
   return new ApiError(error.status, body.code, body.params, body.errors ?? {}, retryAfter);
 }
 
+/**
+ * A request for a file (`responseType: 'blob'`) gets its error body as a `Blob` too: this reads it,
+ * so that `toApiError()` finds the problem in it. Anything else is returned unchanged; a body that
+ * is no JSON becomes none.
+ */
+export async function readFileError(error: unknown): Promise<unknown> {
+  if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) return error;
+  let body: unknown = null;
+  try {
+    body = JSON.parse(await error.error.text());
+  } catch {
+    // E.g. the error page of a proxy.
+  }
+  return new HttpErrorResponse({
+    error: body,
+    headers: error.headers,
+    status: error.status,
+    statusText: error.statusText,
+    url: error.url ?? undefined,
+  });
+}
+
 /** `Retry-After` in whole seconds: a number of seconds or an HTTP date; `null` when absent. */
 export function retryAfterSeconds(value: string | null, now = Date.now()): number | null {
   if (value === null || value.trim() === '') return null;
