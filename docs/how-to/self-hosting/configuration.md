@@ -121,7 +121,7 @@ To rotate it (e.g. after the file may have leaked):
 
 ## Logs
 
-`LOG_LEVEL` (default `info`) sets the API's verbosity. The API writes one JSON line per event to stdout; each request is logged with method, route pattern (no IDs or query), status and duration. Logs never contain cookies, tokens, passwords, the pepper, request bodies or client addresses; properties named like session ids, e-mail addresses, IBANs, amounts, IP addresses, keys, credentials or hashes are masked. An unexpected error is logged with its name, the SQLSTATE of a database error and its stack frames – never its message, which can quote values of the request. `web` logs time, method, path, status, size and duration – no addresses, no query strings, no user agent.
+`LOG_LEVEL` (default `info`) sets the API's verbosity. The API writes one JSON line per event to stdout; each request is logged with method, route pattern (no IDs or query), status and duration. Logs never contain cookies, tokens, passwords, the pepper, request bodies or client addresses; properties named like session ids, e-mail addresses, IBANs, amounts, IP addresses, keys, credentials or hashes are masked. An unexpected error is logged at level `error` with its name, the SQLSTATE of a database error and its stack frames – never its message, which can quote values of the request. An expected `503` (the PDF export is busy, or an invitation mail could not be sent) is logged at level `warn` as `Answered with an expected server error` with status and code only. `web` logs time, method, path, status, size and duration – no addresses, no query strings, no user agent.
 
 ## Container hardening
 

@@ -116,6 +116,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- Expected `503` answers – the PDF export is busy (`EXPORT_BUSY`) or an invitation mail could not be sent (`MAIL_DELIVERY_FAILED`, whose cause the mail service logs itself) – are logged as a warning `Answered with an expected server error` with status and code, no longer as `Unexpected error` with a stack trace. Alerts on `"level":"error"` now fire only for real faults.
 - A savings rate that runs “Until the goal” says “Ends because the goal is reached” once that is so, instead of announcing a next deposit that would not be booked (S03).
 - Leaving or dissolving a household is not sent again by itself after signing in again (D02), like deleting the user account: a message says that the user is still a member, or that the household still exists, and the user decides again (ADR 0005).
 - Household, Profile and Settings (S13, S15, S16) have a large title and no Back button from 840 px, where the sidebar opens them directly. On the phone, opened from “More”, they keep Back.
