@@ -7,7 +7,8 @@ import { toProblem } from './problem.js';
 /**
  * Answers every error as `application/problem+json` (RFC 9457, ADR 0017). Unexpected errors are
  * logged without their message (ADR 0019), because PostgreSQL and TypeORM messages quote values of
- * the request; the client gets INTERNAL_ERROR without details.
+ * the request; the client gets INTERNAL_ERROR without details. Expected server errors (an
+ * `ApiException` with a 5xx status) are logged as a warning with status and code only.
  */
 const SQLSTATE = /^[0-9A-Z]{5}$/;
 
@@ -42,14 +43,25 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
     const problem = toProblem(exception);
-    if (problem.status >= 500) {
-      this.logger.error('Unexpected error', describeError(exception));
-    }
+    if (problem.status >= 500) this.logServerError(exception, problem.status);
     if (response.headersSent) return;
     if (exception instanceof ApiException) {
       for (const [name, value] of Object.entries(exception.headers))
         response.setHeader(name, value);
     }
     response.status(problem.status).type(PROBLEM_CONTENT_TYPE).send(JSON.stringify(problem));
+  }
+
+  /**
+   * An `ApiException` with a 5xx status is an answer the API gives on purpose (`503 EXPORT_BUSY`,
+   * `503 MAIL_DELIVERY_FAILED`, whose cause the mail service logs itself): a warning with status
+   * and code, never params, message or stack. Anything else is an unexpected error.
+   */
+  private logServerError(exception: unknown, status: number): void {
+    if (exception instanceof ApiException) {
+      this.logger.warn('Answered with an expected server error', { status, code: exception.code });
+    } else {
+      this.logger.error('Unexpected error', describeError(exception));
+    }
   }
 }
