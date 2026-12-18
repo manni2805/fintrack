@@ -152,8 +152,20 @@ describe('notification schema', () => {
     expect(await count(user)).toBe(3);
   });
 
+  it('accepts the household activity', async () => {
+    const user = await insertUser();
+    const id = await insertNotification(user, await insertHousehold(user), {
+      kind: 'householdActivity',
+      params: { change: 'joined', memberName: 'Anna' },
+      target: { memberId: randomUUID() },
+    });
+    expect(await dataSource.getRepository(Notification).findOneByOrFail({ id })).toMatchObject({
+      kind: 'householdActivity',
+    });
+  });
+
   it.each<[string, Partial<Notification>, RegExp]>([
-    ['an unknown kind', { kind: 'householdActivity' as never }, /ck_notification_kind/],
+    ['an unknown kind', { kind: 'exemption80' as never }, /ck_notification_kind/],
     ['params that are no object', { params: [] as never }, /ck_notification_params/],
     ['a target that is no object', { target: 'goal' as never }, /ck_notification_target/],
     ['a day before 2000', { aboutDate: '1999-12-31' }, /ck_notification_about_date_range/],
