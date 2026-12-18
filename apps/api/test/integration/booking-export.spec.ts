@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { ErrorCode } from '@fintrack/shared';
 import request, { type Response } from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ExclusiveSlot } from '../../src/bookings/export/exclusive-slot.js';
+import { PDF_RENDER_SLOT } from '../../src/bookings/export/pdf-slot.js';
 import { uuidv7 } from '../../src/common/uuid.js';
 import { pdfContent } from '../pdf-text.js';
 import type { Person } from './account-support.js';
@@ -396,6 +398,27 @@ describe('exporting bookings (B11)', () => {
         '198.51.100.8',
       );
       expect((await elsewhere).status).toBe(200);
+    });
+  });
+
+  describe('one PDF at a time', () => {
+    // The 503 after 20 seconds is covered by the unit tests of the slot: waiting that long here, or
+    // faking the timers of the whole process with its database pool, would cost more than it shows.
+    it('lets a PDF wait for the one before it, and never a CSV', async () => {
+      await seed();
+      const slot = t.app.get<ExclusiveSlot>(PDF_RENDER_SLOT);
+      let release!: () => void;
+      const held = slot.run(() => new Promise<void>((resolve) => (release = resolve)));
+
+      expect((await exportOf('viewer', '?format=csv')).status).toBe(200);
+      const pdf = exportOf('viewer', '?format=pdf').then((response) => response);
+      await vi.waitFor(() => expect(slot.waiting).toBe(1), { timeout: 5_000 });
+      release();
+      await held;
+      const response = await pdf;
+      expect(response.status).toBe(200);
+      expect(pdfContent(body(response)).pages).toHaveLength(1);
+      expect(slot.waiting).toBe(0);
     });
   });
 

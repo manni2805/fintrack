@@ -34,7 +34,7 @@ import { BookingsService } from './bookings.service.js';
 import { BookingExportQueryDto } from './dto/booking-export.dto.js';
 import { BookingListQueryDto, BookingPageDto } from './dto/booking.dto.js';
 import { BookingCreateRequestDto, BookingWriteResponseDto } from './dto/booking-write.dto.js';
-import { BookingsExportService } from './export/bookings-export.service.js';
+import { BookingsExportService, type ExportFile } from './export/bookings-export.service.js';
 
 const notVisible = problemResponse(
   'NOT_FOUND: no such household, the user is not a member, or goals are not shared with them.',
@@ -92,7 +92,7 @@ export class HouseholdBookingsController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'The bookings of the list as a CSV or PDF file (B11)',
-    description: `The bookings that \`GET /api/households/{hid}/bookings\` lists with the same filters, all of them, newest booking date first, in the language of \`lang\` (ADR 0004, ADR 0016). The account column only for a member who may see the accounts. At most ${EXPORT_MAX_BOOKINGS} bookings. Per account 10 a minute and 60 an hour, per client address 30 in 15 minutes. Every export is audited with its format and number of bookings.`,
+    description: `The bookings that \`GET /api/households/{hid}/bookings\` lists with the same filters, all of them, newest booking date first, in the language of \`lang\` (ADR 0004, ADR 0016). The account column only for a member who may see the accounts. At most ${EXPORT_MAX_BOOKINGS} bookings. Per account 10 a minute and 60 an hour, per client address 30 in 15 minutes. One PDF at a time per API process; a PDF request waits up to 20 seconds for its turn. Every export is audited with its format and number of bookings.`,
   })
   @ApiProduces('text/csv', 'application/pdf')
   @ApiOkResponse({
@@ -121,12 +121,18 @@ export class HouseholdBookingsController {
     ),
   })
   @ApiResponse({ status: 429, ...problemResponse('RATE_LIMITED, with Retry-After.') })
+  @ApiResponse({
+    status: 503,
+    ...problemResponse(
+      'EXPORT_BUSY with Retry-After (15 seconds): the API builds one PDF at a time, and the slot did not become free within 20 seconds. CSV is never refused this way.',
+    ),
+  })
   async exportBookings(
     @CurrentHousehold() household: HouseholdContext,
     @Query() query: BookingExportQueryDto,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<StreamableFile> {
+  ): Promise<StreamableFile | undefined> {
     const ip = clientAddress(request);
     await this.limiter.consume(
       [
@@ -135,7 +141,24 @@ export class HouseholdBookingsController {
       ],
       ip,
     );
-    const file = await this.exports.export(household, query, request.headers['accept-language']);
+    // A client that goes away stops the wait for the PDF slot and the PDF itself.
+    const client = new AbortController();
+    response.on('close', () => {
+      if (!response.writableFinished) client.abort(new Error('The client closed the connection'));
+    });
+    let file: ExportFile;
+    try {
+      file = await this.exports.export(
+        household,
+        query,
+        request.headers['accept-language'],
+        client.signal,
+      );
+    } catch (error) {
+      // Nobody is left to answer; the error is no fault of the API.
+      if (client.signal.aborted) return undefined;
+      throw error;
+    }
     // Sent as a stream: Express adds no ETag, and the file is never stored anyway.
     response.setHeader('Content-Type', file.contentType);
     response.setHeader(

@@ -7,6 +7,8 @@ import { BookingsController } from './bookings.controller.js';
 import { BookingsService } from './bookings.service.js';
 import { DeletedCleanup } from './deleted-cleanup.js';
 import { BookingsExportService } from './export/bookings-export.service.js';
+import { ExclusiveSlot } from './export/exclusive-slot.js';
+import { PDF_RENDER_SLOT, PDF_WAIT_MS } from './export/pdf-slot.js';
 import { GoalCyclesController } from './goal-cycles.controller.js';
 import { HouseholdBookingsController } from './household-bookings.controller.js';
 
@@ -14,6 +16,11 @@ import { HouseholdBookingsController } from './household-bookings.controller.js'
 @Module({
   imports: [AuditModule, AuthModule, HouseholdAccessModule, NotificationsModule],
   controllers: [HouseholdBookingsController, BookingsController, GoalCyclesController],
-  providers: [BookingsService, BookingsExportService, DeletedCleanup],
+  providers: [
+    BookingsService,
+    BookingsExportService,
+    DeletedCleanup,
+    { provide: PDF_RENDER_SLOT, useFactory: () => new ExclusiveSlot(PDF_WAIT_MS) },
+  ],
 })
 export class BookingsModule {}

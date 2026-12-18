@@ -4064,7 +4064,7 @@
     },
     "/api/households/{hid}/bookings/export": {
       "get": {
-        "description": "The bookings that `GET /api/households/{hid}/bookings` lists with the same filters, all of them, newest booking date first, in the language of `lang` (ADR 0004, ADR 0016). The account column only for a member who may see the accounts. At most 10000 bookings. Per account 10 a minute and 60 an hour, per client address 30 in 15 minutes. Every export is audited with its format and number of bookings.",
+        "description": "The bookings that `GET /api/households/{hid}/bookings` lists with the same filters, all of them, newest booking date first, in the language of `lang` (ADR 0004, ADR 0016). The account column only for a member who may see the accounts. At most 10000 bookings. Per account 10 a minute and 60 an hour, per client address 30 in 15 minutes. One PDF at a time per API process; a PDF request waits up to 20 seconds for its turn. Every export is audited with its format and number of bookings.",
         "operationId": "exportBookings",
         "parameters": [
           {
@@ -4245,6 +4245,16 @@
           },
           "429": {
             "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "EXPORT_BUSY with Retry-After (15 seconds): the API builds one PDF at a time, and the slot did not become free within 20 seconds. CSV is never refused this way.",
             "content": {
               "application/problem+json": {
                 "schema": {

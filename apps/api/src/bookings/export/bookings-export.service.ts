@@ -24,7 +24,9 @@ import type { BookingExportQueryDto } from '../dto/booking-export.dto.js';
 import { bookingsCsv } from './csv.js';
 import { exportFileName } from './export-format.js';
 import type { ExportDocument, ExportRow } from './export-table.js';
+import type { ExclusiveSlot } from './exclusive-slot.js';
 import { bookingsPdf } from './pdf.js';
+import { PDF_RENDER_SLOT, inPdfSlot } from './pdf-slot.js';
 
 /** A file to download. */
 export interface ExportFile {
@@ -59,12 +61,14 @@ export class BookingsExportService {
     private readonly dataSource: DataSource,
     @Inject(CLOCK) private readonly clock: Clock,
     private readonly audit: AuditService,
+    @Inject(PDF_RENDER_SLOT) private readonly pdfSlot: ExclusiveSlot,
   ) {}
 
   async export(
     household: HouseholdContext,
     query: BookingExportQueryDto,
     acceptLanguage: string | undefined,
+    signal?: AbortSignal,
   ): Promise<ExportFile> {
     const createdAt = this.clock.now();
     // One snapshot (REPEATABLE READ, as the overview): rows, names and count fit each other.
@@ -72,7 +76,12 @@ export class BookingsExportService {
     const document = await this.dataSource.transaction('REPEATABLE READ', (manager) =>
       this.read(manager, household, query, acceptLanguage, createdAt),
     );
-    const body = query.format === 'csv' ? bookingsCsv(document) : await bookingsPdf(document);
+    // Read first, then wait for the PDF slot: a waiting request holds no connection or transaction,
+    // and a filter that fails answers at once. CSV needs no slot.
+    const body =
+      query.format === 'csv'
+        ? bookingsCsv(document)
+        : await inPdfSlot(this.pdfSlot, () => bookingsPdf(document, signal), signal);
     await this.audit.record({
       action: 'bookings.exported',
       actorUserId: household.userId,

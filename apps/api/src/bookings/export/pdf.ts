@@ -48,15 +48,23 @@ const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
  * once to count the pages, without output, and once for real, where each page is written out as
  * soon as the next one starts. The file itself (about 200 kB per 1,000 bookings) is kept in memory.
  */
-export async function bookingsPdf(document: ExportDocument): Promise<Buffer> {
-  const pages = await render(document, null);
-  return render(document, pages);
+export async function bookingsPdf(document: ExportDocument, signal?: AbortSignal): Promise<Buffer> {
+  const pages = await render(document, null, signal);
+  return render(document, pages, signal);
 }
 
 /** Lays the document out; with `pages`, writes it with the footers, else only counts its pages. */
-async function render(document: ExportDocument, pages: null): Promise<number>;
-async function render(document: ExportDocument, pages: number): Promise<Buffer>;
-async function render(document: ExportDocument, pages: number | null): Promise<number | Buffer> {
+async function render(document: ExportDocument, pages: null, signal?: AbortSignal): Promise<number>;
+async function render(
+  document: ExportDocument,
+  pages: number,
+  signal?: AbortSignal,
+): Promise<Buffer>;
+async function render(
+  document: ExportDocument,
+  pages: number | null,
+  signal?: AbortSignal,
+): Promise<number | Buffer> {
   const { language, showAccount, rows } = document;
   const texts = EXPORT_TEXTS[language];
   const pdf = new PDFDocument({
@@ -162,7 +170,11 @@ async function render(document: ExportDocument, pages: number | null): Promise<n
     });
     table.row(cells.map(({ text }) => text));
     for (const [index, row] of rows.entries()) {
-      if (index > 0 && index % ROWS_PER_TURN === 0) await nextTurn();
+      if (index > 0 && index % ROWS_PER_TURN === 0) {
+        await nextTurn();
+        // A client that has gone needs no file; stopping frees the slot for the next PDF.
+        signal?.throwIfAborted();
+      }
       table.row(
         [
           calendarDate(row.bookingDate, language),
