@@ -97,6 +97,8 @@ export class MembershipEnding {
    * The same for a member whose account is being deleted (B26, ADR 0011). Nothing refuses it: if the
    * only admin goes while others remain, the longest-standing member takes over first. The events
    * name no actor, because the user is gone once the transaction commits; `meta.reason` says why.
+   * The others are told that the admin role passed on and that a member left, without a name (ADR
+   * 0026).
    */
   async endForDeletedAccount(
     manager: EntityManager,
@@ -106,10 +108,25 @@ export class MembershipEnding {
     const role = await memberRole(manager, householdId, userId);
     const { total, admins } = await memberCounts(manager, householdId);
     if (role === 'admin' && admins <= 1 && total > 1) {
-      await this.handOver(manager, householdId, userId);
+      const promoted = await this.handOver(manager, householdId, userId);
+      await this.notifications.householdActivity(
+        manager,
+        householdId,
+        promoted.map((memberId) => ({ memberId, change: 'role', role: 'admin' })),
+        userId,
+      );
     }
     await this.invitations.revokeOf(manager, householdId, userId, null, ACCOUNT_DELETED);
     const householdDeleted = await this.remove(manager, householdId, userId, total);
+    if (!householdDeleted) {
+      await this.notifications.householdActivity(
+        manager,
+        householdId,
+        [{ memberId: userId, change: 'left' }],
+        userId,
+        { anonymous: true },
+      );
+    }
     await this.audit.record(
       {
         action: 'household.member.left',
@@ -121,12 +138,15 @@ export class MembershipEnding {
     );
   }
 
-  /** Makes the longest-standing other member an admin; `can_edit` stays, as in B22. */
+  /**
+   * Makes the longest-standing other member an admin; `can_edit` stays, as in B22. Returns who it
+   * is.
+   */
   private async handOver(
     manager: EntityManager,
     householdId: string,
     leavingId: string,
-  ): Promise<void> {
+  ): Promise<string[]> {
     const [rows] = (await manager.query(
       `UPDATE household_member SET role = 'admin'
         WHERE household_id = $1
@@ -147,6 +167,7 @@ export class MembershipEnding {
         manager,
       );
     }
+    return rows.map(({ user_id }) => user_id);
   }
 
   /**

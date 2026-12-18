@@ -200,18 +200,23 @@ export class NotificationsService {
    * switched on, the member it is about included, except `actorId`, who made the change. Call it
    * after the change, so a member who left or was removed is no longer among the recipients. Every
    * change is a subject of its own (a new id), so two changes of a member on one day are both told;
-   * a retried request changes nothing and so tells nothing.
+   * a retried request changes nothing and so tells nothing. With `anonymous` (the member's account
+   * is being deleted) it names nobody and leads to no member.
    */
   async householdActivity(
     manager: EntityManager,
     householdId: string,
     changes: readonly MembershipChange[],
     actorId: string | null,
+    options: { anonymous?: boolean } = {},
   ): Promise<number> {
     if (changes.length === 0) return 0;
-    const rows = (await manager.query('SELECT id, name FROM app_user WHERE id = ANY($1::uuid[])', [
-      [...new Set(changes.map(({ memberId }) => memberId))],
-    ])) as { id: string; name: string }[];
+    const anonymous = options.anonymous === true;
+    const rows = anonymous
+      ? []
+      : ((await manager.query('SELECT id, name FROM app_user WHERE id = ANY($1::uuid[])', [
+          [...new Set(changes.map(({ memberId }) => memberId))],
+        ])) as { id: string; name: string }[]);
     const names = new Map(rows.map(({ id, name }) => [id, name]));
     const now = this.clock.now();
     const aboutDate = rateToday(now);
@@ -229,7 +234,7 @@ export class NotificationsService {
           subjectId: uuidv7(now),
           aboutDate,
           params,
-          target: { memberId },
+          target: anonymous ? {} : { memberId },
           exceptUserId: actorId,
         };
       }),
