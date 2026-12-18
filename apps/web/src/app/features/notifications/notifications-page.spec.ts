@@ -76,7 +76,9 @@ describe('S18 notifications', () => {
     [...root.querySelectorAll('section')].map((section) => ({
       title: textOf(section.querySelector('h2')),
       rows: [...section.querySelectorAll('pn-list-row')].map((row) =>
-        ['.pn-row-title', '.pn-row-sub', '.pn-row-value'].map((c) => textOf(row.querySelector(c))),
+        ['.pn-row-title', '.ft-notification-text', '.ft-notification-meta', '.pn-row-value'].map(
+          (c) => textOf(row.querySelector(c)),
+        ),
       ),
     }));
   const twoHouseholds = () => withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()]);
@@ -91,15 +93,16 @@ describe('S18 notifications', () => {
         title: 'Today',
         rows: [
           [
-            'Upcoming savings rate New',
+            'Upcoming savings rate',
             'On 19 December, €250.00 will be paid into “Urlaub Portugal”.',
             '08:46',
+            'New',
           ],
         ],
       },
       {
         title: 'Yesterday',
-        rows: [['Goal reached', '“Auto” is fully saved: €5,000.00.', '21:05']],
+        rows: [['Goal reached', '“Auto” is fully saved: €5,000.00.', '21:05', '']],
       },
       {
         title: '10 December',
@@ -108,16 +111,22 @@ describe('S18 notifications', () => {
             'Check balance',
             'The balance of “Tagesgeld” hasn’t been updated since 10 November. Enter the current balance.',
             '06:00',
+            '',
           ],
         ],
       },
     ]);
     expect(root.querySelectorAll('pn-badge[tone="accent"]')).toHaveLength(1);
+    // The whole row is one button; its name reads title, text, time and “New” with spaces.
+    const name = textOf(root.querySelector('[data-id="a"] button.pn-row'));
+    expect(name).toBe(
+      'Upcoming savings rate On 19 December, €250.00 will be paid into “Urlaub Portugal”. 08:46 New',
+    );
   });
 
   it('names the household of each notification when the user has more than one', async () => {
     const { root } = await open(notificationList([today, earlier]), twoHouseholds());
-    const values = [...root.querySelectorAll('.pn-row-value')].map(textOf);
+    const values = [...root.querySelectorAll('.ft-notification-meta')].map(textOf);
     expect(values).toEqual(['08:46 · Private', '06:00 · Wir zwei']);
   });
 

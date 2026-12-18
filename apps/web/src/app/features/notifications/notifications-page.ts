@@ -123,20 +123,23 @@ const dayOf = (moment: string): string => {
                   @for (row of day.rows; track row.item.id) {
                     <pn-list-row
                       chevron
+                      class="ft-notification-row"
                       [title]="row.title"
-                      [subtitle]="row.body"
                       [attr.data-id]="row.item.id"
                       (click)="link.open(row.item)"
                     >
+                      <!-- Spaces Angular keeps, so the name of the row reads “title text time New”. -->
+                      <span pnSubtitle
+                        >&ngsp;<span class="ft-notification-text">{{ row.body }}</span
+                        >&ngsp;<span class="ft-notification-meta">{{ row.meta }}</span></span
+                      >
                       @if (row.unread) {
-                        <!-- A space that Angular keeps, so the name of the row reads “… rate New”. -->
-                        <span pnTitle class="ft-notification-new"
+                        <span pnValue
                           >&ngsp;<pn-badge tone="accent">{{
                             t('notifications.new')
                           }}</pn-badge></span
                         >
                       }
-                      <span pnValue class="ft-notification-meta">{{ row.meta }}</span>
                     </pn-list-row>
                   }
                 </pn-list>

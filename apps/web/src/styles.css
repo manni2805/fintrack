@@ -813,13 +813,26 @@ ft-page-header [tabindex='-1']:focus-visible {
   gap: var(--space-2);
 }
 
-/* S18: “n unread” above the days, “New” after the title of an unread row. */
+/* S18: “n unread” above the days. */
 .ft-notifications-unread {
   margin: 0;
 }
 
-.ft-notification-new {
-  margin-left: var(--space-1);
+/*
+ * S18 rows: the whole text of a notification, then “time · household” on a line of its own. Pane's
+ * ListRow cuts its subtitle after two lines; a notification is read here and nowhere else, so its
+ * rows show all of it (reported as a Pane candidate: a row with a longer text and a meta line).
+ */
+.ft-notification-row .pn-row-sub {
+  display: block;
+  overflow: visible;
+}
+.ft-notification-text,
+.ft-notification-meta {
+  display: block;
+}
+.ft-notification-meta {
+  margin-top: var(--space-1);
 }
 
 /* The bell in the headers adds no box: the icon group lays out its tooltip and button as for its other icons. */
