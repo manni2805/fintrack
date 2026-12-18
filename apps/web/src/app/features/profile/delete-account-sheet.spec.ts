@@ -83,9 +83,10 @@ describe('B26 delete account', () => {
     expect(textOf(sheet().querySelector('.pn-sheet-title'))).toBe('Delete user account');
     expect(textOf(sheet())).toContain('This can’t be undone.');
     const items = [...sheet().querySelectorAll('li')].map(textOf);
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(5);
     expect(items[0]).toBe('Your private household is deleted with everything in it.');
-    expect(items[3]).toBe('A shared household with no other member is deleted.');
+    expect(items[3]).toBe('Savings rates in shared households keep running.');
+    expect(items[4]).toBe('A shared household with no other member is deleted.');
     expect(input('currentPassword')?.autocomplete).toBe('current-password');
     expect(document.activeElement).not.toBe(input('currentPassword'));
     expect(input('code')).toBeNull();
@@ -124,7 +125,7 @@ describe('B26 delete account', () => {
 
   it('works without the answers it has asked for', async () => {
     await openSheet({ known: mfaStatus(), fresh: null, households: null });
-    expect(sheet().querySelectorAll('li')).toHaveLength(4);
+    expect(sheet().querySelectorAll('li')).toHaveLength(5);
     expect(input('code')).not.toBeNull();
     expect(sheet().querySelector('.pn-banner-danger')).toBeNull();
   });

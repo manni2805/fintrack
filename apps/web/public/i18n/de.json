@@ -525,12 +525,56 @@
     "count": "{n, plural, one {# Sparrate} other {# Sparraten}}",
     "next": "Nächste: {date}",
     "until": {
-      "goal": "Bis zum Ziel",
+      "goal": "Bis Ziel",
       "date": "Bis {date}",
-      "count": "{n, plural, one {# Einzahlung} other {# Einzahlungen}}"
+      "count": "{n}-mal"
     },
-    "booked": "{n, plural, one {{amount} in # Einzahlung gebucht} other {{amount} in # Einzahlungen gebucht}}",
-    "ended": "Beendet"
+    "booked": "{n, plural, one {{amount} in # Einzahlung} other {{amount} in # Einzahlungen}}",
+    "ended": "Beendet",
+    "preview": {
+      "first": "Die erste Einzahlung wird sofort gebucht.",
+      "booked": "{n, plural, one {# Einzahlung wird sofort gebucht.} other {# Einzahlungen werden sofort gebucht.}}",
+      "endsAfter": "Danach ist die Sparrate beendet.",
+      "endsNow": "Mit dieser Änderung endet die Sparrate.",
+      "last": "Weitere Einzahlungen folgen nicht.",
+      "reached": "Das Ziel ist schon erreicht. Die Sparrate endet ohne weitere Einzahlung.",
+      "until": {
+        "never": "Ab {date} kommen {rate} dazu, bis du die Sparrate beendest.",
+        "goal": "Ab {date} kommen {rate} dazu, bis {amount} angespart sind.",
+        "date": "Ab {date} kommen {rate} dazu, längstens bis {end}.",
+        "count": "{n, plural, one {Ab {date} kommen {rate} dazu, bis # Einzahlung gebucht ist.} other {Ab {date} kommen {rate} dazu, bis # Einzahlungen gebucht sind.}}"
+      }
+    },
+    "end": {
+      "label": "Ende",
+      "never": "Nie",
+      "goal": "Wenn das Ziel erreicht ist",
+      "date": "An einem Datum",
+      "count": "Nach einer Anzahl Einzahlungen",
+      "lastDay": "Letzter Tag",
+      "number": "Anzahl der Einzahlungen",
+      "goalRepeats": "Die Sparrate endet dann und geht im nächsten Durchlauf nicht weiter."
+    },
+    "add": "Sparrate hinzufügen",
+    "for": "Für „{name}“. Einzahlungen werden am Fälligkeitstag automatisch gebucht.",
+    "field": {
+      "amount": "Betrag pro Einzahlung",
+      "startDate": "Erste Einzahlung"
+    },
+    "none": "Noch keine Sparraten",
+    "endsReached": "Endet, weil das Ziel erreicht ist",
+    "added": "Sparrate hinzugefügt",
+    "savedEnded": "Gespeichert. Die Sparrate ist beendet.",
+    "bookedSoFar": "{n, plural, =0 {Bisher ist keine Einzahlung gebucht.} one {Bisher ist # Einzahlung gebucht.} other {Bisher sind # Einzahlungen gebucht.}} Alle Termine richten sich nach der ersten Einzahlung.",
+    "edit": "Sparrate bearbeiten",
+    "updated": "Sparrate gespeichert",
+    "gone": "Diese Sparrate gibt es nicht mehr, oder du kannst sie nicht mehr sehen.",
+    "endNow": {
+      "action": "Sparrate beenden",
+      "title": "Sparrate beenden?",
+      "text": "Es wird nichts mehr gebucht. Bisherige Einzahlungen bleiben erhalten. Du kannst diese Sparrate nicht wieder starten.",
+      "done": "Sparrate beendet"
+    }
   },
   "exemption": {
     "order": "Freistellungs­auftrag",
@@ -747,6 +791,7 @@
       "private": "Dein privater Haushalt wird mit allem gelöscht, was darin ist.",
       "manager": "Bist du in einem gemeinsamen Haushalt der einzige Verwalter, übernimmt das Mitglied, das am längsten dabei ist.",
       "records": "Was du in gemeinsamen Haushalten eingetragen hast, bleibt dort. Deine Buchungen zeigen „Gelöschte Person“ statt deines Namens.",
+      "rates": "Sparraten in gemeinsamen Haushalten laufen weiter.",
       "last": "Ein gemeinsamer Haushalt ohne weiteres Mitglied wird gelöscht.",
       "lastNames": "Zurzeit: {names}.",
       "quotedName": "„{name}“",

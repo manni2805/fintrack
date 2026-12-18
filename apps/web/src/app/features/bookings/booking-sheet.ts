@@ -3,7 +3,6 @@ import {
   Component,
   DestroyRef,
   computed,
-  effect,
   inject,
   input,
   output,
@@ -23,12 +22,10 @@ import { PnToast } from '@manni2805/pane/toast';
 import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
-import { HouseholdFeedback, isGone } from '../household/household-feedback';
+import { CLOSED_AFTER_MS, FormSheet } from '../household/form-sheet';
+import { HouseholdFeedback } from '../household/household-feedback';
 import { BookingForm, type BookingStart } from './booking-form';
 import { GoalReachedSheet } from './goal-reached-sheet';
-
-/** A little longer than the exit motion of a Pane sheet. */
-const CLOSED_AFTER_MS = 400;
 
 /**
  * B03 and B04 · Deposit and withdraw, on the page of a savings goal (S03), and B05 · Edit transaction
@@ -54,11 +51,11 @@ const CLOSED_AFTER_MS = 400;
               : 'transaction.doWithdraw'
         )
       "
-      [open]="open()"
-      (closed)="close()"
+      [open]="forms.open()"
+      (closed)="forms.close()"
     >
       <!-- A new form for each start, with a new booking id. -->
-      @for (start of starts(); track start) {
+      @for (start of forms.starts(); track start) {
         <ft-booking-form
           [start]="start"
           [(type)]="type"
@@ -83,28 +80,18 @@ export class BookingSheet {
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly open = signal(false);
-  protected readonly type = signal<BookingType>('in');
-  /** What the form started with; empty without a form. */
-  protected readonly starts = signal<BookingStart[]>([]);
-  protected readonly editing = computed(() => this.starts()[0]?.booking !== undefined);
   private readonly form = viewChild(BookingForm);
-  /** A try has failed since the sheet was opened. */
-  private hasFailed = false;
+  protected readonly forms = new FormSheet<BookingStart>({
+    busy: () => this.form()?.busy() ?? false,
+    outdated: () => this.outdated.emit(),
+  });
+  protected readonly type = signal<BookingType>('in');
+  protected readonly editing = computed(() => this.forms.starts()[0]?.booking !== undefined);
   private congratulation?: ReturnType<typeof setTimeout>;
   private reachedSheet?: PnSheetRef<'payOut'>;
 
   constructor() {
-    // The form stays during the exit motion, and as long as its booking is on its way.
-    effect((onCleanup) => {
-      if (this.open() || this.form()?.busy()) return;
-      const timer = setTimeout(() => {
-        // Opened again a moment ago, before this effect ran again.
-        if (!this.open()) this.starts.set([]);
-      }, CLOSED_AFTER_MS);
-      onCleanup(() => clearTimeout(timer));
-    });
-    const subscription = inject(SessionService).ended.subscribe(() => this.discard());
+    const subscription = inject(SessionService).ended.subscribe(() => this.endCongratulation());
     inject(DestroyRef).onDestroy(() => {
       subscription.unsubscribe();
       this.endCongratulation();
@@ -127,24 +114,14 @@ export class BookingSheet {
     amountCents: number | null,
     edited: Pick<BookingStart, 'booking' | 'rate'> = {},
   ): void {
-    if (!this.form()?.busy()) {
-      this.endCongratulation();
-      this.hasFailed = false;
-      this.type.set(type);
-      this.starts.set([{ householdId: goal.householdId, goal, amountCents, ...edited }]);
-    }
-    this.open.set(true);
-  }
-
-  protected close(): void {
-    this.open.set(false);
-    if (this.hasFailed) this.outdated.emit();
-    this.hasFailed = false;
+    const start = { householdId: goal.householdId, goal, amountCents, ...edited };
+    if (!this.forms.start(start)) return;
+    this.endCongratulation();
+    this.type.set(type);
   }
 
   protected onBooked(answer: BookingWriteResponse): void {
-    this.hasFailed = false;
-    this.open.set(false);
+    this.forms.done();
     this.booked.emit(answer);
     const { booking, goals, events } = answer;
     // Taking a withdrawal out of a goal can reach that one, too; the goal of the booking comes first.
@@ -152,7 +129,7 @@ export class BookingSheet {
     const goal = goals.find(({ id }) => id === (event?.goalId ?? booking.goalId));
     const name = goal?.name ?? '';
     if (goal && event?.type === 'goalReached') {
-      this.congratulation = setTimeout(() => void this.congratulate(goal), CLOSED_AFTER_MS);
+      this.congratulate(goal);
     } else if (event?.type === 'cycleRestarted') {
       this.feedback.done('transaction.restarted', { name, zero: this.format.money(0) });
     } else if (this.editing()) {
@@ -164,21 +141,19 @@ export class BookingSheet {
     }
   }
 
-  /** The form shows the error itself, unless the sheet is closed or the goals or booking are gone. */
   protected onFailed(error: unknown): void {
-    this.hasFailed = true;
-    const gone = isGone(error);
-    if (gone) {
-      this.feedback.notice(this.editing() ? 'transaction.gone' : 'goal.listGone');
-      void this.goals.load();
-    } else if (!this.open()) {
-      void this.feedback.failed(error);
-    }
-    if (gone || !this.open()) this.close();
+    const gone = this.forms.failed(error, this.editing() ? 'transaction.gone' : 'goal.listGone');
+    if (gone) void this.goals.load();
   }
 
-  /** B08, after the form has left; “Pay out now” opens the form again with everything saved. */
-  private async congratulate(goal: GoalInfo): Promise<void> {
+  /** B08 for a goal that was reached, once the sheet that did it has left the screen. */
+  congratulate(goal: GoalInfo): void {
+    this.endCongratulation();
+    this.congratulation = setTimeout(() => void this.showReached(goal), CLOSED_AFTER_MS);
+  }
+
+  /** “Pay out now” opens the form with everything saved. */
+  private async showReached(goal: GoalInfo): Promise<void> {
     this.toast.dismiss();
     this.reachedSheet = this.sheet.open<'payOut'>(GoalReachedSheet, goal, {
       title: this.transloco.translate('goal.reached'),
@@ -190,13 +165,5 @@ export class BookingSheet {
   private endCongratulation(): void {
     clearTimeout(this.congratulation);
     this.reachedSheet?.close();
-  }
-
-  /** The session has ended: nothing that was entered stays (E5). */
-  private discard(): void {
-    this.open.set(false);
-    this.starts.set([]);
-    this.hasFailed = false;
-    this.endCongratulation();
   }
 }
