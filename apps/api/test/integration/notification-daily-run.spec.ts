@@ -1,0 +1,192 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  NOTIFICATIONS_RUN_LOCK,
+  NotificationsRun,
+  type NotificationsRunResult,
+} from '../../src/notifications/notifications-run.js';
+import { NotificationsTestApp } from './notification-support.js';
+import { captureLogs, seedAccount, seedBooking, seedGoal, seedRate } from './support.js';
+import { inTimeZone } from './time-zone.js';
+
+/**
+ * The daily run of the reminders (ADR 0026): `rateReminder` and `goalDue`, under a lock of its
+ * own.
+ * The clock of the tests is 2026-12-14T09:00Z, 10:00 in Berlin.
+ */
+describe('the daily run of the notifications', () => {
+  inTimeZone('Pacific/Apia');
+  const t = new NotificationsTestApp();
+  let run: NotificationsRun;
+  let hid: string;
+  let account: string;
+
+  beforeAll(async () => {
+    await t.start();
+    run = t.app.get(NotificationsRun);
+  });
+  afterAll(() => t.stop());
+  beforeEach(async () => {
+    await t.dataSource.query(`UPDATE rate SET status = 'ended', ended_at = '2026-12-01'`);
+    hid = await t.household();
+    account = await seedAccount(t.app, hid, { name: 'Tagesgeld' });
+  });
+
+  const of = async (kind: string, householdId = hid) =>
+    (await t.storedNotifications()).filter(
+      (row) => row.householdId === householdId && row.kind === kind,
+    );
+  /** Runs `action` with the clock at `at`, then moves it back. */
+  const at = async <T>(instant: Date, action: () => Promise<T>): Promise<T> => {
+    const shift = instant.getTime() - t.clock.now().getTime();
+    t.clock.advance(shift);
+    try {
+      return await action();
+    } finally {
+      t.clock.advance(-shift);
+    }
+  };
+  const goal = (values: Parameters<typeof seedGoal>[3] = {}) =>
+    seedGoal(t.app, hid, account, { targetCents: 50_000, ...values });
+
+  describe('rateReminder', () => {
+    it('reminds of the next deposit of a rate as many days ahead as each user chose', async () => {
+      const target = await goal({ name: 'Urlaub' });
+      const tomorrow = await seedRate(t.app, hid, target, {
+        amountCents: 25_000,
+        startDate: '2026-11-15',
+        executedCount: 1,
+        lastRunOn: '2026-11-15',
+      });
+      const inThreeDays = await seedRate(t.app, hid, target, { startDate: '2026-12-17' });
+      await t.setNotifications('editor', { rateReminder: { on: true, lead: 3 } });
+      try {
+        await run.run();
+      } finally {
+        await t.setNotifications('editor', {});
+      }
+      const rows = await of('rateReminder');
+      expect(t.people(rows.filter((row) => row.subjectId === tomorrow))).toEqual([
+        'admin',
+        'editor',
+        'viewer',
+      ]);
+      expect(t.people(rows.filter((row) => row.subjectId === inThreeDays))).toEqual(['editor']);
+      expect(rows.find((row) => row.subjectId === tomorrow)).toMatchObject({
+        aboutDate: '2026-12-15',
+        params: { goalName: 'Urlaub', amountCents: 25_000, date: '2026-12-15' },
+        target: { goalId: target },
+      });
+    });
+
+    it('does not remind of an ended rate, nor of one that ends with its reached goal', async () => {
+      const reached = await goal({ targetCents: 100 });
+      await seedBooking(t.app, hid, reached, { amountCents: 100 });
+      await seedRate(t.app, hid, reached, { startDate: '2026-12-15', endRule: { type: 'goal' } });
+      await seedRate(t.app, hid, await goal(), {
+        startDate: '2026-12-15',
+        status: 'ended',
+        endedAt: '2026-12-14',
+      });
+      await run.run();
+      expect(await of('rateReminder')).toEqual([]);
+    });
+
+    it('reminds only admins while the rates are not shared', async () => {
+      const hidden = await t.household({ rates: false });
+      const target = await seedGoal(t.app, hidden, await seedAccount(t.app, hidden));
+      await seedRate(t.app, hidden, target, { startDate: '2026-12-15' });
+      await run.run();
+      expect(t.people(await of('rateReminder', hidden))).toEqual(['admin']);
+    });
+  });
+
+  describe('goalDue', () => {
+    it('tells of a goal that is not reached and due within the lead time (default 7 days)', async () => {
+      const due = await goal({ dueDate: '2026-12-21', name: 'Urlaub' });
+      await seedBooking(t.app, hid, due, { amountCents: 20_000 });
+      const reached = await goal({ dueDate: '2026-12-20', targetCents: 100 });
+      await seedBooking(t.app, hid, reached, { amountCents: 100 });
+      await goal({ dueDate: '2026-12-22' });
+      await goal({ dueDate: '2026-12-14' });
+      await run.run();
+      const rows = await of('goalDue');
+      expect(t.people(rows)).toEqual(['admin', 'editor', 'viewer']);
+      expect(rows.map((row) => row.subjectId)).toEqual([due, due, due]);
+      expect(rows[0]).toMatchObject({
+        aboutDate: '2026-12-21',
+        params: { goalName: 'Urlaub', date: '2026-12-21', missingCents: 30_000 },
+        target: { goalId: due },
+      });
+    });
+
+    it('does not tell users who switched it off or chose a shorter lead time', async () => {
+      await goal({ dueDate: '2026-12-17' });
+      await t.setNotifications('editor', { goalDue: { on: false, lead: 7 } });
+      await t.setNotifications('viewer', { goalDue: { on: true, lead: 1 } });
+      try {
+        await run.run();
+      } finally {
+        await t.setNotifications('editor', {});
+        await t.setNotifications('viewer', {});
+      }
+      expect(t.people(await of('goalDue'))).toEqual(['admin']);
+    });
+  });
+
+  it('makes nothing twice, in a second run or on the next day', async () => {
+    await seedRate(t.app, hid, await goal({ dueDate: '2026-12-20' }), { startDate: '2026-12-15' });
+    const first = await run.run();
+    expect(first.created).toBeGreaterThanOrEqual(6);
+    const mine = async () =>
+      (await t.storedNotifications()).filter((row) => row.householdId === hid).length;
+    const count = await mine();
+    expect(count).toBe(6);
+    expect(await run.run()).toMatchObject({ skipped: false, created: 0 });
+    await at(new Date('2026-12-14T23:30:00Z'), () => run.run());
+    expect(await mine()).toBe(count);
+  });
+
+  it('skips while another process holds its lock', async () => {
+    await goal({ dueDate: '2026-12-20' });
+    const runner = t.dataSource.createQueryRunner();
+    await runner.connect();
+    try {
+      await runner.query('SELECT pg_advisory_lock($1)', [NOTIFICATIONS_RUN_LOCK]);
+      expect(await run.run()).toEqual({ skipped: true, households: 0, created: 0, failed: 0 });
+      await runner.query('SELECT pg_advisory_unlock($1)', [NOTIFICATIONS_RUN_LOCK]);
+    } finally {
+      await runner.release();
+    }
+    expect(await run.run()).toMatchObject({ skipped: false });
+    expect(await of('goalDue')).toHaveLength(3);
+  });
+
+  it('keeps going when one household fails, and logs counts only', async () => {
+    await goal({ dueDate: '2026-12-20', name: 'Geheimes Ziel' });
+    const other = await t.household();
+    await seedGoal(t.app, other, await seedAccount(t.app, other), { dueDate: '2026-12-20' });
+    await t.dataSource.query(`
+      CREATE FUNCTION test_refuse_notification() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF NEW.household_id = '${hid}' THEN RAISE EXCEPTION 'refused by the test'; END IF;
+        RETURN NEW;
+      END $$`);
+    await t.dataSource.query(
+      'CREATE TRIGGER test_refuse_notification BEFORE INSERT ON notification FOR EACH ROW EXECUTE FUNCTION test_refuse_notification()',
+    );
+    let result: NotificationsRunResult | undefined;
+    try {
+      const logs = await captureLogs(async () => {
+        result = await run.run();
+      });
+      expect(logs).toContain('Notifications run');
+      expect(logs).not.toMatch(new RegExp(`${hid}|${other}|Geheimes Ziel`));
+    } finally {
+      await t.dataSource.query('DROP TRIGGER test_refuse_notification ON notification');
+      await t.dataSource.query('DROP FUNCTION test_refuse_notification()');
+    }
+    expect(result).toMatchObject({ skipped: false, failed: 1 });
+    expect(await of('goalDue')).toEqual([]);
+    expect(await of('goalDue', other)).toHaveLength(3);
+  });
+});

@@ -1,0 +1,161 @@
+import { NOTIFICATION_LEADS, rateToday } from '@fintrack/shared';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { DataSource, type EntityManager } from 'typeorm';
+import { CLOCK, type Clock } from '../common/clock.js';
+import { readSavedGoals } from '../goals/saved-goals.js';
+import { lockHousehold } from '../households/access/household-access.js';
+import { describeError } from '../http/problem-details.filter.js';
+import { nextRateDate } from '../rates/rate-schedule.js';
+import { Rate } from '../rates/rate.entity.js';
+import { type NotificationDraft, NotificationsService } from './notifications.service.js';
+
+/**
+ * The key of the PostgreSQL advisory lock that one run holds, so that a second API process skips its
+ * run (ADR 0026). Never change it while two versions may run side by side.
+ */
+export const NOTIFICATIONS_RUN_LOCK = 1_797_300_000;
+
+const DAY = 24 * 60 * 60 * 1000;
+/** The longest lead time a user can choose. */
+const MAX_LEAD = Math.max(...NOTIFICATION_LEADS);
+
+/** What one run did; counts only, so it can be logged. */
+export interface NotificationsRunResult {
+  /** Another process was running. */
+  skipped: boolean;
+  /** The households that had something to remind of. */
+  households: number;
+  created: number;
+  failed: number;
+}
+
+/** The day `days` days after `date` (`YYYY-MM-DD`). */
+const plusDays = (date: string, days: number) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
+
+/**
+ * The daily reminders (data model: jobs `notify.*`, ADR 0026): `rateReminder` for the next deposit
+ * of an active rate and `goalDue` for a goal that is not reached, when the date is at most the
+ * user's lead time ahead.
+ *
+ * The run holds an advisory lock of its own; a second process skips. Each household is done in its
+ * own transaction under its lock, like a write of a user, so one that fails does not stop the
+ * others; the next run makes what it missed, and the dedupe key keeps everything else once.
+ */
+@Injectable()
+export class NotificationsRun {
+  private readonly logger = new Logger('Notifications');
+
+  constructor(
+    private readonly dataSource: DataSource,
+    @Inject(CLOCK) private readonly clock: Clock,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  /** One run; failures are logged and made up for by the next run. */
+  async run(): Promise<NotificationsRunResult> {
+    const result: NotificationsRunResult = { skipped: false, households: 0, created: 0, failed: 0 };
+    const runner = this.dataSource.createQueryRunner();
+    try {
+      await runner.connect();
+      const [{ locked }] = (await runner.query('SELECT pg_try_advisory_lock($1) AS locked', [
+        NOTIFICATIONS_RUN_LOCK,
+      ])) as [{ locked: boolean }];
+      if (!locked) {
+        this.logger.log('Notifications run skipped: another process is running it');
+        return { ...result, skipped: true };
+      }
+      try {
+        await this.remindAll(result);
+      } finally {
+        await runner.query('SELECT pg_advisory_unlock($1)', [NOTIFICATIONS_RUN_LOCK]);
+      }
+      this.logger.log('Notifications run', { ...result });
+    } catch (error) {
+      this.logger.error('Notifications run failed', describeError(error));
+    } finally {
+      await runner.release();
+    }
+    return result;
+  }
+
+  private async remindAll(result: NotificationsRunResult): Promise<void> {
+    const now = this.clock.now();
+    const today = rateToday(now);
+    // Every household that may have something to tell; the transaction decides.
+    const households = (await this.dataSource.query(
+      `SELECT household_id FROM rate WHERE status = 'active'
+       UNION SELECT household_id FROM goal WHERE due_date > $1 AND due_date <= $2
+       ORDER BY household_id`,
+      [today, plusDays(today, MAX_LEAD)],
+    )) as { household_id: string }[];
+    result.households = households.length;
+    for (const { household_id: householdId } of households) {
+      try {
+        result.created += await this.dataSource.transaction(async (manager) => {
+          await lockHousehold(manager, householdId);
+          const drafts = await this.drafts(manager, householdId, today);
+          return this.notifications.notify(manager, householdId, drafts);
+        });
+      } catch (error) {
+        result.failed += 1;
+        // No ids, names or amounts in the log (ADR 0019).
+        this.logger.error('Notifications of a household failed', describeError(error));
+      }
+    }
+  }
+
+  /** What the household has to remind of today, read under its lock. */
+  private async drafts(
+    manager: EntityManager,
+    householdId: string,
+    today: string,
+  ): Promise<NotificationDraft[]> {
+    const drafts: NotificationDraft[] = [];
+    const ahead = (date: string | null): date is string =>
+      date !== null && date > today && date <= plusDays(today, MAX_LEAD);
+    const goals = new Map(
+      (await readSavedGoals(manager, householdId)).map((saved) => [saved.goal.id, saved]),
+    );
+    const reached = (goalId: string) => {
+      const saved = goals.get(goalId);
+      return saved !== undefined && saved.savedCents >= saved.goal.targetCents;
+    };
+
+    for (const rate of await manager.findBy(Rate, { householdId, status: 'active' })) {
+      const date = nextRateDate(rate);
+      const goal = goals.get(rate.goalId)?.goal;
+      // A rate that ends with its goal books nothing once the goal is reached.
+      if (!ahead(date) || goal === undefined) continue;
+      if (rate.endRule.type === 'goal' && reached(rate.goalId)) continue;
+      drafts.push({
+        kind: 'rateReminder',
+        subjectId: rate.id,
+        aboutDate: date,
+        params: { goalName: goal.name, amountCents: rate.amountCents, date },
+        target: { goalId: goal.id },
+        daysAhead: daysBetween(today, date),
+      });
+    }
+
+    for (const { goal, savedCents } of goals.values()) {
+      if (!ahead(goal.dueDate) || reached(goal.id)) continue;
+      drafts.push({
+        kind: 'goalDue',
+        subjectId: goal.id,
+        aboutDate: goal.dueDate,
+        params: {
+          goalName: goal.name,
+          date: goal.dueDate,
+          missingCents: goal.targetCents - savedCents,
+        },
+        target: { goalId: goal.id },
+        daysAhead: daysBetween(today, goal.dueDate),
+      });
+    }
+
+    return drafts;
+  }
+}
