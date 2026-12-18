@@ -85,6 +85,20 @@ export class NotificationLink {
     );
   }
 
+  /** Back from S18 to the page it was opened from; the bell there gets the focus again. */
+  async leave(): Promise<void> {
+    if (!(await this.router.navigateByUrl(this.returnTo))) return;
+    afterNextRender(
+      () => {
+        if (!isFocusLost(this.document)) return;
+        const bell = this.document.querySelector<HTMLElement>('ft-notification-bell button');
+        if (bell) bell.focus();
+        else this.focus.keep();
+      },
+      { injector: this.injector },
+    );
+  }
+
   private async go(notification: NotificationInfo): Promise<void> {
     const { id, householdId } = notification;
     const elsewhere = householdId !== this.households.activeId();

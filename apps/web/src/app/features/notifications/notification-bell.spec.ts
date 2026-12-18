@@ -30,11 +30,7 @@ describe('Notification bell', () => {
     TestBed.configureTestingModule({
       providers: provideTestApp({
         notifications,
-        routes: [
-          { path: 'here', component: Host },
-          { path: 'notifications', component: Host },
-          ...routes,
-        ],
+        routes: [{ path: 'here', component: Host }, ...routes],
       }),
     });
   const bell = (root: ParentNode) =>
@@ -74,6 +70,22 @@ describe('Notification bell', () => {
     await refresh();
     expect(TestBed.inject(Router).url).toBe('/notifications');
     expect(TestBed.inject(Location).getState()).toMatchObject({ from: '/here' });
+  });
+
+  it('gets the focus again when Back on S18 returns to its page', async () => {
+    setUp(unread(1));
+    const { root, refresh } = await openSignedIn('/accounts');
+    bell(root)?.focus();
+    bell(root)?.click();
+    await refresh();
+    http()
+      .match('/api/notifications')
+      .forEach((request) => request.flush(unread(1)));
+    await refresh();
+    root.querySelector<HTMLButtonElement>('ft-page-header button[aria-label="Back"]')?.click();
+    await refresh();
+    expect(TestBed.inject(Router).url).toBe('/accounts');
+    expect(document.activeElement).toBe(bell(root));
   });
 
   it.each([

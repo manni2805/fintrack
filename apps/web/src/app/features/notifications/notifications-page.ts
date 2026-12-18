@@ -247,6 +247,6 @@ export class NotificationsPage {
   }
 
   protected back(): void {
-    void this.router.navigateByUrl(this.link.returnTo);
+    void this.link.leave();
   }
 }
