@@ -5,8 +5,10 @@ import {
   type NotificationListResponse,
   type NotificationParams,
   type NotificationTarget,
+  type NotificationUpdateRequest,
 } from '@fintrack/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Equals } from 'class-validator';
 
 /** The values a text is rendered with; which kind has which is in the API reference. */
 export class NotificationParamsDto implements NotificationParams {
@@ -63,4 +65,10 @@ export class NotificationListResponseDto implements NotificationListResponse {
 
   @ApiProperty({ type: 'integer', minimum: 0 })
   unreadCount!: number;
+}
+
+export class NotificationUpdateRequestDto implements NotificationUpdateRequest {
+  @ApiProperty({ enum: [true], description: 'Marking as read is the only change.' })
+  @Equals(true)
+  read!: true;
 }

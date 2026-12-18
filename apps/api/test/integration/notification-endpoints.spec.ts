@@ -4,10 +4,14 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Person } from './account-support.js';
 import { NotificationsTestApp } from './notification-support.js';
+import { SAME_ORIGIN, cookieHeader } from './support.js';
 
 const HOUR = 60 * 60 * 1000;
 
-/** GET /api/notifications and what a membership that ends does to them (S18, ADR 0026). */
+/**
+ * GET /api/notifications, PATCH …/:id, POST …/read-all, and what a membership that ends does to
+ * them (S18, ADR 0026).
+ */
 describe('notification endpoints', () => {
   const t = new NotificationsTestApp();
   let hid: string;
@@ -25,6 +29,12 @@ describe('notification endpoints', () => {
     return response.body as NotificationListResponse;
   };
   const ids = async (person: Person) => (await list(person)).items.map((item) => item.id);
+  const readAtOf = async (id: string) =>
+    (
+      (await t.dataSource.query('SELECT read_at FROM notification WHERE id = $1', [id])) as {
+        read_at: Date | null;
+      }[]
+    )[0]?.read_at ?? null;
   const ago = (hours: number) => new Date(t.clock.now().getTime() - hours * HOUR);
   const share = (householdId: string, column: string, on: boolean) =>
     t.dataSource.query(`UPDATE household SET ${column} = $2 WHERE id = $1`, [householdId, on]);
@@ -87,6 +97,113 @@ describe('notification endpoints', () => {
       const response = await request(t.server).get('/api/notifications');
       expect(response.status).toBe(401);
       expect(response.body).toMatchObject({ code: ErrorCode.UNAUTHENTICATED });
+    });
+  });
+
+  describe('PATCH /api/notifications/:id', () => {
+    it('marks the notification as read, once', async () => {
+      const id = await t.seedNotification('viewer', hid);
+      const other = await t.seedNotification('viewer', hid);
+      const response = await t.send('viewer', 'patch', `/notifications/${id}`).send({ read: true });
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ id, readAt: t.clock.now().toISOString() });
+      expect((await list('viewer')).unreadCount).toBe(1);
+
+      t.clock.advance(HOUR);
+      try {
+        const again = await t.send('viewer', 'patch', `/notifications/${id}`).send({ read: true });
+        expect(again.status).toBe(200);
+        expect(again.body.readAt).toBe(ago(1).toISOString());
+      } finally {
+        t.clock.advance(-HOUR);
+      }
+      expect(await readAtOf(other)).toBeNull();
+    });
+
+    it.each<[string, unknown, Record<string, string>]>([
+      ['read: false', { read: false }, { read: 'EQUALS' }],
+      ['no body', {}, { read: 'EQUALS' }],
+      ['an unknown field', { read: true, kind: 'goalDue' }, { kind: 'UNKNOWN_FIELD' }],
+    ])('refuses %s and changes nothing', async (_, body, errors) => {
+      const id = await t.seedNotification('viewer', hid);
+      const response = await t.send('viewer', 'patch', `/notifications/${id}`).send(body as object);
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe(ErrorCode.VALIDATION_FAILED);
+      expect(
+        Object.fromEntries(
+          Object.entries(response.body.errors as Record<string, { code: string }>).map(
+            ([field, { code }]) => [field, code],
+          ),
+        ),
+      ).toEqual(errors);
+      expect(await readAtOf(id)).toBeNull();
+    });
+
+    it('answers 404 for another user’s notification, an unknown id and one that is hidden', async () => {
+      const editors = await t.seedNotification('editor', hid);
+      const strangers = await t.seedNotification('stranger', t.users.stranger.householdId);
+      const hidden = await t.seedNotification('viewer', hid, { kind: 'accountAttention' });
+      await share(hid, 'share_balances', false);
+      const texts = new Set<string>();
+      for (const id of [editors, strangers, hidden, randomUUID(), 'not-a-uuid']) {
+        const response = await t
+          .send('viewer', 'patch', `/notifications/${id}`)
+          .send({ read: true });
+        expect([id, response.status]).toEqual([id, 404]);
+        expect(response.body).toMatchObject({ code: ErrorCode.NOT_FOUND });
+        texts.add(response.text);
+      }
+      expect(texts.size).toBe(1);
+      for (const id of [editors, strangers, hidden]) expect(await readAtOf(id)).toBeNull();
+    });
+
+    it('needs a signed-in session and the CSRF token', async () => {
+      const id = await t.seedNotification('viewer', hid);
+      const signedOut = await request(t.server)
+        .patch(`/api/notifications/${id}`)
+        .set(SAME_ORIGIN)
+        .send({ read: true });
+      expect(signedOut.status).toBe(401);
+      const withoutToken = await request(t.server)
+        .patch(`/api/notifications/${id}`)
+        .set({ ...SAME_ORIGIN, Cookie: cookieHeader(t.sessionOf('viewer').token) })
+        .send({ read: true });
+      expect(withoutToken.status).toBe(403);
+      expect(withoutToken.body).toMatchObject({ code: ErrorCode.CSRF_INVALID });
+      expect(await readAtOf(id)).toBeNull();
+    });
+  });
+
+  describe('POST /api/notifications/read-all', () => {
+    it('marks every notification the user sees as read, in every household', async () => {
+      const other = await t.household();
+      const first = await t.seedNotification('viewer', hid);
+      const second = await t.seedNotification('viewer', other);
+      const earlier = await t.seedNotification('viewer', hid, { readAt: ago(5) });
+      const hidden = await t.seedNotification('viewer', other, { kind: 'accountAttention' });
+      const editors = await t.seedNotification('editor', hid);
+      await share(other, 'share_balances', false);
+
+      const response = await t.send('viewer', 'post', '/notifications/read-all');
+      expect(response.status).toBe(204);
+      expect(await readAtOf(first)).toEqual(t.clock.now());
+      expect(await readAtOf(second)).toEqual(t.clock.now());
+      expect(await readAtOf(earlier)).toEqual(ago(5));
+      expect(await readAtOf(hidden)).toBeNull();
+      expect(await readAtOf(editors)).toBeNull();
+      expect((await list('viewer')).unreadCount).toBe(0);
+    });
+
+    it('needs a signed-in session and the CSRF token', async () => {
+      const id = await t.seedNotification('viewer', hid);
+      expect(
+        (await request(t.server).post('/api/notifications/read-all').set(SAME_ORIGIN)).status,
+      ).toBe(401);
+      const withoutToken = await request(t.server)
+        .post('/api/notifications/read-all')
+        .set({ ...SAME_ORIGIN, Cookie: cookieHeader(t.sessionOf('viewer').token) });
+      expect(withoutToken.status).toBe(403);
+      expect(await readAtOf(id)).toBeNull();
     });
   });
 
