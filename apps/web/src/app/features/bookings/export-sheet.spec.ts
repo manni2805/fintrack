@@ -249,6 +249,34 @@ describe('B11 export transactions', () => {
     http().expectNone(({ url }) => url === EXPORT);
   });
 
+  it('sends nothing for a filter without transactions and says why at the disabled button', async () => {
+    const { sheet, refresh } = await open({ type: 'out' });
+    await answerCount(refresh, 0, 'type=out&page=1&pageSize=1');
+    const action = download(sheet);
+    expect(action?.disabled).toBe(true);
+    expect(describedBy(sheet, action)).toBe('There are no transactions for this filter.');
+    sheet.querySelector('form')?.requestSubmit();
+    await refresh();
+    http().expectNone(({ url }) => url === EXPORT);
+  });
+
+  it('can still export when the number could not be read', async () => {
+    const { sheet, refresh, ref } = await open();
+    http()
+      .expectOne(({ url }) => url === LIST)
+      .flush(problem(500, ErrorCode.INTERNAL_ERROR), { status: 500, statusText: 'Error' });
+    await refresh();
+    expect(status(sheet)).toBe('');
+    const action = download(sheet);
+    expect(action?.disabled).toBe(false);
+    expect(action?.getAttribute('aria-describedby')).toBeNull();
+    action?.click();
+    await refresh();
+    answerFile('format=pdf&lang=en');
+    await refresh();
+    expect(await ref.closed).toBe(true);
+  });
+
   it.each([
     [
       422,

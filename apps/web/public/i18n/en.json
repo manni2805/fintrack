@@ -524,6 +524,7 @@
     "format": "Format",
     "csv": "CSV",
     "pdf": "PDF",
+    "none": "There are no transactions for this filter.",
     "download": "Download",
     "share": "Share",
     "ready": "Export ready"

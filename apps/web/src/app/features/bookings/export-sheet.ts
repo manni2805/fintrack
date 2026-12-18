@@ -102,8 +102,10 @@ let nextId = 0;
       <div class="pn-sheet-actions">
         @if (!online()) {
           <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
+        } @else if (empty()) {
+          <pn-banner tone="info" [id]="reasonId">{{ t('export.none') }}</pn-banner>
         } @else if (tooMany()) {
-          <pn-banner tone="warning" [id]="limitId">
+          <pn-banner tone="warning" [id]="reasonId">
             {{ t('errors.code.EXPORT_TOO_LARGE', limitParams()) }}
           </pn-banner>
         }
@@ -117,8 +119,8 @@ let nextId = 0;
           size="lg"
           block
           [loading]="showBusy()"
-          [disabled]="busy() || !online() || tooMany()"
-          [attr.aria-describedby]="!online() ? offlineId : tooMany() ? limitId : null"
+          [disabled]="busy() || !online() || blocked()"
+          [attr.aria-describedby]="!online() ? offlineId : blocked() ? reasonId : null"
         >
           {{ t(shares() ? 'export.share' : 'export.download') }}
         </button>
@@ -136,7 +138,7 @@ export class ExportSheet {
   private readonly formatter = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
   protected readonly offlineId = `ft-export-offline-${++nextId}`;
-  protected readonly limitId = `ft-export-limit-${nextId}`;
+  protected readonly reasonId = `ft-export-reason-${nextId}`;
 
   /** PDF first (B11); the choice is not remembered. */
   protected readonly format = signal<ExportFormat>('pdf');
@@ -145,6 +147,10 @@ export class ExportSheet {
   protected readonly counting = signal(false);
   protected readonly skeleton = delayedLoading(this.counting);
   protected readonly tooMany = computed(() => (this.count() ?? 0) > EXPORT_MAX_BOOKINGS);
+  /** The filter finds nothing; a number that could not be read does not block. */
+  protected readonly empty = computed(() => this.count() === 0);
+  /** Nothing is sent: no transaction, or too many. */
+  protected readonly blocked = computed(() => this.empty() || this.tooMany());
   protected readonly limitParams = computed(() => ({
     limit: this.formatter.count(EXPORT_MAX_BOOKINGS),
     count: this.formatter.count(this.count() ?? 0),
@@ -215,7 +221,7 @@ export class ExportSheet {
 
   protected async download(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.busy() || !this.online() || this.tooMany()) return;
+    if (this.busy() || !this.online() || this.blocked()) return;
     this.error.set(null);
     this.busy.set(true);
     try {

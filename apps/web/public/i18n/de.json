@@ -524,6 +524,7 @@
     "format": "Format",
     "csv": "CSV",
     "pdf": "PDF",
+    "none": "Für diesen Filter gibt es keine Transaktionen.",
     "download": "Herunterladen",
     "share": "Teilen",
     "ready": "Export fertig"
