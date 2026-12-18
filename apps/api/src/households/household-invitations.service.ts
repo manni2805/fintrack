@@ -12,6 +12,7 @@ import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { ApiException } from '../http/api-exception.js';
 import { mailLanguage } from '../mail/mail-language.js';
 import { MailDeliveryError, MailService } from '../mail/mail.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { HouseholdAccess, lockHousehold } from './access/household-access.js';
 import type { HouseholdSummaryDto } from './dto/household.dto.js';
 import type {
@@ -145,6 +146,7 @@ export class HouseholdInvitationsService {
     @Inject(APP_CONFIG) private readonly config: Pick<AppConfig, 'appOrigin'>,
     private readonly mail: MailService,
     private readonly limiter: RateLimiter,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** The link for a token, built from `APP_URL` only (never from the `Host` header). */
@@ -417,8 +419,9 @@ export class HouseholdInvitationsService {
    * write, so a concurrent leave, dissolve or revoke is serialised), marks the invitation accepted
    * with one conditional update (also bound to the token, so a link renewed meanwhile fails), adds
    * the member, makes the household active, verifies the address of an e-mail invitation and
-   * records the acceptance. `invalid` if the household is gone or the invitation no longer
-   * pending, `member` if the user already belongs; 401 if the account was deleted meanwhile.
+   * records the acceptance and tells the other members (`householdActivity`, ADR 0026). `invalid`
+   * if the household is gone or the invitation no longer pending, `member` if the user already
+   * belongs; 401 if the account was deleted meanwhile.
    */
   async join(
     manager: EntityManager,
@@ -476,6 +479,12 @@ export class HouseholdInvitationsService {
         meta: { via: invitation.via },
       },
       manager,
+    );
+    await this.notifications.householdActivity(
+      manager,
+      invitation.householdId,
+      [{ memberId: userId, change: 'joined' }],
+      userId,
     );
     return 'joined';
   }

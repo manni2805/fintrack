@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import { ApiException } from '../http/api-exception.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { householdNotFound } from './access/household-access.js';
 import type { HouseholdMemberDto } from './dto/member.dto.js';
 import { InvitationRevocation, type RevocationReason } from './invitation-revocation.service.js';
@@ -51,11 +52,13 @@ export class MembershipEnding {
   constructor(
     private readonly invitations: InvitationRevocation,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
    * Leaving (`actorId` is the member) or being removed. The last member's departure deletes the
-   * household (data model: household_member); the last admin cannot go while others remain.
+   * household (data model: household_member); the last admin cannot go while others remain. The
+   * remaining members are told (`householdActivity`, ADR 0026), except the admin who removed.
    */
   async end(
     manager: EntityManager,
@@ -70,6 +73,14 @@ export class MembershipEnding {
     const reason = self ? 'memberLeft' : 'memberRemoved';
     await this.invitations.revokeOf(manager, householdId, memberId, actorId, reason);
     const householdDeleted = await this.remove(manager, householdId, memberId, total);
+    if (!householdDeleted) {
+      await this.notifications.householdActivity(
+        manager,
+        householdId,
+        [{ memberId, change: self ? 'left' : 'removed' }],
+        actorId,
+      );
+    }
     await this.audit.record(
       {
         action: self ? 'household.member.left' : 'household.member.removed',

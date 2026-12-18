@@ -1,5 +1,7 @@
 import {
   type GoalEvent,
+  type HouseholdActivityChange,
+  type HouseholdRole,
   NOTIFICATIONS_KEPT,
   type NotificationKind,
   type NotificationParams,
@@ -23,7 +25,10 @@ import type { Rate } from '../rates/rate.entity.js';
 /** A notification to make for the members of one household; who gets it is decided here. */
 export interface NotificationDraft {
   kind: NotificationKind;
-  /** The rate, goal or account it is about; with `kind` and `aboutDate` the dedupe key. */
+  /**
+   * The rate, goal or account it is about, or for the household activity the change itself; with
+   * `kind` and `aboutDate` the dedupe key.
+   */
   subjectId: string;
   /** `YYYY-MM-DD`: the day it is about. */
   aboutDate: string;
@@ -36,6 +41,16 @@ export interface NotificationDraft {
    * least as many days before (`lead`).
    */
   daysAhead?: number;
+}
+
+/** A change of the membership of one member, for `householdActivity` (ADR 0026). */
+export interface MembershipChange {
+  memberId: string;
+  change: HouseholdActivityChange;
+  /** For `role`: the new role. */
+  role?: HouseholdRole;
+  /** For `canEdit`: the new value. */
+  canEdit?: boolean;
 }
 
 interface RecipientRow extends MembershipRow {
@@ -178,6 +193,47 @@ export class NotificationsService {
         target: { goalId: rate.goalId },
       },
     ]);
+  }
+
+  /**
+   * `householdActivity` for changes of the membership (ADR 0026): to every member who has it
+   * switched on, the member it is about included, except `actorId`, who made the change. Call it
+   * after the change, so a member who left or was removed is no longer among the recipients. Every
+   * change is a subject of its own (a new id), so two changes of a member on one day are both told;
+   * a retried request changes nothing and so tells nothing.
+   */
+  async householdActivity(
+    manager: EntityManager,
+    householdId: string,
+    changes: readonly MembershipChange[],
+    actorId: string | null,
+  ): Promise<number> {
+    if (changes.length === 0) return 0;
+    const rows = (await manager.query('SELECT id, name FROM app_user WHERE id = ANY($1::uuid[])', [
+      [...new Set(changes.map(({ memberId }) => memberId))],
+    ])) as { id: string; name: string }[];
+    const names = new Map(rows.map(({ id, name }) => [id, name]));
+    const now = this.clock.now();
+    const aboutDate = rateToday(now);
+    return this.notify(
+      manager,
+      householdId,
+      changes.map(({ memberId, change, role, canEdit }) => {
+        const name = names.get(memberId);
+        const params: NotificationParams = { change };
+        if (name !== undefined) params.memberName = name;
+        if (change === 'role' && role !== undefined) params.role = role;
+        if (change === 'canEdit' && canEdit !== undefined) params.canEdit = canEdit;
+        return {
+          kind: 'householdActivity',
+          subjectId: uuidv7(now),
+          aboutDate,
+          params,
+          target: { memberId },
+          exceptUserId: actorId,
+        };
+      }),
+    );
   }
 
   /**
