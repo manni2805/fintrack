@@ -44,6 +44,7 @@ describe('database migrations', () => {
       'Goals1797270000000',
       'Bookings1797280000000',
       'Rates1797290000000',
+      'Notifications1797300000000',
     ]);
   });
 
@@ -289,8 +290,9 @@ describe('migration command', () => {
       'Applied migration Goals1797270000000',
       'Applied migration Bookings1797280000000',
       'Applied migration Rates1797290000000',
-      'Database schema is up to date (13 migrations applied)',
-      'Reverted migration Rates1797290000000',
+      'Applied migration Notifications1797300000000',
+      'Database schema is up to date (14 migrations applied)',
+      'Reverted migration Notifications1797300000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

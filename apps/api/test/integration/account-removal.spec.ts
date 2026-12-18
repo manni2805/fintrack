@@ -124,6 +124,17 @@ describe('removing an account', () => {
     });
     const privateRate = await seedRate(app, user.householdId, privateGoal, { createdBy: user.id });
     const sharedRate = await seedRate(app, shared, sharedGoal, { createdBy: user.id });
+    for (const [householdId, goalId] of [
+      [user.householdId, privateGoal],
+      [shared, sharedGoal],
+    ] as const) {
+      await dataSource.query(
+        `INSERT INTO notification (id, user_id, household_id, kind, subject_id, about_date, params,
+                                   target, created_at)
+         VALUES (gen_random_uuid(), $1, $2, 'goalReached', $3, '2026-12-14', '{}', $4, now())`,
+        [user.id, householdId, goalId, { goalId }],
+      );
+    }
     await signIn(server, user, '192.0.2.10');
     await enrolAuthenticator(app, clock, user);
     // This sign-in waits for a code.
@@ -144,6 +155,7 @@ describe('removing an account', () => {
         'household',
         'household_invitation',
         'household_member',
+        'notification',
         'password_reset_token',
         'rate',
         'user_preferences',
