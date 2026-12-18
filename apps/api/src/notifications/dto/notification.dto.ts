@@ -26,6 +26,18 @@ export class NotificationParamsDto implements NotificationParams {
 
   @ApiPropertyOptional({ format: 'date' })
   date?: string;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    description: 'rateExecuted: the deposits one run booked, only when more than one.',
+  })
+  count?: number;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    description: 'rateExecuted: the sum of those deposits, only when more than one.',
+  })
+  totalCents?: number;
 }
 
 export class NotificationTargetDto implements NotificationTarget {

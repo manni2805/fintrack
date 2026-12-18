@@ -147,7 +147,11 @@ export class NotificationsService {
     );
   }
 
-  /** `rateExecuted` for each deposit the rate run booked, about the date of the booking. */
+  /**
+   * One `rateExecuted` for the deposits one run booked of a rate, about the date of the last one.
+   * When the run caught up on more than one (the API was down), `count` and `totalCents` say so,
+   * instead of a notification per date.
+   */
   async rateExecuted(
     manager: EntityManager,
     rate: Pick<Rate, 'householdId' | 'goalId' | 'id' | 'amountCents'>,
@@ -159,17 +163,21 @@ export class NotificationsService {
       [rate.householdId, rate.goalId],
     )) as { name: string }[];
     if (goal === undefined) return 0;
-    return this.notify(
-      manager,
-      rate.householdId,
-      dates.map((date) => ({
+    const date = dates.reduce((last, next) => (next > last ? next : last));
+    const params: NotificationParams = { goalName: goal.name, amountCents: rate.amountCents, date };
+    if (dates.length > 1) {
+      params.count = dates.length;
+      params.totalCents = rate.amountCents * dates.length;
+    }
+    return this.notify(manager, rate.householdId, [
+      {
         kind: 'rateExecuted',
         subjectId: rate.id,
         aboutDate: date,
-        params: { goalName: goal.name, amountCents: rate.amountCents, date },
+        params,
         target: { goalId: rate.goalId },
-      })),
-    );
+      },
+    ]);
   }
 
   /**

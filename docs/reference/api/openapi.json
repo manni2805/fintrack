@@ -7297,6 +7297,14 @@
           "date": {
             "type": "string",
             "format": "date"
+          },
+          "count": {
+            "type": "integer",
+            "description": "rateExecuted: the deposits one run booked, only when more than one."
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "rateExecuted: the sum of those deposits, only when more than one."
           }
         }
       },

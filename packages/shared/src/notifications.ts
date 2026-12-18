@@ -141,7 +141,8 @@ export function canSeeNotification(
  * updated later). Which kind has which:
  *
  * - `rateReminder`: `goalName`, `amountCents`, `date` (the date of the deposit)
- * - `rateExecuted`: `goalName`, `amountCents`, `date` (the date of the booking)
+ * - `rateExecuted`: `goalName`, `amountCents`, `date` (the date of the last booking); when one run
+ *   booked more than one deposit of the rate (a catch-up) also `count` and `totalCents`
  * - `goalDue`: `goalName`, `date` (the due date), `missingCents` (target minus saved)
  * - `goalReached`: `goalName`, `amountCents` (the target)
  * - `accountAttention`: `accountName`, `date` (the day the balance was last set, Europe/Berlin)
@@ -153,6 +154,10 @@ export interface NotificationParams {
   missingCents?: number;
   /** `YYYY-MM-DD`. */
   date?: string;
+  /** rateExecuted: how many deposits one run booked, when more than one (a catch-up). */
+  count?: number;
+  /** rateExecuted: their sum, when more than one. */
+  totalCents?: number;
 }
 
 /** Where the notification leads: `{ goalId }` or `{ accountId }`, in its household. */
