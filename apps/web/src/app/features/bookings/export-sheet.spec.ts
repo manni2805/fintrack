@@ -102,7 +102,6 @@ describe('B11 export transactions', () => {
       textOf(row.querySelector('.pn-row-title')),
       textOf(row.querySelector('.pn-row-value')),
     ]);
-  const note = (sheet: HTMLElement) => textOf(sheet.querySelector('.pn-list-foot'));
   const status = (sheet: HTMLElement) => textOf(sheet.querySelector('[role="status"]'));
   const formats = (sheet: HTMLElement) =>
     [...sheet.querySelectorAll('pn-segmented [role="radio"]')].map(
@@ -124,10 +123,11 @@ describe('B11 export transactions', () => {
     expect(rows(sheet)).toEqual([
       ['Year', '2025, 2026'],
       ['Month', 'November, December'],
+      ['Account', 'Tagesgeld Urlaub, Spardose'],
+      ['Savings goal', 'Urlaub Portugal'],
+      ['Type', 'Paid in'],
     ]);
-    expect(note(sheet)).toBe(
-      'Account: Tagesgeld Urlaub, Spardose · Savings goal: Urlaub Portugal · Paid in',
-    );
+    expect(sheet.querySelector('.pn-list-foot')?.textContent?.trim()).toBe('');
     expect(status(sheet)).toBe('');
     await answerCount(
       refresh,
@@ -140,26 +140,25 @@ describe('B11 export transactions', () => {
     expect(download(sheet)?.disabled).toBe(false);
   });
 
-  it('says “All” without a year or month, and has no note without other filters', async () => {
+  it('says “All” without a year or month, and has no rows for filters that are not set', async () => {
     const { sheet, refresh } = await open();
     await answerCount(refresh, 1);
     expect(rows(sheet)).toEqual([
       ['Year', 'All'],
       ['Month', 'All'],
     ]);
-    expect(note(sheet)).toBe('');
     expect(status(sheet)).toBe('1 transaction in the export');
   });
 
-  it('names the goal and the cycle of S04, and the type as its note', async () => {
+  it('names the goal, the cycle and the type of S04', async () => {
     const filter: BookingFilter = { goalId: [GOAL_ID], cycleNo: 2, type: 'out' };
     const { sheet, refresh } = await open(filter, { goal: { name: 'Urlaub Portugal', cycle: 2 } });
     await answerCount(refresh, 3, `goalId=${GOAL_ID}&cycleNo=2&type=out&page=1&pageSize=1`);
     expect(rows(sheet)).toEqual([
       ['Savings goal', 'Urlaub Portugal'],
       ['Cycle', '2'],
+      ['Type', 'Paid out'],
     ]);
-    expect(note(sheet)).toBe('Paid out');
   });
 
   it('has no cycle row for every cycle of a goal', async () => {

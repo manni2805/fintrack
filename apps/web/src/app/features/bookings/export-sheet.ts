@@ -73,7 +73,7 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="ft-form" novalidate (submit)="download($event)" *transloco="let t">
-      <pn-list [footer]="note()">
+      <pn-list>
         @for (row of summary(); track row.label) {
           <pn-list-row [title]="row.label">
             <span pnValue class="ft-long-name">{{ row.value }}</span>
@@ -155,47 +155,41 @@ export class ExportSheet {
   protected readonly error = signal<Message | null>(null);
   private readonly focusError = errorFocus();
 
+  /**
+   * Every filter of the page as a row: year and month on S08 (“All” without one), then the accounts
+   * and goals that are chosen; the goal and the open cycle on S04; the type on both.
+   */
   protected readonly summary = computed<SummaryRow[]>(() => {
     this.language.lang();
-    const { filter, goal } = this.data;
-    const t = (key: string, params?: Record<string, unknown>) =>
-      this.transloco.translate<string>(key, params);
-    if (goal) {
-      return [
-        { label: t('transaction.goal'), value: goal.name },
-        ...(goal.cycle === null ? [] : [{ label: t('export.cycle'), value: `${goal.cycle}` }]),
-      ];
-    }
-    const all = t('export.all');
-    return [
-      { label: t('filter.year'), value: filter.year?.join(', ') || all },
-      {
-        label: t('filter.month'),
-        value: filter.month?.map((month) => this.formatter.month(month)).join(', ') || all,
-      },
-    ];
-  });
-
-  /** The other filters in words, on one line: account, goal (S08) and type. */
-  protected readonly note = computed(() => {
-    this.language.lang();
     const { filter, goal, accountNames, goalNames } = this.data;
-    const t = (key: string, params?: Record<string, unknown>) =>
-      this.transloco.translate<string>(key, params);
-    const part = (label: string, ids: readonly string[] = [], names = new Map<string, string>()) =>
+    const t = (key: string) => this.transloco.translate<string>(key);
+    const named = (
+      label: string,
+      ids: readonly string[] = [],
+      names?: ReadonlyMap<string, string>,
+    ) =>
       ids.length === 0
         ? []
-        : [
-            t('export.filterPart', {
-              label: t(label),
-              values: ids.map((id) => names.get(id) ?? '').join(', '),
-            }),
-          ];
-    return [
-      ...(goal ? [] : part('filter.account', filter.accountId, new Map(accountNames))),
-      ...(goal ? [] : part('filter.goal', filter.goalId, new Map(goalNames))),
-      ...(filter.type ? [t(`transaction.show.${filter.type}`)] : []),
-    ].join(' · ');
+        : [{ label: t(label), value: ids.map((id) => names?.get(id) ?? '').join(', ') }];
+    const all = t('export.all');
+    const rows: SummaryRow[] = goal
+      ? [
+          { label: t('transaction.goal'), value: goal.name },
+          ...(goal.cycle === null ? [] : [{ label: t('export.cycle'), value: `${goal.cycle}` }]),
+        ]
+      : [
+          { label: t('filter.year'), value: filter.year?.join(', ') || all },
+          {
+            label: t('filter.month'),
+            value: filter.month?.map((month) => this.formatter.month(month)).join(', ') || all,
+          },
+          ...named('filter.account', filter.accountId, accountNames),
+          ...named('filter.goal', filter.goalId, goalNames),
+        ];
+    if (filter.type) {
+      rows.push({ label: t('transaction.type'), value: t(`transaction.show.${filter.type}`) });
+    }
+    return rows;
   });
 
   constructor() {

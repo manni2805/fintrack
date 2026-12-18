@@ -520,7 +520,6 @@
     "title": "Transaktionen exportieren",
     "all": "Alle",
     "cycle": "Durchlauf",
-    "filterPart": "{label}: {values}",
     "count": "{n, plural, one {# Transaktion im Export} other {# Transaktionen im Export}}",
     "format": "Format",
     "csv": "CSV",

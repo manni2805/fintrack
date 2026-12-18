@@ -48,12 +48,11 @@ describe('the export icon of S08 and S04', () => {
   const exportIcon = (root: HTMLElement) =>
     root.querySelector<HTMLButtonElement>('ft-page-header button[aria-label="Export"]');
   const sheet = () => document.body.querySelector<HTMLElement>('.pn-sheet');
-  /** The rows of the summary of B11, then its note. */
+  /** The rows of the summary of B11. */
   const summary = () => [
     ...[...(sheet()?.querySelectorAll('pn-list-row') ?? [])].map((row) =>
       ['.pn-row-title', '.pn-row-value'].map((part) => textOf(row.querySelector(part))).join(': '),
     ),
-    textOf(sheet()?.querySelector('.pn-list-foot')),
   ];
 
   /** Answers the count of B11 and checks what it asked for. */
@@ -85,7 +84,9 @@ describe('the export icon of S08 and S04', () => {
       expect(summary()).toEqual([
         'Year: 2026',
         'Month: December',
-        'Account: Tagesgeld Urlaub · Savings goal: Urlaub Portugal · Paid in',
+        'Account: Tagesgeld Urlaub',
+        'Savings goal: Urlaub Portugal',
+        'Type: Paid in',
       ]);
     });
 
@@ -168,7 +169,7 @@ describe('the export icon of S08 and S04', () => {
       exportIcon(root)?.click();
       await refresh();
       await answerCount(refresh, `goalId=${GOAL_ID}&type=out&page=1&pageSize=1`);
-      expect(summary()).toEqual(['Savings goal: Urlaub Portugal', 'Paid out']);
+      expect(summary()).toEqual(['Savings goal: Urlaub Portugal', 'Type: Paid out']);
     });
 
     it('exports the cycle that is open', async () => {
@@ -178,7 +179,7 @@ describe('the export icon of S08 and S04', () => {
       exportIcon(root)?.click();
       await refresh();
       await answerCount(refresh, `goalId=${GOAL_ID}&cycleNo=2&page=1&pageSize=1`);
-      expect(summary()).toEqual(['Savings goal: Urlaub Portugal', 'Cycle: 2', '']);
+      expect(summary()).toEqual(['Savings goal: Urlaub Portugal', 'Cycle: 2']);
     });
 
     it('has only the bell for a goal without transactions', async () => {
