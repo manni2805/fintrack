@@ -19,6 +19,7 @@ import type {
   FieldError,
   MeResponse,
   MfaStatusResponse,
+  NotificationListResponse,
   OverviewResponse,
   SessionInfo,
 } from '@fintrack/shared';
@@ -76,6 +77,12 @@ export interface TestAppOptions {
    * leaves for the start page (nothing shared by default). With `backend` the spec answers it itself.
    */
   overview?: OverviewResponse | 'backend';
+  /**
+   * What the API answers for the notifications, which the bell in the page headers reads when a
+   * session starts or the household changes (none by default). With `backend` the spec answers it
+   * itself.
+   */
+  notifications?: NotificationListResponse | 'backend';
 }
 
 const NOTHING_SHARED: OverviewResponse = {
@@ -89,6 +96,8 @@ const NOTHING_SHARED: OverviewResponse = {
 const ACCOUNTS_URL = /^\/api\/households\/[^/]+\/accounts$/;
 const YEARS_URL = /^\/api\/households\/[^/]+\/bookings\/years$/;
 const OVERVIEW_URL = /^\/api\/households\/[^/]+\/overview$/;
+const NOTIFICATIONS_URL = /^\/api\/notifications$/;
+const NO_NOTIFICATIONS: NotificationListResponse = { items: [], unreadCount: 0 };
 /** Nothing for `backend`; otherwise answers every GET of `url` with `body`. */
 const answering = (url: RegExp, body: unknown): HttpInterceptorFn[] =>
   body === 'backend'
@@ -109,6 +118,7 @@ export function provideTestApp(options: TestAppOptions = {}): (Provider | Enviro
         ...answering(ACCOUNTS_URL, options.accounts ?? []),
         ...answering(YEARS_URL, options.years ?? []),
         ...answering(OVERVIEW_URL, options.overview ?? NOTHING_SHARED),
+        ...answering(NOTIFICATIONS_URL, options.notifications ?? NO_NOTIFICATIONS),
       ]),
     ),
     provideHttpClientTesting(),

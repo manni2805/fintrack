@@ -1,5 +1,6 @@
 import { DOCUMENT, DestroyRef, Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { type Observable, Subject } from 'rxjs';
 import { RunningWrites } from '../api/running-writes';
 import { CLOCK } from '../clock';
 import { Connectivity } from '../network/connectivity';
@@ -17,6 +18,9 @@ const INTERVAL_MS = 5 * 60_000;
  * It works quietly: a failure changes nothing, and only an expired session shows, as for any other
  * read (D02). It keeps out of the way of D02 and of writes; an answer that a write has overtaken is
  * dropped, as it may be older than what the write changed.
+ *
+ * `returned` tells others who read something again with the same throttle (the unread count of the
+ * bell, ADR 0026); they read it next to the session, not after it.
  */
 @Injectable({ providedIn: 'root' })
 export class ForegroundRefresh {
@@ -27,8 +31,12 @@ export class ForegroundRefresh {
   private readonly relogin = inject(ReloginService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly returnedSubject = new Subject<void>();
   /** The app reads the session when it starts. */
   private lastRead = this.clock().getTime();
+
+  /** Emits when the app is back in the foreground and reads the session again. */
+  readonly returned: Observable<void> = this.returnedSubject.asObservable();
 
   constructor() {
     const changed = () => {
@@ -52,6 +60,7 @@ export class ForegroundRefresh {
     this.lastRead = this.clock().getTime();
     const userId = this.session.user()?.id;
     const started = this.writes.started;
+    this.returnedSubject.next();
     try {
       await this.session.refresh(() => this.writes.started === started);
     } catch {
