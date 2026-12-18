@@ -4,13 +4,14 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
 import { BookingsController } from './bookings.controller.js';
 import { BookingsService } from './bookings.service.js';
 import { DeletedCleanup } from './deleted-cleanup.js';
+import { BookingsExportService } from './export/bookings-export.service.js';
 import { GoalCyclesController } from './goal-cycles.controller.js';
 import { HouseholdBookingsController } from './household-bookings.controller.js';
 
-/** The deposits and withdrawals of the savings goals, and their cycles. */
+/** The deposits and withdrawals of the savings goals, their cycles and their export. */
 @Module({
   imports: [HouseholdAccessModule, NotificationsModule],
   controllers: [HouseholdBookingsController, BookingsController, GoalCyclesController],
-  providers: [BookingsService, DeletedCleanup],
+  providers: [BookingsService, BookingsExportService, DeletedCleanup],
 })
 export class BookingsModule {}

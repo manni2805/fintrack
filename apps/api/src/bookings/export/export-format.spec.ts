@@ -3,6 +3,7 @@ import {
   type ExportFilter,
   calendarDate,
   createdAtLine,
+  exportFileName,
   filterLine,
   money,
   signedMoney,
@@ -101,5 +102,18 @@ describe('filterLine', () => {
     expect(filterLine({ ...noFilter, years: [2026], type: 'in' }, 'en')).toBe(
       'Year: 2026 · Type: Deposits',
     );
+  });
+});
+
+describe('exportFileName', () => {
+  it.each<[readonly number[], readonly number[], 'csv' | 'pdf', string]>([
+    [[], [], 'csv', 'fintrack-transactions-all.csv'],
+    [[2026], [], 'pdf', 'fintrack-transactions-2026.pdf'],
+    [[2026], [5], 'csv', 'fintrack-transactions-2026-05.csv'],
+    [[2026, 2026], [12, 12], 'pdf', 'fintrack-transactions-2026-12.pdf'],
+    [[2025, 2026], [5], 'csv', 'fintrack-transactions-all-05.csv'],
+    [[2026], [5, 6], 'pdf', 'fintrack-transactions-2026.pdf'],
+  ])('names years %j and months %j as %s: %s', (years, months, format, name) => {
+    expect(exportFileName({ years, months }, format)).toBe(name);
   });
 });

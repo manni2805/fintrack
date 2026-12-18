@@ -1,13 +1,25 @@
-import { Body, Controller, Get, Post, Query, Res } from '@nestjs/common';
+import { EXPORT_MAX_BOOKINGS } from '@fintrack/shared';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Post,
+  Query,
+  Req,
+  Res,
+  StreamableFile,
+} from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiProduces,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import {
   CurrentHousehold,
   HouseholdAction,
@@ -16,8 +28,10 @@ import {
 import { forbiddenResponse, unauthenticated } from '../households/responses.js';
 import { problemResponse } from '../openapi/problem-response.js';
 import { BookingsService } from './bookings.service.js';
+import { BookingExportQueryDto } from './dto/booking-export.dto.js';
 import { BookingListQueryDto, BookingPageDto } from './dto/booking.dto.js';
 import { BookingCreateRequestDto, BookingWriteResponseDto } from './dto/booking-write.dto.js';
+import { BookingsExportService } from './export/bookings-export.service.js';
 
 const notVisible = problemResponse(
   'NOT_FOUND: no such household, the user is not a member, or goals are not shared with them.',
@@ -28,7 +42,10 @@ const notVisible = problemResponse(
 @ApiParam({ name: 'hid', format: 'uuid' })
 @Controller('households/:hid/bookings')
 export class HouseholdBookingsController {
-  constructor(private readonly bookings: BookingsService) {}
+  constructor(
+    private readonly bookings: BookingsService,
+    private readonly exports: BookingsExportService,
+  ) {}
 
   @Get()
   @HouseholdAction('goals.read')
@@ -64,6 +81,55 @@ export class HouseholdBookingsController {
   @ApiResponse({ status: 404, ...notVisible })
   listBookingYears(@CurrentHousehold() household: HouseholdContext): Promise<number[]> {
     return this.bookings.years(household);
+  }
+
+  @Get('export')
+  @HouseholdAction('goals.read')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'The bookings of the list as a CSV or PDF file (B11)',
+    description: `The bookings that \`GET /api/households/{hid}/bookings\` lists with the same filters, all of them, newest booking date first, in the language of \`lang\` (ADR 0004, ADR 0016). The account column only for a member who may see the accounts. At most ${EXPORT_MAX_BOOKINGS} bookings.`,
+  })
+  @ApiProduces('text/csv', 'application/pdf')
+  @ApiOkResponse({
+    description:
+      'The file, with `Content-Disposition: attachment` and the name `fintrack-transactions-<year|all>[-<MM>].csv|pdf`, and `Cache-Control: no-store`.',
+    content: {
+      'text/csv': { schema: { type: 'string' } },
+      'application/pdf': { schema: { type: 'string', format: 'binary' } },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    ...problemResponse('VALIDATION_FAILED; field error `cycleNo: CYCLE_NEEDS_GOAL`.'),
+  })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({
+    status: 404,
+    ...problemResponse(
+      'NOT_FOUND: as for the household, and for a goal, account or savings rate in a filter that does not exist, is in another household or that the user cannot see.',
+    ),
+  })
+  @ApiResponse({
+    status: 422,
+    ...problemResponse(
+      `EXPORT_TOO_LARGE with \`limit\` (${EXPORT_MAX_BOOKINGS}) and \`count\`: the filter matches more bookings.`,
+    ),
+  })
+  async exportBookings(
+    @CurrentHousehold() household: HouseholdContext,
+    @Query() query: BookingExportQueryDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const file = await this.exports.export(household, query, request.headers['accept-language']);
+    // Sent as a stream: Express adds no ETag, and the file is never stored anyway.
+    response.setHeader('Content-Type', file.contentType);
+    response.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${file.fileName}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+    );
+    return new StreamableFile(file.body);
   }
 
   @Post()

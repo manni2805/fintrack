@@ -1,6 +1,7 @@
 import {
   type BookingType,
   EXPORT_TEXTS,
+  type ExportFormat,
   type Language,
   RATES_TIME_ZONE,
   exportText,
@@ -98,4 +99,25 @@ export function filterLine(filter: ExportFilter, language: Language): string {
   return used.length === 0
     ? texts.all
     : used.map(([label, values]) => `${label}: ${values.join(', ')}`).join(' · ');
+}
+
+/** The only value of a filter, or `undefined` when it has none or several. */
+const single = (values: readonly number[]) => {
+  const distinct = new Set(values);
+  return distinct.size === 1 ? [...distinct][0] : undefined;
+};
+
+/**
+ * The name of the downloaded file: `fintrack-transactions-<year|all>[-<MM>].<format>`, the year
+ * only when exactly one is filtered, the month likewise. ASCII only and without household or user
+ * names, so a file name says nothing about whose data it holds.
+ */
+export function exportFileName(
+  filter: Pick<ExportFilter, 'years' | 'months'>,
+  format: ExportFormat,
+): string {
+  const year = single(filter.years);
+  const month = single(filter.months);
+  const monthPart = month === undefined ? '' : `-${String(month).padStart(2, '0')}`;
+  return `fintrack-transactions-${year ?? 'all'}${monthPart}.${format}`;
 }
