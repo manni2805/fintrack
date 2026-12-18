@@ -1,16 +1,21 @@
+import { RATES_TIME_ZONE } from '@fintrack/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   NOTIFICATIONS_RUN_LOCK,
   NotificationsRun,
   type NotificationsRunResult,
 } from '../../src/notifications/notifications-run.js';
+import { nextDailyTime } from '../../src/rates/daily-timer.js';
+import { RatesRun } from '../../src/rates/rates-run.js';
 import { NotificationsTestApp } from './notification-support.js';
 import { captureLogs, seedAccount, seedBooking, seedGoal, seedRate } from './support.js';
 import { inTimeZone } from './time-zone.js';
 
+const DAY = 24 * 60 * 60 * 1000;
+
 /**
- * The daily run of the reminders (ADR 0026): `rateReminder` and `goalDue`, under a lock of its
- * own.
+ * The daily run of the reminders (ADR 0026): `rateReminder` and `goalDue`, after the savings rates
+ * run, on the same timer (06:00 Europe/Berlin), under a lock of its own.
  * The clock of the tests is 2026-12-14T09:00Z, 10:00 in Berlin.
  */
 describe('the daily run of the notifications', () => {
@@ -188,5 +193,35 @@ describe('the daily run of the notifications', () => {
     expect(result).toMatchObject({ skipped: false, failed: 1 });
     expect(await of('goalDue')).toEqual([]);
     expect(await of('goalDue', other)).toHaveLength(3);
+  });
+
+  it('runs after the savings rates on the same timer, also across the change to summer time', async () => {
+    // A daily rate: before the rates run its next date is today, after it tomorrow.
+    await seedRate(t.app, hid, await goal(), {
+      rhythm: { type: 'custom', every: 1, unit: 'day' },
+      startDate: '2027-03-25',
+      executedCount: 1,
+      lastRunOn: '2027-03-25',
+    });
+    const rates = t.app.get(RatesRun);
+    // The mornings the timer fires: 06:00 in Berlin, 05:00 UTC in winter, 04:00 UTC in summer.
+    const saturday = nextDailyTime(new Date('2027-03-26T12:00:00Z'), 6, RATES_TIME_ZONE);
+    const sunday = nextDailyTime(saturday, 6, RATES_TIME_ZONE);
+    expect([saturday.toISOString(), sunday.toISOString()]).toEqual([
+      '2027-03-27T05:00:00.000Z',
+      '2027-03-28T04:00:00.000Z',
+    ]);
+    await at(saturday, () => rates.daily());
+    expect((await of('rateReminder')).map((row) => row.aboutDate)).toEqual(
+      Array(3).fill('2027-03-28'),
+    );
+    await at(sunday, () => rates.daily());
+    expect((await of('rateReminder')).map((row) => row.aboutDate).sort()).toEqual([
+      ...Array(3).fill('2027-03-28'),
+      ...Array(3).fill('2027-03-29'),
+    ]);
+    // The day before is not told again; nothing is told for a day twice.
+    await at(new Date(sunday.getTime() + DAY / 2), () => rates.daily());
+    expect(await of('rateReminder')).toHaveLength(6);
   });
 });
