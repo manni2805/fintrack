@@ -758,7 +758,11 @@
     }
   },
   "notifications": {
-    "gone": "This notification is no longer available."
+    "gone": "This notification is no longer available.",
+    "markAllRead": "Mark all read",
+    "new": "New",
+    "unread": "{n, plural, =0 {Nothing unread} other {# unread}}",
+    "setUp": "Set up notifications"
   },
   "empty": {
     "overview": {
@@ -784,7 +788,8 @@
       "body": "Deposits and withdrawals of your savings goals appear here."
     },
     "notifications": {
-      "title": "No notifications"
+      "title": "No notifications",
+      "body": "Reminders about savings rates, goals coming due, your exemption and activity in the household appear here."
     },
     "filter": {
       "title": "No results",

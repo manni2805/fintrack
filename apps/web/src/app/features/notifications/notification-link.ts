@@ -6,6 +6,7 @@ import { TranslocoService } from '@jsverse/transloco';
 import { PnToast } from '@manni2805/pane/toast';
 import { PageFocus, isFocusLost } from '../../building-blocks/page-focus/page-focus';
 import { SessionOverError } from '../../core/api/api-error';
+import { HOME_URL } from '../../core/auth/session.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { NotificationsService } from '../../core/notifications/notifications.service';
@@ -47,6 +48,8 @@ export class NotificationLink {
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private opened: Opened | null = null;
+  /** Where Back on S18 leads: the page that opened it last, the start page at first. */
+  returnTo = HOME_URL;
   private opening = false;
 
   /** Opens the target of a notification; a second tap while the first is on its way does nothing. */

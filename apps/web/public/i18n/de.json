@@ -758,7 +758,11 @@
     }
   },
   "notifications": {
-    "gone": "Diese Mitteilung gibt es nicht mehr."
+    "gone": "Diese Mitteilung gibt es nicht mehr.",
+    "markAllRead": "Alle gelesen",
+    "new": "Neu",
+    "unread": "{n, plural, =0 {Nichts ungelesen} other {# ungelesen}}",
+    "setUp": "Mitteilungen einrichten"
   },
   "empty": {
     "overview": {
@@ -784,7 +788,8 @@
       "body": "Hier erscheinen Einzahlungen und Auszahlungen deiner Sparziele."
     },
     "notifications": {
-      "title": "Keine Mitteilungen"
+      "title": "Keine Mitteilungen",
+      "body": "Hier erscheinen Erinnerungen an Sparraten, bald fällige Sparziele, deine Freistellung und Aktivitäten im Haushalt."
     },
     "filter": {
       "title": "Keine Treffer",
