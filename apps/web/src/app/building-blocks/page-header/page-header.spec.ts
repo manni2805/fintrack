@@ -47,6 +47,8 @@ class SidebarPage {}
 
 describe('PageHeader', () => {
   let scrollY = 0;
+  // The window's own scrollY, put back afterwards: other specs may run in the same window.
+  const original = Object.getOwnPropertyDescriptor(window, 'scrollY');
 
   beforeEach(() => {
     scrollY = 0;
@@ -55,7 +57,8 @@ describe('PageHeader', () => {
   });
 
   afterEach(() => {
-    Reflect.deleteProperty(window, 'scrollY');
+    if (original) Object.defineProperty(window, 'scrollY', original);
+    else Reflect.deleteProperty(window, 'scrollY');
   });
 
   const render = async (change: (host: Host) => void = () => undefined) => {
