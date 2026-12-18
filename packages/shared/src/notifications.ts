@@ -1,3 +1,4 @@
+import type { HouseholdRole } from './auth.js';
 import {
   type HouseholdAction,
   type HouseholdMembership,
@@ -5,8 +6,8 @@ import {
 } from './household-permissions.js';
 
 /**
- * The kinds of in-app notifications the API makes so far (ADR 0026). `householdActivity` and
- * `exemption80` have settings already, their notifications come later.
+ * The kinds of in-app notifications the API makes so far (ADR 0026). `exemption80` has a setting
+ * already, its notifications come later.
  */
 export const NOTIFICATION_KINDS = [
   'rateReminder',
@@ -14,8 +15,16 @@ export const NOTIFICATION_KINDS = [
   'goalDue',
   'goalReached',
   'accountAttention',
+  'householdActivity',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/**
+ * What a `householdActivity` notification tells about a member (ADR 0026): they joined, left or
+ * were removed, or their role or “Can edit” changed. Memberships only, no bookings.
+ */
+export const HOUSEHOLD_ACTIVITY_CHANGES = ['joined', 'left', 'removed', 'role', 'canEdit'] as const;
+export type HouseholdActivityChange = (typeof HOUSEHOLD_ACTIVITY_CHANGES)[number];
 
 /** How many days before a date a reminder comes (S19). */
 export const NOTIFICATION_LEADS = [1, 3, 7] as const;
@@ -116,7 +125,7 @@ export function isNotificationOn(
 /**
  * What a member must be allowed to read to get or see a notification of a kind (ADR 0011, ADR 0026):
  * the goals for goals, the goals and the savings rates for savings rates, the accounts for “Check
- * balance”.
+ * balance”, and for the household activity only the membership (every member reads the members).
  */
 export const NOTIFICATION_READ_ACTIONS: Readonly<
   Record<NotificationKind, readonly HouseholdAction[]>
@@ -126,6 +135,7 @@ export const NOTIFICATION_READ_ACTIONS: Readonly<
   goalDue: ['goals.read'],
   goalReached: ['goals.read'],
   accountAttention: ['accounts.read'],
+  householdActivity: ['members.read'],
 };
 
 /** Whether a member may see a notification of this kind of the household, now. */
@@ -146,6 +156,9 @@ export function canSeeNotification(
  * - `goalDue`: `goalName`, `date` (the due date), `missingCents` (target minus saved)
  * - `goalReached`: `goalName`, `amountCents` (the target)
  * - `accountAttention`: `accountName`, `date` (the day the balance was last set, Europe/Berlin)
+ * - `householdActivity`: `change`, `memberName` (the member it is about; missing once their
+ *   account is deleted, “Deleted user”), and the new value: `role` for `role`, `canEdit` for
+ *   `canEdit`
  */
 export interface NotificationParams {
   goalName?: string;
@@ -158,12 +171,25 @@ export interface NotificationParams {
   count?: number;
   /** rateExecuted: their sum, when more than one. */
   totalCents?: number;
+  /** householdActivity: what happened to the member. */
+  change?: HouseholdActivityChange;
+  /** householdActivity: the member's display name when it happened; missing for a deleted user. */
+  memberName?: string;
+  /** householdActivity `role`: the new role. */
+  role?: HouseholdRole;
+  /** householdActivity `canEdit`: the new value of “Can edit”. */
+  canEdit?: boolean;
 }
 
-/** Where the notification leads: `{ goalId }` or `{ accountId }`, in its household. */
+/**
+ * Where the notification leads, in its household: `{ goalId }`, `{ accountId }`, or for the
+ * household activity the household page (S13) with `{ memberId }`, the member it is about (missing
+ * once their account is deleted).
+ */
 export interface NotificationTarget {
   goalId?: string;
   accountId?: string;
+  memberId?: string;
 }
 
 /** One notification of the signed-in user (S18). */

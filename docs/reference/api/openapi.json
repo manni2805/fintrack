@@ -7305,6 +7305,33 @@
           "totalCents": {
             "type": "integer",
             "description": "rateExecuted: the sum of those deposits, only when more than one."
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "joined",
+              "left",
+              "removed",
+              "role",
+              "canEdit"
+            ],
+            "description": "householdActivity: what happened to the member."
+          },
+          "memberName": {
+            "type": "string",
+            "description": "householdActivity: the display name of the member when it happened; missing once their account is deleted."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "description": "householdActivity: the new role."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "householdActivity: the new value of “Can edit”."
           }
         }
       },
@@ -7318,6 +7345,11 @@
           "accountId": {
             "type": "string",
             "format": "uuid"
+          },
+          "memberId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "householdActivity: the member it is about, on the household page; missing once their account is deleted."
           }
         }
       },
@@ -7340,7 +7372,8 @@
               "rateExecuted",
               "goalDue",
               "goalReached",
-              "accountAttention"
+              "accountAttention",
+              "householdActivity"
             ]
           },
           "params": {

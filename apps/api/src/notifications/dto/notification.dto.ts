@@ -1,4 +1,7 @@
 import {
+  HOUSEHOLD_ACTIVITY_CHANGES,
+  type HouseholdActivityChange,
+  type HouseholdRole,
   NOTIFICATION_KINDS,
   type NotificationInfo,
   type NotificationKind,
@@ -38,6 +41,27 @@ export class NotificationParamsDto implements NotificationParams {
     description: 'rateExecuted: the sum of those deposits, only when more than one.',
   })
   totalCents?: number;
+
+  @ApiPropertyOptional({
+    enum: HOUSEHOLD_ACTIVITY_CHANGES,
+    description: 'householdActivity: what happened to the member.',
+  })
+  change?: HouseholdActivityChange;
+
+  @ApiPropertyOptional({
+    description:
+      'householdActivity: the display name of the member when it happened; missing once their account is deleted.',
+  })
+  memberName?: string;
+
+  @ApiPropertyOptional({
+    enum: ['admin', 'member'],
+    description: 'householdActivity: the new role.',
+  })
+  role?: HouseholdRole;
+
+  @ApiPropertyOptional({ description: 'householdActivity: the new value of “Can edit”.' })
+  canEdit?: boolean;
 }
 
 export class NotificationTargetDto implements NotificationTarget {
@@ -46,6 +70,13 @@ export class NotificationTargetDto implements NotificationTarget {
 
   @ApiPropertyOptional({ format: 'uuid' })
   accountId?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'householdActivity: the member it is about, on the household page; missing once their account is deleted.',
+  })
+  memberId?: string;
 }
 
 export class NotificationDto implements NotificationInfo {
