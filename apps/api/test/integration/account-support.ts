@@ -27,7 +27,7 @@ export class AccountsTestApp {
   server!: App;
   dataSource!: DataSource;
   readonly users = {} as Record<Person, SeededUser>;
-  private readonly sessions = {} as Record<Person, BrowserSession>;
+  protected readonly sessions = {} as Record<Person, BrowserSession>;
 
   async start(): Promise<void> {
     this.app = await createTestApp(testConfig(await createTestDatabase()), [], {

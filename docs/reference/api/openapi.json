@@ -4709,6 +4709,39 @@
         ]
       }
     },
+    "/api/notifications": {
+      "get": {
+        "description": "Newest first, of every household of the user, at most 80. Only those whose area the user may see now in that household (ADR 0011). `kind` and `params`: the web app renders the text.",
+        "operationId": "list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationListResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The own notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/api/households/{hid}/overview": {
       "get": {
         "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals.",
@@ -7123,6 +7156,112 @@
             ]
           }
         }
+      },
+      "NotificationParamsDto": {
+        "type": "object",
+        "properties": {
+          "goalName": {
+            "type": "string",
+            "description": "As it was when the notification was made."
+          },
+          "accountName": {
+            "type": "string",
+            "description": "As it was when the notification was made."
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "The deposit, or the target of a goal."
+          },
+          "missingCents": {
+            "type": "integer",
+            "description": "goalDue: target minus saved."
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "NotificationTargetDto": {
+        "type": "object",
+        "properties": {
+          "goalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "householdId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The household the target is in."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rateReminder",
+              "rateExecuted",
+              "goalDue",
+              "goalReached",
+              "accountAttention"
+            ]
+          },
+          "params": {
+            "$ref": "#/components/schemas/NotificationParamsDto"
+          },
+          "target": {
+            "$ref": "#/components/schemas/NotificationTargetDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "householdId",
+          "kind",
+          "params",
+          "target",
+          "createdAt",
+          "readAt"
+        ]
+      },
+      "NotificationListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first; at most 80.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDto"
+            }
+          },
+          "unreadCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "unreadCount"
+        ]
       },
       "OverviewBalanceDto": {
         "type": "object",

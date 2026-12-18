@@ -30,6 +30,7 @@ const USER_LEVEL_ROUTES: readonly string[] = [
   'GET /api/me/sessions',
   'DELETE /api/me/sessions',
   'DELETE /api/me/sessions/:publicId',
+  'GET /api/notifications',
 ];
 
 /** A route somebody forgot to protect, with a parameter that the guards do not know. */

@@ -4,9 +4,15 @@ import { uuidv7 } from '../../src/common/uuid.js';
 import { Notification } from '../../src/notifications/notification.entity.js';
 import { PEOPLE, type Person } from './account-support.js';
 import { RatesTestApp } from './rate-support.js';
+import type { BrowserSession } from './support.js';
 
 /** The API and the people of the account tests, with helpers for notifications (S18, S19). */
 export class NotificationsTestApp extends RatesTestApp {
+  /** The browser session of a person, for requests without the CSRF token. */
+  sessionOf(person: Person): BrowserSession {
+    return this.sessions[person];
+  }
+
   /** Every stored notification, oldest first. */
   storedNotifications(): Promise<Notification[]> {
     return this.dataSource
