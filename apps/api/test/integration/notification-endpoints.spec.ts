@@ -223,7 +223,8 @@ describe('notification endpoints', () => {
       await t.seedNotification('editor', hid);
       expect((await t.send('viewer', 'post', `/households/${hid}/leave`)).status).toBe(204);
       expect([await count('viewer', hid), await count('viewer', other)]).toEqual([0, 1]);
-      expect(await count('editor', hid)).toBe(1);
+      // The editor keeps theirs and is told that the viewer left (householdActivity).
+      expect(await count('editor', hid)).toBe(2);
     });
 
     it('deletes them for a member who is removed', async () => {

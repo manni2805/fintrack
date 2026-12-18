@@ -75,7 +75,11 @@ describe('isNotificationOn', () => {
       'rateExecuted',
       'goalDue',
       'accountAttention',
+      'householdActivity',
     ]);
+    expect(
+      isNotificationOn(notificationPreferences({ householdActivity: false }), 'householdActivity'),
+    ).toBe(false);
   });
 });
 
@@ -98,11 +102,15 @@ describe('canSeeNotification (ADR 0011)', () => {
   });
 
   it('needs the goals for goals and savings rates, and the rates for savings rates', () => {
-    expect(visible(member({ shareGoals: false }))).toEqual(['accountAttention']);
+    expect(visible(member({ shareGoals: false }))).toEqual([
+      'accountAttention',
+      'householdActivity',
+    ]);
     expect(visible(member({ shareRates: false }))).toEqual([
       'goalDue',
       'goalReached',
       'accountAttention',
+      'householdActivity',
     ]);
   });
 
@@ -112,7 +120,18 @@ describe('canSeeNotification (ADR 0011)', () => {
       'rateExecuted',
       'goalDue',
       'goalReached',
+      'householdActivity',
     ]);
+  });
+
+  it('shows the household activity to every member, whatever is shared', () => {
+    const nothingShared = member({
+      shareGoals: false,
+      shareRates: false,
+      shareBalances: false,
+      shareExemption: false,
+    });
+    expect(visible(nothingShared)).toEqual(['householdActivity']);
   });
 
   it('shows an admin every kind, whatever is shared', () => {

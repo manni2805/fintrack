@@ -3,18 +3,17 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import {
+  type MembershipChange,
+  NotificationsService,
+} from '../notifications/notifications.service.js';
+import {
   HouseholdAccess,
   type HouseholdContext,
   householdNotFound,
 } from './access/household-access.js';
 import type { HouseholdMemberDto } from './dto/member.dto.js';
 import { InvitationRevocation } from './invitation-revocation.service.js';
-import {
-  MembershipEnding,
-  lastAdmin,
-  memberCounts,
-  memberRole,
-} from './membership-ending.service.js';
+import { MembershipEnding, lastAdmin, memberCounts } from './membership-ending.service.js';
 
 interface MemberRow {
   user_id: string;
@@ -38,6 +37,7 @@ export class MembersService {
     private readonly ending: MembershipEnding,
     private readonly invitations: InvitationRevocation,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** The members in the order they joined; e-mail addresses only for admins (B22). */
@@ -65,7 +65,8 @@ export class MembersService {
 
   /**
    * Changes role and permission of a member (B22); the last admin cannot be demoted. The open
-   * invitations of a demoted admin end, because only admins invite.
+   * invitations of a demoted admin end, because only admins invite. What really changed is told to
+   * the household (`householdActivity`, ADR 0026), so a retried request tells nothing again.
    */
   async update(
     userId: string,
@@ -77,7 +78,12 @@ export class MembersService {
       const actor = await this.access.require(userId, householdId, 'members.update', manager, {
         lock: true,
       });
-      const role = await memberRole(manager, householdId, memberId);
+      const [current] = (await manager.query(
+        'SELECT role, can_edit FROM household_member WHERE household_id = $1 AND user_id = $2',
+        [householdId, memberId],
+      )) as { role: HouseholdMemberDto['role']; can_edit: boolean }[];
+      if (current === undefined) throw householdNotFound();
+      const { role } = current;
       if (changes.role === 'member' && role === 'admin') {
         if ((await memberCounts(manager, householdId)).admins <= 1) throw lastAdmin();
       }
@@ -105,6 +111,14 @@ export class MembersService {
         if (changes.role === 'member') {
           await this.invitations.revokeOf(manager, householdId, memberId, userId, 'memberDemoted');
         }
+        const told: MembershipChange[] = [];
+        if (changes.role !== undefined && changes.role !== role) {
+          told.push({ memberId, change: 'role', role: changes.role });
+        }
+        if (changes.canEdit !== undefined && changes.canEdit !== current.can_edit) {
+          told.push({ memberId, change: 'canEdit', canEdit: changes.canEdit });
+        }
+        await this.notifications.householdActivity(manager, householdId, told, userId);
       }
       const members = await this.list(actor, manager);
       const updated = members.find((member) => member.userId === memberId);

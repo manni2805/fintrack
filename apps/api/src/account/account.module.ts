@@ -5,6 +5,7 @@ import { HouseholdsModule } from '../households/households.module.js';
 import { InstanceModule } from '../instance/instance.module.js';
 import { InvitationRetentionModule } from '../invitations/invitation-retention.module.js';
 import { InvitationsModule } from '../invitations/invitations.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { AccountDeletionController } from './account-deletion.controller.js';
 import { AccountDeletionService } from './account-deletion.service.js';
 import { AccountRemoval } from './account-removal.service.js';
@@ -23,6 +24,7 @@ import { SessionsService } from './sessions.service.js';
     InstanceModule,
     InvitationsModule,
     InvitationRetentionModule,
+    NotificationsModule,
   ],
   controllers: [RegistrationController, AccountDeletionController, MeController],
   providers: [
