@@ -18,6 +18,7 @@ import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { SessionOverError } from '../../core/api/api-error';
 import { errorMessage } from '../../core/api/error-message';
+import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
@@ -164,6 +165,7 @@ export class NotificationsPage {
   protected readonly link = inject(NotificationLink);
   protected readonly online = inject(Connectivity).online;
   private readonly texts = inject(NotificationTexts);
+  private readonly session = inject(SessionService);
   private readonly format = inject(FormatService);
   private readonly households = inject(HouseholdsService);
   private readonly transloco = inject(TranslocoService);
@@ -193,6 +195,8 @@ export class NotificationsPage {
     const items = this.service.items();
     if (!items) return null;
     const names = this.householdNames();
+    // A household activity about the reader speaks to them.
+    const reader = this.session.user()?.id;
     const days: Day[] = [];
     for (const item of items) {
       const key = dayOf(item.createdAt);
@@ -205,7 +209,7 @@ export class NotificationsPage {
       const time = this.format.time(item.createdAt);
       day.rows.push({
         item,
-        ...this.texts.text(item),
+        ...this.texts.text(item, reader),
         meta: household ? `${time} · ${household}` : time,
         unread: item.readAt === null,
       });

@@ -151,4 +151,83 @@ describe('NotificationTexts', () => {
     TestBed.inject(LanguageService).use('de');
     expect(texts.text(reached).title).toBe('Ziel erreicht');
   });
+
+  describe('household activity', () => {
+    const MEMBER = '0193c000-0000-7000-8000-0000000000c1';
+    const READER = '0193c000-0000-7000-8000-0000000000c2';
+    const activity = (params: NotificationInfo['params'], memberId: string | null = MEMBER) =>
+      notificationInfo({
+        kind: 'householdActivity',
+        params,
+        target: memberId ? { memberId } : {},
+      });
+
+    it.each<[AppLang, NotificationInfo['params'], string]>([
+      ['de', { change: 'joined', memberName: 'Mia' }, 'Mia ist dem Haushalt beigetreten.'],
+      ['en', { change: 'joined', memberName: 'Mia' }, 'Mia joined the household.'],
+      ['de', { change: 'left', memberName: 'Mia' }, 'Mia hat den Haushalt verlassen.'],
+      ['en', { change: 'left', memberName: 'Mia' }, 'Mia left the household.'],
+      ['de', { change: 'removed', memberName: 'Mia' }, 'Mia wurde aus dem Haushalt entfernt.'],
+      ['en', { change: 'removed', memberName: 'Mia' }, 'Mia was removed from the household.'],
+      ['de', { change: 'role', memberName: 'Mia', role: 'admin' }, 'Mia ist jetzt Verwalter.'],
+      ['en', { change: 'role', memberName: 'Mia', role: 'member' }, 'Mia’s role is now Member.'],
+      ['de', { change: 'canEdit', memberName: 'Mia', canEdit: true }, 'Mia darf jetzt bearbeiten.'],
+      ['en', { change: 'canEdit', memberName: 'Mia', canEdit: false }, 'Mia may no longer edit.'],
+    ])('tells in %s what changed: %j', (lang, params, body) => {
+      const texts = setup(lang);
+      expect(texts.text(activity(params), READER)).toEqual({
+        title: lang === 'de' ? 'Aktivität im Haushalt' : 'Household activity',
+        body,
+      });
+    });
+
+    it('speaks to the reader when the change is about them', () => {
+      const de = setup('de');
+      const own = (params: NotificationInfo['params']) => de.text(activity(params, READER), READER);
+      expect(own({ change: 'role', memberName: 'Mia', role: 'admin' }).body).toBe(
+        'Du bist jetzt Verwalter.',
+      );
+      expect(own({ change: 'canEdit', memberName: 'Mia', canEdit: false }).body).toBe(
+        'Du darfst nicht mehr bearbeiten.',
+      );
+      TestBed.resetTestingModule();
+      const en = setup('en');
+      expect(
+        en.text(activity({ change: 'canEdit', memberName: 'Mia', canEdit: true }, READER), READER)
+          .body,
+      ).toBe('You may now edit.');
+      expect(
+        en.text(activity({ change: 'role', memberName: 'Mia', role: 'member' }, READER), READER)
+          .body,
+      ).toBe('Your role is now Member.');
+    });
+
+    it('names no one when the member deleted the account', () => {
+      expect(setup('de').text(activity({ change: 'left' }, null)).body).toBe(
+        'Eine gelöschte Person hat den Haushalt verlassen.',
+      );
+      TestBed.resetTestingModule();
+      const en = setup('en');
+      expect(en.text(activity({ change: 'left' }, null)).body).toBe(
+        'A deleted person left the household.',
+      );
+      expect(en.text(activity({ change: 'joined' }, null)).body).toBe(
+        'A deleted person joined the household.',
+      );
+    });
+
+    it('shows an unknown change or a change without its value with the neutral text', () => {
+      const texts = setup('en');
+      const neutral = texts.text(of('unknownKind', {}));
+      const broken: NotificationInfo['params'][] = [
+        { memberName: 'Mia' },
+        { change: 'promoted' as never, memberName: 'Mia' },
+        { change: 'role', memberName: 'Mia' },
+        { change: 'role', memberName: 'Mia', role: 'owner' as never },
+        { change: 'canEdit', memberName: 'Mia' },
+        { change: 'joined', memberName: 42 as never },
+      ];
+      for (const params of broken) expect(texts.text(activity(params), READER)).toEqual(neutral);
+    });
+  });
 });

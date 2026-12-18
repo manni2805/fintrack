@@ -750,7 +750,14 @@
       "title": "Tax exemption 80% used"
     },
     "householdActivity": {
-      "title": "Household activity"
+      "title": "Household activity",
+      "joined": "{name} joined the household.",
+      "left": "{name} left the household.",
+      "removed": "{name} was removed from the household.",
+      "role": "{who, select, self {Your role is now {role}.} other {{name}’s role is now {role}.}}",
+      "canEditOn": "{who, select, self {You may now edit.} other {{name} may now edit.}}",
+      "canEditOff": "{who, select, self {You may no longer edit.} other {{name} may no longer edit.}}",
+      "deletedPerson": "A deleted person"
     },
     "unknown": {
       "title": "Notification",

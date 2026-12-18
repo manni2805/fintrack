@@ -6,6 +6,7 @@ import { GOAL_ID, goalInfo } from '../../../testing/accounts';
 import { answerGoalParts } from '../../../testing/goals';
 import {
   SHARED_ID,
+  USER_ID,
   privateSummary,
   sharedSummary,
   withHouseholds,
@@ -128,6 +129,26 @@ describe('S18 notifications', () => {
     const { root } = await open(notificationList([today, earlier]), twoHouseholds());
     const values = [...root.querySelectorAll('.ft-notification-meta')].map(textOf);
     expect(values).toEqual(['08:46 · Private', '06:00 · Wir zwei']);
+  });
+
+  it('tells the reader about a change of their own rights in the second person', async () => {
+    const mine = notificationInfo({
+      id: 'm',
+      kind: 'householdActivity',
+      params: { change: 'canEdit', memberName: 'Test User', canEdit: true },
+      target: { memberId: USER_ID },
+    });
+    const theirs = notificationInfo({
+      id: 't',
+      kind: 'householdActivity',
+      params: { change: 'left' },
+      target: {},
+    });
+    const { root } = await open(notificationList([mine, theirs]));
+    expect([...root.querySelectorAll('.ft-notification-text')].map(textOf)).toEqual([
+      'You may now edit.',
+      'A deleted person left the household.',
+    ]);
   });
 
   it('is in German as well', async () => {

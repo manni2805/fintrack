@@ -1,5 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import type { NotificationInfo, NotificationParams } from '@fintrack/shared';
+import {
+  HOUSEHOLD_ACTIVITY_CHANGES,
+  type NotificationInfo,
+  type NotificationParams,
+} from '@fintrack/shared';
 import { TranslocoService } from '@jsverse/transloco';
 import { FormatService } from '../../core/format/format.service';
 import { LanguageService } from '../../i18n/language.service';
@@ -61,10 +65,15 @@ export class NotificationTexts {
   private readonly format = inject(FormatService);
   private readonly language = inject(LanguageService);
 
-  text({ kind, params }: NotificationInfo): NotificationText {
+  text(notification: NotificationInfo, readerId?: string): NotificationText {
+    const { kind, params } = notification;
     const lang = this.language.lang();
     const t = (key: string, values: Values = {}) =>
       this.transloco.translate<string>(key, values, lang);
+    if (kind === 'householdActivity') {
+      const body = this.activity(notification, readerId, t);
+      if (body) return { title: t('notification.householdActivity.title'), body };
+    }
     let values: Values | null = null;
     try {
       const read = Object.hasOwn(VALUES, kind) ? VALUES[kind] : undefined;
@@ -74,5 +83,36 @@ export class NotificationTexts {
     }
     const key = values ? `notification.${kind}` : 'notification.unknown';
     return { title: t(`${key}.title`, values ?? {}), body: t(`${key}.body`, values ?? {}) };
+  }
+
+  /**
+   * The text of a household activity: one message per change (`notification.householdActivity.<change>`),
+   * spoken to the reader when it is about them (`who` = `self`). Without `memberName` the member
+   * deleted the account and is “a deleted person”. `null` for a change the app does not know or one
+   * without its new value.
+   */
+  private activity(
+    { params, target }: NotificationInfo,
+    readerId: string | undefined,
+    t: (key: string, values?: Values) => string,
+  ): string | null {
+    const { change, memberName, role, canEdit } = params ?? {};
+    if (!HOUSEHOLD_ACTIVITY_CHANGES.includes(change as never)) return null;
+    if (memberName !== undefined && !isText(memberName)) return null;
+    const base = 'notification.householdActivity';
+    const name = memberName ?? t(`${base}.deletedPerson`);
+    const who = readerId && target?.memberId === readerId ? 'self' : 'other';
+    switch (change) {
+      case 'role':
+        return role === 'admin' || role === 'member'
+          ? t(`${base}.role`, { name, who, role: t(`household.role.${role}`) })
+          : null;
+      case 'canEdit':
+        return typeof canEdit === 'boolean'
+          ? t(`${base}.${canEdit ? 'canEditOn' : 'canEditOff'}`, { name, who })
+          : null;
+      default:
+        return t(`${base}.${change}`, { name });
+    }
   }
 }

@@ -98,6 +98,20 @@ describe('NotificationLink', () => {
     expect(router().url).toBe('/household');
   });
 
+  it('opens the household (S13) for an activity of a member', async () => {
+    await onS18();
+    const opening = link().open(
+      notificationInfo({
+        kind: 'householdActivity',
+        params: { change: 'joined', memberName: 'Mia' },
+        target: { memberId: '0193c000-0000-7000-8000-0000000000c1' },
+      }),
+    );
+    await answerRead();
+    await opening;
+    expect(router().url).toBe('/household');
+  });
+
   it('asks the API for one that was read already, which says whether it is still there', async () => {
     await onS18();
     const opening = link().open(notificationInfo({ readAt: '2026-12-18T08:00:00.000Z' }));

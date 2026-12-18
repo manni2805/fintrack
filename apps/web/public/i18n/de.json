@@ -750,7 +750,14 @@
       "title": "Freistellung ab 80 % genutzt"
     },
     "householdActivity": {
-      "title": "Aktivität im Haushalt"
+      "title": "Aktivität im Haushalt",
+      "joined": "{name} ist dem Haushalt beigetreten.",
+      "left": "{name} hat den Haushalt verlassen.",
+      "removed": "{name} wurde aus dem Haushalt entfernt.",
+      "role": "{who, select, self {Du bist jetzt {role}.} other {{name} ist jetzt {role}.}}",
+      "canEditOn": "{who, select, self {Du darfst jetzt bearbeiten.} other {{name} darf jetzt bearbeiten.}}",
+      "canEditOff": "{who, select, self {Du darfst nicht mehr bearbeiten.} other {{name} darf nicht mehr bearbeiten.}}",
+      "deletedPerson": "Eine gelöschte Person"
     },
     "unknown": {
       "title": "Mitteilung",
