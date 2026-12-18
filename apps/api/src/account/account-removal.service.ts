@@ -6,6 +6,7 @@ import { SessionService } from '../auth/session/session.service.js';
 import { MembershipEnding } from '../households/membership-ending.service.js';
 import { ApiException } from '../http/api-exception.js';
 import { InvitationRetention } from '../invitations/invitation-retention.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 /** 409: nobody could look after the instance any more (B26, ADR 0010). */
 export const lastInstanceAdmin = () => new ApiException(409, ErrorCode.LAST_INSTANCE_ADMIN);
@@ -36,6 +37,7 @@ export class AccountRemoval {
     private readonly sessions: SessionService,
     private readonly invitations: InvitationRetention,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** Whether the user is the only instance admin, who cannot delete the account. */
@@ -113,6 +115,8 @@ export class AccountRemoval {
       if (is_private) await manager.query('DELETE FROM household WHERE id = $1', [id]);
       else await this.ending.endForDeletedAccount(manager, id, userId);
     }
+    // No notification keeps the name: what was told about the user stays, as a “Deleted user”.
+    await this.notifications.forgetMember(manager, userId);
     // After the memberships: the user's own open invitations are finished now as well.
     await this.invitations.deleteFinishedOf(userId, manager);
     const endedSessions = await this.sessions.endAllOfUser(userId, manager);

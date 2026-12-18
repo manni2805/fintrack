@@ -152,6 +152,7 @@ export type {
 } from './household-permissions.js';
 export {
   DEFAULT_NOTIFICATION_PREFERENCES,
+  HOUSEHOLD_ACTIVITY_CHANGES,
   LEAD_SETTING_KEYS,
   LOCK_SCREEN_MODES,
   NOTIFICATIONS_KEPT,
@@ -164,6 +165,7 @@ export {
   notificationPreferences,
 } from './notifications.js';
 export type {
+  HouseholdActivityChange,
   LeadSetting,
   LockScreenMode,
   NotificationInfo,

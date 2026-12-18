@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-18
-- Deciders: the owner (brief of the notifications API; prune, deletion, the window of “Check balance”, the catch-up and `householdActivity` on PR 57); written down by Claude Code, with the details of the implementation
+- Deciders: the owner (brief of the notifications API; prune, deletion, the window of “Check balance”, the catch-up and `householdActivity` on PR 57; the brief of `householdActivity`); written down by Claude Code, with the details of the implementation
 
 ## Context and problem statement
 
@@ -16,21 +16,32 @@ Which notifications are made, when and for whom; how are they kept from repeatin
 - Rights: checked only when the notification is made; also at read time
 - Reminders: a job per kind on its own schedule; one daily run after the savings rates run
 - Repeats: a flag on the source records (“reminded on”); a dedupe key on the notification
+- Household activity, repeats: the member as subject (one per member and day); a new subject per change
+- Household activity, account deletion: delete what was told about the user; keep it without the name
 - Text: rendered by the server and stored; `kind` + `params`, rendered by the client
 
 ## Decision outcome
 
 **Kinds in this version** (`NOTIFICATION_KINDS` in `packages/shared`):
 
-| Kind               | When                                                            | Made                              | Area (ADR 0011) | About (dedupe date)          |
-| ------------------ | --------------------------------------------------------------- | --------------------------------- | --------------- | ---------------------------- |
-| `rateReminder`     | the next deposit of an active rate is at most `lead` days ahead | daily run                         | goals and rates | the date of the deposit      |
-| `rateExecuted`     | the savings rates run booked deposits of a rate (one per run)   | in the transaction of the booking | goals and rates | the date of the last booking |
-| `goalDue`          | a goal that is not reached is due at most `lead` days ahead     | daily run                         | goals           | the due date                 |
-| `goalReached`      | a booking reached a goal                                        | in the transaction of the booking | goals           | today (Europe/Berlin)        |
-| `accountAttention` | an account started to need “Check balance” at most 7 days ago   | daily run                         | accounts        | the day the check became due |
+| Kind                | When                                                               | Made                              | Area (ADR 0011)     | About (dedupe date)                              |
+| ------------------- | ------------------------------------------------------------------ | --------------------------------- | ------------------- | ------------------------------------------------ |
+| `rateReminder`      | the next deposit of an active rate is at most `lead` days ahead    | daily run                         | goals and rates     | the date of the deposit                          |
+| `rateExecuted`      | the savings rates run booked deposits of a rate (one per run)      | in the transaction of the booking | goals and rates     | the date of the last booking                     |
+| `goalDue`           | a goal that is not reached is due at most `lead` days ahead        | daily run                         | goals               | the due date                                     |
+| `goalReached`       | a booking reached a goal                                           | in the transaction of the booking | goals               | today (Europe/Berlin)                            |
+| `accountAttention`  | an account started to need “Check balance” at most 7 days ago      | daily run                         | accounts            | the day the check became due                     |
+| `householdActivity` | a member joined, left or was removed, a role or “Can edit” changed | in the transaction of the change  | none (every member) | today (Europe/Berlin); the subject is the change |
 
-`householdActivity` and `exemption80` have settings already; their notifications come later, like the test notification and Web Push. **`householdActivity` reports memberships only** (owner decision): someone joins, leaves or is removed, or a role or “Can edit” changes; no bookings and no amounts. It follows in its own pull request. A choice per household between “memberships only” and “memberships and transactions” is in the owner’s backlog for the next UI update.
+`exemption80` has a setting already; its notifications come later, like the test notification and Web Push. **`householdActivity` reports memberships only** (owner decision): someone joins, leaves or is removed, or a role or “Can edit” changes; no bookings and no amounts. A choice per household between “memberships only” and “memberships and transactions” is in the owner’s backlog for the next UI update.
+
+**Household activity.** It is made in the transaction of the change, under the household lock, after the change, and goes to every member who has it switched on – no area is needed (`members.read`), and only while they are a member, by the foreign key below – except the user who made the change:
+
+- joined (a household invitation accepted, also at sign-up) → the other members;
+- left, removed → the remaining members (the removed member loses the household's notifications anyway);
+- role or “Can edit” changed → the other members, the member it is about included when someone else changed it; one notification per field that really changed. When the only admin deletes the account, the admin role passing to the longest-standing member is told the same way.
+
+A household without other members makes none. `params` hold the member's display name as it is at the change, what changed and the new value; `target` is the household page (S13) with the member's id.
 
 **Recipients** are the members of the household who may see the area at that moment and have the kind switched on. Savings rates need both the goals and the rates, because a rate notification names its goal and its amount. `goalReached` leaves out the user whose own write reached the goal (bookings, and creating or editing a rate, which books at once): they see B08. When the rates run reached it, everybody is told. A reminder goes to a user only when the date is at most their lead time ahead (1, 3 or 7 days).
 
@@ -40,21 +51,26 @@ Which notifications are made, when and for whom; how are they kept from repeatin
 
 **Never twice.** Every notification has a dedupe key: kind, subject (the rate for rate kinds, the goal, the account) and the day it is about, unique per user (`uq_notification_dedupe`), written with `ON CONFLICT DO NOTHING`. A second run, a restart or two processes make nothing twice. For “Check balance” the day is when the check became due (30 days after the balance was set or “Ignore” was pressed, whichever is later), so it is told once per such time, not every day.
 
-**Content.** `kind`, `params` (as they were when it was made), `target` (`{ goalId }` or `{ accountId }`) and `householdId`; no rendered text. The web app renders `notification.<kind>.title` / `.body` in the reader's language ([i18n](../reference/i18n.md)) with these params (`NotificationParams` in `packages/shared`):
+The household activity does not fit a key of member and day: a member who joins and is made admin the same day would get the second notification swallowed. So **each change is a subject of its own** – `subject_id` is a new UUID v7 per change, `about_date` the day of the change – and the key and its index stay as they are. What keeps it from coming twice is that it is told only in the transaction that makes the change, and only for what really changed: a retried “Accept” finds the invitation used (or the user a member), a repeated `PATCH` of a member finds the role and “Can edit” already set, a repeated leave or removal finds no membership; none of them changes anything, so none tells anything. Nothing runs again later that could repeat it.
 
-| Kind               | Params                                                                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `rateReminder`     | `goalName`, `amountCents`, `date` (of the deposit)                                                                                     |
-| `rateExecuted`     | `goalName`, `amountCents` (one deposit), `date` (of the last deposit); `count` and `totalCents` only when one run booked more than one |
-| `goalDue`          | `goalName`, `date` (the due date), `missingCents` (target minus saved)                                                                 |
-| `goalReached`      | `goalName`, `amountCents` (the target)                                                                                                 |
-| `accountAttention` | `accountName`, `date` (the day the balance was last set, Europe/Berlin)                                                                |
+**Content.** `kind`, `params` (as they were when it was made), `target` (`{ goalId }`, `{ accountId }` or `{ memberId }`) and `householdId`; no rendered text. The web app renders `notification.<kind>.title` / `.body` in the reader's language ([i18n](../reference/i18n.md)) with these params (`NotificationParams` in `packages/shared`):
+
+| Kind                | Params                                                                                                                                                                                                            |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rateReminder`      | `goalName`, `amountCents`, `date` (of the deposit)                                                                                                                                                                |
+| `rateExecuted`      | `goalName`, `amountCents` (one deposit), `date` (of the last deposit); `count` and `totalCents` only when one run booked more than one                                                                            |
+| `goalDue`           | `goalName`, `date` (the due date), `missingCents` (target minus saved)                                                                                                                                            |
+| `goalReached`       | `goalName`, `amountCents` (the target)                                                                                                                                                                            |
+| `accountAttention`  | `accountName`, `date` (the day the balance was last set, Europe/Berlin)                                                                                                                                           |
+| `householdActivity` | `change` (`joined`, `left`, `removed`, `role`, `canEdit`), `memberName` (missing once that member's account is deleted), `role` (for `role`), `canEdit` (for `canEdit`); target `{ memberId }`, `{}` once deleted |
 
 The log of the run holds counts and error names only ([ADR 0019](0019-structured-logging-without-personal-data.md)).
 
 **After downtime** the savings rates run catches up on every missed date, but tells **one** `rateExecuted` per rate and run, about the last date, with `count` and `totalCents`, instead of one per date.
 
 **“Check balance” only while it is new.** `accountAttention` is made only when the check became due at most 7 days ago (Europe/Berlin). The first run after the update and a member who joins later therefore do not get a pile of old reminders; the app shows “Check balance” on the account anyway.
+
+**Deleted accounts of users.** No notification keeps the name of a user who deleted the account. In the deletion transaction, under its locks, the `householdActivity` notifications about the user – in every household, also those the user left before – lose `memberName` and `memberId` (`forgetMember`, rows locked in id order); what was told stays, as about a “Deleted user”, like the user's bookings. Deleting them instead would make the history of the remaining members inconsistent (“joined” gone, “made admin” of somebody else still there). The deletion itself is told to the remaining members as `left` without a name and without a member to lead to, so they learn why the member list changed; the hand-over of the admin role is told as a role change of the new admin.
 
 **Deleted goals and accounts.** Deleting a goal or an account deletes, in its transaction and under the household lock, the notifications whose subject it is or whose target leads to it; for a goal that includes those of its savings rates, which go with it (an account can only be deleted without goals). The bell never leads to something that is gone.
 
@@ -72,6 +88,9 @@ The log of the run holds counts and error names only ([ADR 0019](0019-structured
 - Bad: after a catch-up, the single `rateExecuted` names only the last date; the bookings list shows each deposit.
 - Bad: a check of “Check balance” that became due while the API was down for more than a week is not notified; the account still shows it.
 - Bad: `household_id` is not null for now; the test notification of the push PR needs a migration that allows null.
+- Good: two changes of a member on one day both arrive, without a change of the dedupe key; only the check constraint of `kind` needed a migration (`HouseholdActivityNotifications1797310000000`).
+- Bad: the dedupe key does not guard the household activity; it relies on being told only in the transaction of a real change. A future caller that tells something without changing it could repeat it.
+- Bad: finding what was told about a deleted user reads `target ->> 'memberId'` without an index; with at most 80 notifications per user that is a small scan, once per account deletion.
 
 ## More information
 
