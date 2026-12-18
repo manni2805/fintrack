@@ -1,0 +1,154 @@
+import { TestBed } from '@angular/core/testing';
+import type { NotificationInfo, NotificationKind } from '@fintrack/shared';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import de from '../../../../public/i18n/de.json';
+import en from '../../../../public/i18n/en.json';
+import { notificationInfo } from '../../../testing/notifications';
+import { CLOCK } from '../../core/clock';
+import { provideIcuTranspiler } from '../../i18n/icu-transpiler';
+import { type AppLang, LanguageService } from '../../i18n/language.service';
+import { translocoConfig } from '../../i18n/transloco-config';
+import { NotificationTexts } from './notification-texts';
+
+/** No-break space, as `Intl` writes it between amount and currency. */
+const NBSP = '\u00a0';
+
+describe('NotificationTexts', () => {
+  const setup = (lang: AppLang) => {
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({ langs: { de, en }, translocoConfig, preloadLangs: true }),
+      ],
+      providers: [
+        provideIcuTranspiler(),
+        { provide: CLOCK, useValue: () => new Date(2026, 11, 18) },
+      ],
+    });
+    TestBed.inject(LanguageService).use(lang);
+    return TestBed.inject(NotificationTexts);
+  };
+  afterEach(() => document.documentElement.setAttribute('lang', 'en'));
+
+  const of = (kind: string, params: NotificationInfo['params']): NotificationInfo =>
+    notificationInfo({ kind: kind as NotificationKind, params });
+
+  it.each<[AppLang, string, NotificationInfo['params'], string, string]>([
+    [
+      'en',
+      'rateReminder',
+      { goalName: 'Urlaub', amountCents: 25_000, date: '2026-12-19' },
+      'Upcoming savings rate',
+      'On 19 December, €250.00 will be paid into “Urlaub”.',
+    ],
+    [
+      'de',
+      'rateReminder',
+      { goalName: 'Urlaub', amountCents: 25_000, date: '2026-12-19' },
+      'Sparrate steht an',
+      `Am 19. Dezember werden 250,00${NBSP}€ in „Urlaub“ eingezahlt.`,
+    ],
+    [
+      'en',
+      'rateExecuted',
+      { goalName: 'Urlaub', amountCents: 5_000, date: '2026-12-18' },
+      'Savings rate paid in',
+      'On 18 December, €50.00 was paid into “Urlaub”.',
+    ],
+    [
+      'de',
+      'rateExecuted',
+      { goalName: 'Urlaub', amountCents: 5_000, date: '2026-12-18' },
+      'Sparrate eingezahlt',
+      `Am 18. Dezember wurden 50,00${NBSP}€ in „Urlaub“ eingezahlt.`,
+    ],
+    [
+      'en',
+      'rateExecuted',
+      { goalName: 'Urlaub', amountCents: 5_000, date: '2026-12-18', count: 3, totalCents: 15_000 },
+      'Savings rate paid in',
+      '3 deposits into “Urlaub”, €150.00 in total, the last on 18 December.',
+    ],
+    [
+      'de',
+      'rateExecuted',
+      { goalName: 'Urlaub', amountCents: 5_000, date: '2026-12-18', count: 3, totalCents: 15_000 },
+      'Sparrate eingezahlt',
+      `3 Einzahlungen in „Urlaub“, zusammen 150,00${NBSP}€, die letzte am 18. Dezember.`,
+    ],
+    [
+      'en',
+      'goalDue',
+      { goalName: 'Auto', date: '2027-01-05', missingCents: 12_345 },
+      'Savings goal due soon',
+      '“Auto” is due on 5 January 2027. €123.45 still missing.',
+    ],
+    [
+      'de',
+      'goalDue',
+      { goalName: 'Auto', date: '2027-01-05', missingCents: 12_345 },
+      'Sparziel bald fällig',
+      `„Auto“ ist am 5. Januar 2027 fällig. Es fehlen noch 123,45${NBSP}€.`,
+    ],
+    [
+      'en',
+      'goalReached',
+      { goalName: 'Auto', amountCents: 1_000_000 },
+      'Goal reached',
+      '“Auto” is fully saved: €10,000.00.',
+    ],
+    [
+      'de',
+      'goalReached',
+      { goalName: 'Auto', amountCents: 1_000_000 },
+      'Ziel erreicht',
+      `„Auto“ ist vollständig angespart: 10.000,00${NBSP}€.`,
+    ],
+    [
+      'en',
+      'accountAttention',
+      { accountName: 'Tagesgeld', date: '2026-11-18' },
+      'Check balance',
+      'The balance of “Tagesgeld” hasn’t been updated since 18 November. Enter the current balance.',
+    ],
+    [
+      'de',
+      'accountAttention',
+      { accountName: 'Tagesgeld', date: '2026-11-18' },
+      'Kontostand prüfen',
+      'Der Kontostand von „Tagesgeld“ ist seit dem 18. November unverändert. Trag den aktuellen Stand ein.',
+    ],
+  ])('renders %s %s', (lang, kind, params, title, body) => {
+    expect(setup(lang).text(of(kind, params))).toEqual({ title, body });
+  });
+
+  it('shows a kind it does not know with a neutral text', () => {
+    expect(setup('en').text(of('exemption90', {}))).toEqual({
+      title: 'Notification',
+      body: 'There is something new in your household.',
+    });
+    TestBed.resetTestingModule();
+    expect(setup('de').text(of('exemption90', {}))).toEqual({
+      title: 'Mitteilung',
+      body: 'In deinem Haushalt gibt es etwas Neues.',
+    });
+  });
+
+  it('shows a notification without the values its text needs with the neutral text', () => {
+    const texts = setup('en');
+    const neutral = texts.text(of('unknownKind', {}));
+    expect(texts.text(of('rateReminder', { goalName: 'Urlaub', date: '2026-12-19' }))).toEqual(
+      neutral,
+    );
+    expect(texts.text(of('accountAttention', { accountName: 'Giro', date: 'yesterday' }))).toEqual(
+      neutral,
+    );
+  });
+
+  it('follows a switch of the language', () => {
+    const texts = setup('en');
+    const reached = of('goalReached', { goalName: 'Auto', amountCents: 100 });
+    expect(texts.text(reached).title).toBe('Goal reached');
+    TestBed.inject(LanguageService).use('de');
+    expect(texts.text(reached).title).toBe('Ziel erreicht');
+  });
+});

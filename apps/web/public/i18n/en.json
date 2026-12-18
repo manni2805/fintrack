@@ -726,25 +726,35 @@
     }
   },
   "notification": {
-    "goalReached": {
-      "title": "Goal reached",
-      "body": "“{goalName}” is fully saved."
-    },
     "rateReminder": {
-      "title": "Savings rate tomorrow",
-      "body": "Tomorrow {amount} will be paid into “{goalName}”."
+      "title": "Upcoming savings rate",
+      "body": "On {date}, {amountCents} will be paid into “{goalName}”."
     },
     "rateExecuted": {
-      "title": "Savings rate paid in"
+      "title": "Savings rate paid in",
+      "body": "{count, plural, one {On {date}, {amountCents} was paid into “{goalName}”.} other {# deposits into “{goalName}”, {totalCents} in total, the last on {date}.}}"
+    },
+    "goalDue": {
+      "title": "Savings goal due soon",
+      "body": "“{goalName}” is due on {date}. {missingCents} still missing."
+    },
+    "goalReached": {
+      "title": "Goal reached",
+      "body": "“{goalName}” is fully saved: {amountCents}."
+    },
+    "accountAttention": {
+      "title": "Check balance",
+      "body": "The balance of “{accountName}” hasn’t been updated since {date}. Enter the current balance."
     },
     "exemption80": {
       "title": "Tax exemption 80% used"
     },
-    "accountAttention": {
-      "title": "Check balance"
-    },
     "householdActivity": {
       "title": "Household activity"
+    },
+    "unknown": {
+      "title": "Notification",
+      "body": "There is something new in your household."
     }
   },
   "empty": {

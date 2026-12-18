@@ -726,25 +726,35 @@
     }
   },
   "notification": {
-    "goalReached": {
-      "title": "Ziel erreicht",
-      "body": "„{goalName}“ ist vollständig angespart."
-    },
     "rateReminder": {
-      "title": "Sparrate morgen",
-      "body": "Morgen werden {amount} in „{goalName}“ eingezahlt."
+      "title": "Sparrate steht an",
+      "body": "Am {date} werden {amountCents} in „{goalName}“ eingezahlt."
     },
     "rateExecuted": {
-      "title": "Sparrate ausgeführt"
+      "title": "Sparrate eingezahlt",
+      "body": "{count, plural, one {Am {date} wurden {amountCents} in „{goalName}“ eingezahlt.} other {# Einzahlungen in „{goalName}“, zusammen {totalCents}, die letzte am {date}.}}"
+    },
+    "goalDue": {
+      "title": "Sparziel bald fällig",
+      "body": "„{goalName}“ ist am {date} fällig. Es fehlen noch {missingCents}."
+    },
+    "goalReached": {
+      "title": "Ziel erreicht",
+      "body": "„{goalName}“ ist vollständig angespart: {amountCents}."
+    },
+    "accountAttention": {
+      "title": "Kontostand prüfen",
+      "body": "Der Kontostand von „{accountName}“ ist seit dem {date} unverändert. Trag den aktuellen Stand ein."
     },
     "exemption80": {
       "title": "Freistellung ab 80 % genutzt"
     },
-    "accountAttention": {
-      "title": "Kontostand prüfen"
-    },
     "householdActivity": {
       "title": "Aktivität im Haushalt"
+    },
+    "unknown": {
+      "title": "Mitteilung",
+      "body": "In deinem Haushalt gibt es etwas Neues."
     }
   },
   "empty": {
