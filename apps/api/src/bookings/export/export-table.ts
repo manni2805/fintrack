@@ -1,4 +1,5 @@
 import type { BookingSource, BookingType, Language } from '@fintrack/shared';
+import type { ExportFilter } from './export-format.js';
 
 /**
  * One booking as the export shows it (B11): user text as stored, the rest as data that each
@@ -25,4 +26,12 @@ export interface ExportTable {
   /** Whether the user may see the accounts; without, the account column is left out entirely. */
   showAccount: boolean;
   rows: readonly ExportRow[];
+}
+
+/** An export as a PDF shows it: the table, with the household, the filter and the moment. */
+export interface ExportDocument extends ExportTable {
+  /** `null` for the untouched private household, shown with its translated name. */
+  householdName: string | null;
+  filter: ExportFilter;
+  createdAt: Date;
 }
