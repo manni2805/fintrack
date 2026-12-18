@@ -24,6 +24,7 @@ import {
 import { rateLimitOptions } from './http/rate-limit.js';
 import { InstanceModule } from './instance/instance.module.js';
 import { InvitationsModule } from './invitations/invitations.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { OverviewModule } from './overview/overview.module.js';
 import { RatesModule } from './rates/rates.module.js';
 
@@ -48,6 +49,7 @@ export class AppModule {
         GoalsModule,
         BookingsModule,
         RatesModule,
+        NotificationsModule,
         OverviewModule,
       ],
       controllers: [HealthController],
