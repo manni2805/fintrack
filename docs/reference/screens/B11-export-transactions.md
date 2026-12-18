@@ -28,6 +28,13 @@ Primary action: “Download” (`filled lg block`).
 
 - `GET /api/households/:hid/bookings/export?format=csv|pdf&lang=…&…` (rate-limited, `no-store`)
 
+## Implementation status (API)
+
+- `GET /api/households/:hid/bookings/export` is implemented ([API reference](../api.md#savings-goals-savings-rates-bookings)): every booking of the list with the same filters, CSV or PDF, in the language of `lang`, else the account language, else `Accept-Language`, else English. The sheet should send `lang` with the active app language and the filters of S08.
+- “n transactions in the export” comes from `total` of `GET /api/households/:hid/bookings` with the same filters and `pageSize=1`. More than 10,000 answer `422 EXPORT_TOO_LARGE` with `limit` and `count` (texts `errors.code.EXPORT_TOO_LARGE` exist in both languages); the sheet can disable “Download” above the limit.
+- The file name is `fintrack-transactions-<year|all>[-<MM>].csv|pdf`. Too many exports answer `429 RATE_LIMITED` with `Retry-After`.
+- The service worker lets the download through to the API. The sheet itself, “Share” on the phone and the export icon on S04/S08 are not built yet.
+
 ## Pane components
 
 Pane 0.3.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-segmented`, `pn-field-group`.
