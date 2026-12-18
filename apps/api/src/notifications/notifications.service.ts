@@ -181,6 +181,24 @@ export class NotificationsService {
   }
 
   /**
+   * Takes the name of a user whose account is being deleted out of the household activity of every
+   * household (ADR 0026): what is told about them stays, as about a “Deleted user”, like their
+   * bookings. Call it in the transaction of the deletion. The rows are locked in id order, like the
+   * other writes of notifications.
+   */
+  async forgetMember(manager: EntityManager, userId: string): Promise<void> {
+    await manager.query(
+      `UPDATE notification SET params = params - 'memberName', target = target - 'memberId'
+        WHERE id IN (
+          SELECT id FROM notification
+           WHERE kind = 'householdActivity' AND target ->> 'memberId' = $1::text
+           ORDER BY id
+           FOR UPDATE)`,
+      [userId],
+    );
+  }
+
+  /**
    * Deletes the notifications about a goal or an account that is being deleted: those whose subject
    * it is and those that lead to it, so for a goal also those of its savings rates. Call it in the
    * transaction of the deletion, under the household lock. The rows are locked in id order, like
