@@ -8,10 +8,12 @@ import {
   type BookingType,
   type BookingUpdateRequest,
   type BookingWriteResponse,
+  type ExportFormat,
   type GoalEvent,
   type GoalInfo,
 } from '@fintrack/shared';
 import { type Observable, Subject } from 'rxjs';
+import type { AppLang } from '../../i18n/language.service';
 import { reachedAlone } from '../goals/goal-events';
 import { GoalsService, RECENT_BOOKINGS } from '../goals/goals.service';
 import { HouseholdsService } from '../households/households.service';
@@ -19,6 +21,30 @@ import { signedCents } from './balance';
 
 /** The most entries the API answers at once. */
 const MAX_PAGE_SIZE = 100;
+
+/** The media types of the export files (api.md → Export). */
+const EXPORT_TYPES: Record<ExportFormat, string> = {
+  csv: 'text/csv',
+  pdf: 'application/pdf',
+};
+
+/**
+ * The file name of `Content-Disposition: attachment`: `filename*` (RFC 6266, UTF-8), else
+ * `filename`; `null` without one.
+ */
+function attachmentName(disposition: string | null): string | null {
+  if (disposition === null) return null;
+  const encoded = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded.trim());
+    } catch {
+      // A broken encoding: the plain name, if there is one.
+    }
+  }
+  const plain = /filename\s*=\s*(?:"([^"]*)"|([^;]+))/i.exec(disposition);
+  return (plain?.[1] ?? plain?.[2])?.trim() || null;
+}
 
 /**
  * Which bookings a list shows, with the names of the API: a booking matches one of the values of every
@@ -76,6 +102,35 @@ export class BookingsService {
       if (page * pageSize >= total) break;
     }
     return { items: [...found.values()].slice(0, count), total };
+  }
+
+  /** How many bookings `filter` finds: the number of the list, read with one entry (B11). */
+  async count(householdId: string, filter: BookingFilter): Promise<number> {
+    return (await this.list(householdId, filter, { page: 1, pageSize: 1 })).total;
+  }
+
+  /**
+   * B11: every booking of `filter` as a file, with the texts and number formats of `lang`. The
+   * name is the one of the API (`Content-Disposition`), else `fintrack-transactions.<format>`.
+   */
+  async exportFile(
+    householdId: string,
+    filter: BookingFilter,
+    format: ExportFormat,
+    lang: AppLang,
+  ): Promise<File> {
+    const response = await this.households.send(
+      this.http.get(`/api/households/${householdId}/bookings/export`, {
+        params: { ...filter, format, lang },
+        observe: 'response',
+        responseType: 'blob',
+      }),
+    );
+    const name =
+      attachmentName(response.headers.get('Content-Disposition')) ??
+      `fintrack-transactions.${format}`;
+    const body = response.body ?? new Blob();
+    return new File([body], name, { type: body.type || EXPORT_TYPES[format] });
   }
 
   /** The years that have bookings, the newest first. */
