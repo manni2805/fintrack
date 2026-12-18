@@ -2,19 +2,15 @@ import {
   BOOKING_RESTORE_MINUTES,
   type BookingCreateRequest,
   type BookingUpdateRequest,
-  CYCLE_NEEDS_GOAL,
   ErrorCode,
   type HouseholdMembership,
   RATE_DATE_TAKEN,
-  canPerform,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { DataSource, type EntityManager, In } from 'typeorm';
-import { Account } from '../accounts/account.entity.js';
+import { DataSource, type EntityManager } from 'typeorm';
 import { assertClientId } from '../common/client-id.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { violatedUniqueConstraint } from '../database/unique-violation.js';
-import { Goal } from '../goals/goal.entity.js';
 import { goalDto } from '../goals/goals.service.js';
 import { readSavedGoal } from '../goals/saved-goals.js';
 import {
@@ -25,8 +21,8 @@ import {
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
-import { Rate } from '../rates/rate.entity.js';
 import { bookingDto } from './booking-dto.js';
+import { filteredBookings } from './booking-filter.js';
 import {
   BookingLedger,
   type BookingValues,
@@ -69,9 +65,6 @@ function isRepeated(stored: Booking, values: BookingValues, userId: string): boo
   );
 }
 
-/** The values once each, in lower case as stored. */
-const distinct = (ids: readonly string[] = []) => [...new Set(ids.map((id) => id.toLowerCase()))];
-
 /**
  * The deposits and withdrawals of the savings goals (S04, S05, S08, B03, B04, B05). Deleted bookings
  * are invisible, also before they are purged. Every write checks the membership again under the
@@ -92,68 +85,18 @@ export class BookingsService {
    * One page of bookings, newest booking date first, then the newest booking. The filters combine
    * with AND; the values of one filter with OR.
    */
-  async list(
-    { householdId, membership }: HouseholdContext,
-    filter: BookingListQueryDto,
-  ): Promise<BookingPageDto> {
-    const goalIds = distinct(filter.goalId);
-    const accountIds = distinct(filter.accountId);
-    const rateIds = distinct(filter.rateId);
-    if (filter.cycleNo !== undefined && goalIds.length !== 1) {
-      throw fieldError('cycleNo', CYCLE_NEEDS_GOAL);
-    }
-    const manager = this.dataSource.manager;
-    // A filter value that the user cannot use is like a missing page: 404, as for a path.
-    if ((await manager.countBy(Goal, { householdId, id: In(goalIds) })) !== goalIds.length) {
-      throw householdNotFound();
-    }
-    if (accountIds.length > 0) {
-      const known =
-        canPerform(membership, 'accounts.read') &&
-        (await manager.countBy(Account, { householdId, id: In(accountIds) })) === accountIds.length;
-      if (!known) throw householdNotFound();
-    }
-    if (rateIds.length > 0) {
-      const known =
-        canPerform(membership, 'rates.read') &&
-        (await manager.countBy(Rate, { householdId, id: In(rateIds) })) === rateIds.length;
-      if (!known) throw householdNotFound();
-    }
-
-    const query = bookingQuery(manager, householdId);
-    if (filter.year !== undefined) {
-      query.andWhere('extract(year FROM booking.bookingDate) IN (:...years)', {
-        years: filter.year,
-      });
-    }
-    if (filter.month !== undefined) {
-      query.andWhere('extract(month FROM booking.bookingDate) IN (:...months)', {
-        months: filter.month,
-      });
-    }
-    if (goalIds.length > 0) query.andWhere('booking.goalId IN (:...goalIds)', { goalIds });
-    if (accountIds.length > 0) {
-      query.andWhere(
-        `booking.goalId IN (SELECT g.id FROM goal g
-                             WHERE g.household_id = :householdId AND g.account_id IN (:...accountIds))`,
-        { accountIds },
-      );
-    }
-    if (rateIds.length > 0) query.andWhere('booking.rateId IN (:...rateIds)', { rateIds });
-    if (filter.type !== undefined) query.andWhere('booking.type = :type', { type: filter.type });
-    if (filter.cycleNo !== undefined) {
-      query.andWhere('booking.cycleNo = :cycleNo', { cycleNo: filter.cycleNo });
-    }
-
+  async list(household: HouseholdContext, filter: BookingListQueryDto): Promise<BookingPageDto> {
+    const query = await filteredBookings(this.dataSource.manager, household, filter);
     const page = filter.page ?? 1;
     const pageSize = filter.pageSize ?? 10;
     const total = await query.clone().getCount();
-    const items = await namedBookings(
+    const named = await namedBookings(
       newestFirst(query)
         .offset((page - 1) * pageSize)
         .limit(pageSize),
     );
-    return { items: items.map((item) => bookingDto(item, membership)), total, page, pageSize };
+    const items = named.map((item) => bookingDto(item, household.membership));
+    return { items, total, page, pageSize };
   }
 
   /** The years in which the household has bookings, newest first, for the filter of S08. */
