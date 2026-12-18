@@ -693,7 +693,9 @@
       "RESTORE_NOT_POSSIBLE": "This can’t be undone anymore because the savings goal has changed.",
       "RESTORE_WINDOW_ENDED": "You can only undo deleting for {minutes} minutes.",
       "RATE_LIMIT_REACHED": "A savings goal can have at most {limit} active savings rates.",
-      "RATE_ENDED": "This savings rate has ended and can’t be changed anymore."
+      "RATE_ENDED": "This savings rate has ended and can’t be changed anymore.",
+      "EXPORT_TOO_LARGE": "An export can hold at most {limit} transactions, this filter has {count}. Narrow the filter.",
+      "EXPORT_BUSY": "A PDF is being created right now. Try again in a moment."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",

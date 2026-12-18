@@ -4062,6 +4062,214 @@
         ]
       }
     },
+    "/api/households/{hid}/bookings/export": {
+      "get": {
+        "description": "The bookings that `GET /api/households/{hid}/bookings` lists with the same filters, all of them, newest booking date first, in the language of `lang` (ADR 0004, ADR 0016). The account column only for a member who may see the accounts. At most 10000 bookings. Per account 10 a minute and 60 an hour, per client address 30 in 15 minutes. One PDF at a time per API process; a PDF request waits up to 20 seconds for its turn. Every export is audited with its format and number of bookings.",
+        "operationId": "exportBookings",
+        "parameters": [
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "The year of the booking date. May be repeated, at most 100 times; a booking matches one of the values.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "The month of the booking date, 1 to 12, in any year. May be repeated, at most 100 times; a booking matches one of the values.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          {
+            "name": "accountId",
+            "required": false,
+            "in": "query",
+            "description": "The account of the goal. May be repeated, at most 100 times; a booking matches one of the values. An account that does not exist, is in another household or that the user cannot see answers 404.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "goalId",
+            "required": false,
+            "in": "query",
+            "description": "May be repeated, at most 100 times; a booking matches one of the values. A goal that does not exist or is in another household answers 404.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "rateId",
+            "required": false,
+            "in": "query",
+            "description": "The savings rate that made the booking. May be repeated, at most 100 times; a booking matches one of the values. A rate that does not exist, is in another household or that the user cannot see answers 404.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "in",
+                "out"
+              ]
+            }
+          },
+          {
+            "name": "cycleNo",
+            "required": false,
+            "in": "query",
+            "description": "Only together with exactly one `goalId` (field error `CYCLE_NEEDS_GOAL` otherwise). The current cycle or a completed one.",
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "format",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "pdf"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "description": "The language of texts and number formats. Without it: the language of the account, else the best one of `Accept-Language`, else English.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "de",
+                "en"
+              ]
+            }
+          },
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file, with `Content-Disposition: attachment` and the name `fintrack-transactions-<year|all>[-<MM>].csv|pdf`, and `Cache-Control: no-store`.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field error `cycleNo: CYCLE_NEEDS_GOAL`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: as for the household, and for a goal, account or savings rate in a filter that does not exist, is in another household or that the user cannot see.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "EXPORT_TOO_LARGE with `limit` (10000) and `count`: the filter matches more bookings.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "EXPORT_BUSY with Retry-After (15 seconds): the API builds one PDF at a time, and the slot did not become free within 20 seconds. CSV is never refused this way.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The bookings of the list as a CSV or PDF file (B11)",
+        "tags": [
+          "bookings"
+        ]
+      }
+    },
     "/api/bookings/{id}": {
       "get": {
         "operationId": "readBooking",
@@ -7713,7 +7921,9 @@
               "RESTORE_NOT_POSSIBLE",
               "RESTORE_WINDOW_ENDED",
               "RATE_LIMIT_REACHED",
-              "RATE_ENDED"
+              "RATE_ENDED",
+              "EXPORT_TOO_LARGE",
+              "EXPORT_BUSY"
             ]
           },
           "params": {

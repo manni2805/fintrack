@@ -38,6 +38,8 @@ describe('ErrorCode', () => {
       'RESTORE_WINDOW_ENDED',
       'RATE_LIMIT_REACHED',
       'RATE_ENDED',
+      'EXPORT_TOO_LARGE',
+      'EXPORT_BUSY',
     ]);
   });
 

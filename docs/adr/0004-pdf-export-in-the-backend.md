@@ -29,6 +29,15 @@ Chosen option: "lightweight PDF library in the backend", because it keeps the AP
 - Bad: charts in a PDF must be drawn with the PDF library (simple bars and lines) if the annual report ever becomes a PDF.
 - Bad: no export without a connection (the groundwork promised it; the screens are corrected).
 
+## Implementation
+
+Implemented on 2026-12-18 for the transactions (B11) as `GET /api/households/:hid/bookings/export` ([API reference](../reference/api.md#savings-goals-savings-rates-bookings)); B16 follows with the exemption screens.
+
+- The language is `lang`, then `user_preferences.language_code`, then `Accept-Language`, then `en` – the rule of the mails.
+- CSV also uses CRLF line ends and RFC 4180 quoting; amounts are signed with two decimals, without thousands separator or currency sign, dates are `YYYY-MM-DD`. The `'` prefix applies to text cells only (savings goal, account, note, the name of who made the booking): a prefixed negative amount would become text in a spreadsheet.
+- At most 10,000 bookings per export (`422 EXPORT_TOO_LARGE` with `limit` and `count`). Rate limits: per account 10 a minute and 60 an hour, per client address 30 in 15 minutes. The audit event is `bookings.exported` with format and number of rows, never the filter.
+- The service worker excludes `/api/**` from its navigation URLs, so a download link is never answered with the app ([ADR 0014](0014-offline-read-only.md)).
+
 ## More information
 
 - Screens: [B11](../reference/screens/B11-export-transactions.md), [B16](../reference/screens/B16-export-annual-report.md), [S08](../reference/screens/S08-all-transactions.md), [states](../reference/screens/states.md)
