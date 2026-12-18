@@ -1,4 +1,5 @@
 import {
+  type GoalEvent,
   NOTIFICATIONS_KEPT,
   type NotificationKind,
   type NotificationParams,
@@ -6,6 +7,7 @@ import {
   canSeeNotification,
   isNotificationOn,
   notificationPreferences,
+  rateToday,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
@@ -108,6 +110,40 @@ export class NotificationsService {
       await this.prune(manager, [...new Set(created.map((row) => row.user_id))]);
     }
     return created.length;
+  }
+
+  /**
+   * `goalReached` for the goals that `events` report reached, about today in Europe/Berlin. A user
+   * who made the write (`actorId`) is left out: the app shows them B08. The rate run has no actor.
+   */
+  async goalsReached(
+    manager: EntityManager,
+    householdId: string,
+    events: readonly GoalEvent[],
+    actorId: string | null,
+  ): Promise<number> {
+    const goalIds = [
+      ...new Set(events.filter(({ type }) => type === 'goalReached').map(({ goalId }) => goalId)),
+    ];
+    if (goalIds.length === 0) return 0;
+    const goals = (await manager.query(
+      `SELECT id, name, target_cents::text FROM goal
+        WHERE household_id = $1 AND id = ANY($2::uuid[])`,
+      [householdId, goalIds],
+    )) as { id: string; name: string; target_cents: string }[];
+    const aboutDate = rateToday(this.clock.now());
+    return this.notify(
+      manager,
+      householdId,
+      goals.map((goal) => ({
+        kind: 'goalReached',
+        subjectId: goal.id,
+        aboutDate,
+        params: { goalName: goal.name, amountCents: Number(goal.target_cents) },
+        target: { goalId: goal.id },
+        exceptUserId: actorId,
+      })),
+    );
   }
 
   /** Deletes all but the newest notifications of the users. */

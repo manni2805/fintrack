@@ -20,6 +20,7 @@ import { goalDto } from '../goals/goals.service.js';
 import { readSavedGoal } from '../goals/saved-goals.js';
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import {
   type RateDto,
   type RateWriteResponseDto,
@@ -71,6 +72,7 @@ export class RatesService {
     private readonly dataSource: DataSource,
     private readonly records: RecordAccess,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** The rates of a goal: the active ones first, then the ended ones, each by when they were made. */
@@ -126,6 +128,7 @@ export class RatesService {
         };
         await manager.insert(Rate, rate);
         const run = await bookDueDates(manager, rate, { today, now });
+        await this.notifications.goalsReached(manager, householdId, run.events, userId);
         return {
           response: await this.answer(manager, household, run.rate, run.events),
           created: true,
@@ -166,6 +169,7 @@ export class RatesService {
       }
       await manager.update(Rate, { householdId, id }, values);
       const run = await bookDueDates(manager, { ...stored, ...values }, { today, now });
+      await this.notifications.goalsReached(manager, householdId, run.events, household.userId);
       return this.answer(manager, household, run.rate, run.events);
     });
   }
