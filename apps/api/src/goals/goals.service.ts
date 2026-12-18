@@ -20,6 +20,7 @@ import {
   type HouseholdContext,
   householdNotFound,
 } from '../households/access/household-access.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
 import type { GoalDto } from './dto/goal.dto.js';
@@ -128,6 +129,7 @@ export class GoalsService {
     private readonly access: HouseholdAccess,
     private readonly records: RecordAccess,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -243,6 +245,7 @@ export class GoalsService {
   async delete(record: RecordContext): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       await this.records.requireLocked(record, 'goals.write', manager);
+      await this.notifications.forget(manager, record.householdId, { goalId: record.recordId });
       await manager.delete(Goal, { householdId: record.householdId, id: record.recordId });
     });
   }

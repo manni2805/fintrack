@@ -82,9 +82,15 @@ export class NotificationInbox {
   async markAllRead(userId: string): Promise<void> {
     const unread = (await this.visible(userId)).filter((row) => row.read_at === null);
     if (unread.length === 0) return;
+    // The rows are locked in id order, like the deletion of a goal or an account does, so the two
+    // cannot wait for each other in a circle.
     await this.dataSource.query(
       `UPDATE notification SET read_at = $3
-        WHERE user_id = $1 AND id = ANY($2::uuid[]) AND read_at IS NULL`,
+        WHERE id IN (
+          SELECT id FROM notification
+           WHERE user_id = $1 AND id = ANY($2::uuid[]) AND read_at IS NULL
+           ORDER BY id
+           FOR UPDATE)`,
       [userId, unread.map((row) => row.id), this.clock.now()],
     );
   }

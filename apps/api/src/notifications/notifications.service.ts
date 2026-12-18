@@ -173,6 +173,29 @@ export class NotificationsService {
   }
 
   /**
+   * Deletes the notifications about a goal or an account that is being deleted: those whose subject
+   * it is and those that lead to it, so for a goal also those of its savings rates. Call it in the
+   * transaction of the deletion, under the household lock. The rows are locked in id order, like
+   * “Mark all as read” does, so the two cannot wait for each other in a circle.
+   */
+  async forget(
+    manager: EntityManager,
+    householdId: string,
+    deleted: { goalId: string } | { accountId: string },
+  ): Promise<void> {
+    const [key, id] =
+      'goalId' in deleted ? ['goalId', deleted.goalId] : ['accountId', deleted.accountId];
+    await manager.query(
+      `DELETE FROM notification WHERE id IN (
+         SELECT id FROM notification
+          WHERE household_id = $1 AND (subject_id = $2 OR target ->> $3 = $2::text)
+          ORDER BY id
+          FOR UPDATE)`,
+      [householdId, id, key],
+    );
+  }
+
+  /**
    * Deletes all but the newest notifications of the users.
    *
    * It runs in the transaction of a write (a booking, a rate) but reaches the users' notifications
