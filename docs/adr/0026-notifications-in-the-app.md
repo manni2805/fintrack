@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-18
-- Deciders: the owner (brief of the notifications API; prune, deletion, the window of “Check balance” and the catch-up on PR 57); written down by Claude Code, with the details of the implementation
+- Deciders: the owner (brief of the notifications API; prune, deletion, the window of “Check balance”, the catch-up and `householdActivity` on PR 57); written down by Claude Code, with the details of the implementation
 
 ## Context and problem statement
 
@@ -30,7 +30,7 @@ Which notifications are made, when and for whom; how are they kept from repeatin
 | `goalReached`      | a booking reached a goal                                        | in the transaction of the booking | goals           | today (Europe/Berlin)        |
 | `accountAttention` | an account started to need “Check balance” at most 7 days ago   | daily run                         | accounts        | the day the check became due |
 
-`householdActivity` and `exemption80` have settings already; their notifications come later, like the test notification and Web Push.
+`householdActivity` and `exemption80` have settings already; their notifications come later, like the test notification and Web Push. **`householdActivity` reports memberships only** (owner decision): someone joins, leaves or is removed, or a role or “Can edit” changes; no bookings and no amounts. It follows in its own pull request. A choice per household between “memberships only” and “memberships and transactions” is in the owner’s backlog for the next UI update.
 
 **Recipients** are the members of the household who may see the area at that moment and have the kind switched on. Savings rates need both the goals and the rates, because a rate notification names its goal and its amount. `goalReached` leaves out the user whose own write reached the goal (bookings, and creating or editing a rate, which books at once): they see B08. When the rates run reached it, everybody is told. A reminder goes to a user only when the date is at most their lead time ahead (1, 3 or 7 days).
 
