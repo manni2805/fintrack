@@ -7,6 +7,7 @@ import {
   failWith,
   field,
   http,
+  problem,
   provideTestApp,
   settle,
 } from '../../../testing/test-app';
@@ -140,6 +141,35 @@ describe('apiInterceptor and CsrfService', () => {
     const error = await result.catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 404, code: ErrorCode.NOT_FOUND });
+  });
+
+  it('reads the problem of a request for a file, whose body arrives as a Blob', async () => {
+    const result = firstValueFrom(client().get('/api/file', { responseType: 'blob' }));
+    const body = { ...problem(422, ErrorCode.EXPORT_TOO_LARGE), params: { limit: 10, count: 12 } };
+    http()
+      .expectOne('/api/file')
+      .flush(new Blob([JSON.stringify(body)], { type: 'application/problem+json' }), {
+        status: 422,
+        statusText: 'Error',
+        headers: { 'Content-Type': 'application/problem+json', 'Retry-After': '3' },
+      });
+    await expect(result).rejects.toMatchObject({
+      status: 422,
+      code: ErrorCode.EXPORT_TOO_LARGE,
+      params: { limit: 10, count: 12 },
+      retryAfterSeconds: 3,
+    });
+  });
+
+  it('has no code for a file request whose error body is no problem', async () => {
+    const result = firstValueFrom(client().get('/api/file', { responseType: 'blob' }));
+    http()
+      .expectOne('/api/file')
+      .flush(new Blob(['<html>Bad gateway</html>'], { type: 'text/html' }), {
+        status: 502,
+        statusText: 'Bad Gateway',
+      });
+    await expect(result).rejects.toMatchObject({ status: 502, code: null });
   });
 
   it('leaves requests outside /api alone (translation files)', async () => {

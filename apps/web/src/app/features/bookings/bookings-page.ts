@@ -31,7 +31,11 @@ import { NotificationBell } from '../notifications/notification-bell';
 import { filterParams, fitFilter, goalsOn, readFilter } from './booking-filter';
 import { BookingLink } from './booking-link';
 import { BookingList } from './booking-list';
+import type { ExportSheetData } from './export-sheet';
+import { ExportButton } from './export-button';
 import { typeOf, typeSegments } from './booking-type-filter';
+
+let nextId = 0;
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
@@ -49,6 +53,7 @@ const options = (records: readonly { id: string; name: string }[]) =>
   selector: 'ft-bookings-page',
   imports: [
     BookingList,
+    ExportButton,
     FilterBar,
     LoadProblem,
     NotificationBell,
@@ -66,13 +71,16 @@ const options = (records: readonly { id: string; name: string }[]) =>
       <ft-page-header [title]="t('transaction.title')" (navigate)="leave()">
         <pn-icon-group pnTrailing [label]="t('transaction.title')">
           <ft-notification-bell />
+          @if (exportData(); as data) {
+            <ft-export-button [data]="data" [offlineHint]="offlineHint" />
+          }
         </pn-icon-group>
       </ft-page-header>
       <div class="ft-page">
         @if (filter(); as current) {
           @if (!online() && list()?.known()) {
             <pn-banner tone="warning" [title]="t('offline.title')">
-              {{ t('offline.sheetHint') }}
+              <span [id]="offlineHint">{{ t('offline.sheetHint') }}</span>
             </pn-banner>
           }
           @if (!list()?.nothing()) {
@@ -203,6 +211,16 @@ export class BookingsPage {
     const { month, accountId, goalId } = this.filter() ?? {};
     return [month, accountId, goalId].filter(Boolean).length;
   });
+  /** B11 with the filters in use; none while they are not known, or nothing was booked at all. */
+  protected readonly exportData = computed<ExportSheetData | null>(() => {
+    const filter = this.filter();
+    const householdId = this.households.activeId();
+    const list = this.list();
+    if (!filter || !householdId || !list?.known() || list.nothing()) return null;
+    const accountNames = new Map(this.accountChoices()?.map(({ id, name }) => [id, name]));
+    return { householdId, filter, accountNames, goalNames: this.goalNames() };
+  });
+  protected readonly offlineHint = `ft-transactions-offline-${++nextId}`;
   protected readonly filtersOpen = signal(this.link.filtersOpen());
   protected readonly options = options;
   protected readonly texts = texts;

@@ -516,6 +516,19 @@
     "several": "Transaktionen",
     "all": "Alle Transaktionen"
   },
+  "export": {
+    "title": "Transaktionen exportieren",
+    "all": "Alle",
+    "cycle": "Durchlauf",
+    "count": "{n, plural, one {# Transaktion im Export} other {# Transaktionen im Export}}",
+    "format": "Format",
+    "csv": "CSV",
+    "pdf": "PDF",
+    "none": "Für diesen Filter gibt es keine Transaktionen.",
+    "download": "Herunterladen",
+    "share": "Teilen",
+    "ready": "Export fertig"
+  },
   "rate": {
     "name": "Sparrate",
     "amount": {

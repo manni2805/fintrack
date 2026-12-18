@@ -274,6 +274,65 @@ describe('BookingsService', () => {
     });
   });
 
+  describe('export (B11)', () => {
+    const EXPORT = `/api/households/${PRIVATE_ID}/bookings/export`;
+    const service = () => TestBed.inject(BookingsService);
+    const filter = { year: [2026], month: [11, 12], goalId: [GOAL_ID], type: 'in' as const };
+
+    it('counts the bookings of a filter with one entry of the list', async () => {
+      const counting = service().count(PRIVATE_ID, filter);
+      const request = http().expectOne(
+        ({ url }) => url === `/api/households/${PRIVATE_ID}/bookings`,
+      );
+      expect(request.request.params.toString()).toBe(
+        `year=2026&month=11&month=12&goalId=${GOAL_ID}&type=in&page=1&pageSize=1`,
+      );
+      request.flush({ items: [bookingInfo()], total: 37, page: 1, pageSize: 1 });
+      await expect(counting).resolves.toBe(37);
+    });
+
+    it('asks for the file with the filter, the format and the language', async () => {
+      const file = service().exportFile(PRIVATE_ID, filter, 'csv', 'de');
+      const request = http().expectOne(({ url }) => url === EXPORT);
+      expect(request.request.method).toBe('GET');
+      expect(request.request.responseType).toBe('blob');
+      expect(request.request.withCredentials).toBe(true);
+      expect(request.request.params.toString()).toBe(
+        `year=2026&month=11&month=12&goalId=${GOAL_ID}&type=in&format=csv&lang=de`,
+      );
+      request.flush(new Blob(['a;b'], { type: 'text/csv' }), {
+        headers: {
+          'Content-Disposition':
+            'attachment; filename="fintrack-transactions-2026.csv"; filename*=UTF-8\'\'fintrack-transactions-2026.csv',
+        },
+      });
+      const result = await file;
+      expect(result.name).toBe('fintrack-transactions-2026.csv');
+      expect(result.type).toBe('text/csv');
+      expect(await result.text()).toBe('a;b');
+    });
+
+    it.each([
+      ['attachment; filename="fintrack-transactions-all.pdf"', 'fintrack-transactions-all.pdf'],
+      [
+        "attachment; filename*=UTF-8''fintrack-transactions-2026-12.pdf",
+        'fintrack-transactions-2026-12.pdf',
+      ],
+      ['attachment', 'fintrack-transactions.pdf'],
+      [null, 'fintrack-transactions.pdf'],
+    ])('names the file after %s', async (disposition, name) => {
+      const file = service().exportFile(PRIVATE_ID, {}, 'pdf', 'en');
+      const request = http().expectOne(({ url }) => url === EXPORT);
+      expect(request.request.params.toString()).toBe('format=pdf&lang=en');
+      request.flush(new Blob(['%PDF']), {
+        headers: disposition === null ? {} : { 'Content-Disposition': disposition },
+      });
+      const result = await file;
+      expect(result.name).toBe(name);
+      expect(result.type).toBe('application/pdf');
+    });
+  });
+
   describe('newestBookings', () => {
     const on = (id: string, bookingDate: string, more: Partial<BookingInfo> = {}) =>
       bookingInfo({ id, bookingDate, ...more });

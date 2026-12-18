@@ -835,7 +835,9 @@ ft-page-header [tabindex='-1']:focus-visible {
   margin-top: var(--space-1);
 }
 
-/* The bell in the headers adds no box: the icon group lays out its tooltip and button as for its other icons. */
-.ft-notification-bell {
+/* The bell and “Export” in the headers add no box: the icon group lays out their tooltips and buttons as
+   for its other icons. */
+.ft-notification-bell,
+.ft-export-button {
   display: contents;
 }

@@ -16,6 +16,7 @@ import { ActivatedRoute } from '@angular/router';
 import type { BookingType, GoalCycleInfo, GoalInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
@@ -31,10 +32,15 @@ import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
+import { NotificationBell } from '../notifications/notification-bell';
 import { readCycle, readFilter } from './booking-filter';
 import { BookingLink } from './booking-link';
 import { BookingList } from './booking-list';
+import { ExportButton } from './export-button';
+import type { ExportSheetData } from './export-sheet';
 import { typeOf, typeSegments } from './booking-type-filter';
+
+let nextId = 0;
 
 /**
  * S04 · Savings goal transactions. A goal that repeats, or has had several cycles, shows its current
@@ -45,9 +51,12 @@ import { typeOf, typeSegments } from './booking-type-filter';
   selector: 'ft-goal-bookings-page',
   imports: [
     BookingList,
+    ExportButton,
     LoadProblem,
+    NotificationBell,
     PageHeader,
     PnBanner,
+    PnIconGroup,
     PnList,
     PnListRow,
     PnSectionHeader,
@@ -61,12 +70,19 @@ import { typeOf, typeSegments } from './booking-type-filter';
       <ft-page-header
         [title]="cycle() === null ? t('transaction.title') : t('goal.cycle', { n: cycle() })"
         (navigate)="leave()"
-      />
+      >
+        <pn-icon-group pnTrailing [label]="t('transaction.title')">
+          <ft-notification-bell />
+          @if (exportData(); as data) {
+            <ft-export-button [data]="data" [offlineHint]="offlineHint" />
+          }
+        </pn-icon-group>
+      </ft-page-header>
       <div class="ft-page">
         @if (goal(); as current) {
           @if (!online()) {
             <pn-banner tone="warning" [title]="t('offline.title')">
-              {{ t('offline.sheetHint') }}
+              <span [id]="offlineHint">{{ t('offline.sheetHint') }}</span>
             </pn-banner>
           }
           <div class="ft-stack">
@@ -188,6 +204,23 @@ export class GoalBookingsPage {
   protected readonly hasEntries = computed(
     () => !this.list()?.nothing() || this.cycles().length > 0,
   );
+  /**
+   * B11 with the type of the page: the cycle that is open, or every booking of the goal on the page
+   * with all its cycles. None for a goal that has no bookings at all.
+   */
+  protected readonly exportData = computed<ExportSheetData | null>(() => {
+    const goal = this.goal();
+    if (!goal || !this.hasEntries()) return null;
+    const cycle = this.cycle();
+    const type = this.type();
+    const filter: BookingFilter = {
+      goalId: [goal.id],
+      ...(cycle !== null && { cycleNo: cycle }),
+      ...(type && { type }),
+    };
+    return { householdId: goal.householdId, filter, goal: { name: goal.name, cycle } };
+  });
+  protected readonly offlineHint = `ft-goal-transactions-offline-${++nextId}`;
   protected readonly typeOf = typeOf;
   protected readonly types = computed(() => {
     this.language.lang();
