@@ -32,7 +32,7 @@ All bookings of one savings goal, with filters.
 - One cycle is the same page with `?cycle=2` in the address and “Cycle 2” as its title. The entries of an earlier cycle are read only then, so a goal with fifty cycles is as fast as one with two. “Back” leads to the cycles again, with the focus on the one that was open.
 - `GET /api/goals/:id/cycles` counts deposits and withdrawals together. While “Paid in” or “Paid out” is chosen, the rows of the previous cycles therefore leave the number out.
 - A goal the user cannot see does not exist. Switching the household leads to [S02](S02-savings-goals.md).
-- Not built yet: “Export” (B11) and the bell (notifications).
+- The header has the bell and “Export” as on S08. [B11](B11-export-transactions.md) exports the cycle that is open, else every booking of the goal with all its cycles, with the type of the page; the icon is left out for a goal without bookings.
 
 ## Data
 
