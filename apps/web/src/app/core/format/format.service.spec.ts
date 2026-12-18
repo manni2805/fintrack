@@ -46,6 +46,7 @@ describe('FormatService', () => {
         deposit: `+${NNBSP}45,00${NBSP}€`,
         withdrawal: `${MINUS}${NNBSP}45,00${NBSP}€`,
         percent: `80${NBSP}%`,
+        count: '12.345',
         dateCurrentYear: '28. November',
         dateOtherYear: '28. November 2025',
         today: 'Heute',
@@ -65,6 +66,7 @@ describe('FormatService', () => {
         deposit: `+${NNBSP}€45.00`,
         withdrawal: `${MINUS}${NNBSP}€45.00`,
         percent: '80%',
+        count: '12,345',
         dateCurrentYear: '28 November',
         dateOtherYear: '28 November 2025',
         today: 'Today',
@@ -92,6 +94,10 @@ describe('FormatService', () => {
 
     it('Percent', () => {
       expect(setup(lang).percent(0.8)).toBe(expected['percent']);
+    });
+
+    it('Count', () => {
+      expect(setup(lang).count(12_345)).toBe(expected['count']);
     });
 
     it('Date (current year)', () => {

@@ -79,6 +79,11 @@ export class FormatService {
     }).format(ratio);
   }
 
+  /** A number of things, e.g. bookings, with the separator of thousands: `12.345` / `12,345`. */
+  count(n: number): string {
+    return new Intl.NumberFormat(this.pane.locale(), { maximumFractionDigits: 0 }).format(n);
+  }
+
   /**
    * A calendar day: `long` → `28. November` / `28 November`, `short` → `28. Nov.` / `28 Nov`. The
    * year is added only when it is not the current year: `28. November 2025`.
