@@ -96,6 +96,18 @@ describe('S07 account', () => {
     expect(root.querySelector('button[aria-label="Back"]')).not.toBeNull();
   });
 
+  it('leads Back to the page that opened it with its address (S18)', async () => {
+    const { root, refresh } = await openAccount(accountInfo());
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl(router.url, {
+      state: { accountsUrl: '/settings' },
+      onSameUrlNavigation: 'reload',
+    });
+    root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
+    await refresh();
+    expect(router.url).toBe('/settings');
+  });
+
   it('opens the tooltip of “More actions” into the window', async () => {
     const { root } = await openAccount(accountInfo());
     expect(root.querySelector('ft-page-header pn-icon-group .pn-tip-start')).not.toBeNull();

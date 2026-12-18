@@ -757,6 +757,9 @@
       "body": "In deinem Haushalt gibt es etwas Neues."
     }
   },
+  "notifications": {
+    "gone": "Diese Mitteilung gibt es nicht mehr."
+  },
   "empty": {
     "overview": {
       "title": "Willkommen bei FinTrack",
