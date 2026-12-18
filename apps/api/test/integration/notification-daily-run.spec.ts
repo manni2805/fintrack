@@ -163,7 +163,7 @@ describe('the daily run of the notifications', () => {
 
     it('tells only admins while the accounts are not shared', async () => {
       const hidden = await t.household({ balances: false });
-      await seedAccount(t.app, hidden, { balanceUpdatedAt: new Date('2026-10-01T08:00:00Z') });
+      await seedAccount(t.app, hidden, { balanceUpdatedAt: new Date('2026-11-10T08:00:00Z') });
       await run.run();
       expect(t.people(await of('accountAttention', hidden))).toEqual(['admin']);
     });
@@ -171,17 +171,30 @@ describe('the daily run of the notifications', () => {
     it('tells again when the reminder was ignored and is due again', async () => {
       const ignored = await seedAccount(t.app, hid, {
         balanceUpdatedAt: new Date('2026-09-01T08:00:00Z'),
-        attentionIgnoredAt: new Date('2026-11-01T08:00:00Z'),
+        attentionIgnoredAt: new Date('2026-11-10T08:00:00Z'),
       });
       await run.run();
       const days = (await of('accountAttention')).filter((row) => row.subjectId === ignored);
-      expect(days.map((row) => row.aboutDate)).toEqual(['2026-12-01', '2026-12-01', '2026-12-01']);
+      expect(days.map((row) => row.aboutDate)).toEqual(['2026-12-10', '2026-12-10', '2026-12-10']);
+    });
+
+    it('tells only of checks that became due in the last 7 days: no pile of old ones on the first run, or for a member who joins', async () => {
+      // Due on 7 December (7 days ago), on 6 December (8 days ago) and in July.
+      const week = await seedAccount(t.app, hid, {
+        balanceUpdatedAt: new Date('2026-11-07T08:00:00Z'),
+      });
+      await seedAccount(t.app, hid, { balanceUpdatedAt: new Date('2026-11-06T08:00:00Z') });
+      await seedAccount(t.app, hid, { balanceUpdatedAt: new Date('2026-06-01T08:00:00Z') });
+      await run.run();
+      const rows = await of('accountAttention');
+      expect(rows.map((row) => row.subjectId)).toEqual([week, week, week]);
+      expect(rows[0]!.aboutDate).toBe('2026-12-07');
     });
   });
 
   it('makes nothing twice, in a second run or on the next day', async () => {
     await seedRate(t.app, hid, await goal({ dueDate: '2026-12-20' }), { startDate: '2026-12-15' });
-    await seedAccount(t.app, hid, { balanceUpdatedAt: new Date('2026-10-01T08:00:00Z') });
+    await seedAccount(t.app, hid, { balanceUpdatedAt: new Date('2026-11-12T08:00:00Z') });
     const first = await run.run();
     expect(first.created).toBeGreaterThanOrEqual(9);
     const mine = async () =>

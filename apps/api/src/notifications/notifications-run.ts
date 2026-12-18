@@ -27,6 +27,8 @@ export const NOTIFICATIONS_RUN_LOCK = 1_797_300_000;
 const DAY = 24 * 60 * 60 * 1000;
 /** The longest lead time a user can choose. */
 const MAX_LEAD = Math.max(...NOTIFICATION_LEADS);
+/** How many days after it became due a “Check balance” is still told (ADR 0026). */
+const ATTENTION_DAYS = 7;
 
 /** What one run did; counts only, so it can be logged. */
 export interface NotificationsRunResult {
@@ -96,15 +98,17 @@ export class NotificationsRun {
     const now = this.clock.now();
     const today = rateToday(now);
     const unchecked = new Date(now.getTime() - BALANCE_CHECK_DAYS * DAY);
+    // A day more than the window, so the date in Berlin decides, in the transaction.
+    const longUnchecked = new Date(unchecked.getTime() - (ATTENTION_DAYS + 1) * DAY);
     // Every household that may have something to tell; the transaction decides.
     const households = (await this.dataSource.query(
       `SELECT household_id FROM rate WHERE status = 'active'
        UNION SELECT household_id FROM goal WHERE due_date > $1 AND due_date <= $2
        UNION SELECT household_id FROM account
-              WHERE balance_updated_at < $3
-                AND (attention_ignored_at IS NULL OR attention_ignored_at < $3)
+              WHERE greatest(balance_updated_at, attention_ignored_at) < $3
+                AND greatest(balance_updated_at, attention_ignored_at) >= $4
        ORDER BY household_id`,
-      [today, plusDays(today, MAX_LEAD), unchecked],
+      [today, plusDays(today, MAX_LEAD), unchecked, longUnchecked],
     )) as { household_id: string }[];
     result.households = households.length;
     for (const { household_id: householdId } of households) {
@@ -178,11 +182,15 @@ export class NotificationsRun {
         attentionIgnoredAt: account.attentionIgnoredAt?.toISOString() ?? null,
       };
       if (!needsBalanceCheck(times, now)) continue;
+      // The day it began to need the check: once per such time, not once a day. Only a check that
+      // became due in the last week is told, so the first run after an update and a member who
+      // joins later do not get a pile of old ones; the app shows “Check balance” anyway.
+      const dueOn = berlinDate(balanceCheckFrom(times));
+      if (daysBetween(dueOn, today) > ATTENTION_DAYS) continue;
       drafts.push({
         kind: 'accountAttention',
         subjectId: account.id,
-        // The day it began to need the check: once per such time, not once a day.
-        aboutDate: berlinDate(balanceCheckFrom(times)),
+        aboutDate: dueOn,
         params: { accountName: account.name, date: berlinDate(account.balanceUpdatedAt) },
         target: { accountId: account.id },
       });
