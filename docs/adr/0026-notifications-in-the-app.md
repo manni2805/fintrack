@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-18
-- Deciders: the owner (brief of the notifications API); written down by Claude Code, with the details of the implementation
+- Deciders: the owner (brief of the notifications API; prune, deletion, the window of “Check balance” and the catch-up on PR 57); written down by Claude Code, with the details of the implementation
 
 ## Context and problem statement
 
@@ -22,13 +22,13 @@ Which notifications are made, when and for whom; how are they kept from repeatin
 
 **Kinds in this version** (`NOTIFICATION_KINDS` in `packages/shared`):
 
-| Kind               | When                                                              | Made                              | Area (ADR 0011) | About (dedupe date)          |
-| ------------------ | ----------------------------------------------------------------- | --------------------------------- | --------------- | ---------------------------- |
-| `rateReminder`     | the next deposit of an active rate is at most `lead` days ahead   | daily run                         | goals and rates | the date of the deposit      |
-| `rateExecuted`     | the savings rates run booked a deposit                            | in the transaction of the booking | goals and rates | the date of the booking      |
-| `goalDue`          | a goal that is not reached is due at most `lead` days ahead       | daily run                         | goals           | the due date                 |
-| `goalReached`      | a booking reached a goal                                          | in the transaction of the booking | goals           | today (Europe/Berlin)        |
-| `accountAttention` | an account starts to need “Check balance” (`needsBalanceCheck()`) | daily run                         | accounts        | the day the check became due |
+| Kind               | When                                                            | Made                              | Area (ADR 0011) | About (dedupe date)          |
+| ------------------ | --------------------------------------------------------------- | --------------------------------- | --------------- | ---------------------------- |
+| `rateReminder`     | the next deposit of an active rate is at most `lead` days ahead | daily run                         | goals and rates | the date of the deposit      |
+| `rateExecuted`     | the savings rates run booked deposits of a rate (one per run)   | in the transaction of the booking | goals and rates | the date of the last booking |
+| `goalDue`          | a goal that is not reached is due at most `lead` days ahead     | daily run                         | goals           | the due date                 |
+| `goalReached`      | a booking reached a goal                                        | in the transaction of the booking | goals           | today (Europe/Berlin)        |
+| `accountAttention` | an account started to need “Check balance” at most 7 days ago   | daily run                         | accounts        | the day the check became due |
 
 `householdActivity` and `exemption80` have settings already; their notifications come later, like the test notification and Web Push.
 
@@ -40,9 +40,25 @@ Which notifications are made, when and for whom; how are they kept from repeatin
 
 **Never twice.** Every notification has a dedupe key: kind, subject (the rate for rate kinds, the goal, the account) and the day it is about, unique per user (`uq_notification_dedupe`), written with `ON CONFLICT DO NOTHING`. A second run, a restart or two processes make nothing twice. For “Check balance” the day is when the check became due (30 days after the balance was set or “Ignore” was pressed, whichever is later), so it is told once per such time, not every day.
 
-**Content.** `kind`, `params` (`goalName`, `accountName`, `amountCents`, `missingCents`, `date`, as they were when it was made), `target` (`{ goalId }` or `{ accountId }`) and `householdId`; no rendered text. The web app renders `notification.<kind>.*` in the reader's language. The log of the run holds counts and error names only ([ADR 0019](0019-structured-logging-without-personal-data.md)).
+**Content.** `kind`, `params` (as they were when it was made), `target` (`{ goalId }` or `{ accountId }`) and `householdId`; no rendered text. The web app renders `notification.<kind>.title` / `.body` in the reader's language ([i18n](../reference/i18n.md)) with these params (`NotificationParams` in `packages/shared`):
 
-**Retention.** The newest 80 per user; the transaction that adds notifications deletes the older ones of the users who got one.
+| Kind               | Params                                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `rateReminder`     | `goalName`, `amountCents`, `date` (of the deposit)                                                                                     |
+| `rateExecuted`     | `goalName`, `amountCents` (one deposit), `date` (of the last deposit); `count` and `totalCents` only when one run booked more than one |
+| `goalDue`          | `goalName`, `date` (the due date), `missingCents` (target minus saved)                                                                 |
+| `goalReached`      | `goalName`, `amountCents` (the target)                                                                                                 |
+| `accountAttention` | `accountName`, `date` (the day the balance was last set, Europe/Berlin)                                                                |
+
+The log of the run holds counts and error names only ([ADR 0019](0019-structured-logging-without-personal-data.md)).
+
+**After downtime** the savings rates run catches up on every missed date, but tells **one** `rateExecuted` per rate and run, about the last date, with `count` and `totalCents`, instead of one per date.
+
+**“Check balance” only while it is new.** `accountAttention` is made only when the check became due at most 7 days ago (Europe/Berlin). The first run after the update and a member who joins later therefore do not get a pile of old reminders; the app shows “Check balance” on the account anyway.
+
+**Deleted goals and accounts.** Deleting a goal or an account deletes, in its transaction and under the household lock, the notifications whose subject it is or whose target leads to it; for a goal that includes those of its savings rates, which go with it (an account can only be deleted without goals). The bell never leads to something that is gone.
+
+**Retention.** The newest 80 per user; the transaction that adds notifications deletes the older ones of the users who got one. That transaction is a write (a booking, a rate) and the older rows may be in other households, held by other transactions (their prune, “Mark all as read”, a deletion). So the prune never waits: it locks what it deletes in id order with `FOR UPDATE SKIP LOCKED`, and a row it skips goes with the next notification of the user. 80 is a bound on storage, not an exact count. Deleting the notifications of a goal or an account and “Mark all as read” lock their rows in id order too, so none of them can deadlock another.
 
 **Settings.** `user_preferences.notifications` stores only the keys a user chose; reading fills the others with the defaults (`rateReminder {on: true, lead: 1}`, `rateExecuted: true`, `goalDue {on: true, lead: 7}`, `goalReached`, `accountAttention`, `householdActivity`, `exemption80`: `true`, `lockScreen: noAmounts`), also for a stored value that does not fit. `PATCH /api/me/preferences` validates the object strictly (known keys only, `lead` 1, 3 or 7, no `null`) and merges it per key; a setting with a lead time is sent whole.
 
@@ -52,8 +68,9 @@ Which notifications are made, when and for whom; how are they kept from repeatin
 
 - Good: one place decides who gets a notification, and the same policy decides what is shown later; a membership that ends cannot leave notifications behind, because the database deletes them.
 - Good: the reminders see the rates as the morning run left them, and repeat runs are harmless.
-- Bad: names in `params` are those at creation; a renamed goal keeps its old name in older notifications. A deleted goal or account leaves its notifications, whose target then answers 404 in the app.
-- Bad: when the run starts for the first time, every account that needs “Check balance” is told at once, and a member who joins later is told about checks that were due before.
+- Bad: names in `params` are those at creation; a renamed goal keeps its old name in older notifications.
+- Bad: after a catch-up, the single `rateExecuted` names only the last date; the bookings list shows each deposit.
+- Bad: a check of “Check balance” that became due while the API was down for more than a week is not notified; the account still shows it.
 - Bad: `household_id` is not null for now; the test notification of the push PR needs a migration that allows null.
 
 ## More information

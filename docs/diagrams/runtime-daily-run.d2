@@ -10,12 +10,12 @@ db: PostgreSQL {class: block}
 
 timer -> rates: start of the API, then every morning
 rates -> db: pg_try_advisory_lock(rates run) {class: flow}
-rates -> db: per due rate, one transaction under the household lock:\nbook the dates, rateExecuted, goalReached {class: flow}
+rates -> db: per due rate, one transaction under the household lock:\nbook the dates, one rateExecuted, goalReached {class: flow}
 rates -> notify: then the reminders {class: flow}
 notify -> db: pg_try_advisory_lock(notifications run) {class: flow}
 db -> notify: taken by another process: skip {class: later}
-notify -> db: households with active rates, goals due within 7 days,\naccounts unchecked for 30 days {class: flow}
+notify -> db: households with active rates, goals due within 7 days,\naccounts whose check became due in the last 7 days {class: flow}
 notify -> db: per household, one transaction under the household lock:\nread members, settings, rates, goals, accounts {class: flow}
 notify -> db: INSERT for the members who may see the area,\nwith the kind on and a long enough lead\nON CONFLICT (user, kind, subject, day) DO NOTHING {class: flow}
-notify -> db: keep the newest 80 per user {class: flow}
+notify -> db: keep the newest 80 per user,\nskipping rows other transactions hold {class: flow}
 notify -> db: unlock, then log the counts only {class: flow}
