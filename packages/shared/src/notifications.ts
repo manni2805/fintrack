@@ -1,0 +1,186 @@
+import {
+  type HouseholdAction,
+  type HouseholdMembership,
+  canPerform,
+} from './household-permissions.js';
+
+/**
+ * The kinds of in-app notifications the API makes so far (ADR 0026). `householdActivity` and
+ * `exemption80` have settings already, their notifications come later.
+ */
+export const NOTIFICATION_KINDS = [
+  'rateReminder',
+  'rateExecuted',
+  'goalDue',
+  'goalReached',
+  'accountAttention',
+] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/** How many days before a date a reminder comes (S19). */
+export const NOTIFICATION_LEADS = [1, 3, 7] as const;
+export type NotificationLead = (typeof NOTIFICATION_LEADS)[number];
+
+/** What a Web Push notification shows on the lock screen (S19); not used by the API yet. */
+export const LOCK_SCREEN_MODES = ['full', 'noAmounts', 'minimal'] as const;
+export type LockScreenMode = (typeof LOCK_SCREEN_MODES)[number];
+
+/** At most this many notifications are kept per user; older ones are deleted. */
+export const NOTIFICATIONS_KEPT = 80;
+
+/** A notification that comes some days before a date. */
+export interface LeadSetting {
+  on: boolean;
+  lead: NotificationLead;
+}
+
+/** `user_preferences.notifications` with every key (S19). */
+export interface NotificationPreferences {
+  rateReminder: LeadSetting;
+  rateExecuted: boolean;
+  goalDue: LeadSetting;
+  goalReached: boolean;
+  accountAttention: boolean;
+  householdActivity: boolean;
+  exemption80: boolean;
+  lockScreen: LockScreenMode;
+}
+
+/** The keys that hold a switch and a lead time. */
+export const LEAD_SETTING_KEYS = ['rateReminder', 'goalDue'] as const;
+/** The keys that hold a plain switch. */
+export const SWITCH_SETTING_KEYS = [
+  'rateExecuted',
+  'goalReached',
+  'accountAttention',
+  'householdActivity',
+  'exemption80',
+] as const;
+
+/** What applies while a key is not stored (ADR 0026). */
+export const DEFAULT_NOTIFICATION_PREFERENCES: Readonly<NotificationPreferences> = Object.freeze({
+  rateReminder: Object.freeze({ on: true, lead: 1 }),
+  rateExecuted: true,
+  goalDue: Object.freeze({ on: true, lead: 7 }),
+  goalReached: true,
+  accountAttention: true,
+  householdActivity: true,
+  exemption80: true,
+  lockScreen: 'noAmounts',
+}) as NotificationPreferences;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isLeadSetting = (value: unknown): value is LeadSetting =>
+  isRecord(value) &&
+  typeof value['on'] === 'boolean' &&
+  (NOTIFICATION_LEADS as readonly unknown[]).includes(value['lead']);
+
+/**
+ * The settings with the default for every key that is missing or does not fit; unknown keys are
+ * dropped. Reads what is stored in `user_preferences.notifications`, so a value written by an older
+ * version never breaks a reader.
+ */
+export function notificationPreferences(stored: unknown): NotificationPreferences {
+  const source = isRecord(stored) ? stored : {};
+  const result = {
+    ...DEFAULT_NOTIFICATION_PREFERENCES,
+    rateReminder: { ...DEFAULT_NOTIFICATION_PREFERENCES.rateReminder },
+    goalDue: { ...DEFAULT_NOTIFICATION_PREFERENCES.goalDue },
+  };
+  for (const key of LEAD_SETTING_KEYS) {
+    const value = source[key];
+    if (isLeadSetting(value)) result[key] = { on: value.on, lead: value.lead };
+  }
+  for (const key of SWITCH_SETTING_KEYS) {
+    const value = source[key];
+    if (typeof value === 'boolean') result[key] = value;
+  }
+  const lockScreen = source['lockScreen'];
+  if ((LOCK_SCREEN_MODES as readonly unknown[]).includes(lockScreen)) {
+    result.lockScreen = lockScreen as LockScreenMode;
+  }
+  return result;
+}
+
+/** Whether the user wants notifications of this kind. */
+export function isNotificationOn(
+  preferences: NotificationPreferences,
+  kind: NotificationKind,
+): boolean {
+  const setting = preferences[kind];
+  return typeof setting === 'boolean' ? setting : setting.on;
+}
+
+/**
+ * What a member must be allowed to read to get or see a notification of a kind (ADR 0011, ADR 0026):
+ * the goals for goals, the goals and the savings rates for savings rates, the accounts for “Check
+ * balance”.
+ */
+export const NOTIFICATION_READ_ACTIONS: Readonly<
+  Record<NotificationKind, readonly HouseholdAction[]>
+> = {
+  rateReminder: ['goals.read', 'rates.read'],
+  rateExecuted: ['goals.read', 'rates.read'],
+  goalDue: ['goals.read'],
+  goalReached: ['goals.read'],
+  accountAttention: ['accounts.read'],
+};
+
+/** Whether a member may see a notification of this kind of the household, now. */
+export function canSeeNotification(
+  membership: HouseholdMembership,
+  kind: NotificationKind,
+): boolean {
+  return NOTIFICATION_READ_ACTIONS[kind].every((action) => canPerform(membership, action));
+}
+
+/**
+ * The values a text is rendered with, as they were when the notification was made (names are not
+ * updated later). Which kind has which:
+ *
+ * - `rateReminder`: `goalName`, `amountCents`, `date` (the date of the deposit)
+ * - `rateExecuted`: `goalName`, `amountCents`, `date` (the date of the booking)
+ * - `goalDue`: `goalName`, `date` (the due date), `missingCents` (target minus saved)
+ * - `goalReached`: `goalName`, `amountCents` (the target)
+ * - `accountAttention`: `accountName`, `date` (the day the balance was last set, Europe/Berlin)
+ */
+export interface NotificationParams {
+  goalName?: string;
+  accountName?: string;
+  amountCents?: number;
+  missingCents?: number;
+  /** `YYYY-MM-DD`. */
+  date?: string;
+}
+
+/** Where the notification leads: `{ goalId }` or `{ accountId }`, in its household. */
+export interface NotificationTarget {
+  goalId?: string;
+  accountId?: string;
+}
+
+/** One notification of the signed-in user (S18). */
+export interface NotificationInfo {
+  id: string;
+  householdId: string;
+  kind: NotificationKind;
+  params: NotificationParams;
+  target: NotificationTarget;
+  /** ISO 8601. */
+  createdAt: string;
+  /** ISO 8601; `null` while unread. */
+  readAt: string | null;
+}
+
+/** Answer of `GET /api/notifications`: newest first, of every household of the user. */
+export interface NotificationListResponse {
+  items: NotificationInfo[];
+  unreadCount: number;
+}
+
+/** Body of `PATCH /api/notifications/:id`: marking as read is the only change. */
+export interface NotificationUpdateRequest {
+  read: true;
+}

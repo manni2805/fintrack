@@ -25,3 +25,17 @@ export function needsBalanceCheck(
 ): boolean {
   return moreThanPeriodAgo(account.balanceUpdatedAt, now) && !isBalanceCheckIgnored(account, now);
 }
+
+/**
+ * The instant from which an account needs “Check balance”: 30 days after its balance was set or
+ * the reminder was ignored, whichever was later. `needsBalanceCheck()` is true exactly after it.
+ * The notification `accountAttention` names this day, so it comes once per such time.
+ */
+export function balanceCheckFrom(
+  account: Pick<AccountInfo, 'balanceUpdatedAt' | 'attentionIgnoredAt'>,
+): Date {
+  const set = Date.parse(account.balanceUpdatedAt);
+  const ignored =
+    account.attentionIgnoredAt === null ? set : Date.parse(account.attentionIgnoredAt);
+  return new Date(Math.max(set, ignored) + PERIOD_MS);
+}
