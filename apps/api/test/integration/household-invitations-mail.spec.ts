@@ -10,6 +10,7 @@ import { linkToken, mailpitSmtp, mailsTo, waitForMail, waitForMails } from './ma
 import {
   type BrowserSession,
   type SeededUser,
+  TestClock,
   auditEvents,
   captureLogs,
   CONTROL_CHARACTER_EMAILS,
@@ -37,6 +38,12 @@ let counter = 0;
 /** A fresh invitee address per test: parallel files and tests never share a mailbox. */
 const invitee = (name: string) => `hh-${name}-${++counter}@example.test`;
 
+/**
+ * Well inside a minute, a quarter of an hour and an hour: the mail limits count per fixed window,
+ * and a run on the wall clock that crossed a boundary got 201 where it expected 429.
+ */
+const FIXED_TIME = new Date('2026-12-14T10:20:30.000Z');
+
 describe('household invitations by e-mail (B20, B21, ADR 0001, ADR 0010)', () => {
   let app: NestExpressApplication;
   let server: App;
@@ -47,10 +54,11 @@ describe('household invitations by e-mail (B20, B21, ADR 0001, ADR 0010)', () =>
   const session: Record<string, BrowserSession> = {};
   let shared: string;
   let strangerShared: string;
+  const clock = new TestClock(FIXED_TIME);
 
   beforeAll(async () => {
     const config = testConfig(await createTestDatabase(), { smtp: mailpitSmtp() });
-    app = await createTestApp(config);
+    app = await createTestApp(config, [], { clock });
     server = app.getHttpServer() as App;
     dataSource = app.get(DataSource);
     admin = await seedUser(app, { email: 'hh-admin@example.test', name: 'Anna Admin' });
@@ -74,6 +82,7 @@ describe('household invitations by e-mail (B20, B21, ADR 0001, ADR 0010)', () =>
       ],
     });
     await dataSource.query('DELETE FROM rate_limit_counter');
+    clock.set(FIXED_TIME);
   });
 
   afterAll(async () => {

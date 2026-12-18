@@ -86,12 +86,19 @@ export async function publicTables(dataSource: DataSource): Promise<string[]> {
 export const testCommonPasswords = (): CommonPasswordCheck =>
   loadCommonPasswords(fileURLToPath(new URL('../fixtures/common-passwords.txt', import.meta.url)));
 
-/** A clock the tests move forward by hand (session expiry, rate-limit windows). */
+/**
+ * A clock the tests move by hand (session expiry, rate-limit windows). A test that counts requests
+ * against a fixed-window limit uses one, so that the run never crosses a window boundary by chance.
+ */
 export class TestClock implements Clock {
   constructor(private current = new Date()) {}
 
   now(): Date {
     return new Date(this.current);
+  }
+
+  set(date: Date): void {
+    this.current = new Date(date);
   }
 
   advance(ms: number): void {
