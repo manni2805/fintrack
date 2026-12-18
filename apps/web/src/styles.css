@@ -481,8 +481,9 @@ ft-page-header {
 }
 
 /* The title gets the focus after a change of the page (route focus) and after an action that took
-   its control away (PageFocus). */
-ft-page-header [tabindex='-1']:focus-visible {
+   its control away (PageFocus): in the page header, or as a plain h1 (A00, A01, unavailable). */
+ft-page-header [tabindex='-1']:focus-visible,
+h1[tabindex='-1']:focus-visible {
   border-radius: var(--radius-xs);
   outline: 2px solid var(--focus);
   outline-offset: 2px;
