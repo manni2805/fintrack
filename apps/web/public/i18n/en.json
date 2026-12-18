@@ -775,11 +775,13 @@
   "notificationSettings": {
     "rates": "Savings rates",
     "goals": "Savings goals",
+    "household": "Household",
     "accounts": "Accounts",
     "rateReminder": "Before the deposit",
     "rateExecuted": "Paid in",
     "goalDue": "Coming due",
     "goalReached": "Reached",
+    "householdActivity": "Members and rights",
     "accountAttention": "Check balance",
     "remind": "Remind",
     "label": "{section}: {title}",

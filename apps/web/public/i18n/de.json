@@ -775,11 +775,13 @@
   "notificationSettings": {
     "rates": "Sparraten",
     "goals": "Sparziele",
+    "household": "Haushalt",
     "accounts": "Konten",
     "rateReminder": "Vor der Einzahlung",
     "rateExecuted": "Eingezahlt",
     "goalDue": "Bald fällig",
     "goalReached": "Erreicht",
+    "householdActivity": "Mitglieder und Rechte",
     "accountAttention": "Kontostand prüfen",
     "remind": "Erinnern",
     "label": "{section}: {title}",

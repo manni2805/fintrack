@@ -49,6 +49,7 @@ describe('S19 notification settings', () => {
     expect(sections(root)).toEqual([
       { title: 'Savings rates', rows: ['Before the deposit', 'Remind', 'Paid in'] },
       { title: 'Savings goals', rows: ['Coming due', 'Remind', 'Reached'] },
+      { title: 'Household', rows: ['Members and rights'] },
       { title: 'Accounts', rows: ['Check balance'] },
     ]);
     expect(switchOf(root, 'Savings rates: Before the deposit')?.getAttribute('aria-checked')).toBe(
@@ -66,7 +67,12 @@ describe('S19 notification settings', () => {
 
   it('is in German as well', async () => {
     const { root } = await open(preferencesWith(), 'de');
-    expect(sections(root).map(({ title }) => title)).toEqual(['Sparraten', 'Sparziele', 'Konten']);
+    expect(sections(root).map(({ title }) => title)).toEqual([
+      'Sparraten',
+      'Sparziele',
+      'Haushalt',
+      'Konten',
+    ]);
     expect(switchOf(root, 'Sparziele: Erreicht')).not.toBeNull();
   });
 
@@ -87,6 +93,20 @@ describe('S19 notification settings', () => {
     patch.flush(preferencesWith({ goalReached: false }));
     await refresh();
     expect(switchOf(root, 'Savings goals: Reached')?.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('saves the household activity like the other switches', async () => {
+    const { root, refresh } = await open();
+    switchOf(root, 'Household: Members and rights')?.click();
+    await refresh();
+    await answerCsrf();
+    const patch = http().expectOne({ method: 'PATCH', url: URL });
+    expect(patch.request.body).toEqual({ notifications: { householdActivity: false } });
+    patch.flush(preferencesWith({ householdActivity: false }));
+    await refresh();
+    expect(switchOf(root, 'Household: Members and rights')?.getAttribute('aria-checked')).toBe(
+      'false',
+    );
   });
 
   it('sends a reminder whole, with its lead time', async () => {
@@ -155,7 +175,7 @@ describe('S19 notification settings', () => {
     page.root.querySelector<HTMLButtonElement>('pn-banner button')?.click();
     http().expectOne(URL).flush(preferencesWith());
     await page.refresh();
-    expect(sections(page.root)).toHaveLength(3);
+    expect(sections(page.root)).toHaveLength(4);
   });
 
   it('leads Back to the settings, where a row leads here', async () => {
