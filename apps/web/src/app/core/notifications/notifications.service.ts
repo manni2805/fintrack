@@ -15,6 +15,9 @@ import { Connectivity } from '../network/connectivity';
 
 const LIST_URL = '/api/notifications';
 
+/** The address of S18. */
+export const NOTIFICATIONS_URL = '/notifications';
+
 /**
  * The signed-in user's notifications of all households (S18) and the unread count of the bell
  * (`GET /api/notifications`, ADR 0026). The list is read when a session starts, after a switch of

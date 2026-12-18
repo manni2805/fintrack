@@ -821,3 +821,8 @@ ft-page-header [tabindex='-1']:focus-visible {
 .ft-notification-new {
   margin-left: var(--space-1);
 }
+
+/* The bell in the headers adds no box: the icon group lays out its tooltip and button as for its other icons. */
+.ft-notification-bell {
+  display: contents;
+}

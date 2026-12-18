@@ -30,6 +30,7 @@ import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { HouseholdActions } from '../household/household-actions';
+import { NotificationBell } from '../notifications/notification-bell';
 import { GoalActions } from './goal-actions';
 
 type Segment = 'active' | 'reached';
@@ -50,6 +51,7 @@ export interface GoalsPageState {
     GoalCard,
     HouseholdSwitcher,
     LoadProblem,
+    NotificationBell,
     PageHeader,
     PnBanner,
     PnButton,
@@ -74,19 +76,21 @@ export interface GoalsPageState {
           (choose)="actions.switchTo($event)"
           (create)="actions.create()"
         />
-        @if (mayAdd()) {
-          <pn-icon-group pnTrailing [label]="t('nav.goals')">
+        <pn-icon-group pnTrailing [label]="t('nav.goals')">
+          <ft-notification-bell />
+          @if (mayAdd()) {
             <pn-tooltip side="start" [label]="t('goal.create')">
               <button
                 pnIconButton
+                variant="plain"
                 icon="plus"
                 aria-haspopup="dialog"
                 [label]="t('goal.create')"
                 (click)="goalActions.add()"
               ></button>
             </pn-tooltip>
-          </pn-icon-group>
-        }
+          }
+        </pn-icon-group>
       </ft-page-header>
       <div class="ft-page">
         @if (goals.list(); as list) {

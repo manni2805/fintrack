@@ -38,6 +38,7 @@ import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { BookingLink } from '../bookings/booking-link';
 import { HouseholdActions } from '../household/household-actions';
+import { NotificationBell } from '../notifications/notification-bell';
 import { AccountActions } from './account-actions';
 import { ACCOUNT_ICONS, accountBank } from './account-view';
 
@@ -57,6 +58,7 @@ export interface AccountsPageState {
   imports: [
     HouseholdSwitcher,
     LoadProblem,
+    NotificationBell,
     PageHeader,
     PnAvatar,
     PnBadge,
@@ -87,19 +89,21 @@ export interface AccountsPageState {
           (choose)="actions.switchTo($event)"
           (create)="actions.create()"
         />
-        @if (mayAdd()) {
-          <pn-icon-group pnTrailing [label]="t('nav.accounts')">
+        <pn-icon-group pnTrailing [label]="t('nav.accounts')">
+          <ft-notification-bell />
+          @if (mayAdd()) {
             <pn-tooltip side="start" [label]="t('account.add')">
               <button
                 pnIconButton
+                variant="plain"
                 icon="plus"
                 aria-haspopup="dialog"
                 [label]="t('account.add')"
                 (click)="accountActions.add()"
               ></button>
             </pn-tooltip>
-          </pn-icon-group>
-        }
+          }
+        </pn-icon-group>
       </ft-page-header>
       <div class="ft-page">
         @if (accounts.list(); as list) {

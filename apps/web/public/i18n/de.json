@@ -762,7 +762,8 @@
     "markAllRead": "Alle gelesen",
     "new": "Neu",
     "unread": "{n, plural, =0 {Nichts ungelesen} other {# ungelesen}}",
-    "setUp": "Mitteilungen einrichten"
+    "setUp": "Mitteilungen einrichten",
+    "bellUnread": "{count} ungelesen"
   },
   "empty": {
     "overview": {

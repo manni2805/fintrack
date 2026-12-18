@@ -9,13 +9,13 @@ import { SessionOverError } from '../../core/api/api-error';
 import { HOME_URL } from '../../core/auth/session.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
-import { NotificationsService } from '../../core/notifications/notifications.service';
+import {
+  NOTIFICATIONS_URL,
+  NotificationsService,
+} from '../../core/notifications/notifications.service';
 import type { AccountsPageState } from '../accounts/accounts-page';
 import type { GoalsPageState } from '../goals/goals-page';
 import { HouseholdActions } from '../household/household-actions';
-
-/** The address of S18. */
-export const NOTIFICATIONS_URL = '/notifications';
 
 /** The notification that was opened from S18, and how far the list was scrolled then. */
 interface Opened {

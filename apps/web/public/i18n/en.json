@@ -762,7 +762,8 @@
     "markAllRead": "Mark all read",
     "new": "New",
     "unread": "{n, plural, =0 {Nothing unread} other {# unread}}",
-    "setUp": "Set up notifications"
+    "setUp": "Set up notifications",
+    "bellUnread": "{count} unread"
   },
   "empty": {
     "overview": {
