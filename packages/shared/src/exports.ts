@@ -48,7 +48,7 @@ export interface ExportTexts {
     type: string;
     types: Record<BookingType, string>;
   };
-  /** `{moment}`: date and time in Europe/Berlin. */
+  /** `{date}` and `{time}` of the moment in Europe/Berlin. */
   createdAt: string;
   totals: { paidIn: string; paidOut: string; net: string };
   /** `{n}` bookings in the export. */
@@ -88,7 +88,7 @@ export const EXPORT_TEXTS: Readonly<Record<Language, ExportTexts>> = {
       type: 'Typ',
       types: { in: 'Einzahlungen', out: 'Auszahlungen' },
     },
-    createdAt: 'Erstellt am {moment}',
+    createdAt: 'Erstellt am {date}, {time} Uhr',
     totals: { paidIn: 'Eingezahlt', paidOut: 'Ausgezahlt', net: 'Saldo' },
     count: { one: '{n} Transaktion', other: '{n} Transaktionen' },
     none: 'Keine Transaktionen passen zum Filter.',
@@ -122,7 +122,7 @@ export const EXPORT_TEXTS: Readonly<Record<Language, ExportTexts>> = {
       type: 'Type',
       types: { in: 'Deposits', out: 'Withdrawals' },
     },
-    createdAt: 'Created on {moment}',
+    createdAt: 'Created on {date}, {time}',
     totals: { paidIn: 'Paid in', paidOut: 'Paid out', net: 'Net' },
     count: { one: '{n} transaction', other: '{n} transactions' },
     none: 'No transactions match the filter.',
