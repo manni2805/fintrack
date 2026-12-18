@@ -130,6 +130,15 @@ describe('NotificationsService', () => {
     expect(service().items()).toEqual([]);
   });
 
+  it('lets a quiet read join a read on its way', async () => {
+    await started();
+    const loading = service().load();
+    const joining = service().refresh();
+    http().expectOne(LIST).flush(notificationList([], 0));
+    await Promise.all([loading, joining]);
+    expect(service().unreadCount()).toBe(0);
+  });
+
   it('forgets everything when the session ends', async () => {
     await started();
     TestBed.inject(SessionService).endLocally();

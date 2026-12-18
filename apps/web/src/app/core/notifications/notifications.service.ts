@@ -33,6 +33,8 @@ export class NotificationsService {
   private readonly errorState = signal<ApiError | null>(null);
   /** Counts the reads and the changes: an answer that a later read or change overtook is dropped. */
   private reads = 0;
+  /** The read on its way, if any, and its answer. */
+  private running: { read: number; answer: Promise<ApiError | null> } | null = null;
 
   /** Newest first; `null` until the first answer of the session. */
   readonly items = computed(() => this.list()?.items ?? null);
@@ -62,15 +64,25 @@ export class NotificationsService {
     });
   }
 
-  /** Reads the list for the bell: only while signed in and online, and quietly. */
+  /**
+   * Reads the list for the bell: only while signed in and online, and quietly. A read on its way
+   * that nothing has overtaken is enough (S18 and the start of a session read at the same time).
+   */
   async refresh(): Promise<void> {
     if (!this.session.user() || !this.online()) return;
-    await this.load();
+    if (this.running?.read === this.reads) await this.running.answer;
+    else await this.load();
   }
 
   /** Reads the list; resolves with the error of this read, if it failed. */
-  async load(): Promise<ApiError | null> {
+  load(): Promise<ApiError | null> {
     const read = ++this.reads;
+    const answer = this.read(read);
+    this.running = { read, answer };
+    return answer;
+  }
+
+  private async read(read: number): Promise<ApiError | null> {
     try {
       const list = await firstValueFrom(this.http.get<NotificationListResponse>(LIST_URL));
       if (read !== this.reads) return null;
@@ -82,6 +94,8 @@ export class NotificationsService {
       if (read !== this.reads) return null;
       this.errorState.set(error);
       return error;
+    } finally {
+      if (this.running?.read === read) this.running = null;
     }
   }
 
