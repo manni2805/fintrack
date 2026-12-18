@@ -10,7 +10,7 @@ Delete your own user account.
 
 ## Content
 
-- Text “This can’t be undone. If you delete your user account, this happens:” with a list: your private household is deleted with everything in it; if you are the only manager of a shared household, its longest-standing member takes over; what you entered in shared households stays there, and your bookings show “Deleted user” (German “Gelöschte Person”); a shared household with no other member is deleted – the ones that concerns now are named, each in the quotation marks of the language, because a name can read like a sentence
+- Text “This can’t be undone. If you delete your user account, this happens:” with a list: your private household is deleted with everything in it; if you are the only manager of a shared household, its longest-standing member takes over; what you entered in shared households stays there, and your bookings show “Deleted user” (German “Gelöschte Person”); savings rates in shared households keep running; a shared household with no other member is deleted – the ones that concerns now are named, each in the quotation marks of the language, because a name can read like a sentence
 - “Enter your current password to delete your user account.” and the password
 - With a second factor also a code of the authenticator app or a recovery code, as in [B30](B30-two-factor-sign-in.md)
 
@@ -49,7 +49,7 @@ Primary action: “Delete user account” (`variant="destructive"`, `lg block`; 
 - API since 2026-12-14, the sheet since 2026-12-15: `features/profile/delete-account-sheet.ts`, with password and code from `features/mfa/proof-step.ts`; the request and what follows from it are in `features/profile/account-deletion.ts`.
 - Notifications, push subscriptions and tax exemption data do not exist yet, so the list does not mention them; it gets a line with the tax exemption slice. What happens to today's tables: [data model](../data-model.md#account-deletion).
 - Not in the list, although the data model has it: accounts of the user in a shared household stay without an owner, and open invitations the user sent are revoked.
-- Still to come with the sheets for savings rates ([B06](B06-add-savings-rate.md), [B07](B07-edit-savings-rate.md)): a line in the list that savings rates in shared households keep running. Until then nobody can add one in the app, so the list does not mention them (decided on 2026-12-15).
+- The line on savings rates is there since 2026-12-17, together with the sheets that add them ([B06](B06-add-savings-rate.md), [B07](B07-edit-savings-rate.md)): they belong to the goal, not to the person, so they keep running (decided on 2026-12-15).
 - The texts say “user account” (German “Benutzerkonto”) here, at the end of S15 and on A03, because “Delete account” (“Konto löschen”) is what [S07](S07-account-detail.md) calls deleting an account with money.
 - The label is “Current password” as in B25 and B30, not “Password to confirm” as in the prototype.
 

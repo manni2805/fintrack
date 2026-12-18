@@ -10,9 +10,9 @@ import {
   type BookingWriteResponse,
   type GoalEvent,
   type GoalInfo,
-  goalProgress,
 } from '@fintrack/shared';
 import { type Observable, Subject } from 'rxjs';
+import { reachedAlone } from '../goals/goal-events';
 import { GoalsService, RECENT_BOOKINGS } from '../goals/goals.service';
 import { HouseholdsService } from '../households/households.service';
 import { signedCents } from './balance';
@@ -168,9 +168,6 @@ function missedEvents(
     if (!was) return [];
     const part = (one: BookingInfo | null) => (one?.goalId === now.id ? signedCents(one) : 0);
     const savedCents = was.savedCents - part(removed) + part(booking);
-    const event = (type: GoalEvent['type']): GoalEvent[] => [
-      { type, goalId: now.id, cycleNo: now.cycleNo },
-    ];
     if (now.cycleNo === was.cycleNo + 1) {
       const paidOut =
         booking.goalId === now.id &&
@@ -178,15 +175,9 @@ function missedEvents(
         was.repeatRule.type !== 'none' &&
         was.savedCents > 0 &&
         savedCents === 0;
-      return paidOut ? event('cycleRestarted') : [];
+      return paidOut ? [{ type: 'cycleRestarted', goalId: now.id, cycleNo: now.cycleNo }] : [];
     }
-    const alone =
-      now.cycleNo === was.cycleNo &&
-      now.targetCents === was.targetCents &&
-      now.savedCents === savedCents;
-    return alone && !goalProgress(was).reached && goalProgress(now).reached
-      ? event('goalReached')
-      : [];
+    return reachedAlone(was, now, savedCents);
   });
 }
 

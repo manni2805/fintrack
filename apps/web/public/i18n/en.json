@@ -539,7 +539,51 @@
       "count": "{n, plural, one {# deposit} other {# deposits}}"
     },
     "booked": "{n, plural, one {{amount} booked in # deposit} other {{amount} booked in # deposits}}",
-    "ended": "Ended"
+    "ended": "Ended",
+    "preview": {
+      "first": "The first deposit is booked at once.",
+      "booked": "{n, plural, one {# deposit is booked at once.} other {# deposits are booked at once.}}",
+      "endsAfter": "After that the savings rate ends.",
+      "endsNow": "This change ends the savings rate.",
+      "last": "No more deposits follow.",
+      "reached": "The goal is already reached. The savings rate ends without another deposit.",
+      "until": {
+        "never": "Adds {rate} from {date} until you end the savings rate.",
+        "goal": "Adds {rate} from {date} until {amount} is saved.",
+        "date": "Adds {rate} from {date} until {end} at the latest.",
+        "count": "{n, plural, one {Adds {rate} from {date} until # deposit is booked.} other {Adds {rate} from {date} until # deposits are booked.}}"
+      }
+    },
+    "end": {
+      "label": "End",
+      "never": "Never",
+      "goal": "When the goal is reached",
+      "date": "On a date",
+      "count": "After a number of deposits",
+      "lastDay": "Last day",
+      "number": "Number of deposits",
+      "goalRepeats": "The savings rate then ends and doesn’t go on in the next cycle."
+    },
+    "add": "Add savings rate",
+    "for": "For “{name}”. Deposits are booked automatically on the due date.",
+    "field": {
+      "amount": "Amount per deposit",
+      "startDate": "First deposit"
+    },
+    "none": "No savings rates yet",
+    "endsReached": "Ends because the goal is reached",
+    "added": "Savings rate added",
+    "savedEnded": "Saved. The savings rate has ended.",
+    "bookedSoFar": "{n, plural, =0 {No deposits booked so far.} one {# deposit booked so far.} other {# deposits booked so far.}} All dates follow from the first deposit.",
+    "edit": "Edit savings rate",
+    "updated": "Savings rate saved",
+    "gone": "This savings rate no longer exists, or you can no longer see it.",
+    "endNow": {
+      "action": "End savings rate",
+      "title": "End savings rate?",
+      "text": "Nothing more is booked. Deposits booked so far stay. You can’t start this savings rate again.",
+      "done": "Savings rate ended"
+    }
   },
   "exemption": {
     "order": "Tax exemption order",
@@ -761,6 +805,7 @@
       "private": "Your private household is deleted with everything in it.",
       "manager": "If you’re the only manager of a shared household, its longest-standing member takes over.",
       "records": "What you entered in shared households stays there. Your bookings show “Deleted user” instead of your name.",
+      "rates": "Savings rates in shared households keep running.",
       "last": "A shared household with no other member is deleted.",
       "lastNames": "At the moment: {names}.",
       "quotedName": "“{name}”",
