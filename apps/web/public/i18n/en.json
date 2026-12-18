@@ -516,6 +516,19 @@
     "several": "transactions",
     "all": "All transactions"
   },
+  "export": {
+    "title": "Export transactions",
+    "all": "All",
+    "cycle": "Cycle",
+    "filterPart": "{label}: {values}",
+    "count": "{n, plural, one {# transaction in the export} other {# transactions in the export}}",
+    "format": "Format",
+    "csv": "CSV",
+    "pdf": "PDF",
+    "download": "Download",
+    "share": "Share",
+    "ready": "Export ready"
+  },
   "rate": {
     "name": "Savings rate",
     "amount": {
