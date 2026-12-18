@@ -1,0 +1,230 @@
+import {
+  type GoalEvent,
+  NOTIFICATIONS_KEPT,
+  type NotificationKind,
+  type NotificationParams,
+  type NotificationTarget,
+  canSeeNotification,
+  isNotificationOn,
+  notificationPreferences,
+  rateToday,
+} from '@fintrack/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import type { EntityManager } from 'typeorm';
+import { CLOCK, type Clock } from '../common/clock.js';
+import { uuidv7 } from '../common/uuid.js';
+import {
+  MEMBERSHIP_COLUMNS,
+  type MembershipRow,
+  membershipOf,
+} from '../households/access/household-access.js';
+import type { Rate } from '../rates/rate.entity.js';
+
+/** A notification to make for the members of one household; who gets it is decided here. */
+export interface NotificationDraft {
+  kind: NotificationKind;
+  /** The rate, goal or account it is about; with `kind` and `aboutDate` the dedupe key. */
+  subjectId: string;
+  /** `YYYY-MM-DD`: the day it is about. */
+  aboutDate: string;
+  params: NotificationParams;
+  target: NotificationTarget;
+  /** The user who did what it tells; they learn it from the app already (B08). */
+  exceptUserId?: string | null;
+  /**
+   * For reminders: the days until the date. A user gets it only if they asked to be reminded at
+   * least as many days before (`lead`).
+   */
+  daysAhead?: number;
+}
+
+interface RecipientRow extends MembershipRow {
+  user_id: string;
+  notifications: unknown;
+}
+
+/**
+ * Makes the in-app notifications (ADR 0026). Always call `notify` in the transaction of what it
+ * tells, under the lock of the household (`lockHousehold`), so a membership that ends meanwhile
+ * either takes the new notifications with it or never gets them.
+ */
+@Injectable()
+export class NotificationsService {
+  constructor(@Inject(CLOCK) private readonly clock: Clock) {}
+
+  /**
+   * Stores the drafts for every member who may see their area now (ADR 0011) and has the kind
+   * switched on, at most once per user, kind, subject and day, and keeps only the newest
+   * `NOTIFICATIONS_KEPT` of each user. Returns how many were made.
+   */
+  async notify(
+    manager: EntityManager,
+    householdId: string,
+    drafts: readonly NotificationDraft[],
+  ): Promise<number> {
+    if (drafts.length === 0) return 0;
+    const members = (await manager.query(
+      `SELECT m.user_id, ${MEMBERSHIP_COLUMNS}, p.notifications
+         FROM household h
+         JOIN household_member m ON m.household_id = h.id
+         LEFT JOIN user_preferences p ON p.user_id = m.user_id
+        WHERE h.id = $1`,
+      [householdId],
+    )) as RecipientRow[];
+    const now = this.clock.now();
+    const rows = [];
+    for (const member of members) {
+      const membership = membershipOf(member);
+      const preferences = notificationPreferences(member.notifications);
+      for (const draft of drafts) {
+        if (draft.exceptUserId === member.user_id) continue;
+        if (!canSeeNotification(membership, draft.kind)) continue;
+        if (!isNotificationOn(preferences, draft.kind)) continue;
+        const setting = preferences[draft.kind];
+        if (typeof setting !== 'boolean' && (draft.daysAhead ?? 0) > setting.lead) continue;
+        rows.push({
+          id: uuidv7(now),
+          user_id: member.user_id,
+          household_id: householdId,
+          kind: draft.kind,
+          subject_id: draft.subjectId,
+          about_date: draft.aboutDate,
+          params: draft.params,
+          target: draft.target,
+          created_at: now.toISOString(),
+        });
+      }
+    }
+    if (rows.length === 0) return 0;
+    const created = (await manager.query(
+      `INSERT INTO notification (id, user_id, household_id, kind, subject_id, about_date, params,
+                                 target, created_at)
+       SELECT id, user_id, household_id, kind, subject_id, about_date, params, target, created_at
+         FROM jsonb_to_recordset($1::jsonb) AS draft(
+                id uuid, user_id uuid, household_id uuid, kind text, subject_id uuid,
+                about_date date, params jsonb, target jsonb, created_at timestamptz)
+       ON CONFLICT (user_id, kind, subject_id, about_date) DO NOTHING
+       RETURNING user_id`,
+      [JSON.stringify(rows)],
+    )) as { user_id: string }[];
+    if (created.length > 0) {
+      await this.prune(manager, [...new Set(created.map((row) => row.user_id))]);
+    }
+    return created.length;
+  }
+
+  /**
+   * `goalReached` for the goals that `events` report reached, about today in Europe/Berlin. A user
+   * who made the write (`actorId`) is left out: the app shows them B08. The rate run has no actor.
+   */
+  async goalsReached(
+    manager: EntityManager,
+    householdId: string,
+    events: readonly GoalEvent[],
+    actorId: string | null,
+  ): Promise<number> {
+    const goalIds = [
+      ...new Set(events.filter(({ type }) => type === 'goalReached').map(({ goalId }) => goalId)),
+    ];
+    if (goalIds.length === 0) return 0;
+    const goals = (await manager.query(
+      `SELECT id, name, target_cents::text FROM goal
+        WHERE household_id = $1 AND id = ANY($2::uuid[])`,
+      [householdId, goalIds],
+    )) as { id: string; name: string; target_cents: string }[];
+    const aboutDate = rateToday(this.clock.now());
+    return this.notify(
+      manager,
+      householdId,
+      goals.map((goal) => ({
+        kind: 'goalReached',
+        subjectId: goal.id,
+        aboutDate,
+        params: { goalName: goal.name, amountCents: Number(goal.target_cents) },
+        target: { goalId: goal.id },
+        exceptUserId: actorId,
+      })),
+    );
+  }
+
+  /**
+   * One `rateExecuted` for the deposits one run booked of a rate, about the date of the last one.
+   * When the run caught up on more than one (the API was down), `count` and `totalCents` say so,
+   * instead of a notification per date.
+   */
+  async rateExecuted(
+    manager: EntityManager,
+    rate: Pick<Rate, 'householdId' | 'goalId' | 'id' | 'amountCents'>,
+    dates: readonly string[],
+  ): Promise<number> {
+    if (dates.length === 0) return 0;
+    const [goal] = (await manager.query(
+      'SELECT name FROM goal WHERE household_id = $1 AND id = $2',
+      [rate.householdId, rate.goalId],
+    )) as { name: string }[];
+    if (goal === undefined) return 0;
+    const date = dates.reduce((last, next) => (next > last ? next : last));
+    const params: NotificationParams = { goalName: goal.name, amountCents: rate.amountCents, date };
+    if (dates.length > 1) {
+      params.count = dates.length;
+      params.totalCents = rate.amountCents * dates.length;
+    }
+    return this.notify(manager, rate.householdId, [
+      {
+        kind: 'rateExecuted',
+        subjectId: rate.id,
+        aboutDate: date,
+        params,
+        target: { goalId: rate.goalId },
+      },
+    ]);
+  }
+
+  /**
+   * Deletes the notifications about a goal or an account that is being deleted: those whose subject
+   * it is and those that lead to it, so for a goal also those of its savings rates. Call it in the
+   * transaction of the deletion, under the household lock. The rows are locked in id order, like
+   * “Mark all as read” does, so the two cannot wait for each other in a circle.
+   */
+  async forget(
+    manager: EntityManager,
+    householdId: string,
+    deleted: { goalId: string } | { accountId: string },
+  ): Promise<void> {
+    const [key, id] =
+      'goalId' in deleted ? ['goalId', deleted.goalId] : ['accountId', deleted.accountId];
+    await manager.query(
+      `DELETE FROM notification WHERE id IN (
+         SELECT id FROM notification
+          WHERE household_id = $1 AND (subject_id = $2 OR target ->> $3 = $2::text)
+          ORDER BY id
+          FOR UPDATE)`,
+      [householdId, id, key],
+    );
+  }
+
+  /**
+   * Deletes all but the newest notifications of the users.
+   *
+   * It runs in the transaction of a write (a booking, a rate) but reaches the users' notifications
+   * of every household, which other transactions may hold: the prune of a write in another
+   * household, “Mark all as read”, the deletion of a goal. Waiting for them could block a booking or
+   * end it in a deadlock. So it never waits: it locks what it deletes in a fixed order and skips
+   * rows that are locked (`FOR UPDATE SKIP LOCKED`). A skipped row stays one notification longer and
+   * goes with the next one; the limit is a bound on storage, not an exact count.
+   */
+  private async prune(manager: EntityManager, userIds: readonly string[]): Promise<void> {
+    await manager.query(
+      `DELETE FROM notification WHERE id IN (
+         SELECT id FROM notification
+          WHERE id IN (
+            SELECT id FROM (
+              SELECT id, row_number() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC) AS n
+                FROM notification WHERE user_id = ANY($1::uuid[])
+            ) ranked WHERE n > $2)
+          ORDER BY id
+          FOR UPDATE SKIP LOCKED)`,
+      [userIds, NOTIFICATIONS_KEPT],
+    );
+  }
+}

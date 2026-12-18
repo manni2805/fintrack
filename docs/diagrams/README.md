@@ -11,6 +11,7 @@ Every diagram of FinTrack is a [D2](https://d2lang.com) file in this folder, ren
 | [runtime-sign-in-mfa.d2](runtime-sign-in-mfa.d2)   | sign-in with a second factor, the pending sign-in   | [arc42 §6](../architecture/06-runtime.md)         |
 | [runtime-relogin.d2](runtime-relogin.d2)           | E5: session expires while a form is open            | [arc42 §6](../architecture/06-runtime.md)         |
 | [runtime-offline-read.d2](runtime-offline-read.d2) | reading data offline from the per-user cache        | [arc42 §6](../architecture/06-runtime.md)         |
+| [runtime-daily-run.d2](runtime-daily-run.d2)       | the daily run: savings rates, then the reminders    | [arc42 §6](../architecture/06-runtime.md)         |
 | [erm.d2](erm.d2)                                   | entity relationship model                           | [data model](../reference/data-model.md)          |
 
 ## Shared style

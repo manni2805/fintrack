@@ -11,6 +11,7 @@ import { Accounts1797260000000 } from './1797260000000-Accounts.js';
 import { Goals1797270000000 } from './1797270000000-Goals.js';
 import { Bookings1797280000000 } from './1797280000000-Bookings.js';
 import { Rates1797290000000 } from './1797290000000-Rates.js';
+import { Notifications1797300000000 } from './1797300000000-Notifications.js';
 
 /**
  * Every migration in the order it runs. Listed explicitly instead of a file glob, so the API, the
@@ -31,4 +32,5 @@ export const migrations = [
   Goals1797270000000,
   Bookings1797280000000,
   Rates1797290000000,
+  Notifications1797300000000,
 ];

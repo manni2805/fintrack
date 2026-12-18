@@ -24,6 +24,7 @@ import {
 } from '../households/access/household-access.js';
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { Rate } from '../rates/rate.entity.js';
 import { bookingDto } from './booking-dto.js';
 import {
@@ -84,6 +85,7 @@ export class BookingsService {
     private readonly access: HouseholdAccess,
     private readonly records: RecordAccess,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -247,6 +249,7 @@ export class BookingsService {
             rateId: null,
           },
         });
+        await this.notifications.goalsReached(manager, householdId, result.events, userId);
         return {
           response: await this.response(manager, result, household.membership),
           created: true,
@@ -299,6 +302,12 @@ export class BookingsService {
         values,
         at: now,
       });
+      await this.notifications.goalsReached(
+        manager,
+        record.householdId,
+        result.events,
+        record.userId,
+      );
       return this.response(manager, result, household.membership);
     });
   }

@@ -1,4 +1,5 @@
 import type { HouseholdMembership } from './household-permissions.js';
+import type { NotificationPreferences } from './notifications.js';
 
 /** How new accounts may be created (ADR 0010); stored in `instance_settings`. */
 export const REGISTRATION_MODES = ['open', 'invite', 'closed'] as const;
@@ -205,6 +206,8 @@ export interface PreferencesResponse {
   palette: Palette;
   /** `null` until chosen: the device language applies. */
   language: Language | null;
+  /** Every key, with the default where the user chose nothing (S19, ADR 0026). */
+  notifications: NotificationPreferences;
 }
 
 /** Body of `PATCH /api/me/preferences`: only the fields to change. */
@@ -214,6 +217,8 @@ export interface PreferencesUpdateRequest {
   accent?: Accent;
   palette?: Palette;
   language?: Language;
+  /** Only the keys to change; a setting with a lead time is sent whole (`on` and `lead`). */
+  notifications?: Partial<NotificationPreferences>;
 }
 
 /** Body of `PATCH /api/me` (S15): the display name; username, photo and e-mail come later. */

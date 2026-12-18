@@ -10,6 +10,8 @@ import { DataSource } from 'typeorm';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { lockHousehold } from '../households/access/household-access.js';
 import { describeError } from '../http/problem-details.filter.js';
+import { NotificationsRun } from '../notifications/notifications-run.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { DailyTimer } from './daily-timer.js';
 import { bookDueDates } from './rate-booking.js';
 import { Rate } from './rate.entity.js';
@@ -51,17 +53,28 @@ export class RatesRun implements OnApplicationBootstrap, OnApplicationShutdown {
   constructor(
     private readonly dataSource: DataSource,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly notifications: NotificationsService,
+    private readonly reminders: NotificationsRun,
   ) {
     this.timer = new DailyTimer(clock, RUN_HOUR, RATES_TIME_ZONE);
   }
 
   async onApplicationBootstrap(): Promise<void> {
-    await this.run();
-    this.timer.start(() => this.run());
+    await this.daily();
+    this.timer.start(() => this.daily());
   }
 
   onApplicationShutdown(): void {
     this.timer.stop();
+  }
+
+  /**
+   * What the timer runs: the savings rates, then the reminders (ADR 0026), which need the rates as
+   * they are after the run. Neither throws.
+   */
+  async daily(): Promise<void> {
+    await this.run();
+    await this.reminders.run();
   }
 
   /** One run; failures are logged and retried by the next run. */
@@ -110,6 +123,9 @@ export class RatesRun implements OnApplicationBootstrap, OnApplicationShutdown {
           const rate = await manager.findOneBy(Rate, { householdId, id });
           if (rate === null || rate.status !== 'active') return;
           const run = await bookDueDates(manager, rate, { today, now });
+          // In the transaction of the bookings: told once they are made, never without them.
+          await this.notifications.rateExecuted(manager, rate, run.bookedDates);
+          await this.notifications.goalsReached(manager, householdId, run.events, null);
           result.booked += run.booked;
           if (run.ended) result.ended += 1;
         });

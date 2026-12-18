@@ -58,7 +58,12 @@ export type {
   SignInStatus,
   Theme,
 } from './auth.js';
-export { BALANCE_CHECK_DAYS, isBalanceCheckIgnored, needsBalanceCheck } from './balance-check.js';
+export {
+  BALANCE_CHECK_DAYS,
+  balanceCheckFrom,
+  isBalanceCheckIgnored,
+  needsBalanceCheck,
+} from './balance-check.js';
 export { BANKS, bankByKey, isBankKey } from './banks.js';
 export type { Bank, BankKey } from './banks.js';
 export {
@@ -145,6 +150,31 @@ export type {
   PermissionDecision,
   SharedArea,
 } from './household-permissions.js';
+export {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  LEAD_SETTING_KEYS,
+  LOCK_SCREEN_MODES,
+  NOTIFICATIONS_KEPT,
+  NOTIFICATION_KINDS,
+  NOTIFICATION_LEADS,
+  NOTIFICATION_READ_ACTIONS,
+  SWITCH_SETTING_KEYS,
+  canSeeNotification,
+  isNotificationOn,
+  notificationPreferences,
+} from './notifications.js';
+export type {
+  LeadSetting,
+  LockScreenMode,
+  NotificationInfo,
+  NotificationKind,
+  NotificationLead,
+  NotificationListResponse,
+  NotificationParams,
+  NotificationPreferences,
+  NotificationTarget,
+  NotificationUpdateRequest,
+} from './notifications.js';
 export { OVERVIEW_GOALS_DUE, OVERVIEW_RECENT_BOOKINGS } from './overview.js';
 export type {
   OverviewBalance,

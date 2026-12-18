@@ -50,6 +50,12 @@ In the web app one HTTP interceptor (`core/api/api.interceptor.ts`) handles ever
 
 A member withdraws the rest of a repeating goal (`POST /api/households/:hid/bookings`, B04). The household guard checks `goals.write`; the service checks the membership again under the lock of the household row and hands the write to the ledger (`BookingLedger`), which every write of a booking uses. It reads the goal with its saved amount, refuses a withdrawal of more than is saved, stores the booking and, because the saved amount went from above 0 to exactly 0, writes the `goal_cycle` row, raises `cycle_no` and moves the due date on – all in one transaction. The answer carries the goal as it is now and the event `cycleRestarted`, which the web app shows as a toast. Deleting that payout while the new cycle is still empty reopens the cycle; “Undo” completes it again. A second payout that waited for the lock finds the new, empty cycle and gets `WITHDRAWAL_EXCEEDS_SAVED`.
 
+## The daily run and the reminders
+
+![Daily run](../diagrams/runtime-daily-run.svg)
+
+Source: [`runtime-daily-run.d2`](../diagrams/runtime-daily-run.d2). At the start of the API and every day at 06:00 Europe/Berlin – computed with `Intl`, so the days of 23 and 25 hours at the change to and from summer time keep the hour – `RatesRun` books the due savings rates and then starts `NotificationsRun`. Each run holds an advisory lock of its own, so a second API process skips it. The savings rates make one `rateExecuted` per rate and run (with the number and total after a catch-up) and `goalReached` in the transaction of the booking; the reminders then see the rates as the run left them. Per household, in one transaction under the household lock (so a membership cannot end in between), the reminder run reads the members with their rights and settings and makes `rateReminder`, `goalDue` and `accountAttention` (only for a check that became due in the last 7 days) for the members who may see the area, have the kind on and chose a lead time long enough. The dedupe key (user, kind, subject, day) makes a second run, a restart or the next morning harmless, and the newest 80 per user are kept, by a prune that skips rows other transactions hold instead of waiting for them. A household that fails is logged with the error name only and made up for by the next run. Details: [ADR 0025](../adr/0025-savings-rates-run-in-the-api-process.md), [ADR 0026](../adr/0026-notifications-in-the-app.md).
+
 ## Offline read
 
 ![Offline read](../diagrams/runtime-offline-read.svg)

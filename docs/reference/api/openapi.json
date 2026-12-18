@@ -2630,7 +2630,7 @@
         ]
       },
       "patch": {
-        "description": "Only the fields sent change. Notification settings, page views and layouts come with their screens.",
+        "description": "Only the fields sent change; notification settings are merged per key. Page views and layouts come with their screens.",
         "operationId": "updatePreferences",
         "parameters": [],
         "requestBody": {
@@ -4709,6 +4709,157 @@
         ]
       }
     },
+    "/api/notifications": {
+      "get": {
+        "description": "Newest first, of every household of the user, at most 80. Only those whose area the user may see now in that household (ADR 0011). `kind` and `params`: the web app renders the text.",
+        "operationId": "list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationListResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The own notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{notificationId}": {
+      "patch": {
+        "description": "One that was read keeps the time it was first read.",
+        "operationId": "markRead",
+        "parameters": [
+          {
+            "name": "notificationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationUpdateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: read is not true.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such notification of this user, or one the user may no longer see (another user’s look the same).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mark a notification as read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/read-all": {
+      "post": {
+        "operationId": "markAllRead",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Every notification the user may see is read."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mark every own notification as read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/api/households/{hid}/overview": {
       "get": {
         "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals.",
@@ -5793,6 +5944,87 @@
           "name"
         ]
       },
+      "LeadSettingDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "lead": {
+            "type": "number",
+            "enum": [
+              1,
+              3,
+              7
+            ],
+            "description": "Days before the date."
+          }
+        },
+        "required": [
+          "on",
+          "lead"
+        ]
+      },
+      "NotificationPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "rateReminder": {
+            "description": "Default `{ on: true, lead: 1 }`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeadSettingDto"
+              }
+            ]
+          },
+          "rateExecuted": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "goalDue": {
+            "description": "Default `{ on: true, lead: 7 }`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeadSettingDto"
+              }
+            ]
+          },
+          "goalReached": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "accountAttention": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "householdActivity": {
+            "type": "boolean",
+            "description": "Default `true`. Its notifications come later."
+          },
+          "exemption80": {
+            "type": "boolean",
+            "description": "Default `true`. Its notifications come later."
+          },
+          "lockScreen": {
+            "type": "string",
+            "enum": [
+              "full",
+              "noAmounts",
+              "minimal"
+            ],
+            "description": "For Web Push, which comes later. Default `noAmounts`."
+          }
+        },
+        "required": [
+          "rateReminder",
+          "rateExecuted",
+          "goalDue",
+          "goalReached",
+          "accountAttention",
+          "householdActivity",
+          "exemption80",
+          "lockScreen"
+        ]
+      },
       "PreferencesResponseDto": {
         "type": "object",
         "properties": {
@@ -5834,6 +6066,9 @@
             ],
             "nullable": true,
             "description": "null until chosen: the device language applies."
+          },
+          "notifications": {
+            "$ref": "#/components/schemas/NotificationPreferencesDto"
           }
         },
         "required": [
@@ -5841,8 +6076,43 @@
           "theme",
           "accent",
           "palette",
-          "language"
+          "language",
+          "notifications"
         ]
+      },
+      "NotificationPreferencesUpdateDto": {
+        "type": "object",
+        "properties": {
+          "rateReminder": {
+            "$ref": "#/components/schemas/LeadSettingDto"
+          },
+          "rateExecuted": {
+            "type": "boolean"
+          },
+          "goalDue": {
+            "$ref": "#/components/schemas/LeadSettingDto"
+          },
+          "goalReached": {
+            "type": "boolean"
+          },
+          "accountAttention": {
+            "type": "boolean"
+          },
+          "householdActivity": {
+            "type": "boolean"
+          },
+          "exemption80": {
+            "type": "boolean"
+          },
+          "lockScreen": {
+            "type": "string",
+            "enum": [
+              "full",
+              "noAmounts",
+              "minimal"
+            ]
+          }
+        }
       },
       "PreferencesUpdateRequestDto": {
         "type": "object",
@@ -5881,6 +6151,14 @@
             "enum": [
               "de",
               "en"
+            ]
+          },
+          "notifications": {
+            "description": "Only the keys to change; the others keep their value. Unknown keys are refused (UNKNOWN_FIELD).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationPreferencesUpdateDto"
+              }
             ]
           }
         }
@@ -6996,6 +7274,135 @@
             ]
           }
         }
+      },
+      "NotificationParamsDto": {
+        "type": "object",
+        "properties": {
+          "goalName": {
+            "type": "string",
+            "description": "As it was when the notification was made."
+          },
+          "accountName": {
+            "type": "string",
+            "description": "As it was when the notification was made."
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "The deposit, or the target of a goal."
+          },
+          "missingCents": {
+            "type": "integer",
+            "description": "goalDue: target minus saved."
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "count": {
+            "type": "integer",
+            "description": "rateExecuted: the deposits one run booked, only when more than one."
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "rateExecuted: the sum of those deposits, only when more than one."
+          }
+        }
+      },
+      "NotificationTargetDto": {
+        "type": "object",
+        "properties": {
+          "goalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "householdId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The household the target is in."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rateReminder",
+              "rateExecuted",
+              "goalDue",
+              "goalReached",
+              "accountAttention"
+            ]
+          },
+          "params": {
+            "$ref": "#/components/schemas/NotificationParamsDto"
+          },
+          "target": {
+            "$ref": "#/components/schemas/NotificationTargetDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "householdId",
+          "kind",
+          "params",
+          "target",
+          "createdAt",
+          "readAt"
+        ]
+      },
+      "NotificationListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first; at most 80.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDto"
+            }
+          },
+          "unreadCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "unreadCount"
+        ]
+      },
+      "NotificationUpdateRequestDto": {
+        "type": "object",
+        "properties": {
+          "read": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Marking as read is the only change."
+          }
+        },
+        "required": [
+          "read"
+        ]
       },
       "OverviewBalanceDto": {
         "type": "object",

@@ -19,6 +19,7 @@ import {
   type HouseholdContext,
   householdNotFound,
 } from '../households/access/household-access.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
 import { Account } from './account.entity.js';
@@ -73,6 +74,7 @@ export class AccountsService {
     private readonly access: HouseholdAccess,
     private readonly records: RecordAccess,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** All accounts in the order they were created, so a row stays where it is. */
@@ -188,6 +190,7 @@ export class AccountsService {
       if (await manager.existsBy(Goal, { householdId, accountId: id })) {
         throw new ApiException(409, ErrorCode.ACCOUNT_HAS_GOALS);
       }
+      await this.notifications.forget(manager, householdId, { accountId: id });
       await manager.delete(Account, { householdId, id });
     });
   }

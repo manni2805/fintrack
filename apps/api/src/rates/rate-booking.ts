@@ -19,6 +19,8 @@ export interface RateRun {
   events: GoalEvent[];
   /** How many deposits were booked. */
   booked: number;
+  /** The dates of the deposits booked, in order. */
+  bookedDates: string[];
   /** Whether the rate ended now. */
   ended: boolean;
 }
@@ -57,7 +59,7 @@ export async function bookDueDates(
   const rate: Rate = { ...stored };
   const { householdId, goalId, id: rateId } = rate;
   const events: GoalEvent[] = [];
-  let booked = 0;
+  const bookedDates: string[] = [];
   const end = () => Object.assign(rate, { status: 'ended', endedAt: today });
 
   const reached = async () => {
@@ -103,7 +105,7 @@ export async function bookDueDates(
       end();
       break;
     }
-    booked += 1;
+    bookedDates.push(date);
     rate.executedCount += 1;
     rate.lastRunOn = date;
     if (rate.endRule.type === 'goal' && (await reached())) {
@@ -125,5 +127,5 @@ export async function bookDueDates(
       { executedCount, lastRunOn, status, endedAt },
     );
   }
-  return { rate, events, booked, ended: status !== stored.status };
+  return { rate, events, booked: bookedDates.length, bookedDates, ended: status !== stored.status };
 }
