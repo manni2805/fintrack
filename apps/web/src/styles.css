@@ -480,7 +480,8 @@ ft-page-header {
   display: contents;
 }
 
-/* The title gets the focus only after an action that took its control away (PageFocus). */
+/* The title gets the focus after a change of the page (route focus) and after an action that took
+   its control away (PageFocus). */
 ft-page-header [tabindex='-1']:focus-visible {
   border-radius: var(--radius-xs);
   outline: 2px solid var(--focus);

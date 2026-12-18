@@ -10,6 +10,7 @@ import { provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideTransloco } from '@jsverse/transloco';
 import { routes } from './app.routes';
+import { provideRouteFocus } from './building-blocks/page-focus/route-focus';
 import { apiInterceptor } from './core/api/api.interceptor';
 import { provideFinTrackIcons } from './core/icons/fintrack-icons';
 import { provideAppearance } from './core/theme/theme.service';
@@ -25,6 +26,8 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideFinTrackIcons(),
     provideRouter(routes),
+    // After a change of the page its title gets the focus (WCAG 2.4.3).
+    provideRouteFocus(),
     // One interceptor for /api: credentials, CSRF token, problem+json errors, re-login (E5).
     provideHttpClient(withFetch(), withInterceptors([apiInterceptor])),
     provideTransloco({
