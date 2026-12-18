@@ -172,14 +172,27 @@ export class NotificationsService {
     );
   }
 
-  /** Deletes all but the newest notifications of the users. */
+  /**
+   * Deletes all but the newest notifications of the users.
+   *
+   * It runs in the transaction of a write (a booking, a rate) but reaches the users' notifications
+   * of every household, which other transactions may hold: the prune of a write in another
+   * household, “Mark all as read”, the deletion of a goal. Waiting for them could block a booking or
+   * end it in a deadlock. So it never waits: it locks what it deletes in a fixed order and skips
+   * rows that are locked (`FOR UPDATE SKIP LOCKED`). A skipped row stays one notification longer and
+   * goes with the next one; the limit is a bound on storage, not an exact count.
+   */
   private async prune(manager: EntityManager, userIds: readonly string[]): Promise<void> {
     await manager.query(
       `DELETE FROM notification WHERE id IN (
-         SELECT id FROM (
-           SELECT id, row_number() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC) AS n
-             FROM notification WHERE user_id = ANY($1::uuid[])
-         ) ranked WHERE n > $2)`,
+         SELECT id FROM notification
+          WHERE id IN (
+            SELECT id FROM (
+              SELECT id, row_number() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC) AS n
+                FROM notification WHERE user_id = ANY($1::uuid[])
+            ) ranked WHERE n > $2)
+          ORDER BY id
+          FOR UPDATE SKIP LOCKED)`,
       [userIds, NOTIFICATIONS_KEPT],
     );
   }

@@ -147,4 +147,37 @@ describe('making notifications', () => {
       (await t.storedNotifications()).filter((row) => row.userId === t.users.admin.id).length,
     ).toBeLessThan(NOTIFICATIONS_KEPT);
   });
+
+  it('never waits for notifications another transaction holds, and prunes them later', async () => {
+    const hid = await t.household();
+    const other = await t.household();
+    const viewer = t.users.viewer.id;
+    const mine = async () => (await t.storedNotifications()).filter((row) => row.userId === viewer);
+    // The oldest of the user, so the next notification prunes them.
+    for (let index = 0; index < NOTIFICATIONS_KEPT; index += 1) {
+      await t.seedNotification('viewer', other, {
+        createdAt: new Date(Date.UTC(2025, 0, 1, 0, index)),
+      });
+    }
+    // Another transaction holds them, as a prune or “Mark all as read” in another household does.
+    const holder = t.dataSource.createQueryRunner();
+    await holder.connect();
+    try {
+      await holder.startTransaction();
+      await holder.query('SELECT id FROM notification WHERE user_id = $1 FOR UPDATE', [viewer]);
+      // A write that had to wait would fail here instead of hanging the test.
+      const made = await t.dataSource.transaction(async (manager) => {
+        await manager.query(`SET LOCAL lock_timeout = '2s'`);
+        await lockHousehold(manager, hid);
+        return service.notify(manager, hid, [draft('goalReached')]);
+      });
+      expect(made).toBe(3);
+      expect((await mine()).length).toBeGreaterThan(NOTIFICATIONS_KEPT);
+    } finally {
+      await holder.rollbackTransaction();
+      await holder.release();
+    }
+    await notify(hid, draft('goalReached'));
+    expect(await mine()).toHaveLength(NOTIFICATIONS_KEPT);
+  });
 });
