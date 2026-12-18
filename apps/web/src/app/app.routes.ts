@@ -132,6 +132,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/settings/settings-page').then((m) => m.SettingsPage),
       },
+      {
+        path: 'settings/notifications',
+        loadComponent: () =>
+          import('./features/notifications/notification-settings-page').then(
+            (m) => m.NotificationSettingsPage,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

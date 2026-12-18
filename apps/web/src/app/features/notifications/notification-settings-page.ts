@@ -1,0 +1,238 @@
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import {
+  NOTIFICATION_LEADS,
+  type NotificationLead,
+  type NotificationPreferences,
+  type PreferencesResponse,
+  type PreferencesUpdateRequest,
+} from '@fintrack/shared';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
+import { PnSectionHeader } from '@manni2805/pane/section-header';
+import { type PnSelectOption, PnSelect } from '@manni2805/pane/select';
+import { PnSkeleton } from '@manni2805/pane/skeleton';
+import { PnSwitch } from '@manni2805/pane/switch';
+import { PnToast } from '@manni2805/pane/toast';
+import { firstValueFrom } from 'rxjs';
+import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
+import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { type ApiError, SessionOverError, toApiError } from '../../core/api/api-error';
+import { errorMessage } from '../../core/api/error-message';
+import { SessionService } from '../../core/auth/session.service';
+import { Connectivity } from '../../core/network/connectivity';
+import { LanguageService } from '../../i18n/language.service';
+
+const PREFERENCES_URL = '/api/me/preferences';
+
+/** The settings S19 shows, and what they are called in the translations. */
+type LeadKey = 'rateReminder' | 'goalDue';
+type SwitchKey = 'rateExecuted' | 'goalReached' | 'accountAttention';
+type Key = LeadKey | SwitchKey;
+
+/** A switch of S19: its setting and, for a reminder, the row with its lead time below it. */
+type SettingRow = { key: LeadKey; lead: true } | { key: SwitchKey; lead: false };
+
+/** The groups of S19 in their order; Household (activity) follows with its notifications. */
+const GROUPS: readonly { title: string; rows: readonly SettingRow[] }[] = [
+  {
+    title: 'rates',
+    rows: [
+      { key: 'rateReminder', lead: true },
+      { key: 'rateExecuted', lead: false },
+    ],
+  },
+  {
+    title: 'goals',
+    rows: [
+      { key: 'goalDue', lead: true },
+      { key: 'goalReached', lead: false },
+    ],
+  },
+  { title: 'accounts', rows: [{ key: 'accountAttention', lead: false }] },
+];
+
+const isOn = (preferences: NotificationPreferences, key: Key): boolean => {
+  const setting = preferences[key];
+  return typeof setting === 'boolean' ? setting : setting.on;
+};
+
+/**
+ * S19 · Notification settings (`/settings/notifications`, from S16): which notifications arrive in
+ * the app and how many days ahead a reminder comes. The settings are read fresh from
+ * `GET /api/me/preferences`; every switch and lead time is saved at once with `PATCH`, only its key
+ * (a lead setting whole, ADR 0026). A failed save turns the switch back and says why; offline the
+ * controls are disabled and the banner says why (ADR 0014). The lock screen, the test notification
+ * and the device permission hint belong to Web Push, “Tax exemption 80 %” to E2; they come later.
+ */
+@Component({
+  selector: 'ft-notification-settings-page',
+  imports: [
+    LoadProblem,
+    PageHeader,
+    PnBanner,
+    PnList,
+    PnListRow,
+    PnSectionHeader,
+    PnSelect,
+    PnSkeleton,
+    PnSwitch,
+    TranslocoDirective,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ng-container *transloco="let t">
+      <ft-page-header [title]="t('nav.notifications')" (navigate)="back()" />
+      <div class="ft-page">
+        @if (preferences(); as current) {
+          @if (!online()) {
+            <pn-banner tone="warning" [title]="t('offline.title')">
+              {{ t('offline.sheetHint') }}
+            </pn-banner>
+          }
+          @for (group of groups; track group.title) {
+            @let section = t('notificationSettings.' + group.title);
+            <section>
+              <pn-section-header [title]="section" />
+              <pn-list>
+                @for (row of group.rows; track row.key) {
+                  @let title = t('notificationSettings.' + row.key);
+                  <pn-list-row [title]="title">
+                    <pn-switch
+                      pnTrailing
+                      [label]="t('notificationSettings.label', { section, title })"
+                      [checked]="on(current, row.key)"
+                      [disabled]="!online()"
+                      (checkedChange)="toggle(row.key, $event)"
+                    />
+                  </pn-list-row>
+                  @if (row.lead && on(current, row.key)) {
+                    @let remind = t('notificationSettings.remind');
+                    <pn-list-row [title]="remind">
+                      <pn-select
+                        pnTrailing
+                        [aria-label]="t('notificationSettings.label', { section, title: remind })"
+                        [options]="leadOptions()"
+                        [value]="lead(current, row.key)"
+                        [disabled]="!online()"
+                        (valueChange)="chooseLead(row.key, $event)"
+                      />
+                    </pn-list-row>
+                  }
+                }
+              </pn-list>
+            </section>
+          }
+        } @else if (error(); as problem) {
+          <ft-load-problem [error]="problem" (retry)="load()" (back)="back()" />
+        } @else {
+          <div [attr.aria-busy]="true">
+            @if (skeleton()) {
+              <pn-skeleton variant="block" height="160" />
+            }
+          </div>
+        }
+      </div>
+    </ng-container>
+  `,
+})
+export class NotificationSettingsPage {
+  private readonly http = inject(HttpClient);
+  private readonly session = inject(SessionService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly language = inject(LanguageService);
+  private readonly toast = inject(PnToast);
+  private readonly router = inject(Router);
+  protected readonly online = inject(Connectivity).online;
+
+  protected readonly groups = GROUPS;
+  protected readonly preferences = signal<NotificationPreferences | null>(null);
+  protected readonly error = signal<ApiError | null>(null);
+  protected readonly skeleton = delayedLoading(
+    computed(() => this.preferences() === null && this.error() === null),
+  );
+  protected readonly leadOptions = computed<PnSelectOption[]>(() => {
+    const lang = this.language.lang();
+    return NOTIFICATION_LEADS.map((n) => ({
+      value: String(n),
+      label: this.transloco.translate<string>('notificationSettings.lead', { n }, lang),
+    }));
+  });
+  /** Counts the changes of each key: a failed save turns back only what nothing changed since. */
+  private readonly changes = new Map<Key, number>();
+
+  constructor() {
+    void this.load();
+  }
+
+  protected async load(): Promise<void> {
+    this.error.set(null);
+    try {
+      const answer = await firstValueFrom(this.http.get<PreferencesResponse>(PREFERENCES_URL));
+      this.preferences.set(answer.notifications);
+    } catch (error) {
+      if (error instanceof SessionOverError) return;
+      this.error.set(toApiError(error));
+    }
+  }
+
+  protected on(preferences: NotificationPreferences, key: Key): boolean {
+    return isOn(preferences, key);
+  }
+
+  protected lead(preferences: NotificationPreferences, key: LeadKey): string {
+    return String(preferences[key].lead);
+  }
+
+  protected toggle(key: Key, on: boolean): void {
+    const current = this.preferences();
+    if (!current) return;
+    const setting = current[key];
+    const value = typeof setting === 'boolean' ? on : { ...setting, on };
+    void this.save(key, value);
+  }
+
+  protected chooseLead(key: LeadKey, value: string | undefined): void {
+    const lead = Number(value) as NotificationLead;
+    const current = this.preferences();
+    if (!current || !NOTIFICATION_LEADS.includes(lead) || current[key].lead === lead) return;
+    void this.save(key, { ...current[key], lead });
+  }
+
+  protected back(): void {
+    void this.router.navigateByUrl('/settings');
+  }
+
+  /** Shows the change at once and saves only this key; a failure turns it back and says why. */
+  private async save<K extends Key>(key: K, value: NotificationPreferences[K]): Promise<void> {
+    const before = this.preferences();
+    if (!before) return;
+    const change = (this.changes.get(key) ?? 0) + 1;
+    this.changes.set(key, change);
+    this.preferences.set({ ...before, [key]: value });
+    const body: PreferencesUpdateRequest = { notifications: { [key]: value } };
+    try {
+      const answer = await firstValueFrom(
+        this.http.patch<PreferencesResponse>(PREFERENCES_URL, body),
+      );
+      this.session.updatePreferences(answer);
+      if (this.changes.get(key) === change) {
+        this.preferences.update((now) => now && { ...now, [key]: answer.notifications[key] });
+      }
+    } catch (error) {
+      if (this.changes.get(key) === change) {
+        this.preferences.update((now) => now && { ...now, [key]: before[key] });
+      }
+      if (error instanceof SessionOverError) return;
+      const message = errorMessage(error);
+      const why = this.transloco.translate<string>(message.key, message.params);
+      this.toast.show(this.transloco.translate('notificationSettings.notSaved', { why }), {
+        tone: 'danger',
+      });
+    }
+  }
+}

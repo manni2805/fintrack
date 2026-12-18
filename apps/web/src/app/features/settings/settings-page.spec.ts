@@ -182,6 +182,7 @@ describe('S16 Settings', () => {
       'Appearance',
       'Colours',
       'Language',
+      'App',
       'About',
     ]);
     expect(headers.every((header) => header.querySelector('h2.t-title-2') !== null)).toBe(true);

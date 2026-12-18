@@ -765,6 +765,20 @@
     "setUp": "Mitteilungen einrichten",
     "bellUnread": "{count} ungelesen"
   },
+  "notificationSettings": {
+    "rates": "Sparraten",
+    "goals": "Sparziele",
+    "accounts": "Konten",
+    "rateReminder": "Vor der Einzahlung",
+    "rateExecuted": "Eingezahlt",
+    "goalDue": "Bald fällig",
+    "goalReached": "Erreicht",
+    "accountAttention": "Kontostand prüfen",
+    "remind": "Erinnern",
+    "label": "{section}: {title}",
+    "lead": "{n, plural, one {# Tag vorher} other {# Tage vorher}}",
+    "notSaved": "Nicht gespeichert: {why}"
+  },
   "empty": {
     "overview": {
       "title": "Willkommen bei FinTrack",

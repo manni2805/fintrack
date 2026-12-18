@@ -765,6 +765,20 @@
     "setUp": "Set up notifications",
     "bellUnread": "{count} unread"
   },
+  "notificationSettings": {
+    "rates": "Savings rates",
+    "goals": "Savings goals",
+    "accounts": "Accounts",
+    "rateReminder": "Before the deposit",
+    "rateExecuted": "Paid in",
+    "goalDue": "Coming due",
+    "goalReached": "Reached",
+    "accountAttention": "Check balance",
+    "remind": "Remind",
+    "label": "{section}: {title}",
+    "lead": "{n, plural, one {# day before} other {# days before}}",
+    "notSaved": "Not saved: {why}"
+  },
   "empty": {
     "overview": {
       "title": "Welcome to FinTrack",
