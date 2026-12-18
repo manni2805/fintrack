@@ -44,6 +44,16 @@ Empty: “No notifications” (Z13).
 
 Pane 0.3.0: `pn-nav-bar mode="inline"`, `button[pnButton]` (“Mark all as read”), `pn-list` / `pn-list-row`, `pn-badge`, `pn-empty-state`.
 
+## Implementation status
+
+- Built in `features/notifications/notifications-page.ts` (`/notifications`, loaded when it is first opened) with the bell on S01, S02, S06 and S08. Back leads to the page the bell was on (the start page when S18 was opened by its address) and gives the bell the focus again.
+- `NotificationsService` (`core/notifications/`) holds the answer of `GET /api/notifications` for the bell and the page. It reads it when a page with a bell first opens after sign-in, after a household switch, when the app returns to the foreground (with the rights, at most once in five minutes) and after S18 changed something; there is no polling. S18 reads it again each time it opens. Sign-out clears it.
+- “n unread” (“Nothing unread” at 0), then one section per day (“Today”, “Yesterday”, then the date, by the device’s local day) with `pn-section-header` and a `pn-list`. A row shows the title, the whole text and “time · household” on a line of its own (the household only when the user has more than one), and “New” (`pn-badge tone="accent"`) as its value while unread. Pane’s ListRow cuts a subtitle after two lines; the rows of S18 lift that limit, because the text is read nowhere else (Pane candidate).
+- Texts come from the kind and the parameters in the reader’s language (`NotificationTexts`, `notification.<kind>.title/body`); a kind or parameters the web app does not know show a neutral text. `householdActivity` follows with its API (PR 58).
+- A tap marks the notification as read (`PATCH`) and opens its target: `goalId` → S03, `accountId` → S07, otherwise S13. A target in another household switches it first (online only; offline the toast “Not available offline”). If the notification is gone (`404`), a toast says so and S18 stays. Back from the target returns to S18, to the row that was opened, with the focus on it.
+- “Mark all read” (`pnButton` plain in the header) only while something is unread, disabled offline; afterwards the title gets the focus. A failure says why in a toast.
+- States: skeleton after the loading delay, load problem with “Retry”, “Not available offline” without an answer; offline the last answer stays with the offline banner. Empty: Z13 “No notifications” with “Set up notifications” (S19).
+
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 
 - Button: Back

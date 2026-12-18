@@ -39,7 +39,8 @@ The household’s accounts with their balance; entry point to all bookings.
 - An account without a bank shows the icon of its type instead of initials, and the type instead of the bank name.
 - “Up to date” counts the balances set within the last 30 days, also when the reminder of an older one is ignored.
 - The row “All transactions” ([S08](S08-all-transactions.md)) is there once something was booked (`GET …/bookings/years` is not empty), for members who can see the savings goals.
-- Not built yet: the bell (notifications), own bank logos (S17, B27).
+- The bell (`ft-notification-bell` in `features/notifications/`) is the first icon of the header’s `pn-icon-group`; every button of the group is `variant="plain"`, as Pane’s IconGroup asks. Its badge is the unread count (“9+” from ten), its name says it (“Notifications, 3 unread”), and it opens [S18](S18-notifications.md), whose Back returns here with the focus on the bell.
+- Not built yet: own bank logos (S17, B27).
 
 ## Data
 

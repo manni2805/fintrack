@@ -42,6 +42,15 @@ Loading, empty, offline and error as in `states.md`.
 
 Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-list` / `pn-list-row`, `pn-switch` (with `label`), `pn-select`, `pn-radio-group` (with `label`), `button[pnButton]`, `pn-banner`.
 
+## Implementation status
+
+- Built in `features/notifications/notification-settings-page.ts` (`/settings/notifications`, loaded when it is first opened); S16 leads there with the row “Notifications” in the section “App”, and Back leads to S16.
+- Groups “Savings rates” (before the deposit, with “Remind” 1/3/7 days before; paid in), “Savings goals” (coming due, with “Remind”; reached) and “Accounts” (check balance), each a `pn-section-header` and a `pn-list`. A switch is `pn-switch` in the trailing slot of its row, named “group: row” for screen readers; “Remind” is a `pn-select` and shows while its reminder is on.
+- The settings are read with `GET /api/me/preferences` each time the page opens. Every switch and lead time is saved at once with `PATCH /api/me/preferences`, only its key (a reminder with its lead time as a whole). A failed save turns it back and says why in a toast; the focus stays on the switch.
+- Offline the switches and selects are disabled and the offline banner says why (instead of the toast on a tap that the rules above name: a disabled control cannot be tapped).
+- States: skeleton after the loading delay, load problem with “Retry”.
+- Not built yet: “Tax exemption and household” (exemption 80 % comes with E2, household activity with its API), the device permission hint, “Lock screen” and “Send test notification” (Web Push).
+
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 
 - Button: Back
