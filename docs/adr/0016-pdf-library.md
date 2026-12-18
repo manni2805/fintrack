@@ -35,6 +35,7 @@ Font: a font with full Latin coverage, embedded and subset. Preferred is Geist f
 
 - Good: no browser in the API image; MIT license compatible with AGPL; one dependency tree.
 - Bad: tables and page layout are code, not HTML/CSS; charts must be drawn as simple shapes.
+- Bad: characters that Geist lacks, such as emoji in a note, show as an empty box in the PDF (accepted for v1 by the owner on 2026-12-18; a fallback font would add several MB).
 
 ## Implementation notes
 
@@ -45,6 +46,7 @@ Result of the spike and the export pull request (2026-12-18), with pdfkit 0.21.0
 - **U+202F:** Geist has no glyph for the narrow no-break space. The PDF uses the no-break space U+00A0 instead, which is a quarter em wide in Geist, as narrow as U+202F is in other fonts. Characters Geist lacks (e.g. emoji in a note) show as an empty box.
 - **Lost lines:** pdfkit 0.21 checks whether the next line of a table cell fits with 32-bit floating point numbers; lower on a page the last line of a wrapped cell could be dropped. A line gap of 0.01 pt avoids it; a test fails without it.
 - **"Page n of m" and memory:** keeping every page until the total is known (`bufferPages`) took about 720 MB for 10,000 bookings. The renderer lays the document out twice instead – first only to count the pages, then writing each page as soon as the next one starts: about 270 MB peak and 10–12 seconds for 10,000 bookings (2 MB file), yielding to the event loop every 250 rows. The CSV of 10,000 bookings takes about 15 ms and 1 MB.
+- **One PDF at a time** (owner decision of 2026-12-18): each API process builds one PDF at a time (`ExclusiveSlot`); a PDF request reads its bookings first, then waits up to 20 seconds for the slot without holding a database connection, and otherwise answers `503 EXPORT_BUSY` with `Retry-After: 15`. CSV is not limited this way. The slot is given back in `finally`; a client that closes the connection stops its wait, or its PDF at the next batch of rows.
 - The API image grows by the pdfkit tree (about 11 MB unpacked) and the font (70 kB).
 
 ## More information
