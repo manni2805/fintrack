@@ -20,6 +20,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnSheet, PnSheetComponent, type PnSheetRef } from '@manni2805/pane/sheet';
 import { PnToast } from '@manni2805/pane/toast';
 import { SessionService } from '../../core/auth/session.service';
+import { HouseholdsService } from '../../core/households/households.service';
 import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { CLOSED_AFTER_MS, FormSheet } from '../household/form-sheet';
@@ -28,8 +29,9 @@ import { BookingForm, type BookingStart } from './booking-form';
 import { GoalReachedSheet } from './goal-reached-sheet';
 
 /**
- * B03 and B04 · Deposit and withdraw, on the page of a savings goal (S03), and B05 · Edit transaction
- * on the page of a booking (S05): put it into the page and call `start()` or `edit()`. It says in a
+ * B03 and B04 · Deposit and withdraw, on the overview (S01, without a goal: the user chooses one) and
+ * on the page of a savings goal (S03), and B05 · Edit transaction on the page of a booking (S05): put
+ * it into the page and call `start()` or `edit()`. It says in a
  * toast how that ended and congratulates when a goal is reached (B08). `PnSheet.open()` cannot change
  * its title (Pane candidate), and here it follows the type, so the sheet is declared.
  *
@@ -67,13 +69,14 @@ import { GoalReachedSheet } from './goal-reached-sheet';
   `,
 })
 export class BookingSheet {
-  /** The goal of the page: preselected, and not named in the toast. */
-  readonly goal = input.required<GoalInfo>();
+  /** The goal of the page: preselected, and not named in the toast. Without one the user chooses. */
+  readonly goal = input<GoalInfo | null>(null);
   readonly booked = output<BookingWriteResponse>();
   /** The page may no longer show what is stored, e.g. after an answer that got lost. */
   readonly outdated = output();
 
   private readonly goals = inject(GoalsService);
+  private readonly households = inject(HouseholdsService);
   private readonly feedback = inject(HouseholdFeedback);
   private readonly format = inject(FormatService);
   private readonly sheet = inject(PnSheet);
@@ -110,11 +113,13 @@ export class BookingSheet {
 
   private begin(
     type: BookingType,
-    goal: GoalInfo,
+    goal: GoalInfo | null,
     amountCents: number | null,
     edited: Pick<BookingStart, 'booking' | 'rate'> = {},
   ): void {
-    const start = { householdId: goal.householdId, goal, amountCents, ...edited };
+    const householdId = goal?.householdId ?? this.households.activeId();
+    if (householdId === null) return;
+    const start = { householdId, goal, amountCents, ...edited };
     if (!this.forms.start(start)) return;
     this.endCongratulation();
     this.type.set(type);
@@ -136,7 +141,7 @@ export class BookingSheet {
       this.feedback.done('transaction.updated');
     } else {
       const key = booking.type === 'in' ? 'depositSaved' : 'withdrawalSaved';
-      if (booking.goalId === this.goal().id) this.feedback.done(`transaction.${key}`);
+      if (booking.goalId === this.goal()?.id) this.feedback.done(`transaction.${key}`);
       else this.feedback.done(`transaction.${key}For`, { name });
     }
   }

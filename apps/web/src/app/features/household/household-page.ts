@@ -91,7 +91,7 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header inSidebar [title]="t('nav.household')" (navigate)="go(homeUrl)">
+      <ft-page-header inSidebar [title]="t('nav.household')" (navigate)="go('/more')">
         <pn-icon-group pnTrailing [label]="t('common.moreActions')">
           <pn-tooltip side="start" [label]="t('common.moreActions')">
             <button
@@ -238,7 +238,6 @@ export class HouseholdPage {
   private readonly router = inject(Router);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
-  protected readonly homeUrl = HOME_URL;
 
   protected readonly data = signal<HouseholdData | null>(null);
   protected readonly loadError = signal<Message | null>(null);

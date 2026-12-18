@@ -39,7 +39,7 @@ Filter and export all bookings of the household.
 - `page` means that page from 840 px, and everything up to it below (at most 1,000 entries at once). After “Load more” the first new entry has the focus. “Back” from [S05](S05-transaction.md) shows as many entries as before, scrolled to the same place, with the focus on the booking that was opened; the list is read again, so an edit, a delete and “Undo” are right.
 - Without any transaction the filters are left out.
 - The tab is fixed and does not depend on where the page was opened from; a booking opened here has the tab of its savings goal.
-- Not built yet: the savings rate filter (the API lists the rates of one goal, not of the household), “Export” (B11), the bell (notifications), the way from S01.
+- Not built yet: the savings rate filter (the API lists the rates of one goal, not of the household), “Export” (B11), the bell (notifications).
 
 ## Data
 

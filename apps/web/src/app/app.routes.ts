@@ -71,7 +71,12 @@ export const routes: Routes = [
     canActivate: [signedInGuard],
     loadComponent: () => import('./features/shell/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'more' },
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./features/overview/overview-page').then((m) => m.OverviewPage),
+      },
       {
         path: 'goals',
         loadComponent: () => import('./features/goals/goals-page').then((m) => m.GoalsPage),

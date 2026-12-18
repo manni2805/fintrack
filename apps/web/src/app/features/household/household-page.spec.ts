@@ -359,7 +359,7 @@ describe('S13 household', () => {
         .flush(null, { status: 204, statusText: 'No Content' });
       await afterwards(refresh);
       expect(toast).toHaveBeenCalledWith('You left “Wir zwei”', { tone: 'success' });
-      expect(TestBed.inject(Router).url).toBe('/more');
+      expect(TestBed.inject(Router).url).toBe('/');
     });
 
     it('says that everything is deleted when the last member leaves', async () => {
@@ -430,7 +430,7 @@ describe('S13 household', () => {
         .expectOne({ method: 'DELETE', url: `/api/households/${SHARED_ID}` })
         .flush(null, { status: 204, statusText: 'No Content' });
       await afterwards(refresh);
-      expect(TestBed.inject(Router).url).toBe('/more');
+      expect(TestBed.inject(Router).url).toBe('/');
     });
 
     it('says nothing when the session ends before the households are read again', async () => {
@@ -592,6 +592,6 @@ describe('S13 household', () => {
     await settle();
     http().expectOne('/api/households').flush([privateSummary()]);
     await refresh();
-    expect(TestBed.inject(Router).url).toBe('/more');
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 });

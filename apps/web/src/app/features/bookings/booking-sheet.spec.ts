@@ -44,11 +44,11 @@ describe('B03 and B04 booking sheet', () => {
     http().verify();
   });
 
-  /** The sheet of S03 for the goal "Urlaub Portugal". */
-  async function create(goal = portugal) {
+  /** The sheet of S03 for the goal "Urlaub Portugal"; with `null` the one of S01, without a goal. */
+  async function create(goal: GoalInfo | null = portugal) {
     await startSession({}, me({}, 'en'));
     const fixture = TestBed.createComponent(BookingSheet);
-    fixture.componentRef.setInput('goal', goal);
+    if (goal) fixture.componentRef.setInput('goal', goal);
     const booked: BookingWriteResponse[] = [];
     let outdated = 0;
     fixture.componentInstance.booked.subscribe((answer) => booked.push(answer));
@@ -58,7 +58,7 @@ describe('B03 and B04 booking sheet', () => {
       await settle();
       await fixture.whenStable();
     };
-    const answerGoals = async (goals = [goal, car]) => {
+    const answerGoals = async (goals = [goal ?? portugal, car]) => {
       http().expectOne(GOALS).flush(goals);
       await refresh();
     };
@@ -384,5 +384,43 @@ describe('B03 and B04 booking sheet', () => {
     const select = sheet()!.querySelector<HTMLSelectElement>('select[name="goal"]');
     expect(textOf(select?.selectedOptions[0])).toBe('Urlaub Portugal');
     expect(GOAL_ID).toBe(portugal.id);
+  });
+
+  describe('without a goal (B03 on S01)', () => {
+    const chosen = () =>
+      textOf(sheet()?.querySelector<HTMLSelectElement>('select[name="goal"]')?.selectedOptions[0]);
+
+    it('lets the user choose the goal', async () => {
+      const { start } = await create(null);
+      await start('in');
+      expect(title()).toBe('Deposit');
+      expect(chosen()).toBe('Choose a savings goal');
+    });
+
+    it('asks for a goal before it sends anything', async () => {
+      const { start, refresh } = await create(null);
+      await start('in');
+      typeInto(sheet()!, 'amount', '5');
+      await refresh();
+      click(sheet()!, 'Save deposit');
+      await refresh();
+      expect(sheet()?.querySelector('select[name="goal"]')?.getAttribute('aria-invalid')).toBe(
+        'true',
+      );
+    });
+
+    it('books into the chosen goal and names it', async () => {
+      const { start, save, answer, booked, toasts } = await create(null);
+      await start('out');
+      expect(title()).toBe('Withdraw');
+      choose(sheet()!, 'Savings goal', 'Auto');
+      await save('5', 'Save withdrawal');
+      await answer([{ ...car, savedCents: 49_500 }], undefined, { type: 'out' });
+      expect(sheet()).toBeUndefined();
+      expect(booked).toHaveLength(1);
+      expect(toasts).toHaveBeenCalledExactlyOnceWith('Withdrawal from “Auto” saved', {
+        tone: 'success',
+      });
+    });
   });
 });

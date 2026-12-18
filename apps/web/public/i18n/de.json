@@ -14,6 +14,14 @@
     "profile": "Profil",
     "notifications": "Mitteilungen"
   },
+  "overview": {
+    "keyFigures": "Kennzahlen",
+    "totalBalance": "Gesamtsaldo · Alle Konten",
+    "paidIn": "Eingezahlt",
+    "inGoals": "{n, plural, one {In # Sparziel} other {In # Sparzielen}}",
+    "since": "Seit {date}",
+    "goalsDue": "Bald fällig"
+  },
   "common": {
     "back": "Zurück",
     "close": "Schließen",
@@ -342,6 +350,7 @@
   },
   "goal": {
     "create": "Sparziel anlegen",
+    "several": "Sparziele",
     "saved": "Angespart",
     "reached": "Ziel erreicht",
     "cycle": "Durchlauf {n}",
@@ -740,7 +749,12 @@
   },
   "empty": {
     "overview": {
-      "title": "Willkommen bei FinTrack"
+      "title": "Willkommen bei FinTrack",
+      "body": "Füge ein Konto hinzu, um deinen Gesamtsaldo zu sehen, und lege dein erstes Sparziel an."
+    },
+    "nothingShared": {
+      "title": "Noch nichts mit dir geteilt",
+      "body": "Was du hier siehst, legen die Verwalter dieses Haushalts fest."
     },
     "goals": {
       "title": "Noch keine Sparziele",

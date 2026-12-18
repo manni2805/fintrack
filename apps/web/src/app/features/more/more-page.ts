@@ -8,7 +8,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { HouseholdsService } from '../../core/households/households.service';
 
 /**
- * S14 · More (the start page until S01 exists): the profile row, "Manage" with the active
+ * S14 · More (phone only; the sidebar has its entries from 840 px): the profile row, "Manage" with the active
  * household (S13) and "Settings". "Instance" comes with the admin screens.
  */
 @Component({

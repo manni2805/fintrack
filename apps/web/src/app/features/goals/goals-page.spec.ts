@@ -206,7 +206,7 @@ describe('S02 savings goals', () => {
     expect(empty(root)).toContain('Not found');
     click(root, 'Back');
     await refresh();
-    expect(textOf(root.querySelector('h1'))).toBe('More');
+    expect(textOf(root.querySelector('h1'))).toBe('Overview');
   });
 
   it('reads the goals once the member may see them (rights read again in the foreground)', async () => {

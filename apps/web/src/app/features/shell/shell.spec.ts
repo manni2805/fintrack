@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { ErrorCode, type HouseholdSharing, type MeResponse } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
 import { accountInfo, outdatedCash } from '../../../testing/accounts';
@@ -30,7 +31,7 @@ import { HouseholdsService } from '../../core/households/households.service';
 import { OfflineCache } from '../../core/offline/offline-cache';
 import { routes } from '../../app.routes';
 
-describe('shell and S14 More', () => {
+describe('shell, S14 More and the start page', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
   afterEach(() => http().verify());
 
@@ -46,9 +47,38 @@ describe('shell and S14 More', () => {
     expect(labels.findIndex((l) => l.includes('Savings goals'))).toBe(
       labels.findIndex((l) => l.includes('Accounts')) - 1,
     );
-    for (const later of ['Overview', 'Tax exemption']) {
-      expect(labels.some((l) => l.includes(later))).toBe(false);
-    }
+    expect(labels.some((l) => l.includes('Tax exemption'))).toBe(false);
+  });
+
+  it.each([
+    ['an admin', me({}, 'en')],
+    [
+      'a member who sees nothing',
+      withHouseholds(me({}, 'en'), [sharedSummary({ role: 'member', canEdit: false })], SHARED_ID, {
+        shareGoals: false,
+        shareBalances: false,
+      }),
+    ],
+  ])('lists Overview first for %s, on the phone and on the desktop', async (_, user) => {
+    const { root } = await openSignedIn('/more', null, user);
+    const first = (bar: string) => textOf(root.querySelector(`${bar} :is(button, a)`));
+    expect(first('.pn-tabbar')).toContain('Overview');
+    expect(first('.pn-sidebar-body')).toContain('Overview');
+  });
+
+  it('opens the overview from its tab and marks it there', async () => {
+    const { root, refresh } = await openSignedIn('/more');
+    const tab = () =>
+      [...root.querySelectorAll<HTMLElement>('.pn-tabbar button')].find((b) =>
+        textOf(b).includes('Overview'),
+      );
+    tab()?.click();
+    await refresh();
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(textOf(root.querySelector('h1'))).toBe('Overview');
+    expect(tab()?.getAttribute('aria-current') ?? tab()?.getAttribute('aria-selected')).toMatch(
+      /page|true/,
+    );
   });
 
   it.each([
@@ -70,6 +100,10 @@ describe('shell and S14 More', () => {
       await refresh();
       expect(root.querySelector('ft-page-header .pn-nav-largemode')).toBeNull();
       expect(back()).not.toBeNull();
+      // Back leads to More, which opened the page, not to the start page.
+      (back() as HTMLButtonElement).click();
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/more');
       // What the page reads is not part of this test.
       http().match(() => true);
     },
@@ -92,8 +126,14 @@ describe('shell and S14 More', () => {
     expect(name?.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('opens More as the start page, with exactly one h1 and rows for profile and settings', async () => {
+  it('opens the overview as the start page', async () => {
     const { root } = await openSignedIn('/');
+    expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);
+    expect(textOf(root.querySelector('h1'))).toBe('Overview');
+  });
+
+  it('shows S14 More with exactly one h1 and rows for profile and settings', async () => {
+    const { root } = await openSignedIn('/more');
     expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);
     expect(textOf(root.querySelector('h1'))).toBe('More');
     const lists = [...root.querySelectorAll('pn-list')].map((l) => textOf(l));

@@ -104,7 +104,7 @@ describe('A07 set up the required second factor', () => {
     expect(root().querySelector('button[aria-label="Back"]')).toBeNull();
     click(root(), 'I have saved the codes');
     await refresh();
-    expect(url()).toBe('/more');
+    expect(url()).toBe('/');
   });
 
   it('keeps the codes when the new session cannot be read, and tries again on leaving', async () => {
@@ -121,7 +121,7 @@ describe('A07 set up the required second factor', () => {
     click(root(), 'I have saved the codes');
     await answerCsrf('again');
     await answerUser(refresh);
-    expect(url()).toBe('/more');
+    expect(url()).toBe('/');
   });
 
   it('asks before the codes are left another way', async () => {
@@ -147,7 +147,7 @@ describe('A07 set up the required second factor', () => {
     await left;
     await refresh();
     // Signed in meanwhile, so the sign-in page leads on to the start page.
-    expect(url()).toBe('/more');
+    expect(url()).toBe('/');
   });
 
   it('leaving while the first code is checked waits for the answer: the codes come only once', async () => {

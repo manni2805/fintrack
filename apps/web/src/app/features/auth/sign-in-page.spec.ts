@@ -99,7 +99,7 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
       await answerCsrf('signed-in');
       http().expectOne('/api/auth/me').flush(me());
       await refresh();
-      expect(TestBed.inject(Router).url).toBe('/more');
+      expect(TestBed.inject(Router).url).toBe('/');
     });
 
     it('offers "Create new account" only in registration mode open', async () => {

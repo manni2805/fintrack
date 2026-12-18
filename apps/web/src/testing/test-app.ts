@@ -19,6 +19,7 @@ import type {
   FieldError,
   MeResponse,
   MfaStatusResponse,
+  OverviewResponse,
   SessionInfo,
 } from '@fintrack/shared';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -70,10 +71,24 @@ export interface TestAppOptions {
    * (none by default). With `backend` the spec answers the request itself.
    */
   years?: number[] | 'backend';
+  /**
+   * What the API answers for the overview, which the start page S01 reads whenever a spec signs in or
+   * leaves for the start page (nothing shared by default). With `backend` the spec answers it itself.
+   */
+  overview?: OverviewResponse | 'backend';
 }
+
+const NOTHING_SHARED: OverviewResponse = {
+  balance: null,
+  saved: null,
+  paidIn: null,
+  goalsDue: null,
+  recentBookings: null,
+};
 
 const ACCOUNTS_URL = /^\/api\/households\/[^/]+\/accounts$/;
 const YEARS_URL = /^\/api\/households\/[^/]+\/bookings\/years$/;
+const OVERVIEW_URL = /^\/api\/households\/[^/]+\/overview$/;
 /** Nothing for `backend`; otherwise answers every GET of `url` with `body`. */
 const answering = (url: RegExp, body: unknown): HttpInterceptorFn[] =>
   body === 'backend'
@@ -93,6 +108,7 @@ export function provideTestApp(options: TestAppOptions = {}): (Provider | Enviro
         apiInterceptor,
         ...answering(ACCOUNTS_URL, options.accounts ?? []),
         ...answering(YEARS_URL, options.years ?? []),
+        ...answering(OVERVIEW_URL, options.overview ?? NOTHING_SHARED),
       ]),
     ),
     provideHttpClientTesting(),

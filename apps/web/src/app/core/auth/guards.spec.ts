@@ -30,7 +30,7 @@ const routes: Routes = [
     path: '',
     canActivate: [signedInGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'more' },
+      { path: '', pathMatch: 'full', component: Blank },
       { path: 'more', component: Blank },
       { path: 'profile', component: Blank },
       { path: 'settings', component: Blank },
@@ -73,7 +73,7 @@ describe('start-up routing and guards', () => {
   it.each(['/', '/welcome', '/login', '/register', '/setup', '/forgot-password'])(
     'leads a signed-in user from %s to the start page',
     async (url) => {
-      expect(await open(url, { registrationMode: 'open' })).toBe('/more');
+      expect(await open(url, { registrationMode: 'open' })).toBe('/');
     },
   );
 
@@ -109,6 +109,6 @@ describe('start-up routing and guards', () => {
     [...page.querySelectorAll('button')].find((b) => b.textContent?.includes('Try again'))?.click();
     await startSession({}, me());
     await settle();
-    expect(TestBed.inject(Router).url).toBe('/more');
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 });
