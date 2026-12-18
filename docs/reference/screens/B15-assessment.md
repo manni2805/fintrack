@@ -4,7 +4,7 @@ Source: screen catalogue → B15 and prototype “FinTrack – Referenz v1” (b
 
 Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; opened with `PnSheet.open()`). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
 
-> **E2: UI proposal pending owner approval.** The tax exemption belongs to a person or a couple, not to the household ([ADR 0002](../../adr/0002-tax-exemption-per-person.md)). The data aspects below follow the per-person model; layout and flow are a proposal until the owner approves them. All exemption data of a holder lives in the managing user’s private household; other households see it only through a share, read-only ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md#exception-tax-exemption-shared-into-another-household)).
+> **E2: approved on 2026-12-18, first version** ([ADR 0027](../../adr/0027-tax-exemption-screens-and-first-scope.md)). The tax exemption belongs to a person or a couple, not to the household ([ADR 0002](../../adr/0002-tax-exemption-per-person.md)). All exemption data of a holder lives in the managing user’s private household; other households see it only through a share, read-only ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md#exception-tax-exemption-shared-into-another-household)).
 
 ## Purpose
 
@@ -14,9 +14,9 @@ Set the assessment for a year.
 
 - Year
 - Assessment: Single (€1,000) / Joint (€2,000) (`pn-radio-group` with a `label`; amounts of the year from `exemption_allowance`)
-- With “Joint”: the partner (`pn-select` of the persons of the owning private household – a person without an account or a person linked to the partner’s app user – plus “Add person”; proposal)
-- When the partner already has a single year of this tax year in the household: warning that both years are merged into one joint year and orders at the same bank are summed (proposal)
-- When the joint holder is shared differently than the single one: hint where the year will be visible afterwards (shares belong to the holder; proposal)
+- With “Joint”: the partner (`pn-select` of the persons of the owning private household – a person without an account or a person linked to the partner’s app user – plus “Add person …”, which opens [B32](B32-add-person.md))
+- When the partner already has a year of this tax year in the household: `pn-banner tone="warning"` “{partner} already has own orders for {year}. Delete them first, or choose joint assessment from {year + 1}.” and “Save” is disabled (no merge, [ADR 0027](../../adr/0027-tax-exemption-screens-and-first-scope.md))
+- When the joint holder is shared differently than the single one: `pn-banner` (info) where the year will be visible afterwards, e.g. “The joint tax exemption is not shared in any household yet. You can change that with … → Show in households.” (shares belong to the holder)
 
 ## Action
 
@@ -36,14 +36,14 @@ Primary action: “Save” (`filled lg block`), the only button (E6, [ADR 0006](
 
 ## Pane components
 
-Pane 0.3.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-radio-group`, `pn-select`, `pn-banner tone="warning"` (merge warning).
+Pane 0.3.0: `pn-sheet` via `PnSheet.open()` with `.pn-sheet-actions`, `button[pnButton]` (`lg block`), `pn-radio-group`, `pn-select`, `pn-banner tone="warning"` (partner has a year) and the info `pn-banner` (shares).
 
 Offline line: `PnSheetOffline` – `<p pnSheetOffline id="…">` first in `.pn-sheet-actions` (`<p pnActions pnSheetOffline>` in a declarative `pn-sheet`); the disabled primary action points at it with `aria-describedby`.
 
 ## Open points / notes
 
 - Resolved by E6: only “Save”. The prototype’s “Cancel (tinted)” in the capture below is outdated.
-- E2: marriage or separation within a year and the merge flow are proposals (see [data model](../data-model.md#proposed-defaults-for-open-e2-questions)).
+- E2: merging two years on a switch to joint assessment comes later; separation is handled in the next year (see [data model](../data-model.md#decided-defaults-for-e2)).
 
 ## Elements in the prototype (English UI)
 

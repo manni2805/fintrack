@@ -6,7 +6,7 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 
 - **Pane components** name the real API of Pane 0.3.0 (`pn-…` elements, `button[pnButton]`, the services `PnSheet`, `PnDialog`, `PnToast`, `PnI18n`).
 - **FinTrack-own** marks building blocks that stay in FinTrack; **Pane candidate** marks something Pane lacks – reported to the owner, never rebuilt silently.
-- **E2: UI proposal pending owner approval** marks the tax exemption pages whose data follows the per-person model but whose layout is not approved yet.
+- **E2: approved on 2026-12-18** marks the tax exemption pages ([ADR 0027](../../adr/0027-tax-exemption-screens-and-first-scope.md)): “first version” or “comes after the first version”.
 - The section “Elements in the prototype” was captured automatically from the English prototype (demo data, phone 390 px). It is for comparison, not a specification; the demo person is anonymised. Quoted UI texts are the English wording; the German wording lives in the Transloco file `de.json`.
 
 | No.     | Page                      | File                                                                 |
@@ -68,8 +68,10 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | B28     | Install app               | [B28-install-app.md](B28-install-app.md)                             |
 | B29     | Set up two-factor sign-in | [B29-set-up-two-factor-sign-in.md](B29-set-up-two-factor-sign-in.md) |
 | B30     | Two-factor sign-in        | [B30-two-factor-sign-in.md](B30-two-factor-sign-in.md)               |
+| B32     | Add person                | [B32-add-person.md](B32-add-person.md)                               |
+| B33     | Show in households        | [B33-show-in-households.md](B33-show-in-households.md)               |
 | D01     | Dialog: sign out          | [D01-dialog-sign-out.md](D01-dialog-sign-out.md)                     |
 | D02     | Dialog: sign in again     | [D02-dialog-sign-in-again.md](D02-dialog-sign-in-again.md)           |
 | Z01–Z13 | States                    | [states.md](states.md)                                               |
 
-Not described: the prototype's B29 “Prototype switches” (prototype only; the number now belongs to two-factor sign-in). The carry-over sheet of S09 is proposed as B31 and not described yet.
+Not described: the prototype's B29 “Prototype switches” (prototype only; the number now belongs to two-factor sign-in). The carry-over sheet of S09 keeps the number B31 and comes after the first version of E2; it is not described yet.

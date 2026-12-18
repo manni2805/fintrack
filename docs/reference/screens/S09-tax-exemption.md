@@ -7,7 +7,7 @@ Source: screen catalogue → S09 and prototype “FinTrack – Referenz v1” (b
 | Route (proposal) | `/exemption?year=2026&holder=<holderId>` (deep links from notifications select year and holder)                                                                                                                                                                                      |
 | Navigation       | Tab “Tax exemption”. Large title with the subtitle “Saver’s allowance 2026 · Single assessment · {holder}” or “… · Joint assessment · {holder} & {holder}” (own line below 600 px). Subtitle and household link share the `[pnSubtitle]` slot: subtitle first, household link below. |
 
-> **E2: UI proposal pending owner approval.** The tax exemption belongs to a person or a couple, not to the household ([ADR 0002](../../adr/0002-tax-exemption-per-person.md)). The data aspects below follow the per-person model; layout and flow are a proposal until the owner approves them. All exemption data of a holder lives in the managing user’s private household; other households see it only through a share, read-only ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md#exception-tax-exemption-shared-into-another-household)).
+> **E2: approved on 2026-12-18, first version** ([ADR 0027](../../adr/0027-tax-exemption-screens-and-first-scope.md)). The tax exemption belongs to a person or a couple, not to the household ([ADR 0002](../../adr/0002-tax-exemption-per-person.md)). All exemption data of a holder lives in the managing user’s private household; other households see it only through a share, read-only ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md#exception-tax-exemption-shared-into-another-household)).
 
 ## Purpose
 
@@ -15,19 +15,19 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 
 ## Layout
 
-- Holder picker (proposal): in the private household the user’s own holders; in a shared household the holders members shared into it (only while its exemption switch is on) (`pn-select`; hidden when there is only one), next to the year picker (up to three years `pn-segmented`, from four years `pn-select`, no picker for a single year). Both in a `pn-field-group`.
-- “Persons” (proposal, private household only): the managing user adds a person without an account (a child, a partner who does not use the app).
-- “Shared with” (proposal, private household only): per holder the shared households it is shared into, with `pn-switch` per household the user is a member of (creates or removes the share).
-- From autumn a hint card “Prepare year change 2027” with a button (opens the carry-over sheet, proposed as B31: per order the bank and the amount for the next year, prefilled from the S11 recommendation).
+- Holder picker “For” (`pn-select`): in the private household the user’s own holders (single “Alex · single”, couple “Alex & Sam · joint”) and persons without a year yet; its last option “Add person …” opens [B32](B32-add-person.md) (private household only). In a shared household the holders shared into it. Hidden when there is only one option and nothing can be added. Next to it the year picker (up to three years `pn-segmented`, from four years `pn-select`, no picker for a single year): the years with data, the current year and, from 1 October (Europe/Berlin), the next year. Both in a `pn-field-group`.
+- No section for persons or shares: persons are added from “For” (B32), renamed or deleted through “…” → “Edit person”; shares through “…” → “Show in households” ([B33](B33-show-in-households.md)).
+- Later ([ADR 0027](../../adr/0027-tax-exemption-screens-and-first-scope.md)): from autumn a hint card “Prepare year change 2027” with the carry-over sheet B31 (per order the bank and the amount for the next year, prefilled from the S11 recommendation).
 - Section “Distribution”: amount distributed of the holder’s allowance (from `exemption_allowance` of the year: €1,000 single / €2,000 joint from 2023), `pn-share-bar` per bank with a legend, a EUR `format` from `FormatService` and “Still free” as a `muted` part.
 - Section “Usage” with “Show all”: used, remaining, share.
 - Section “Orders” with “Add order” (`tinted sm`): per bank the logo, used of order, badge “Almost used up” (`pn-badge tone="warning"`) from 80 %.
-- Row “Annual review 2026”.
+- Row “Annual review 2026” (later, with S11).
 
 ## Actions
 
-- … → Add order (B12), Add usage (B13), Assessment (B15), View (B23), Layout (B24)
-- Prepare for the new year → carry-over sheet (B31, proposal)
+- … (private household only) → Add usage (B13), Assessment (B15), Show in households (B33), Edit person (B32, only for a person without an account)
+- For → Add person … → B32
+- Take over orders from {year} → `rollover` of the previous year, then the filled year
 - Add order → B12
 - Order → S10
 - Show all → S12
@@ -36,7 +36,7 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 ## Rules
 
 - The sum of the orders must not exceed the allowance (field error in B12).
-- Notification “Tax exemption 80% used” per order, sent to the users linked to the holders only.
+- Notification “Tax exemption 80% used” per order, sent to the managing user (also for a child’s orders).
 - Assessment “Single” = one person, “Joint” = two persons; the allowance per year comes from `exemption_allowance` (2023 on: €1,000 / €2,000; until 2022: €801 / €1,602).
 - Edited only by the managing user in the owning private household. A shared household shows a holder only while the share exists **and** its exemption switch (`share_exemption`) is on; there the page is read-only: no “Add order”, no usage, no assessment, no carry-over ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md#exception-tax-exemption-shared-into-another-household)).
 - This feature is specific to German tax law; the English UI keeps the concept and explains it briefly (see `i18n.md` → Terms).
@@ -53,13 +53,16 @@ Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 
 ## States
 
-Empty: “No tax exemption orders yet” with an explanation per person and “Add order” (Z11).
+- Empty: “No tax exemption orders yet” with one sentence on what an exemption order is and “Add order” (Z11).
+- Empty year whose previous year has orders: “No orders for 2027 yet”, “Your orders stay valid at the banks until you change them.”, the primary button “Take over orders from 2026” (`filled lg block`), “Add order” (`tinted lg block`) and the banks and amounts that would be taken over.
+- Shared household with nothing shared into it: “No tax exemption is shared here. You can share yours from your private household.” The tab is hidden while the household’s `share_exemption` is off.
+- Shared household: read-only, `pn-banner` (info) “View only. Shared by {name}.” above the sections; no “…”, no “Add order”.
 
 ## Pane components
 
 Pane 0.3.0: `pn-section-header` (heading level 2–6; “Show all” with `showAll` / `(showAllClick)`, or “Add …” `tinted sm` in the `pnAction` slot), `pn-avatar shape="square"` for the bank logo (own logo or initials; decorative in `[pnIcon]` with `[initials]`, see [foundations](_foundations.md)), `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar on scroll), `pn-segmented` / `pn-select` in `pn-field-group`, `pn-card`, `pn-share-bar` (EUR `format`), `pn-stat`, `pn-list` / `pn-list-row`, `pn-badge`, `pn-menu`.
 
-FinTrack-own: holder picker (proposal).
+FinTrack-own: none – the holder picker is a `pn-select` whose last option opens B32.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 
