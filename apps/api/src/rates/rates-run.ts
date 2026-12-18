@@ -10,6 +10,7 @@ import { DataSource } from 'typeorm';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { lockHousehold } from '../households/access/household-access.js';
 import { describeError } from '../http/problem-details.filter.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { DailyTimer } from './daily-timer.js';
 import { bookDueDates } from './rate-booking.js';
 import { Rate } from './rate.entity.js';
@@ -51,6 +52,7 @@ export class RatesRun implements OnApplicationBootstrap, OnApplicationShutdown {
   constructor(
     private readonly dataSource: DataSource,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly notifications: NotificationsService,
   ) {
     this.timer = new DailyTimer(clock, RUN_HOUR, RATES_TIME_ZONE);
   }
@@ -110,6 +112,9 @@ export class RatesRun implements OnApplicationBootstrap, OnApplicationShutdown {
           const rate = await manager.findOneBy(Rate, { householdId, id });
           if (rate === null || rate.status !== 'active') return;
           const run = await bookDueDates(manager, rate, { today, now });
+          // In the transaction of the bookings: told once they are made, never without them.
+          await this.notifications.rateExecuted(manager, rate, run.bookedDates);
+          await this.notifications.goalsReached(manager, householdId, run.events, null);
           result.booked += run.booked;
           if (run.ended) result.ended += 1;
         });

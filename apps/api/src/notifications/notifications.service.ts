@@ -18,6 +18,7 @@ import {
   type MembershipRow,
   membershipOf,
 } from '../households/access/household-access.js';
+import type { Rate } from '../rates/rate.entity.js';
 
 /** A notification to make for the members of one household; who gets it is decided here. */
 export interface NotificationDraft {
@@ -142,6 +143,31 @@ export class NotificationsService {
         params: { goalName: goal.name, amountCents: Number(goal.target_cents) },
         target: { goalId: goal.id },
         exceptUserId: actorId,
+      })),
+    );
+  }
+
+  /** `rateExecuted` for each deposit the rate run booked, about the date of the booking. */
+  async rateExecuted(
+    manager: EntityManager,
+    rate: Pick<Rate, 'householdId' | 'goalId' | 'id' | 'amountCents'>,
+    dates: readonly string[],
+  ): Promise<number> {
+    if (dates.length === 0) return 0;
+    const [goal] = (await manager.query(
+      'SELECT name FROM goal WHERE household_id = $1 AND id = $2',
+      [rate.householdId, rate.goalId],
+    )) as { name: string }[];
+    if (goal === undefined) return 0;
+    return this.notify(
+      manager,
+      rate.householdId,
+      dates.map((date) => ({
+        kind: 'rateExecuted',
+        subjectId: rate.id,
+        aboutDate: date,
+        params: { goalName: goal.name, amountCents: rate.amountCents, date },
+        target: { goalId: rate.goalId },
       })),
     );
   }
