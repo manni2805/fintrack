@@ -17,6 +17,15 @@ COPY apps/api apps/api
 RUN pnpm --filter @fintrack/shared run build \
   && pnpm --filter @fintrack/api exec tsc -p tsconfig.build.json \
   && pnpm --filter @fintrack/api deploy --prod --legacy /out
+# The PDF export uses Geist from Pane (OFL-1.1, ADR 0016). Pane is a development dependency of the API,
+# because as a production dependency it would bring its Angular peers into the image; only the font,
+# the package manifest that resolves it and the licence files are copied.
+RUN pane=/out/node_modules/@manni2805/pane \
+  && mkdir -p "$pane/fonts" \
+  && cd apps/api/node_modules/@manni2805/pane \
+  && cp package.json LICENSE NOTICE THIRD_PARTY_NOTICES.md "$pane/" \
+  && cp -R LICENSES "$pane/" \
+  && cp fonts/Geist-Variable.woff2 "$pane/fonts/"
 
 FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
 ENV NODE_ENV=production
