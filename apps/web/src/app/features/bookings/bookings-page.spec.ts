@@ -60,6 +60,7 @@ describe('S08 all transactions', () => {
     const { root } = await openList('', '', someBookings(2));
     expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);
     expect(textOf(root.querySelector(LEVEL_1))).toBe('Transactions');
+    expect(root.querySelector('ft-page-header pn-icon-group ft-notification-bell')).not.toBeNull();
     expect(titles(root)).toEqual(['Urlaub Portugal', 'Urlaub Portugal']);
     expect(textOf(root.querySelector('.pn-tabbar [aria-current="page"]'))).toContain('Accounts');
   });

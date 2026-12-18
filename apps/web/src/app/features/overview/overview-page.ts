@@ -50,6 +50,7 @@ import { GoalActions } from '../goals/goal-actions';
 import type { GoalsPageState } from '../goals/goals-page';
 import { HouseholdActions } from '../household/household-actions';
 import { HouseholdFeedback } from '../household/household-feedback';
+import { NotificationBell } from '../notifications/notification-bell';
 
 /** Whether the household shares nothing of what the overview shows with the user. */
 const sharesNothing = (overview: OverviewResponse): boolean =>
@@ -76,6 +77,7 @@ const sharesNothing = (overview: OverviewResponse): boolean =>
     GoalList,
     HouseholdSwitcher,
     LoadProblem,
+    NotificationBell,
     PageHeader,
     PnAmount,
     PnBanner,
@@ -106,11 +108,13 @@ const sharesNothing = (overview: OverviewResponse): boolean =>
           (choose)="actions.switchTo($event)"
           (create)="actions.create()"
         />
-        @if (menuItems().length > 0) {
-          <pn-icon-group pnTrailing [label]="t('common.moreActions')">
+        <pn-icon-group pnTrailing [label]="t('nav.overview')">
+          <ft-notification-bell />
+          @if (menuItems().length > 0) {
             <pn-tooltip side="start" [label]="t('common.moreActions')">
               <button
                 pnIconButton
+                variant="plain"
                 icon="more"
                 [label]="t('common.moreActions')"
                 [pnMenuTrigger]="menu"
@@ -118,8 +122,8 @@ const sharesNothing = (overview: OverviewResponse): boolean =>
               <!-- Only with its trigger: without one Pane shows a menu in place. -->
               <pn-menu #menu [label]="t('nav.overview')" [items]="menuItems()" />
             </pn-tooltip>
-          </pn-icon-group>
-        }
+          }
+        </pn-icon-group>
       </ft-page-header>
       <div class="ft-page">
         @if (overview(); as shown) {

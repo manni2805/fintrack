@@ -38,8 +38,14 @@ import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { BookingLink } from '../bookings/booking-link';
 import { HouseholdActions } from '../household/household-actions';
+import { NotificationBell } from '../notifications/notification-bell';
 import { AccountActions } from './account-actions';
 import { ACCOUNT_ICONS, accountBank } from './account-view';
+
+/** What a page that opens S07 may hand over in the navigation: where Back on S07 leads instead of S06. */
+export interface AccountsPageState {
+  accountsUrl?: string;
+}
 
 /**
  * S06 · Accounts: the accounts of the active household with their total. “Check balance” comes from
@@ -52,6 +58,7 @@ import { ACCOUNT_ICONS, accountBank } from './account-view';
   imports: [
     HouseholdSwitcher,
     LoadProblem,
+    NotificationBell,
     PageHeader,
     PnAvatar,
     PnBadge,
@@ -82,19 +89,21 @@ import { ACCOUNT_ICONS, accountBank } from './account-view';
           (choose)="actions.switchTo($event)"
           (create)="actions.create()"
         />
-        @if (mayAdd()) {
-          <pn-icon-group pnTrailing [label]="t('nav.accounts')">
+        <pn-icon-group pnTrailing [label]="t('nav.accounts')">
+          <ft-notification-bell />
+          @if (mayAdd()) {
             <pn-tooltip side="start" [label]="t('account.add')">
               <button
                 pnIconButton
+                variant="plain"
                 icon="plus"
                 aria-haspopup="dialog"
                 [label]="t('account.add')"
                 (click)="accountActions.add()"
               ></button>
             </pn-tooltip>
-          </pn-icon-group>
-        }
+          }
+        </pn-icon-group>
       </ft-page-header>
       <div class="ft-page">
         @if (accounts.list(); as list) {

@@ -726,26 +726,67 @@
     }
   },
   "notification": {
-    "goalReached": {
-      "title": "Goal reached",
-      "body": "“{goalName}” is fully saved."
-    },
     "rateReminder": {
-      "title": "Savings rate tomorrow",
-      "body": "Tomorrow {amount} will be paid into “{goalName}”."
+      "title": "Upcoming savings rate",
+      "body": "On {date}, {amountCents} will be paid into “{goalName}”."
     },
     "rateExecuted": {
-      "title": "Savings rate paid in"
+      "title": "Savings rate paid in",
+      "body": "{count, plural, one {On {date}, {amountCents} was paid into “{goalName}”.} other {# deposits into “{goalName}”, {totalCents} in total, the last on {date}.}}"
+    },
+    "goalDue": {
+      "title": "Savings goal due soon",
+      "body": "“{goalName}” is due on {date}. {missingCents} still missing."
+    },
+    "goalReached": {
+      "title": "Goal reached",
+      "body": "“{goalName}” is fully saved: {amountCents}."
+    },
+    "accountAttention": {
+      "title": "Check balance",
+      "body": "The balance of “{accountName}” hasn’t been updated since {date}. Enter the current balance."
     },
     "exemption80": {
       "title": "Tax exemption 80% used"
     },
-    "accountAttention": {
-      "title": "Check balance"
-    },
     "householdActivity": {
-      "title": "Household activity"
+      "title": "Household activity",
+      "joined": "{name} joined the household.",
+      "left": "{name} left the household.",
+      "removed": "{name} was removed from the household.",
+      "role": "{who, select, self {Your role is now {role}.} other {{name}’s role is now {role}.}}",
+      "canEditOn": "{who, select, self {You may now edit.} other {{name} may now edit.}}",
+      "canEditOff": "{who, select, self {You may no longer edit.} other {{name} may no longer edit.}}",
+      "deletedPerson": "A deleted person"
+    },
+    "unknown": {
+      "title": "Notification",
+      "body": "There is something new in your household."
     }
+  },
+  "notifications": {
+    "gone": "This notification is no longer available.",
+    "markAllRead": "Mark all read",
+    "new": "New",
+    "unread": "{n, plural, =0 {Nothing unread} other {# unread}}",
+    "setUp": "Set up notifications",
+    "bellUnread": "{count} unread"
+  },
+  "notificationSettings": {
+    "rates": "Savings rates",
+    "goals": "Savings goals",
+    "household": "Household",
+    "accounts": "Accounts",
+    "rateReminder": "Before the deposit",
+    "rateExecuted": "Paid in",
+    "goalDue": "Coming due",
+    "goalReached": "Reached",
+    "householdActivity": "Members and rights",
+    "accountAttention": "Check balance",
+    "remind": "Remind",
+    "label": "{section}: {title}",
+    "lead": "{n, plural, one {# day before} other {# days before}}",
+    "notSaved": "Not saved: {why}"
   },
   "empty": {
     "overview": {
@@ -771,7 +812,8 @@
       "body": "Deposits and withdrawals of your savings goals appear here."
     },
     "notifications": {
-      "title": "No notifications"
+      "title": "No notifications",
+      "body": "Reminders about savings rates, goals coming due, your exemption and activity in the household appear here."
     },
     "filter": {
       "title": "No results",

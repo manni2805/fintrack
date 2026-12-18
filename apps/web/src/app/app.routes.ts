@@ -123,9 +123,21 @@ export const routes: Routes = [
           import('./features/household/household-page').then((m) => m.HouseholdPage),
       },
       {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/notifications/notifications-page').then((m) => m.NotificationsPage),
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./features/settings/settings-page').then((m) => m.SettingsPage),
+      },
+      {
+        path: 'settings/notifications',
+        loadComponent: () =>
+          import('./features/notifications/notification-settings-page').then(
+            (m) => m.NotificationSettingsPage,
+          ),
       },
     ],
   },

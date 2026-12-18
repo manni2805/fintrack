@@ -726,26 +726,67 @@
     }
   },
   "notification": {
-    "goalReached": {
-      "title": "Ziel erreicht",
-      "body": "„{goalName}“ ist vollständig angespart."
-    },
     "rateReminder": {
-      "title": "Sparrate morgen",
-      "body": "Morgen werden {amount} in „{goalName}“ eingezahlt."
+      "title": "Sparrate steht an",
+      "body": "Am {date} werden {amountCents} in „{goalName}“ eingezahlt."
     },
     "rateExecuted": {
-      "title": "Sparrate ausgeführt"
+      "title": "Sparrate eingezahlt",
+      "body": "{count, plural, one {Am {date} wurden {amountCents} in „{goalName}“ eingezahlt.} other {# Einzahlungen in „{goalName}“, zusammen {totalCents}, die letzte am {date}.}}"
+    },
+    "goalDue": {
+      "title": "Sparziel bald fällig",
+      "body": "„{goalName}“ ist am {date} fällig. Es fehlen noch {missingCents}."
+    },
+    "goalReached": {
+      "title": "Ziel erreicht",
+      "body": "„{goalName}“ ist vollständig angespart: {amountCents}."
+    },
+    "accountAttention": {
+      "title": "Kontostand prüfen",
+      "body": "Der Kontostand von „{accountName}“ ist seit dem {date} unverändert. Trag den aktuellen Stand ein."
     },
     "exemption80": {
       "title": "Freistellung ab 80 % genutzt"
     },
-    "accountAttention": {
-      "title": "Kontostand prüfen"
-    },
     "householdActivity": {
-      "title": "Aktivität im Haushalt"
+      "title": "Aktivität im Haushalt",
+      "joined": "{name} ist dem Haushalt beigetreten.",
+      "left": "{name} hat den Haushalt verlassen.",
+      "removed": "{name} wurde aus dem Haushalt entfernt.",
+      "role": "{who, select, self {Du bist jetzt {role}.} other {{name} ist jetzt {role}.}}",
+      "canEditOn": "{who, select, self {Du darfst jetzt bearbeiten.} other {{name} darf jetzt bearbeiten.}}",
+      "canEditOff": "{who, select, self {Du darfst nicht mehr bearbeiten.} other {{name} darf nicht mehr bearbeiten.}}",
+      "deletedPerson": "Eine gelöschte Person"
+    },
+    "unknown": {
+      "title": "Mitteilung",
+      "body": "In deinem Haushalt gibt es etwas Neues."
     }
+  },
+  "notifications": {
+    "gone": "Diese Mitteilung gibt es nicht mehr.",
+    "markAllRead": "Alle gelesen",
+    "new": "Neu",
+    "unread": "{n, plural, =0 {Nichts ungelesen} other {# ungelesen}}",
+    "setUp": "Mitteilungen einrichten",
+    "bellUnread": "{count} ungelesen"
+  },
+  "notificationSettings": {
+    "rates": "Sparraten",
+    "goals": "Sparziele",
+    "household": "Haushalt",
+    "accounts": "Konten",
+    "rateReminder": "Vor der Einzahlung",
+    "rateExecuted": "Eingezahlt",
+    "goalDue": "Bald fällig",
+    "goalReached": "Erreicht",
+    "householdActivity": "Mitglieder und Rechte",
+    "accountAttention": "Kontostand prüfen",
+    "remind": "Erinnern",
+    "label": "{section}: {title}",
+    "lead": "{n, plural, one {# Tag vorher} other {# Tage vorher}}",
+    "notSaved": "Nicht gespeichert: {why}"
   },
   "empty": {
     "overview": {
@@ -771,7 +812,8 @@
       "body": "Hier erscheinen Einzahlungen und Auszahlungen deiner Sparziele."
     },
     "notifications": {
-      "title": "Keine Mitteilungen"
+      "title": "Keine Mitteilungen",
+      "body": "Hier erscheinen Erinnerungen an Sparraten, bald fällige Sparziele, deine Freistellung und Aktivitäten im Haushalt."
     },
     "filter": {
       "title": "Keine Treffer",

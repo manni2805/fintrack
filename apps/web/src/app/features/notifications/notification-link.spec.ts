@@ -1,0 +1,192 @@
+import { Location } from '@angular/common';
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { ErrorCode, type MeResponse } from '@fintrack/shared';
+import { PnToast } from '@manni2805/pane/toast';
+import {
+  PRIVATE_ID,
+  SHARED_ID,
+  answerSwitch,
+  privateSummary,
+  sharedSummary,
+  withHouseholds,
+} from '../../../testing/households';
+import {
+  ACCOUNT_ID,
+  GOAL_ID,
+  NOTIFICATION_ID,
+  notificationInfo,
+} from '../../../testing/notifications';
+import {
+  answerCsrf,
+  failWith,
+  http,
+  me,
+  provideTestApp,
+  settle,
+  startSession,
+} from '../../../testing/test-app';
+import { NotificationLink } from './notification-link';
+
+@Component({ template: '' })
+class Blank {}
+
+const PATCH = { method: 'PATCH', url: `/api/notifications/${NOTIFICATION_ID}` };
+const both = [privateSummary(), sharedSummary()];
+const inPrivate = (): MeResponse => withHouseholds(me(), both, PRIVATE_ID);
+const inShared = (): MeResponse => withHouseholds(me(), both, SHARED_ID);
+
+describe('NotificationLink', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: provideTestApp({
+        routes: [
+          { path: 'notifications', component: Blank },
+          { path: 'goals/:id', component: Blank },
+          { path: 'accounts/:id', component: Blank },
+          { path: 'household', component: Blank },
+        ],
+      }),
+    }),
+  );
+  afterEach(() => {
+    vi.restoreAllMocks();
+    http().verify();
+  });
+
+  const link = () => TestBed.inject(NotificationLink);
+  const router = () => TestBed.inject(Router);
+  const state = () => TestBed.inject(Location).getState() as Record<string, unknown> | null;
+  const toast = () => vi.spyOn(TestBed.inject(PnToast), 'show');
+  const onS18 = async (user: MeResponse = inPrivate()) => {
+    await startSession({}, user);
+    await router().navigateByUrl('/notifications');
+  };
+  /** Answers the PATCH that marks the notification as read. */
+  const answerRead = async () => {
+    await answerCsrf();
+    http()
+      .expectOne(PATCH)
+      .flush(notificationInfo({ readAt: '2026-12-18T09:00:00.000Z' }));
+    await settle();
+  };
+
+  it('marks it as read and opens its goal (S03), whose Back leads to S18', async () => {
+    await onS18();
+    const opening = link().open(notificationInfo());
+    await answerRead();
+    await opening;
+    expect(router().url).toBe(`/goals/${GOAL_ID}`);
+    expect(state()).toMatchObject({ goalsUrl: '/notifications' });
+  });
+
+  it('opens an account (S07), whose Back leads to S18', async () => {
+    await onS18();
+    const opening = link().open(notificationInfo({ target: { accountId: ACCOUNT_ID } }));
+    await answerRead();
+    await opening;
+    expect(router().url).toBe(`/accounts/${ACCOUNT_ID}`);
+    expect(state()).toMatchObject({ accountsUrl: '/notifications' });
+  });
+
+  it('opens the household (S13) without a target', async () => {
+    await onS18();
+    const opening = link().open(notificationInfo({ target: {} }));
+    await answerRead();
+    await opening;
+    expect(router().url).toBe('/household');
+  });
+
+  it('opens the household (S13) for an activity of a member', async () => {
+    await onS18();
+    const opening = link().open(
+      notificationInfo({
+        kind: 'householdActivity',
+        params: { change: 'joined', memberName: 'Mia' },
+        target: { memberId: '0193c000-0000-7000-8000-0000000000c1' },
+      }),
+    );
+    await answerRead();
+    await opening;
+    expect(router().url).toBe('/household');
+  });
+
+  it('asks the API for one that was read already, which says whether it is still there', async () => {
+    await onS18();
+    const opening = link().open(notificationInfo({ readAt: '2026-12-18T08:00:00.000Z' }));
+    await answerRead();
+    await opening;
+    expect(router().url).toBe(`/goals/${GOAL_ID}`);
+  });
+
+  it('says that one is gone (404) and stays on S18', async () => {
+    await onS18();
+    const shown = toast();
+    const opening = link().open(notificationInfo());
+    await answerCsrf();
+    failWith(PATCH, 404, ErrorCode.NOT_FOUND);
+    await opening;
+    expect(router().url).toBe('/notifications');
+    expect(shown).toHaveBeenCalledWith('This notification is no longer available.', {
+      tone: 'warning',
+    });
+  });
+
+  it('opens the target when marking it as read failed otherwise', async () => {
+    await onS18();
+    const opening = link().open(notificationInfo());
+    await answerCsrf();
+    failWith(PATCH, 500, ErrorCode.INTERNAL_ERROR);
+    await opening;
+    expect(router().url).toBe(`/goals/${GOAL_ID}`);
+  });
+
+  it('switches to the household of the target first', async () => {
+    await onS18();
+    const opening = link().open(notificationInfo({ householdId: SHARED_ID }));
+    await answerRead();
+    await answerSwitch(inShared());
+    await opening;
+    expect(router().url).toBe(`/goals/${GOAL_ID}`);
+  });
+
+  it('stays on S18 when the switch fails, which says why', async () => {
+    await onS18();
+    const shown = toast();
+    const opening = link().open(notificationInfo({ householdId: SHARED_ID }));
+    await answerRead();
+    failWith({ method: 'PATCH', url: '/api/me/preferences' }, 500, ErrorCode.INTERNAL_ERROR);
+    await opening;
+    expect(router().url).toBe('/notifications');
+    expect(shown).toHaveBeenCalledWith(expect.any(String), { tone: 'danger' });
+  });
+
+  describe('offline', () => {
+    beforeEach(() => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false));
+
+    it('opens a target in the active household without marking it as read', async () => {
+      await onS18();
+      await link().open(notificationInfo());
+      expect(router().url).toBe(`/goals/${GOAL_ID}`);
+      http().expectNone(PATCH);
+    });
+
+    it('does not switch the household: the target is not available offline', async () => {
+      await onS18();
+      const shown = toast();
+      await link().open(notificationInfo({ householdId: SHARED_ID }));
+      expect(router().url).toBe('/notifications');
+      expect(shown).toHaveBeenCalledWith('Not available offline', { tone: 'warning' });
+    });
+  });
+
+  it('opens once when tapped twice', async () => {
+    await onS18();
+    const first = link().open(notificationInfo());
+    const second = link().open(notificationInfo());
+    await answerRead();
+    await Promise.all([first, second]);
+    expect(router().url).toBe(`/goals/${GOAL_ID}`);
+  });
+});

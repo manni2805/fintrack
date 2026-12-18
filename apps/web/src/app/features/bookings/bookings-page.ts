@@ -12,6 +12,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnMultiSelect } from '@manni2805/pane/multi-select';
 import { PnSegmented } from '@manni2805/pane/segmented';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
@@ -26,6 +27,7 @@ import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
+import { NotificationBell } from '../notifications/notification-bell';
 import { filterParams, fitFilter, goalsOn, readFilter } from './booking-filter';
 import { BookingLink } from './booking-link';
 import { BookingList } from './booking-list';
@@ -49,8 +51,10 @@ const options = (records: readonly { id: string; name: string }[]) =>
     BookingList,
     FilterBar,
     LoadProblem,
+    NotificationBell,
     PageHeader,
     PnBanner,
+    PnIconGroup,
     PnMultiSelect,
     PnSegmented,
     PnSkeleton,
@@ -59,7 +63,11 @@ const options = (records: readonly { id: string; name: string }[]) =>
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header [title]="t('transaction.title')" (navigate)="leave()" />
+      <ft-page-header [title]="t('transaction.title')" (navigate)="leave()">
+        <pn-icon-group pnTrailing [label]="t('transaction.title')">
+          <ft-notification-bell />
+        </pn-icon-group>
+      </ft-page-header>
       <div class="ft-page">
         @if (filter(); as current) {
           @if (!online() && list()?.known()) {

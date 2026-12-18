@@ -77,6 +77,7 @@ describe('S02 savings goals', () => {
     ]);
     expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);
     expect(textOf(root.querySelector('h1'))).toBe('Savings goals');
+    expect(root.querySelector('ft-page-header pn-icon-group ft-notification-bell')).not.toBeNull();
     expect(names(root)).toEqual(['Zelt', 'Auto']);
     expect(textOf(cards(root)[0])).toContain('30 December · 15 days left');
     expect(textOf(cards(root)[0])).toContain('€1,630.00 of €2,400.00');

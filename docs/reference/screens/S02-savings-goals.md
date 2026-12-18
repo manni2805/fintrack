@@ -37,7 +37,7 @@ All savings goals of the household, split into active and reached.
 - A long name wraps on the card and is hyphenated by the browser.
 - An empty segment says “No active savings goals” or “No savings goal reached yet”; without any goal the segments are missing. The page opens with the active goals, also after switching the household. The segment is part of the address (`/goals?show=reached`, nothing for the active goals), so a reload and “Back” from S03 return to it; changing it adds no step to the history.
 - On desktop the grid has two columns inside the content column (640 px).
-- Not built yet: the bell (notifications).
+- The bell (`ft-notification-bell` in `features/notifications/`) is the first icon of the header’s `pn-icon-group`; every button of the group is `variant="plain"`, as Pane’s IconGroup asks. Its badge is the unread count (“9+” from ten), its name says it (“Notifications, 3 unread”), and it opens [S18](S18-notifications.md), whose Back returns here with the focus on the bell.
 
 ## Data
 
