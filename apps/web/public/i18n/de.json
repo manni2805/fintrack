@@ -693,7 +693,8 @@
       "RESTORE_NOT_POSSIBLE": "Das lässt sich nicht mehr rückgängig machen, weil sich das Sparziel inzwischen geändert hat.",
       "RESTORE_WINDOW_ENDED": "Löschen lässt sich nur {minutes} Minuten lang rückgängig machen.",
       "RATE_LIMIT_REACHED": "Ein Sparziel kann höchstens {limit} aktive Sparraten haben.",
-      "RATE_ENDED": "Diese Sparrate ist beendet und lässt sich nicht mehr ändern."
+      "RATE_ENDED": "Diese Sparrate ist beendet und lässt sich nicht mehr ändern.",
+      "EXPORT_TOO_LARGE": "Ein Export kann höchstens {limit} Transaktionen enthalten, mit diesem Filter sind es {count}. Grenze den Filter weiter ein."
     },
     "field": {
       "IS_NOT_EMPTY": "Fülle dieses Feld aus.",

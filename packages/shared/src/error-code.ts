@@ -116,6 +116,11 @@ export const ErrorCode = Object.freeze({
   RATE_LIMIT_REACHED: 'RATE_LIMIT_REACHED',
   /** The savings rate has ended: it stays visible, but cannot be edited any more (B07). */
   RATE_ENDED: 'RATE_ENDED',
+  /**
+   * The export would hold more bookings than `EXPORT_MAX_BOOKINGS`: `params.limit` and the
+   * `params.count` of the filter. Nothing was built; the user narrows the filter (B11).
+   */
+  EXPORT_TOO_LARGE: 'EXPORT_TOO_LARGE',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

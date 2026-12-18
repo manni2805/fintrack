@@ -102,6 +102,8 @@ export {
 } from './calendar-date.js';
 export { CLIENT_ID_OUT_OF_WINDOW } from './client-id.js';
 export { ErrorCode, isErrorCode } from './error-code.js';
+export { EXPORT_FORMATS, EXPORT_MAX_BOOKINGS, EXPORT_TEXTS, exportText } from './exports.js';
+export type { ExportFormat, ExportTexts } from './exports.js';
 export { GOAL_ICONS } from './goal-icons.js';
 export type { GoalIcon } from './goal-icons.js';
 export { goalProgress } from './goal-progress.js';
