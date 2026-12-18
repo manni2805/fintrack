@@ -121,6 +121,11 @@ export const ErrorCode = Object.freeze({
    * `params.count` of the filter. Nothing was built; the user narrows the filter (B11).
    */
   EXPORT_TOO_LARGE: 'EXPORT_TOO_LARGE',
+  /**
+   * 503, with `Retry-After`: the API builds one PDF at a time, and another one did not finish while
+   * the request waited. The user tries again in a moment (B11). CSV is not affected.
+   */
+  EXPORT_BUSY: 'EXPORT_BUSY',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
