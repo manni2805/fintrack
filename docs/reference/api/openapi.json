@@ -5438,6 +5438,398 @@
           "exemption"
         ]
       }
+    },
+    "/api/households/{hid}/exemption-holders": {
+      "get": {
+        "description": "Holders are created with the years. Persons without a holder are in `GET …/persons`.",
+        "operationId": "listHolders",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExemptionHolderDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The holders of the household: one person or a couple, oldest first",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
+    "/api/households/{hid}/exemption-years": {
+      "get": {
+        "description": "By tax year, then age. Not paged.",
+        "operationId": "listYears",
+        "parameters": [
+          {
+            "name": "taxYear",
+            "required": false,
+            "in": "query",
+            "description": "Only the years of this tax year; without it every year.",
+            "schema": {
+              "minimum": 2009,
+              "maximum": 2199,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExemptionYearDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: taxYear.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The exemption years with holder, allowance and the sum of the orders",
+        "tags": [
+          "exemption"
+        ]
+      },
+      "post": {
+        "description": "The holder of the persons is found or created. The device creates the id, so the same request can be sent again: it answers 200 with the stored year.",
+        "operationId": "createYear",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExemptionYearCreateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same request was received before.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionYearDetailDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionYearDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `id: CLIENT_ID_OUT_OF_WINDOW`, `personIds: PERSON_UNKNOWN`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT: the id is taken; EXEMPTION_YEAR_EXISTS: a person has a year of this tax year.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "EXEMPTION_TAX_YEAR_OUT_OF_RANGE with `minTaxYear` and `maxTaxYear`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start an exemption year for one person (single) or two (joint)",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
+    "/api/exemption-years/{id}": {
+      "get": {
+        "description": "Without usage sums for now; they come with the usages.",
+        "operationId": "readYear",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionYearDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such exemption year, or one of another household (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One exemption year with its orders and allowance",
+        "tags": [
+          "exemption"
+        ]
+      },
+      "delete": {
+        "description": "For good, without undo. The holder stays.",
+        "operationId": "deleteYear",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such exemption year, or one of another household (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EXEMPTION_YEAR_HAS_ORDERS: delete the orders first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete an exemption year without orders",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
+    "/api/exemption-allowances": {
+      "get": {
+        "description": "A row applies from its tax year until a later row: the allowance of a year is the latest row whose tax year is not after it (`exemptionAllowanceCents()` in `@fintrack/shared`).",
+        "operationId": "listAllowances",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExemptionAllowanceDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The allowance rows, oldest first",
+        "tags": [
+          "exemption"
+        ]
+      }
     }
   },
   "info": {
@@ -8246,6 +8638,273 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "ExemptionHolderPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ExemptionHolderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "householdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment": {
+            "type": "string",
+            "enum": [
+              "single",
+              "joint"
+            ]
+          },
+          "persons": {
+            "description": "One person, or two for a couple.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExemptionHolderPersonDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "householdId",
+          "assessment",
+          "persons"
+        ]
+      },
+      "ExemptionYearDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "householdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "taxYear": {
+            "type": "integer"
+          },
+          "holder": {
+            "$ref": "#/components/schemas/ExemptionHolderDto"
+          },
+          "allowanceCents": {
+            "type": "integer",
+            "description": "The allowance of the tax year for the holder’s assessment."
+          },
+          "distributedCents": {
+            "type": "integer",
+            "description": "The sum of the orders."
+          },
+          "orderCount": {
+            "type": "integer"
+          },
+          "rolledOver": {
+            "type": "boolean",
+            "description": "The orders were taken over into the next tax year."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "householdId",
+          "taxYear",
+          "holder",
+          "allowanceCents",
+          "distributedCents",
+          "orderCount",
+          "rolledOver",
+          "createdAt"
+        ]
+      },
+      "ExemptionYearCreateRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A UUID v7 created on the device, its time at most 24 hours away from the time of the server (field error CLIENT_ID_OUT_OF_WINDOW)."
+          },
+          "taxYear": {
+            "type": "integer",
+            "description": "From 2009 to the current year, the next year from 1 October (Europe/Berlin); otherwise 422 EXEMPTION_TAX_YEAR_OUT_OF_RANGE."
+          },
+          "personIds": {
+            "minItems": 1,
+            "maxItems": 2,
+            "description": "One person (single assessment) or two different persons (joint) of the household (field error PERSON_UNKNOWN).",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "taxYear",
+          "personIds"
+        ]
+      },
+      "ExemptionOrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "householdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exemptionYearId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bankKey": {
+            "type": "string",
+            "enum": [
+              "sparkasse",
+              "volksbank",
+              "deutsche-bank",
+              "commerzbank",
+              "dkb",
+              "comdirect",
+              "n26",
+              "trade-republic",
+              "postbank",
+              "santander",
+              "ing",
+              "consorsbank",
+              "targobank",
+              "hypovereinsbank",
+              "1822direkt",
+              "scalable-capital"
+            ],
+            "nullable": true,
+            "description": "Exactly one of `bankKey` and `bankName` is set."
+          },
+          "bankName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "householdId",
+          "exemptionYearId",
+          "bankKey",
+          "bankName",
+          "amountCents",
+          "createdAt"
+        ]
+      },
+      "ExemptionYearDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "householdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "taxYear": {
+            "type": "integer"
+          },
+          "holder": {
+            "$ref": "#/components/schemas/ExemptionHolderDto"
+          },
+          "allowanceCents": {
+            "type": "integer",
+            "description": "The allowance of the tax year for the holder’s assessment."
+          },
+          "distributedCents": {
+            "type": "integer",
+            "description": "The sum of the orders."
+          },
+          "orderCount": {
+            "type": "integer"
+          },
+          "rolledOver": {
+            "type": "boolean",
+            "description": "The orders were taken over into the next tax year."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "orders": {
+            "description": "In the order they were created. The usage sums come with the usages.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExemptionOrderDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "householdId",
+          "taxYear",
+          "holder",
+          "allowanceCents",
+          "distributedCents",
+          "orderCount",
+          "rolledOver",
+          "createdAt",
+          "orders"
+        ]
+      },
+      "ExemptionAllowanceDto": {
+        "type": "object",
+        "properties": {
+          "taxYear": {
+            "type": "integer",
+            "description": "Applies from this tax year until a later row."
+          },
+          "singleCents": {
+            "type": "integer"
+          },
+          "jointCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "taxYear",
+          "singleCents",
+          "jointCents"
         ]
       },
       "ProblemDetails": {

@@ -1,0 +1,278 @@
+import {
+  ErrorCode,
+  type ExemptionAllowanceInfo,
+  type ExemptionYearCreateRequest,
+  PERSON_UNKNOWN,
+  exemptionTaxYears,
+  isExemptionTaxYear,
+} from '@fintrack/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import { DataSource, type EntityManager } from 'typeorm';
+import { assertClientId } from '../common/client-id.js';
+import { CLOCK, type Clock } from '../common/clock.js';
+import { uuidv7 } from '../common/uuid.js';
+import { violatedUniqueConstraint } from '../database/unique-violation.js';
+import {
+  HouseholdAccess,
+  type HouseholdContext,
+  householdNotFound,
+} from '../households/access/household-access.js';
+import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
+import { ApiException, fieldError } from '../http/api-exception.js';
+import type {
+  ExemptionHolderDto,
+  ExemptionYearDetailDto,
+  ExemptionYearDto,
+} from './dto/exemption.dto.js';
+import { ExemptionReader, readAllowances } from './exemption-reader.js';
+import { requireOwningHousehold } from './owning-household.js';
+
+/** A year of the household for a response; 404 if it is gone. */
+export async function requireYear(
+  reader: ExemptionReader,
+  id: string,
+): Promise<ExemptionYearDetailDto> {
+  const year = await reader.year(id);
+  if (year === undefined) throw householdNotFound();
+  return year;
+}
+
+const idConflict = () => new ApiException(409, ErrorCode.ID_CONFLICT);
+export const yearExists = () => new ApiException(409, ErrorCode.EXEMPTION_YEAR_EXISTS);
+
+/** Sorted, so two lists of the same persons compare equal. */
+export const personSet = (personIds: readonly string[]) =>
+  personIds.map((id) => id.toLowerCase()).sort();
+
+/**
+ * What a write that broke a unique rule means. The household lock makes writes wait for each other,
+ * so these are the last line behind the checks of the services.
+ */
+export function exemptionWriteError(error: unknown): unknown {
+  switch (violatedUniqueConstraint(error)) {
+    case 'pk_exemption_year':
+    case 'pk_exemption_order':
+      return idConflict();
+    case 'uq_exemption_year_person_person_id_tax_year':
+    case 'uq_exemption_year_holder_id_tax_year':
+      return yearExists();
+    case 'uq_exemption_order_exemption_year_id_bank':
+      return new ApiException(409, ErrorCode.EXEMPTION_BANK_TAKEN);
+    default:
+      return error;
+  }
+}
+
+/**
+ * The exemption years of the managing user's private household and what they need: holders and
+ * allowances (S09, B15; ADR 0002, ADR 0027). Writes hold the lock of the household row, after the
+ * access was checked again (ADR 0011).
+ */
+@Injectable()
+export class ExemptionYearsService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly access: HouseholdAccess,
+    private readonly records: RecordAccess,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
+
+  /** Every allowance row; the latest one up to a tax year applies to it. */
+  allowances(): Promise<ExemptionAllowanceInfo[]> {
+    return readAllowances(this.dataSource.manager);
+  }
+
+  /** The holders of the household with their persons. */
+  holders({ householdId, membership }: HouseholdContext): Promise<ExemptionHolderDto[]> {
+    requireOwningHousehold(membership);
+    return new ExemptionReader(this.dataSource.manager, householdId).holders();
+  }
+
+  /** The years of the household, of one tax year or all, by tax year and age. */
+  list(
+    { householdId, membership }: HouseholdContext,
+    taxYear?: number,
+  ): Promise<ExemptionYearDto[]> {
+    requireOwningHousehold(membership);
+    return new ExemptionReader(this.dataSource.manager, householdId).years({ taxYear });
+  }
+
+  /** One year with its orders; 404 if it was deleted since the guard found it. */
+  async read({ householdId, recordId }: RecordContext): Promise<ExemptionYearDetailDto> {
+    const year = await new ExemptionReader(this.dataSource.manager, householdId).year(recordId);
+    if (year === undefined) throw householdNotFound();
+    return year;
+  }
+
+  /**
+   * Starts an exemption year for one person or a couple (S09, B15); the holder is found or created.
+   * A repeated request finds its year and creates nothing (`created: false`).
+   */
+  async create(
+    { householdId, userId }: HouseholdContext,
+    request: ExemptionYearCreateRequest,
+  ): Promise<{ year: ExemptionYearDetailDto; created: boolean }> {
+    const now = this.clock.now();
+    assertClientId(request.id, now);
+    this.assertTaxYear(request.taxYear);
+    const id = request.id.toLowerCase();
+    const personIds = personSet(request.personIds);
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        await this.access.require(userId, householdId, 'exemption.write', manager, { lock: true });
+        const reader = new ExemptionReader(manager, householdId);
+        const stored = await this.yearPersons(manager, householdId, id);
+        if (stored !== undefined) {
+          const repeated =
+            stored.taxYear === request.taxYear && stored.personIds.join() === personIds.join();
+          if (!repeated) throw idConflict();
+          return { year: await requireYear(reader, id), created: false };
+        }
+        await this.assertPersons(manager, householdId, personIds);
+        if (await this.haveYear(manager, householdId, personIds, request.taxYear)) {
+          throw yearExists();
+        }
+        const holderId = await this.holderFor(manager, householdId, userId, request.personIds);
+        await manager.query(
+          `INSERT INTO exemption_year (id, household_id, holder_id, tax_year, created_at)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [id, householdId, holderId, request.taxYear, now],
+        );
+        await this.insertYearPersons(manager, householdId, id, request.taxYear, personIds);
+        return { year: await requireYear(reader, id), created: true };
+      });
+    } catch (error) {
+      throw exemptionWriteError(error);
+    }
+  }
+
+  /** Deletes a year without orders, for good (B15: “delete them first”). The holder stays. */
+  async delete(record: RecordContext): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await this.records.requireLocked(record, 'exemption.write', manager);
+      const { householdId, recordId: id } = record;
+      const orders = (await manager.query(
+        'SELECT 1 FROM exemption_order WHERE household_id = $1 AND exemption_year_id = $2 LIMIT 1',
+        [householdId, id],
+      )) as unknown[];
+      if (orders.length > 0) throw new ApiException(409, ErrorCode.EXEMPTION_YEAR_HAS_ORDERS);
+      await manager.query('DELETE FROM exemption_year WHERE household_id = $1 AND id = $2', [
+        householdId,
+        id,
+      ]);
+    });
+  }
+
+  /** 422 unless the tax year can be chosen now (ADR 0027, point 2). */
+  assertTaxYear(taxYear: number): void {
+    const now = this.clock.now();
+    if (!isExemptionTaxYear(taxYear, now)) {
+      const { min, max } = exemptionTaxYears(now);
+      throw new ApiException(422, ErrorCode.EXEMPTION_TAX_YEAR_OUT_OF_RANGE, {
+        minTaxYear: min,
+        maxTaxYear: max,
+      });
+    }
+  }
+
+  /** The tax year and the sorted persons of a stored year of the household. */
+  async yearPersons(
+    manager: EntityManager,
+    householdId: string,
+    id: string,
+  ): Promise<{ taxYear: number; personIds: string[] } | undefined> {
+    const rows = (await manager.query(
+      `SELECT y.tax_year, p.person_id
+         FROM exemption_year y
+         JOIN exemption_year_person p ON p.exemption_year_id = y.id
+        WHERE y.household_id = $1 AND y.id = $2
+        ORDER BY p.person_id`,
+      [householdId, id],
+    )) as { tax_year: number; person_id: string }[];
+    const [first] = rows;
+    if (first === undefined) {
+      // A year of another household: its id is taken all the same.
+      const elsewhere = (await manager.query('SELECT 1 FROM exemption_year WHERE id = $1', [
+        id,
+      ])) as unknown[];
+      return elsewhere.length > 0 ? { taxYear: Number.NaN, personIds: [] } : undefined;
+    }
+    return { taxYear: first.tax_year, personIds: rows.map((row) => row.person_id) };
+  }
+
+  /** 400 `personIds: PERSON_UNKNOWN` unless every person is in the household. */
+  async assertPersons(
+    manager: EntityManager,
+    householdId: string,
+    personIds: readonly string[],
+  ): Promise<void> {
+    const [row] = (await manager.query(
+      'SELECT count(*)::int AS known FROM person WHERE household_id = $1 AND id = ANY($2::uuid[])',
+      [householdId, personIds],
+    )) as { known: number }[];
+    if (row?.known !== personIds.length) throw fieldError('personIds', PERSON_UNKNOWN);
+  }
+
+  /** Whether one of the persons has a year of the tax year, other than `exceptYearId`. */
+  async haveYear(
+    manager: EntityManager,
+    householdId: string,
+    personIds: readonly string[],
+    taxYear: number,
+    exceptYearId: string | null = null,
+  ): Promise<boolean> {
+    const rows = (await manager.query(
+      `SELECT 1 FROM exemption_year_person
+        WHERE household_id = $1 AND person_id = ANY($2::uuid[]) AND tax_year = $3
+          AND exemption_year_id IS DISTINCT FROM $4::uuid
+        LIMIT 1`,
+      [householdId, personIds, taxYear, exceptYearId],
+    )) as unknown[];
+    return rows.length > 0;
+  }
+
+  /**
+   * The holder of exactly these persons, created if there is none. The first person given is the
+   * holder's first person; a found holder keeps its order.
+   */
+  async holderFor(
+    manager: EntityManager,
+    householdId: string,
+    userId: string,
+    personIds: readonly string[],
+  ): Promise<string> {
+    const [person, partner = null] = personIds.map((id) => id.toLowerCase()) as [string, string?];
+    const [found] = (await manager.query(
+      `SELECT id FROM exemption_holder
+        WHERE household_id = $1
+          AND least(person_id, partner_person_id) = least($2::uuid, $3::uuid)
+          AND greatest(person_id, partner_person_id) = greatest($2::uuid, $3::uuid)`,
+      [householdId, person, partner],
+    )) as { id: string }[];
+    if (found !== undefined) return found.id;
+    const now = this.clock.now();
+    const id = uuidv7(now);
+    await manager.query(
+      `INSERT INTO exemption_holder (id, household_id, person_id, partner_person_id, created_by,
+                                     created_at)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [id, householdId, person, partner, userId, now],
+    );
+    return id;
+  }
+
+  /** The rows that tie the persons to their year (checked against the holder at the commit). */
+  async insertYearPersons(
+    manager: EntityManager,
+    householdId: string,
+    yearId: string,
+    taxYear: number,
+    personIds: readonly string[],
+  ): Promise<void> {
+    await manager.query(
+      `INSERT INTO exemption_year_person (household_id, exemption_year_id, person_id, tax_year)
+       SELECT $1, $2, person_id, $3 FROM unnest($4::uuid[]) AS person_id`,
+      [householdId, yearId, taxYear, personIds],
+    );
+  }
+}
