@@ -1,13 +1,30 @@
 import {
+  EXEMPTION_USAGE_FILTER_MAX_VALUES,
   EXEMPTION_USAGE_NOTE_MAX_LENGTH,
   type ExemptionUsageCreateRequest,
   type ExemptionUsageInfo,
+  type ExemptionUsagePage,
 } from '@fintrack/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
 import { noteText } from '../../bookings/dto/booking-write.dto.js';
-import { CalendarDate, MaxCodePoints, OneLine } from '../../http/dto-fields.js';
+import {
+  CalendarDate,
+  IfPresent,
+  MAX_PAGE,
+  MaxCodePoints,
+  OneLine,
+} from '../../http/dto-fields.js';
 import { MAX_ORDER_CENTS } from './exemption.dto.js';
 
 export class ExemptionUsageDto implements ExemptionUsageInfo {
@@ -39,6 +56,72 @@ export class ExemptionUsageDto implements ExemptionUsageInfo {
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
+}
+
+export class ExemptionUsagePageDto implements ExemptionUsagePage {
+  @ApiProperty({ type: [ExemptionUsageDto] })
+  items!: ExemptionUsageDto[];
+
+  @ApiProperty()
+  total!: number;
+
+  @ApiProperty()
+  page!: number;
+
+  @ApiProperty()
+  pageSize!: number;
+
+  @ApiProperty({
+    type: 'integer',
+    description: 'The sum of every usage the filter matches, of all pages.',
+  })
+  sumCents!: number;
+}
+
+/** For `@Transform()`: a query parameter that may be repeated, always as a list. */
+const list = ({ value }: { value: unknown }) => (value === undefined ? value : [value].flat());
+
+const repeatable = `May be repeated, at most ${EXEMPTION_USAGE_FILTER_MAX_VALUES} times; a usage matches one of the values.`;
+
+export class ExemptionUsageListQueryDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: MAX_PAGE, default: 1 })
+  @IfPresent()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_PAGE)
+  page?: number;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 10 })
+  @IfPresent()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize?: number;
+
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    description: `An order of the year. ${repeatable} An order of another year or household answers 404.`,
+  })
+  @IfPresent()
+  @Transform(list)
+  @ArrayMaxSize(EXEMPTION_USAGE_FILTER_MAX_VALUES)
+  @IsUUID(undefined, { each: true })
+  orderId?: string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$',
+    description: `The month of the usage day, \`YYYY-MM\`. ${repeatable}`,
+  })
+  @IfPresent()
+  @Transform(list)
+  @ArrayMaxSize(EXEMPTION_USAGE_FILTER_MAX_VALUES)
+  @IsString({ each: true })
+  @Matches(/^[0-9]{4}-(0[1-9]|1[0-2])$/, { each: true })
+  month?: string[];
 }
 
 const NOTE_DESCRIPTION = `Up to ${EXEMPTION_USAGE_NOTE_MAX_LENGTH} characters on one line, without control characters. Stored trimmed; empty is \`null\`.`;

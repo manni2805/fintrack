@@ -28,6 +28,8 @@ describe('exemption usages', () => {
     t
       .send(user, 'post', `/exemption-orders/${order}/usages`)
       .send({ id: t.newId(), amountCents: 1_000, usageDate: '2026-03-31', ...values });
+  const list = (query = '', user: ExemptionUser = 'manager', year = yearId) =>
+    t.send(user, 'get', `/exemption-years/${year}/usages${query}`);
   const read = (id: string, user: ExemptionUser = 'manager') =>
     t.send(user, 'get', `/exemption-usages/${id}`);
   const expectProblem = (response: Response, status: number, code: string) => {
@@ -215,6 +217,107 @@ describe('exemption usages', () => {
       ]);
       expect(responses.map((response) => response.status).sort()).toEqual([201, 422]);
       expect(await stored()).toHaveLength(1);
+    });
+  });
+
+  describe('GET /api/exemption-years/:id/usages', () => {
+    it('pages the usages of the year, newest day first, then the newest record', async () => {
+      const other = await t.createOrder(yearId, { bankKey: 'dkb', amountCents: 50_000 });
+      const [march, june, sameDay] = await createAll([
+        { usageDate: '2026-03-31', amountCents: 9_640 },
+        { usageDate: '2026-06-30', amountCents: 10_410 },
+        { usageDate: '2026-03-31', amountCents: 100 },
+      ]);
+      const [dividend] = await createAll([{ usageDate: '2026-09-15', amountCents: 4_175 }], other);
+      const first = await list('?pageSize=3');
+      expect(first.status).toBe(200);
+      expect(first.body).toMatchObject({ total: 4, page: 1, pageSize: 3, sumCents: 24_325 });
+      expect(first.body.items.map((item: { id: string }) => item.id)).toEqual([
+        dividend,
+        june,
+        sameDay,
+      ]);
+      expect(first.body.items[0]).toEqual({
+        id: dividend,
+        householdId: t.hid(),
+        orderId: other,
+        amountCents: 4_175,
+        usageDate: '2026-09-15',
+        note: null,
+        accountId: null,
+        createdAt: expect.any(String),
+      });
+      const second = await list('?pageSize=3&page=2');
+      expect(second.body.items.map((item: { id: string }) => item.id)).toEqual([march]);
+      expect(second.body.sumCents).toBe(24_325);
+    });
+
+    it('filters by orders and months, any of each', async () => {
+      const other = await t.createOrder(yearId, { bankKey: 'dkb' });
+      const [march, june] = await createAll([
+        { usageDate: '2026-03-31', amountCents: 100 },
+        { usageDate: '2026-06-30', amountCents: 200 },
+      ]);
+      const [otherMarch] = await createAll([{ usageDate: '2026-03-15', amountCents: 400 }], other);
+      const ids = (response: Response) =>
+        response.body.items.map((item: { id: string }) => item.id);
+      expect(ids(await list(`?orderId=${orderId}`))).toEqual([june, march]);
+      expect(ids(await list('?month=2026-03'))).toEqual([march, otherMarch]);
+      const both = await list(`?orderId=${orderId}&orderId=${other}&month=2026-03&month=2026-06`);
+      expect(ids(both)).toEqual([june, march, otherMarch]);
+      expect((await list(`?orderId=${other}&month=2026-06`)).body).toMatchObject({
+        items: [],
+        total: 0,
+        sumCents: 0,
+      });
+    });
+
+    it('answers an empty page for a year without usages', async () => {
+      expect((await list()).body).toEqual({
+        items: [],
+        total: 0,
+        page: 1,
+        pageSize: 10,
+        sumCents: 0,
+      });
+    });
+
+    it.each<[string, string, Record<string, string>]>([
+      ['a month without its year', '?month=03', { month: 'MATCHES' }],
+      ['month 13', '?month=2026-13', { month: 'MATCHES' }],
+      ['an order that is no UUID', '?orderId=ing', { orderId: 'IS_UUID' }],
+      ['page 0', '?page=0', { page: 'MIN' }],
+      ['a page of 101', '?pageSize=101', { pageSize: 'MAX' }],
+      ['an unknown filter', '?accountId=x', { accountId: 'UNKNOWN_FIELD' }],
+    ])('refuses %s', async (_, query, errors) => {
+      const response = await list(query);
+      expect(response.status).toBe(400);
+      expect(fieldCodes(response)).toEqual(errors);
+    });
+
+    it('answers 404 for an order of another year or household in the filter', async () => {
+      const otherYear = await t.createYear('manager', [t.ownPersons.manager], 2025);
+      const otherYearOrder = await t.createOrder(otherYear);
+      const strangerOrder = await t.createOrder(await t.createYear('stranger'), {}, 'stranger');
+      for (const id of [otherYearOrder, strangerOrder, randomUUID()]) {
+        expectProblem(await list(`?orderId=${id}`), 404, ErrorCode.NOT_FOUND);
+      }
+    });
+
+    it('answers 401 without a session', async () => {
+      expectProblem(
+        await t.anonymous('get', `/exemption-years/${yearId}/usages`),
+        401,
+        ErrorCode.UNAUTHENTICATED,
+      );
+    });
+
+    it('answers 404 for a year of another household', async () => {
+      await createAll([{}]);
+      const strangerYear = await t.createYear('stranger');
+      expectProblem(await list('', 'manager', strangerYear), 404, ErrorCode.NOT_FOUND);
+      expectProblem(await list('', 'member'), 404, ErrorCode.NOT_FOUND);
+      expectProblem(await list('', 'stranger'), 404, ErrorCode.NOT_FOUND);
     });
   });
 

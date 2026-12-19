@@ -12,7 +12,11 @@ import { violatedUniqueConstraint } from '../database/unique-violation.js';
 import { householdNotFound } from '../households/access/household-access.js';
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
-import type { ExemptionUsageDto } from './dto/usage.dto.js';
+import type {
+  ExemptionUsageDto,
+  ExemptionUsageListQueryDto,
+  ExemptionUsagePageDto,
+} from './dto/usage.dto.js';
 import { ExemptionYearsService } from './exemption-years.service.js';
 
 interface UsageRow {
@@ -72,6 +76,58 @@ export class ExemptionUsagesService {
     private readonly years: ExemptionYearsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
+
+  /**
+   * One page of the active usages of a year, newest day first, then the newest record, with the sum
+   * of all pages. The filters combine with AND, the values of one filter with OR; an order that is
+   * not one of the year answers 404, like a path.
+   */
+  async list(
+    { householdId, recordId: yearId }: RecordContext,
+    filter: ExemptionUsageListQueryDto,
+  ): Promise<ExemptionUsagePageDto> {
+    const manager = this.dataSource.manager;
+    const orderIds = [...new Set((filter.orderId ?? []).map((id) => id.toLowerCase()))];
+    if (orderIds.length > 0) {
+      const [known] = (await manager.query(
+        `SELECT count(*)::int AS count FROM exemption_order
+          WHERE household_id = $1 AND exemption_year_id = $2 AND id = ANY($3::uuid[])`,
+        [householdId, yearId, orderIds],
+      )) as { count: number }[];
+      if (known?.count !== orderIds.length) throw householdNotFound();
+    }
+    const where = `u.household_id = $1 AND u.deleted_at IS NULL
+        AND u.order_id IN (SELECT o.id FROM exemption_order o
+                            WHERE o.household_id = $1 AND o.exemption_year_id = $2)
+        AND ($3::uuid[] IS NULL OR u.order_id = ANY($3::uuid[]))
+        AND ($4::text[] IS NULL OR to_char(u.usage_date, 'YYYY-MM') = ANY($4::text[]))`;
+    const parameters = [
+      householdId,
+      yearId,
+      orderIds.length > 0 ? orderIds : null,
+      filter.month ?? null,
+    ];
+    const [totals] = (await manager.query(
+      `SELECT count(*)::int AS total, coalesce(sum(u.amount_cents), 0)::text AS sum_cents
+         FROM exemption_usage u WHERE ${where}`,
+      parameters,
+    )) as { total: number; sum_cents: string }[];
+    const page = filter.page ?? 1;
+    const pageSize = filter.pageSize ?? 10;
+    const rows = (await manager.query(
+      `SELECT ${USAGE_COLUMNS} FROM exemption_usage u WHERE ${where}
+        ORDER BY u.usage_date DESC, u.created_at DESC, u.id DESC
+        OFFSET $5 LIMIT $6`,
+      [...parameters, (page - 1) * pageSize, pageSize],
+    )) as UsageRow[];
+    return {
+      items: rows.map(usageDto),
+      total: totals?.total ?? 0,
+      page,
+      pageSize,
+      sumCents: Number(totals?.sum_cents ?? 0),
+    };
+  }
 
   /** One usage; 404 if it was deleted since the guard found it. */
   read({ householdId, recordId }: RecordContext): Promise<ExemptionUsageDto> {

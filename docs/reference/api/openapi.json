@@ -6089,6 +6089,116 @@
         ]
       }
     },
+    "/api/exemption-years/{id}/usages": {
+      "get": {
+        "description": "Then the newest record, then the id. Filters `orderId` and `month` (`YYYY-MM`) may be repeated; they combine with AND, their values with OR. `sumCents` is the sum of every usage the filter matches.",
+        "operationId": "listUsages",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "orderId",
+            "required": false,
+            "in": "query",
+            "description": "An order of the year. May be repeated, at most 100 times; a usage matches one of the values. An order of another year or household answers 404.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "The month of the usage day, `YYYY-MM`. May be repeated, at most 100 times; a usage matches one of the values.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+              }
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionUsagePageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: page, pageSize, orderId, month (`MATCHES`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such exemption year, one of another household, or an order in the filter that is not one of the year.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The usages of the year’s orders, paged, newest day first",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
     "/api/exemption-allowances": {
       "get": {
         "description": "A row applies from its tax year until a later row: the allowance of a year is the latest row whose tax year is not after it (`exemptionAllowanceCents()` in `@fintrack/shared`).",
@@ -9615,6 +9725,89 @@
           "amountCents"
         ]
       },
+      "ExemptionUsageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "householdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "usageDate": {
+            "type": "string",
+            "format": "date",
+            "description": "A day in the tax year of the order’s year."
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 140
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The account the money came to; `null` once that account is deleted."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "householdId",
+          "orderId",
+          "amountCents",
+          "usageDate",
+          "note",
+          "accountId",
+          "createdAt"
+        ]
+      },
+      "ExemptionUsagePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExemptionUsageDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "sumCents": {
+            "type": "integer",
+            "description": "The sum of every usage the filter matches, of all pages."
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sumCents"
+        ]
+      },
       "ExemptionAllowanceDto": {
         "type": "object",
         "properties": {
@@ -9711,58 +9904,6 @@
           "id",
           "amountCents",
           "usageDate"
-        ]
-      },
-      "ExemptionUsageDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "householdId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "orderId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "amountCents": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 99999999999
-          },
-          "usageDate": {
-            "type": "string",
-            "format": "date",
-            "description": "A day in the tax year of the order’s year."
-          },
-          "note": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 140
-          },
-          "accountId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "The account the money came to; `null` once that account is deleted."
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "householdId",
-          "orderId",
-          "amountCents",
-          "usageDate",
-          "note",
-          "accountId",
-          "createdAt"
         ]
       },
       "ProblemDetails": {
