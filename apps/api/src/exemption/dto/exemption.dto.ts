@@ -6,6 +6,7 @@ import {
   EXEMPTION_FIRST_TAX_YEAR,
   type ExemptionAllowanceInfo,
   type ExemptionAssessment,
+  type ExemptionBanksResponse,
   type ExemptionHolderInfo,
   type ExemptionHolderPerson,
   type ExemptionOrderCreateRequest,
@@ -60,6 +61,16 @@ export class ExemptionHolderPersonDto implements ExemptionHolderPerson {
 
   @ApiProperty({ maxLength: PERSON_NAME_MAX_LENGTH })
   name!: string;
+}
+
+export class ExemptionBanksResponseDto implements ExemptionBanksResponse {
+  @ApiProperty({
+    type: [String],
+    enum: BANK_KEYS,
+    description:
+      'The banks of the accounts the user may see in any of their households (as in the accounts list), each once, by key. Only keys: no accounts, names, amounts or households.',
+  })
+  bankKeys!: BankKey[];
 }
 
 export class ExemptionHolderDto implements ExemptionHolderInfo {

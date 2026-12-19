@@ -305,3 +305,11 @@ export function reachesExemptionNotice(
 ): boolean {
   return !atNotice(before) && atNotice(after);
 }
+
+/**
+ * `GET /api/households/:hid/exemption-banks`: the banks of the catalogue that B12 offers first,
+ * those of every account the user may see in any of their households. Only the keys, by key.
+ */
+export interface ExemptionBanksResponse {
+  bankKeys: BankKey[];
+}

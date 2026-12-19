@@ -5484,6 +5484,58 @@
         ]
       }
     },
+    "/api/households/{hid}/exemption-banks": {
+      "get": {
+        "description": "The bank keys of every account the user may see in any of their households (as in the accounts list), each once, by key. Only the keys.",
+        "operationId": "listBanks",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionBanksResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The banks B12 offers first",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
     "/api/households/{hid}/exemption-years": {
       "get": {
         "description": "By tax year, then age. Not paged.",
@@ -9731,6 +9783,39 @@
           "householdId",
           "assessment",
           "persons"
+        ]
+      },
+      "ExemptionBanksResponseDto": {
+        "type": "object",
+        "properties": {
+          "bankKeys": {
+            "type": "array",
+            "description": "The banks of the accounts the user may see in any of their households (as in the accounts list), each once, by key. Only keys: no accounts, names, amounts or households.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sparkasse",
+                "volksbank",
+                "deutsche-bank",
+                "commerzbank",
+                "dkb",
+                "comdirect",
+                "n26",
+                "trade-republic",
+                "postbank",
+                "santander",
+                "ing",
+                "consorsbank",
+                "targobank",
+                "hypovereinsbank",
+                "1822direkt",
+                "scalable-capital"
+              ]
+            }
+          }
+        },
+        "required": [
+          "bankKeys"
         ]
       },
       "ExemptionYearDto": {

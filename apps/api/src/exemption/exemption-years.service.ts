@@ -4,7 +4,9 @@ import {
   type ExemptionYearCreateRequest,
   PERSON_UNKNOWN,
   assessmentOf,
+  canPerform,
   exemptionTaxYears,
+  isBankKey,
   isExemptionTaxYear,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -16,11 +18,15 @@ import { violatedUniqueConstraint } from '../database/unique-violation.js';
 import {
   HouseholdAccess,
   type HouseholdContext,
+  MEMBERSHIP_COLUMNS,
+  type MembershipRow,
   householdNotFound,
+  membershipOf,
 } from '../households/access/household-access.js';
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
 import type {
+  ExemptionBanksResponseDto,
   ExemptionHolderDto,
   ExemptionYearDetailDto,
   ExemptionYearDto,
@@ -87,6 +93,32 @@ export class ExemptionYearsService {
   holders({ householdId, membership }: HouseholdContext): Promise<ExemptionHolderDto[]> {
     requireOwningHousehold(membership);
     return new ExemptionReader(this.dataSource.manager, householdId).holders();
+  }
+
+  /**
+   * The banks B12 offers first (ADR 0027, point 4): the bank keys of every account the user may see
+   * in any of their households, as the accounts list decides (`accounts.read`: the accounts shared
+   * or the user an admin). Accounts without a bank of the catalogue are left out.
+   */
+  async banks({ membership, userId }: HouseholdContext): Promise<ExemptionBanksResponseDto> {
+    requireOwningHousehold(membership);
+    const memberships = (await this.dataSource.query(
+      `SELECT h.id, ${MEMBERSHIP_COLUMNS}
+         FROM household_member m JOIN household h ON h.id = m.household_id
+        WHERE m.user_id = $1`,
+      [userId],
+    )) as (MembershipRow & { id: string })[];
+    const visible = memberships
+      .filter((row) => canPerform(membershipOf(row), 'accounts.read'))
+      .map(({ id }) => id);
+    const rows = (await this.dataSource.query(
+      `SELECT bank_key FROM account
+        WHERE household_id = ANY($1::uuid[]) AND bank_key IS NOT NULL
+        GROUP BY bank_key
+        ORDER BY bank_key COLLATE "C"`,
+      [visible],
+    )) as { bank_key: string }[];
+    return { bankKeys: rows.map(({ bank_key }) => bank_key).filter(isBankKey) };
   }
 
   /** The years of the household, of one tax year or all, by tax year and age. */

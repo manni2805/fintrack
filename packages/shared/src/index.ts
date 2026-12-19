@@ -130,6 +130,7 @@ export type {
   ExemptionOrderCreateRequest,
   ExemptionOrderInfo,
   ExemptionOrderUse,
+  ExemptionBanksResponse,
   ExemptionOrderUpdateRequest,
   ExemptionUsageCreateRequest,
   ExemptionUsageInfo,
