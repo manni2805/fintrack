@@ -1,5 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, Patch } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Res } from '@nestjs/common';
 import {
+  ApiCreatedResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -7,6 +8,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import {
   CurrentRecord,
   RecordAction,
@@ -14,7 +16,13 @@ import {
 } from '../households/access/record-access.js';
 import { csrfInvalid, unauthenticated } from '../households/responses.js';
 import { problemResponse } from '../openapi/problem-response.js';
-import { ExemptionYearDetailDto, ExemptionYearUpdateRequestDto } from './dto/exemption.dto.js';
+import {
+  ExemptionOrderCreateRequestDto,
+  ExemptionOrderDto,
+  ExemptionYearDetailDto,
+  ExemptionYearUpdateRequestDto,
+} from './dto/exemption.dto.js';
+import { ExemptionOrdersService } from './exemption-orders.service.js';
 import { ExemptionYearsService } from './exemption-years.service.js';
 
 export const yearNotFound = problemResponse(
@@ -26,7 +34,10 @@ export const yearNotFound = problemResponse(
 @ApiParam({ name: 'id', format: 'uuid' })
 @Controller('exemption-years/:id')
 export class ExemptionYearsController {
-  constructor(private readonly years: ExemptionYearsService) {}
+  constructor(
+    private readonly years: ExemptionYearsService,
+    private readonly orders: ExemptionOrdersService,
+  ) {}
 
   @Get()
   @RecordAction('exemptionYear', 'exemption.read')
@@ -90,5 +101,45 @@ export class ExemptionYearsController {
   })
   deleteYear(@CurrentRecord() year: RecordContext): Promise<void> {
     return this.years.delete(year);
+  }
+
+  @Post('orders')
+  @RecordAction('exemptionYear', 'exemption.write')
+  @ApiOperation({
+    summary: 'Create an exemption order of the year at one bank',
+    description:
+      'The device creates the id, so the same request can be sent again: it answers 200 with the stored order. One order per bank and year; the orders together at most the allowance.',
+  })
+  @ApiCreatedResponse({ type: ExemptionOrderDto })
+  @ApiOkResponse({ type: ExemptionOrderDto, description: 'The same request was received before.' })
+  @ApiResponse({
+    status: 400,
+    ...problemResponse(
+      'VALIDATION_FAILED; field errors `id: CLIENT_ID_OUT_OF_WINDOW`, `bankKey: IS_NOT_EMPTY`, `bankName: BANK_KEY_AND_NAME`.',
+    ),
+  })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...csrfInvalid })
+  @ApiResponse({ status: 404, ...yearNotFound })
+  @ApiResponse({
+    status: 409,
+    ...problemResponse(
+      'ID_CONFLICT: the id is taken; EXEMPTION_BANK_TAKEN: the year has an order at this bank.',
+    ),
+  })
+  @ApiResponse({
+    status: 422,
+    ...problemResponse(
+      'EXEMPTION_ALLOWANCE_EXCEEDED with `allowanceCents` and `distributedCents` (the sum with the new order).',
+    ),
+  })
+  async createOrder(
+    @CurrentRecord() year: RecordContext,
+    @Body() dto: ExemptionOrderCreateRequestDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<ExemptionOrderDto> {
+    const { order, created } = await this.orders.create(year, dto);
+    response.status(created ? 201 : 200);
+    return order;
   }
 }

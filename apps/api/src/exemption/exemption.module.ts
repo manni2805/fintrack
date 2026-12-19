@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { HouseholdAccessModule } from '../households/access/household-access.module.js';
 import { ExemptionAllowancesController } from './exemption-allowances.controller.js';
+import { ExemptionOrdersController } from './exemption-orders.controller.js';
+import { ExemptionOrdersService } from './exemption-orders.service.js';
 import { ExemptionYearsController } from './exemption-years.controller.js';
 import { ExemptionYearsService } from './exemption-years.service.js';
 import { HouseholdExemptionController } from './household-exemption.controller.js';
@@ -20,7 +22,8 @@ import { PersonsService } from './persons.service.js';
     HouseholdExemptionController,
     ExemptionYearsController,
     ExemptionAllowancesController,
+    ExemptionOrdersController,
   ],
-  providers: [PersonsService, ExemptionYearsService],
+  providers: [PersonsService, ExemptionYearsService, ExemptionOrdersService],
 })
 export class ExemptionModule {}

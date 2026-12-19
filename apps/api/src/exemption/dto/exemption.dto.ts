@@ -8,28 +8,37 @@ import {
   type ExemptionAssessment,
   type ExemptionHolderInfo,
   type ExemptionHolderPerson,
+  type ExemptionOrderCreateRequest,
   type ExemptionOrderInfo,
+  type ExemptionOrderUpdateRequest,
   type ExemptionYearCreateRequest,
   type ExemptionYearDetail,
   type ExemptionYearInfo,
   type ExemptionYearUpdateRequest,
   PERSON_NAME_MAX_LENGTH,
 } from '@fintrack/shared';
-import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional, PartialType, PickType } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
   ArrayUnique,
   IsArray,
+  IsIn,
   IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
   IsUUID,
   Max,
   Min,
 } from 'class-validator';
-import { IfPresent } from '../../http/dto-fields.js';
+import { IfPresent, MaxCodePoints, OneLine, trimmed } from '../../http/dto-fields.js';
 
 const BANK_KEYS = BANKS.map((bank) => bank.key);
+
+/** The largest amount the database takes; the allowance limits an order long before. */
+export const MAX_ORDER_CENTS = 99_999_999_999;
 
 /** The last tax year a year can ever have (the database refuses later ones). */
 export const LAST_TAX_YEAR = 2199;
@@ -189,3 +198,61 @@ export class ExemptionYearCreateRequestDto implements ExemptionYearCreateRequest
 export class ExemptionYearUpdateRequestDto
   extends PickType(ExemptionYearCreateRequestDto, ['personIds'] as const)
   implements ExemptionYearUpdateRequest {}
+
+export class ExemptionOrderCreateRequestDto implements ExemptionOrderCreateRequest {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'A UUID v7 created on the device, its time at most 24 hours away from the time of the server (field error CLIENT_ID_OUT_OF_WINDOW).',
+  })
+  @IsUUID('7')
+  id!: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    enum: BANK_KEYS,
+    nullable: true,
+    description:
+      'A bank of the catalogue. Exactly one of `bankKey` and `bankName` (field errors `bankKey: IS_NOT_EMPTY`, `bankName: BANK_KEY_AND_NAME`).',
+  })
+  @IsOptional()
+  @IsIn(BANK_KEYS)
+  bankKey?: BankKey | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    minLength: 1,
+    maxLength: BANK_NAME_MAX_LENGTH,
+    description: 'A bank that is not in the catalogue, stored trimmed.',
+  })
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @IsNotEmpty()
+  @MaxCodePoints(BANK_NAME_MAX_LENGTH)
+  @OneLine()
+  bankName?: string | null;
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: 1,
+    description:
+      'The orders of a year together at most its allowance (422 EXEMPTION_ALLOWANCE_EXCEEDED).',
+  })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_ORDER_CENTS)
+  amountCents!: number;
+}
+
+/**
+ * `PATCH /api/exemption-orders/:id`: only the fields to change. To switch between a bank of the
+ * catalogue and an own one, send both fields, one of them `null`.
+ */
+export class ExemptionOrderUpdateRequestDto
+  extends PartialType(
+    PickType(ExemptionOrderCreateRequestDto, ['bankKey', 'bankName', 'amountCents'] as const),
+    { skipNullProperties: false },
+  )
+  implements ExemptionOrderUpdateRequest {}

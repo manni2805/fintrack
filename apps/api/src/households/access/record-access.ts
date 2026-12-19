@@ -26,7 +26,14 @@ import {
  * is the managing user.
  */
 const RECORDS: Record<
-  'account' | 'goal' | 'rate' | 'booking' | 'restorableBooking' | 'person' | 'exemptionYear',
+  | 'account'
+  | 'goal'
+  | 'rate'
+  | 'booking'
+  | 'restorableBooking'
+  | 'person'
+  | 'exemptionYear'
+  | 'exemptionOrder',
   { table: string; ownerColumn?: string; condition?: string }
 > = {
   account: { table: 'account', ownerColumn: 'owner_id' },
@@ -36,6 +43,7 @@ const RECORDS: Record<
   restorableBooking: { table: 'booking' },
   person: { table: 'person' },
   exemptionYear: { table: 'exemption_year' },
+  exemptionOrder: { table: 'exemption_order' },
 };
 export type HouseholdRecord = keyof typeof RECORDS;
 
