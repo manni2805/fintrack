@@ -260,6 +260,8 @@ describe('exemption years', () => {
 
     it('lists the holders with their persons', async () => {
       await create({ personIds: [kim, robin] });
+      // Holders of the same millisecond have no order but their random ids.
+      t.clock.set(new Date(NOW.getTime() + 1000));
       await create({ taxYear: 2025 });
       const response = await holders();
       expect(response.status).toBe(200);

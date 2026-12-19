@@ -63,6 +63,8 @@ describe('POST /api/exemption-years/:id/rollover', () => {
   it('copies the orders into a new year of the same holder', async () => {
     const id = await createYear(2026, [me, sam]);
     await addOrder(id, { bankKey: 'ing' }, 120_000);
+    // Orders of the same millisecond have no order but their random ids.
+    t.clock.set(new Date(NOW.getTime() + 1000));
     await addOrder(id, { bankName: 'Sparda' }, 80_000);
     t.clock.set(new Date('2026-12-14T10:00:00.000Z'));
     const response = await rollover(id);
