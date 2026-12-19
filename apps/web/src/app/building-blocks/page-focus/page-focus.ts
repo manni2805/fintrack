@@ -2,11 +2,25 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, Injector, afterNextRender, inject } from '@angular/core';
 
 /** The title of a page (`ft-page-header`). */
-const TITLE = 'h1, [role="heading"][aria-level="1"]';
+export const TITLE = 'h1, [role="heading"][aria-level="1"]';
 
-/** Whether the focus is nowhere, or on something that cannot have it: disabled or leaving. */
+/**
+ * Whether the focus is nowhere, on something that cannot have it (disabled or leaving), or on the
+ * title of the page: the title only holds the focus in place of something better, so a page that
+ * puts the focus back on a row after its data may take it from there.
+ */
 export function isFocusLost({ activeElement, body }: Document): boolean {
-  return !activeElement || activeElement === body || activeElement.matches(':disabled, [inert] *');
+  return (
+    !activeElement ||
+    activeElement === body ||
+    activeElement.matches(`:disabled, [inert] *, ${TITLE}`)
+  );
+}
+
+/** Gives the title the focus without scrolling; it can be focused from here, but is no stop of the Tab key. */
+export function focusTitle(title: HTMLElement): void {
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
 }
 
 /**
@@ -25,10 +39,7 @@ export class PageFocus {
       () => {
         if (!isFocusLost(this.document)) return;
         const title = this.document.querySelector<HTMLElement>(TITLE);
-        if (!title) return;
-        // Can be focused from here, but is no stop of the Tab key.
-        title.tabIndex = -1;
-        title.focus({ preventScroll: true });
+        if (title) focusTitle(title);
       },
       { injector: this.injector },
     );

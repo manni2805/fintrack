@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { PageFocus } from './page-focus';
+import { PageFocus, isFocusLost } from './page-focus';
 
 @Component({
   selector: 'ft-test-page',
@@ -41,6 +41,14 @@ describe('PageFocus', () => {
     root.querySelector<HTMLElement>('.leaving')?.focus();
     await keep();
     expect(document.activeElement).toBe(root.querySelector('h1'));
+  });
+
+  it('counts the title as lost: it only holds the focus until the page has a better place', async () => {
+    const { root } = await render();
+    const title = root.querySelector('h1') as HTMLElement;
+    title.tabIndex = -1;
+    title.focus();
+    expect(isFocusLost(document)).toBe(true);
   });
 
   it('stays where the user is', async () => {
