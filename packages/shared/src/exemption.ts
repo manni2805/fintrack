@@ -276,3 +276,32 @@ export interface ExemptionUsageUpdateRequest {
   note?: string | null;
   accountId?: string | null;
 }
+
+/** From this share of an order on, the managing user gets `exemption80` (ADR 0026). */
+export const EXEMPTION_NOTICE_PERCENT = 80;
+
+/** How much of an order is used, in whole percent rounded down. */
+export function exemptionUsedPercent(usedCents: number, amountCents: number): number {
+  return Math.floor((usedCents * 100) / amountCents);
+}
+
+/** The used sum of an order and its amount at one moment. */
+export interface ExemptionOrderUse {
+  usedCents: number;
+  amountCents: number;
+}
+
+const atNotice = ({ usedCents, amountCents }: ExemptionOrderUse) =>
+  usedCents * 100 >= amountCents * EXEMPTION_NOTICE_PERCENT;
+
+/**
+ * Whether a change takes an order from below 80 % used to 80 % or more (integer math): a new,
+ * changed or restored usage, or a lower amount. Staying at or above writes nothing; dropping below
+ * and crossing again does.
+ */
+export function reachesExemptionNotice(
+  before: ExemptionOrderUse,
+  after: ExemptionOrderUse,
+): boolean {
+  return !atNotice(before) && atNotice(after);
+}

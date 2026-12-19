@@ -76,6 +76,7 @@ describe('isNotificationOn', () => {
       'goalDue',
       'accountAttention',
       'householdActivity',
+      'exemption80',
     ]);
     expect(
       isNotificationOn(notificationPreferences({ householdActivity: false }), 'householdActivity'),
@@ -105,12 +106,14 @@ describe('canSeeNotification (ADR 0011)', () => {
     expect(visible(member({ shareGoals: false }))).toEqual([
       'accountAttention',
       'householdActivity',
+      'exemption80',
     ]);
     expect(visible(member({ shareRates: false }))).toEqual([
       'goalDue',
       'goalReached',
       'accountAttention',
       'householdActivity',
+      'exemption80',
     ]);
   });
 
@@ -121,7 +124,13 @@ describe('canSeeNotification (ADR 0011)', () => {
       'goalDue',
       'goalReached',
       'householdActivity',
+      'exemption80',
     ]);
+  });
+
+  it('needs the tax exemption for its 80 % notification, also for an admin', () => {
+    expect(visible(member({ shareExemption: false }))).not.toContain('exemption80');
+    expect(visible(member({ role: 'admin', shareExemption: false }))).not.toContain('exemption80');
   });
 
   it('shows the household activity to every member, whatever is shared', () => {

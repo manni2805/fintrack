@@ -9288,7 +9288,8 @@
               "goalDue",
               "goalReached",
               "accountAttention",
-              "householdActivity"
+              "householdActivity",
+              "exemption80"
             ]
           },
           "params": {

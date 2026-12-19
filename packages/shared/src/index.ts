@@ -105,6 +105,7 @@ export { ErrorCode, isErrorCode } from './error-code.js';
 export {
   EXEMPTION_ASSESSMENTS,
   EXEMPTION_FIRST_TAX_YEAR,
+  EXEMPTION_NOTICE_PERCENT,
   EXEMPTION_TIME_ZONE,
   EXEMPTION_USAGE_FILTER_MAX_VALUES,
   EXEMPTION_USAGE_NOTE_MAX_LENGTH,
@@ -117,7 +118,9 @@ export {
   exemptionAllowanceCents,
   exemptionTaxYears,
   exemptionUsageDateError,
+  exemptionUsedPercent,
   isExemptionTaxYear,
+  reachesExemptionNotice,
 } from './exemption.js';
 export type {
   ExemptionAllowanceInfo,
@@ -126,6 +129,7 @@ export type {
   ExemptionHolderPerson,
   ExemptionOrderCreateRequest,
   ExemptionOrderInfo,
+  ExemptionOrderUse,
   ExemptionOrderUpdateRequest,
   ExemptionUsageCreateRequest,
   ExemptionUsageInfo,

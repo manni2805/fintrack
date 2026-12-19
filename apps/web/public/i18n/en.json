@@ -776,7 +776,8 @@
       "body": "The balance of “{accountName}” hasn’t been updated since {date}. Enter the current balance."
     },
     "exemption80": {
-      "title": "Tax exemption 80% used"
+      "title": "Tax exemption 80% used",
+      "body": "{names}: {percent} of the {taxYear} exemption order at {bank} is used."
     },
     "householdActivity": {
       "title": "Household activity",

@@ -13,6 +13,8 @@ import {
   exemptionAllowanceCents,
   exemptionTaxYears,
   exemptionUsageDateError,
+  exemptionUsedPercent,
+  reachesExemptionNotice,
   isExemptionTaxYear,
 } from './index.js';
 
@@ -112,6 +114,47 @@ describe('tax exemption (E2)', () => {
       expect(exemptionUsageDateError('2027-01-01', 2027, new Date('2026-12-31T23:30:00Z'))).toBe(
         null,
       );
+    });
+  });
+
+  describe('the 80 % notice', () => {
+    it('rounds the used percent down', () => {
+      expect([
+        exemptionUsedPercent(0, 50_000),
+        exemptionUsedPercent(39_999, 50_000),
+        exemptionUsedPercent(40_000, 50_000),
+        exemptionUsedPercent(49_999, 50_000),
+        exemptionUsedPercent(50_000, 50_000),
+      ]).toEqual([0, 79, 80, 99, 100]);
+    });
+
+    it.each<[string, [number, number], [number, number], boolean]>([
+      ['from below to exactly 80 %', [39_999, 50_000], [40_000, 50_000], true],
+      ['from 0 to 100 %', [0, 50_000], [50_000, 50_000], true],
+      ['staying below', [0, 50_000], [39_999, 50_000], false],
+      ['from 80 % on', [40_000, 50_000], [45_000, 50_000], false],
+      ['dropping below', [45_000, 50_000], [10_000, 50_000], false],
+      ['a lower order', [30_000, 50_000], [30_000, 37_500], true],
+      ['a lower order, still below', [30_000, 50_000], [30_000, 37_501], false],
+      ['a higher order', [40_000, 50_000], [40_000, 60_000], false],
+    ])('%s: %s', (_, [usedBefore, amountBefore], [usedAfter, amountAfter], reached) => {
+      expect(
+        reachesExemptionNotice(
+          { usedCents: usedBefore, amountCents: amountBefore },
+          { usedCents: usedAfter, amountCents: amountAfter },
+        ),
+      ).toBe(reached);
+    });
+
+    it('counts in integers, also for amounts near the largest', () => {
+      const amount = 99_999_999_999;
+      const at = Math.ceil((amount * 80) / 100);
+      expect(
+        reachesExemptionNotice(
+          { usedCents: at - 1, amountCents: amount },
+          { usedCents: at, amountCents: amount },
+        ),
+      ).toBe(true);
     });
   });
 

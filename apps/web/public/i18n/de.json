@@ -776,7 +776,8 @@
       "body": "Der Kontostand von „{accountName}“ ist seit dem {date} unverändert. Trag den aktuellen Stand ein."
     },
     "exemption80": {
-      "title": "Freistellung ab 80 % genutzt"
+      "title": "Freistellung ab 80 % genutzt",
+      "body": "{names}: {percent} des Freistellungsauftrags {taxYear} bei {bank} sind genutzt."
     },
     "householdActivity": {
       "title": "Aktivität im Haushalt",

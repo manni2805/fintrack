@@ -167,9 +167,9 @@ describe('notification schema', () => {
   it('accepts the 80 % of an exemption order', async () => {
     const user = await insertUser();
     const id = await insertNotification(user, await insertHousehold(user), {
-      kind: 'exemption80' as never,
-      params: { taxYear: 2026, bankKey: 'ing', personNames: ['Anna'], percent: 80 } as never,
-      target: { orderId: randomUUID() } as never,
+      kind: 'exemption80',
+      params: { taxYear: 2026, bankKey: 'ing', personNames: ['Anna'], percent: 80 },
+      target: { orderId: randomUUID() },
     });
     expect(await dataSource.getRepository(Notification).findOneByOrFail({ id })).toMatchObject({
       kind: 'exemption80',
