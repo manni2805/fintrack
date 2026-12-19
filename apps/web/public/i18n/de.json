@@ -717,7 +717,10 @@
       "EXEMPTION_PARTNER_HAS_YEAR": "Die andere Person hat für dieses Jahr schon eigene Aufträge. Lösche sie zuerst oder wähle die Zusammenveranlagung ab dem nächsten Jahr.",
       "EXEMPTION_ALLOWANCE_EXCEEDED": "Die Aufträge dürfen zusammen höchstens {allowanceCents} betragen. Schon verteilt: {distributedCents}.",
       "EXEMPTION_YEAR_HAS_ORDERS": "Dieses Jahr hat schon Aufträge.",
-      "EXEMPTION_BANK_TAKEN": "Bei dieser Bank gibt es für dieses Jahr schon einen Auftrag."
+      "EXEMPTION_BANK_TAKEN": "Bei dieser Bank gibt es für dieses Jahr schon einen Auftrag.",
+      "EXEMPTION_ORDER_EXCEEDED": "Die Nutzung darf höchstens {orderCents} erreichen. Schon genutzt: {usedCents}.",
+      "EXEMPTION_ORDER_BELOW_USAGE": "Der Auftrag kann nicht unter die Nutzung von {usedCents} sinken.",
+      "EXEMPTION_ORDER_HAS_USAGES": "Dieser Auftrag hat Nutzungen. Lösche sie zuerst."
     },
     "field": {
       "IS_NOT_EMPTY": "Fülle dieses Feld aus.",
@@ -747,7 +750,8 @@
       "END_BEFORE_START": "Wähle ein Ende, das nicht vor der ersten Einzahlung liegt.",
       "COUNT_BELOW_EXECUTED": "Es sind schon {executedCount, plural, one {# Einzahlung} other {# Einzahlungen}} gebucht. Wähle mindestens so viele.",
       "RATE_DATE_TAKEN": "Die Sparrate hat an diesem Tag schon eine Buchung. Wähle einen anderen Tag.",
-      "PERSON_UNKNOWN": "Wähle eine andere Person. Diese gibt es nicht."
+      "PERSON_UNKNOWN": "Wähle eine andere Person. Diese gibt es nicht.",
+      "USAGE_DATE_OUTSIDE_TAX_YEAR": "Wähle einen Tag im Jahr {taxYear}."
     }
   },
   "notification": {
@@ -772,7 +776,8 @@
       "body": "Der Kontostand von „{accountName}“ ist seit dem {date} unverändert. Trag den aktuellen Stand ein."
     },
     "exemption80": {
-      "title": "Freistellung ab 80 % genutzt"
+      "title": "Freistellung ab 80 % genutzt",
+      "body": "{names}: {percent} des Freistellungsauftrags {taxYear} bei {bank} sind genutzt."
     },
     "householdActivity": {
       "title": "Aktivität im Haushalt",

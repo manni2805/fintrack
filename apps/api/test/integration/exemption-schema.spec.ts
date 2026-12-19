@@ -11,6 +11,7 @@ const TABLES = [
   'exemption_year',
   'exemption_year_person',
   'exemption_order',
+  'exemption_usage',
 ] as const;
 
 /** The tables of the tax exemption (data model: tax exemption (E2)) and the rules of the database. */
@@ -108,6 +109,43 @@ describe('tax exemption schema', () => {
     );
     return id;
   };
+  const insertAccount = async (householdId: string) => {
+    const id = randomUUID();
+    await dataSource.query(
+      `INSERT INTO account (id, household_id, name, type, balance_cents, balance_updated_at,
+                            created_at)
+       VALUES ($1, $2, $3, 'savings', 0, now(), now())`,
+      [id, householdId, `Tagesgeld ${id}`],
+    );
+    return id;
+  };
+  const insertUsage = async (
+    householdId: string,
+    orderId: string,
+    values: {
+      amountCents?: number;
+      usageDate?: string;
+      note?: string | null;
+      accountId?: string | null;
+    } = {},
+  ) => {
+    const id = randomUUID();
+    await dataSource.query(
+      `INSERT INTO exemption_usage (id, household_id, order_id, amount_cents, usage_date, note,
+                                    account_id, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, now())`,
+      [
+        id,
+        householdId,
+        orderId,
+        values.amountCents ?? 1_000,
+        values.usageDate ?? '2026-03-31',
+        values.note ?? null,
+        values.accountId ?? null,
+      ],
+    );
+    return id;
+  };
   /** A household with one person, its single holder and a year of 2026. */
   const singleYear = async () => {
     const householdId = await insertHousehold();
@@ -169,6 +207,18 @@ describe('tax exemption schema', () => {
         'amount_cents bigint',
         'created_at timestamp with time zone',
       ],
+      exemption_usage: [
+        'id uuid',
+        'household_id uuid',
+        'order_id uuid',
+        'amount_cents bigint',
+        'usage_date date',
+        'note text null',
+        'account_id uuid null',
+        'created_by uuid null',
+        'created_at timestamp with time zone',
+        'deleted_at timestamp with time zone null',
+      ],
     });
   });
 
@@ -189,6 +239,9 @@ describe('tax exemption schema', () => {
       'ck_exemption_order_bank_key_not_blank',
       'ck_exemption_order_bank_name_length',
       'ck_exemption_order_one_bank',
+      'ck_exemption_usage_amount_cents_range',
+      'ck_exemption_usage_note_length',
+      'ck_exemption_usage_usage_date_range',
       'ck_exemption_year_tax_year',
       'ck_person_display_name_length',
       'ck_person_named',
@@ -198,6 +251,10 @@ describe('tax exemption schema', () => {
       'fk_exemption_holder_person_id',
       'fk_exemption_order_exemption_year_id',
       'fk_exemption_order_household_id',
+      'fk_exemption_usage_account_id',
+      'fk_exemption_usage_created_by',
+      'fk_exemption_usage_household_id',
+      'fk_exemption_usage_order_id',
       'fk_exemption_year_holder_id',
       'fk_exemption_year_household_id',
       'fk_exemption_year_person_exemption_year_id',
@@ -210,6 +267,10 @@ describe('tax exemption schema', () => {
       'ix_exemption_holder_household_id_partner_person_id',
       'ix_exemption_holder_household_id_person_id',
       'ix_exemption_order_household_id_exemption_year_id',
+      'ix_exemption_usage_created_by',
+      'ix_exemption_usage_deleted_at',
+      'ix_exemption_usage_household_id_account_id',
+      'ix_exemption_usage_household_id_order_id',
       'ix_exemption_year_household_id_holder_id',
       'ix_exemption_year_household_id_tax_year',
       'ix_exemption_year_person_household_id_person_id',
@@ -218,6 +279,7 @@ describe('tax exemption schema', () => {
       'pk_exemption_allowance',
       'pk_exemption_holder',
       'pk_exemption_order',
+      'pk_exemption_usage',
       'pk_exemption_year',
       'pk_exemption_year_person',
       'pk_person',
@@ -434,13 +496,72 @@ describe('tax exemption schema', () => {
     });
   });
 
+  describe('exemption_usage', () => {
+    it.each<[string, Parameters<typeof insertUsage>[2], RegExp]>([
+      ['an amount of 0', { amountCents: 0 }, /ck_exemption_usage_amount_cents_range/],
+      [
+        'an amount of 100 billion cents',
+        { amountCents: 100_000_000_000 },
+        /ck_exemption_usage_amount_cents_range/,
+      ],
+      ['an empty note', { note: '' }, /ck_exemption_usage_note_length/],
+      ['a note of 141 characters', { note: 'x'.repeat(141) }, /ck_exemption_usage_note_length/],
+      ['a day before 2009', { usageDate: '2008-12-31' }, /ck_exemption_usage_usage_date_range/],
+    ])('refuses %s', async (_, values, constraint) => {
+      const { householdId, yearId } = await singleYear();
+      const order = await insertOrder(householdId, yearId);
+      await expect(insertUsage(householdId, order, values)).rejects.toThrow(constraint);
+    });
+
+    it('never refers to an order or an account of another household', async () => {
+      const [own, other] = [await singleYear(), await singleYear()];
+      const foreignOrder = await insertOrder(other.householdId, other.yearId);
+      await expect(insertUsage(own.householdId, foreignOrder)).rejects.toThrow(
+        /fk_exemption_usage_order_id/,
+      );
+      const order = await insertOrder(own.householdId, own.yearId);
+      const foreignAccount = await insertAccount(other.householdId);
+      await expect(
+        insertUsage(own.householdId, order, { accountId: foreignAccount }),
+      ).rejects.toThrow(/fk_exemption_usage_account_id/);
+    });
+
+    it('keeps an order with usages, also deleted ones, from being deleted', async () => {
+      const { householdId, yearId } = await singleYear();
+      const order = await insertOrder(householdId, yearId);
+      const usage = await insertUsage(householdId, order);
+      await dataSource.query('UPDATE exemption_usage SET deleted_at = now() WHERE id = $1', [
+        usage,
+      ]);
+      await expect(
+        dataSource.query('DELETE FROM exemption_order WHERE id = $1', [order]),
+      ).rejects.toThrow(/fk_exemption_usage_order_id/);
+    });
+
+    it('forgets only the account when the account goes', async () => {
+      const { householdId, yearId } = await singleYear();
+      const order = await insertOrder(householdId, yearId);
+      const accountId = await insertAccount(householdId);
+      const usage = await insertUsage(householdId, order, { accountId });
+      await dataSource.query('DELETE FROM account WHERE id = $1', [accountId]);
+      expect(
+        await dataSource.query(
+          'SELECT household_id, order_id, account_id FROM exemption_usage WHERE id = $1',
+          [usage],
+        ),
+      ).toEqual([{ household_id: householdId, order_id: order, account_id: null }]);
+    });
+  });
+
   it('goes with its household, all of it', async () => {
     const { householdId, personId, yearId } = await singleYear();
     const partner = await insertPerson(householdId, { userId: await insertUser(), name: null });
     const couple = await insertHolder(householdId, personId, partner);
     const joint = await insertYear(householdId, couple, 2025, [personId, partner]);
-    await insertOrder(householdId, yearId);
+    const order = await insertOrder(householdId, yearId);
     await insertOrder(householdId, joint);
+    await insertUsage(householdId, order, { accountId: await insertAccount(householdId) });
+    await insertUsage(householdId, order, { note: 'Zinsen Q1' });
     await dataSource.query('DELETE FROM household WHERE id = $1', [householdId]);
     for (const table of TABLES.filter((name) => name !== 'exemption_allowance')) {
       expect([

@@ -26,6 +26,7 @@ interface YearRow {
   rolled_over: boolean;
   created_at: Date;
   distributed_cents: string;
+  used_cents: string;
   order_count: number;
 }
 
@@ -36,8 +37,14 @@ interface OrderRow {
   bank_key: ExemptionOrderDto['bankKey'];
   bank_name: string | null;
   amount_cents: string;
+  used_cents: string;
   created_at: Date;
 }
+
+/** The sum of the active usages of the order `o`, as text. */
+const USED_CENTS = `(SELECT coalesce(sum(u.amount_cents), 0) FROM exemption_usage u
+                     WHERE u.household_id = o.household_id AND u.order_id = o.id
+                       AND u.deleted_at IS NULL)`;
 
 /** The allowance rows, oldest first (reference data, the same for every household). */
 export async function readAllowances(manager: EntityManager): Promise<ExemptionAllowanceInfo[]> {
@@ -69,6 +76,7 @@ export const orderDto = (row: OrderRow): ExemptionOrderDto => ({
   bankKey: row.bank_key,
   bankName: row.bank_name,
   amountCents: Number(row.amount_cents),
+  usedCents: Number(row.used_cents),
   createdAt: row.created_at.toISOString(),
 });
 
@@ -109,6 +117,7 @@ export class ExemptionReader {
     const rows = (await this.manager.query(
       `SELECT y.id, y.household_id, y.holder_id, y.tax_year, y.rolled_over, y.created_at,
               coalesce(sum(o.amount_cents), 0) AS distributed_cents,
+              coalesce(sum(${USED_CENTS}), 0) AS used_cents,
               count(o.id)::int AS order_count
          FROM exemption_year y
          LEFT JOIN exemption_order o
@@ -133,6 +142,7 @@ export class ExemptionReader {
         holder,
         allowanceCents: allowanceOf(allowances, row.tax_year, holder.assessment),
         distributedCents: Number(row.distributed_cents),
+        usedCents: Number(row.used_cents),
         orderCount: row.order_count,
         rolledOver: row.rolled_over,
         createdAt: row.created_at.toISOString(),
@@ -150,10 +160,12 @@ export class ExemptionReader {
   /** The orders of a year in the order they were created. */
   async orders(yearId: string, orderId?: string): Promise<ExemptionOrderDto[]> {
     const rows = (await this.manager.query(
-      `SELECT id, household_id, exemption_year_id, bank_key, bank_name, amount_cents, created_at
-         FROM exemption_order
-        WHERE household_id = $1 AND exemption_year_id = $2 AND ($3::uuid IS NULL OR id = $3::uuid)
-        ORDER BY created_at, id`,
+      `SELECT o.id, o.household_id, o.exemption_year_id, o.bank_key, o.bank_name, o.amount_cents,
+              ${USED_CENTS} AS used_cents, o.created_at
+         FROM exemption_order o
+        WHERE o.household_id = $1 AND o.exemption_year_id = $2
+          AND ($3::uuid IS NULL OR o.id = $3::uuid)
+        ORDER BY o.created_at, o.id`,
       [this.householdId, yearId, orderId ?? null],
     )) as OrderRow[];
     return rows.map(orderDto);

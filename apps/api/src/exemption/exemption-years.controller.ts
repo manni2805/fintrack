@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Query, Res } from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -23,7 +23,9 @@ import {
   ExemptionYearDetailDto,
   ExemptionYearUpdateRequestDto,
 } from './dto/exemption.dto.js';
+import { ExemptionUsageListQueryDto, ExemptionUsagePageDto } from './dto/usage.dto.js';
 import { ExemptionOrdersService } from './exemption-orders.service.js';
+import { ExemptionUsagesService } from './exemption-usages.service.js';
 import { ExemptionYearsService } from './exemption-years.service.js';
 
 export const yearNotFound = problemResponse(
@@ -38,13 +40,13 @@ export class ExemptionYearsController {
   constructor(
     private readonly years: ExemptionYearsService,
     private readonly orders: ExemptionOrdersService,
+    private readonly usages: ExemptionUsagesService,
   ) {}
 
   @Get()
   @RecordAction('exemptionYear', 'exemption.read')
   @ApiOperation({
-    summary: 'One exemption year with its orders and allowance',
-    description: 'Without usage sums for now; they come with the usages.',
+    summary: 'One exemption year with its orders, allowance and used sums',
   })
   @ApiOkResponse({ type: ExemptionYearDetailDto })
   @ApiResponse({ status: 401, ...unauthenticated })
@@ -177,5 +179,31 @@ export class ExemptionYearsController {
     const [field] = typeof body === 'object' && body !== null ? Object.keys(body) : [];
     if (field !== undefined) throw fieldError(field, 'UNKNOWN_FIELD');
     return this.years.rollover(year);
+  }
+
+  @Get('usages')
+  @RecordAction('exemptionYear', 'exemption.read')
+  @ApiOperation({
+    summary: 'The usages of the year’s orders, paged, newest day first',
+    description:
+      'Then the newest record, then the id. Filters `orderId` and `month` (`YYYY-MM`) may be repeated; they combine with AND, their values with OR. `sumCents` is the sum of every usage the filter matches.',
+  })
+  @ApiOkResponse({ type: ExemptionUsagePageDto })
+  @ApiResponse({
+    status: 400,
+    ...problemResponse('VALIDATION_FAILED: page, pageSize, orderId, month (`MATCHES`).'),
+  })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({
+    status: 404,
+    ...problemResponse(
+      'NOT_FOUND: no such exemption year, one of another household, or an order in the filter that is not one of the year.',
+    ),
+  })
+  listUsages(
+    @CurrentRecord() year: RecordContext,
+    @Query() query: ExemptionUsageListQueryDto,
+  ): Promise<ExemptionUsagePageDto> {
+    return this.usages.list(year, query);
   }
 }

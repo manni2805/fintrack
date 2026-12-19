@@ -16,6 +16,7 @@ import {
 import { csrfInvalid, unauthenticated } from '../households/responses.js';
 import { problemResponse } from '../openapi/problem-response.js';
 import {
+  ExemptionBanksResponseDto,
   ExemptionHolderDto,
   ExemptionYearCreateRequestDto,
   ExemptionYearDetailDto,
@@ -46,10 +47,24 @@ export class HouseholdExemptionController {
     return this.years.holders(household);
   }
 
+  @Get('exemption-banks')
+  @HouseholdAction('exemption.read')
+  @ApiOperation({
+    summary: 'The banks B12 offers first',
+    description:
+      'The bank keys of every account the user may see in any of their households (as in the accounts list), each once, by key. Only the keys.',
+  })
+  @ApiOkResponse({ type: ExemptionBanksResponseDto })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 404, ...notOwning })
+  listBanks(@CurrentHousehold() household: HouseholdContext): Promise<ExemptionBanksResponseDto> {
+    return this.years.banks(household);
+  }
+
   @Get('exemption-years')
   @HouseholdAction('exemption.read')
   @ApiOperation({
-    summary: 'The exemption years with holder, allowance and the sum of the orders',
+    summary: 'The exemption years with holder, allowance, the sum of the orders and the used sum',
     description: 'By tax year, then age. Not paged.',
   })
   @ApiOkResponse({ type: [ExemptionYearDto] })

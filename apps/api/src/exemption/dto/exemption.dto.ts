@@ -6,6 +6,7 @@ import {
   EXEMPTION_FIRST_TAX_YEAR,
   type ExemptionAllowanceInfo,
   type ExemptionAssessment,
+  type ExemptionBanksResponse,
   type ExemptionHolderInfo,
   type ExemptionHolderPerson,
   type ExemptionOrderCreateRequest,
@@ -62,6 +63,16 @@ export class ExemptionHolderPersonDto implements ExemptionHolderPerson {
   name!: string;
 }
 
+export class ExemptionBanksResponseDto implements ExemptionBanksResponse {
+  @ApiProperty({
+    type: [String],
+    enum: BANK_KEYS,
+    description:
+      'The banks of the accounts the user may see in any of their households (as in the accounts list), each once, by key. Only keys: no accounts, names, amounts or households.',
+  })
+  bankKeys!: BankKey[];
+}
+
 export class ExemptionHolderDto implements ExemptionHolderInfo {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -103,6 +114,12 @@ export class ExemptionOrderDto implements ExemptionOrderInfo {
   @ApiProperty({ type: 'integer', minimum: 1 })
   amountCents!: number;
 
+  @ApiProperty({
+    type: 'integer',
+    description: 'The sum of the active usages; never more than `amountCents`.',
+  })
+  usedCents!: number;
+
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
 }
@@ -129,6 +146,9 @@ export class ExemptionYearDto implements ExemptionYearInfo {
   @ApiProperty({ type: 'integer', description: 'The sum of the orders.' })
   distributedCents!: number;
 
+  @ApiProperty({ type: 'integer', description: 'The sum of the active usages of the orders.' })
+  usedCents!: number;
+
   @ApiProperty({ type: 'integer' })
   orderCount!: number;
 
@@ -142,7 +162,7 @@ export class ExemptionYearDto implements ExemptionYearInfo {
 export class ExemptionYearDetailDto extends ExemptionYearDto implements ExemptionYearDetail {
   @ApiProperty({
     type: [ExemptionOrderDto],
-    description: 'In the order they were created. The usage sums come with the usages.',
+    description: 'In the order they were created, each with its used sum.',
   })
   orders!: ExemptionOrderDto[];
 }

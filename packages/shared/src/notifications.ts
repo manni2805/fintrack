@@ -1,14 +1,12 @@
 import type { HouseholdRole } from './auth.js';
+import type { BankKey } from './banks.js';
 import {
   type HouseholdAction,
   type HouseholdMembership,
   canPerform,
 } from './household-permissions.js';
 
-/**
- * The kinds of in-app notifications the API makes so far (ADR 0026). `exemption80` has a setting
- * already, its notifications come later.
- */
+/** The kinds of in-app notifications the API makes so far (ADR 0026). */
 export const NOTIFICATION_KINDS = [
   'rateReminder',
   'rateExecuted',
@@ -16,6 +14,7 @@ export const NOTIFICATION_KINDS = [
   'goalReached',
   'accountAttention',
   'householdActivity',
+  'exemption80',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -125,7 +124,8 @@ export function isNotificationOn(
 /**
  * What a member must be allowed to read to get or see a notification of a kind (ADR 0011, ADR 0026):
  * the goals for goals, the goals and the savings rates for savings rates, the accounts for “Check
- * balance”, and for the household activity only the membership (every member reads the members).
+ * balance”, the tax exemption for `exemption80`, and for the household activity only the membership
+ * (every member reads the members).
  */
 export const NOTIFICATION_READ_ACTIONS: Readonly<
   Record<NotificationKind, readonly HouseholdAction[]>
@@ -136,6 +136,7 @@ export const NOTIFICATION_READ_ACTIONS: Readonly<
   goalReached: ['goals.read'],
   accountAttention: ['accounts.read'],
   householdActivity: ['members.read'],
+  exemption80: ['exemption.read'],
 };
 
 /** Whether a member may see a notification of this kind of the household, now. */
@@ -159,6 +160,9 @@ export function canSeeNotification(
  * - `householdActivity`: `change`, `memberName` (the member it is about; missing once their
  *   account is deleted, “Deleted user”), and the new value: `role` for `role`, `canEdit` for
  *   `canEdit`
+ * - `exemption80`: `taxYear`, `bankKey` or `bankName` (the order's bank), `personNames` (the one
+ *   or two persons of the holder; the user's own person with the account's name) and `percent`
+ *   (used, rounded down)
  */
 export interface NotificationParams {
   goalName?: string;
@@ -179,17 +183,28 @@ export interface NotificationParams {
   role?: HouseholdRole;
   /** householdActivity `canEdit`: the new value of “Can edit”. */
   canEdit?: boolean;
+  /** exemption80: the tax year of the order's year. */
+  taxYear?: number;
+  /** exemption80: the order's bank of the catalogue … */
+  bankKey?: BankKey;
+  /** exemption80: … or its own bank. */
+  bankName?: string;
+  /** exemption80: the names of the holder's one or two persons. */
+  personNames?: string[];
+  /** exemption80: how much of the order is used, in whole percent rounded down. */
+  percent?: number;
 }
 
 /**
  * Where the notification leads, in its household: `{ goalId }`, `{ accountId }`, or for the
  * household activity the household page (S13) with `{ memberId }`, the member it is about (missing
- * once their account is deleted).
+ * once their account is deleted), or the exemption order (S10) with `{ orderId }`.
  */
 export interface NotificationTarget {
   goalId?: string;
   accountId?: string;
   memberId?: string;
+  orderId?: string;
 }
 
 /** One notification of the signed-in user (S18). */

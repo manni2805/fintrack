@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
 import { HouseholdAccessModule } from '../households/access/household-access.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { ExemptionAllowancesController } from './exemption-allowances.controller.js';
 import { ExemptionOrdersController } from './exemption-orders.controller.js';
 import { ExemptionOrdersService } from './exemption-orders.service.js';
+import { ExemptionUsagesController } from './exemption-usages.controller.js';
+import { ExemptionUsagesService } from './exemption-usages.service.js';
 import { ExemptionYearsController } from './exemption-years.controller.js';
 import { ExemptionYearsService } from './exemption-years.service.js';
 import { HouseholdExemptionController } from './household-exemption.controller.js';
@@ -11,11 +14,11 @@ import { PersonsController } from './persons.controller.js';
 import { PersonsService } from './persons.service.js';
 
 /**
- * The tax exemption (E2; ADR 0002, ADR 0027): persons, holders, exemption years and orders, kept in
+ * The tax exemption (E2; ADR 0002, ADR 0027): persons, holders, exemption years, orders and their usages, kept in
  * the managing user's private household.
  */
 @Module({
-  imports: [HouseholdAccessModule],
+  imports: [HouseholdAccessModule, NotificationsModule],
   controllers: [
     HouseholdPersonsController,
     PersonsController,
@@ -23,7 +26,13 @@ import { PersonsService } from './persons.service.js';
     ExemptionYearsController,
     ExemptionAllowancesController,
     ExemptionOrdersController,
+    ExemptionUsagesController,
   ],
-  providers: [PersonsService, ExemptionYearsService, ExemptionOrdersService],
+  providers: [
+    PersonsService,
+    ExemptionYearsService,
+    ExemptionOrdersService,
+    ExemptionUsagesService,
+  ],
 })
 export class ExemptionModule {}
