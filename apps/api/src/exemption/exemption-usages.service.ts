@@ -1,7 +1,9 @@
 import {
   ACCOUNT_UNKNOWN,
+  EXEMPTION_USAGE_RESTORE_MINUTES,
   ErrorCode,
   type ExemptionUsageCreateRequest,
+  type ExemptionUsageUpdateRequest,
   exemptionUsageDateError,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -202,6 +204,108 @@ export class ExemptionUsagesService {
       // The id exists in another household; inside this one the service has looked already.
       throw violatedUniqueConstraint(error) === 'pk_exemption_usage' ? idConflict() : error;
     }
+  }
+
+  /**
+   * Edits a usage (B14); only the fields sent change, `null` removes the note or the account. The
+   * order stays: a usage of another order is deleted and recorded again.
+   */
+  async update(
+    record: RecordContext,
+    request: ExemptionUsageUpdateRequest,
+  ): Promise<ExemptionUsageDto> {
+    const now = this.clock.now();
+    const { householdId, recordId: id } = record;
+    return this.dataSource.transaction(async (manager) => {
+      await this.records.requireLocked(record, 'exemption.write', manager);
+      const stored = await this.stored(manager, householdId, id);
+      const order = await this.requireOrder(manager, householdId, stored.orderId);
+      const values: UsageValues = {
+        amountCents: request.amountCents ?? stored.amountCents,
+        usageDate: request.usageDate ?? stored.usageDate,
+        note: request.note === undefined ? stored.note : request.note,
+        accountId:
+          request.accountId === undefined
+            ? stored.accountId
+            : (request.accountId?.toLowerCase() ?? null),
+      };
+      if (request.usageDate !== undefined) this.assertDate(values.usageDate, order.taxYear, now);
+      if (request.accountId !== undefined) {
+        await this.assertAccount(manager, householdId, values.accountId);
+      }
+      const usedCents = await this.lockedUsed(manager, householdId, order, id);
+      this.assertFits(order, usedCents, values.amountCents);
+      await manager.query(
+        `UPDATE exemption_usage SET amount_cents = $3, usage_date = $4, note = $5, account_id = $6
+          WHERE household_id = $1 AND id = $2`,
+        [householdId, id, values.amountCents, values.usageDate, values.note, values.accountId],
+      );
+      return this.requireUsage(manager, householdId, id);
+    });
+  }
+
+  /** Deletes a usage (B14): it is gone at once and can be restored for some minutes. */
+  async delete(record: RecordContext): Promise<void> {
+    const now = this.clock.now();
+    await this.dataSource.transaction(async (manager) => {
+      await this.records.requireLocked(record, 'exemption.write', manager);
+      await manager.query(
+        `UPDATE exemption_usage SET deleted_at = $3
+          WHERE household_id = $1 AND id = $2 AND deleted_at IS NULL`,
+        [record.householdId, record.recordId, now],
+      );
+    });
+  }
+
+  /**
+   * Brings a deleted usage back (“Undo”, B14) within the undo window, if it still fits the order
+   * (`409 RESTORE_NOT_POSSIBLE` otherwise). A usage that is not deleted is answered as it is.
+   */
+  async restore(record: RecordContext): Promise<ExemptionUsageDto> {
+    const now = this.clock.now();
+    const { householdId, recordId: id } = record;
+    return this.dataSource.transaction(async (manager) => {
+      await this.records.requireLocked(record, 'exemption.write', manager);
+      const stored = await this.stored(manager, householdId, id);
+      if (stored.deletedAt === null) return this.requireUsage(manager, householdId, id);
+      if (now.getTime() - stored.deletedAt.getTime() > EXEMPTION_USAGE_RESTORE_MINUTES * 60_000) {
+        throw new ApiException(409, ErrorCode.RESTORE_WINDOW_ENDED, {
+          minutes: EXEMPTION_USAGE_RESTORE_MINUTES,
+        });
+      }
+      const order = await this.requireOrder(manager, householdId, stored.orderId);
+      const usedCents = await this.lockedUsed(manager, householdId, order);
+      if (usedCents + stored.amountCents > order.amountCents) {
+        throw new ApiException(409, ErrorCode.RESTORE_NOT_POSSIBLE);
+      }
+      await manager.query(
+        'UPDATE exemption_usage SET deleted_at = NULL WHERE household_id = $1 AND id = $2',
+        [householdId, id],
+      );
+      return this.requireUsage(manager, householdId, id);
+    });
+  }
+
+  /** A usage of the household as stored, deleted or not; 404 if there is none. */
+  private async stored(
+    manager: EntityManager,
+    householdId: string,
+    id: string,
+  ): Promise<UsageValues & { orderId: string; deletedAt: Date | null }> {
+    const [row] = (await manager.query(
+      `SELECT order_id, amount_cents, usage_date::text, note, account_id, deleted_at
+         FROM exemption_usage WHERE household_id = $1 AND id = $2`,
+      [householdId, id],
+    )) as (UsageRow & { deleted_at: Date | null })[];
+    if (row === undefined) throw householdNotFound();
+    return {
+      orderId: row.order_id,
+      amountCents: Number(row.amount_cents),
+      usageDate: row.usage_date,
+      note: row.note,
+      accountId: row.account_id,
+      deletedAt: row.deleted_at,
+    };
   }
 
   /** 400 unless the day lies in the tax year of the order and not after today (Europe/Berlin). */

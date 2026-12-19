@@ -4,6 +4,7 @@ import {
   type ExemptionUsageCreateRequest,
   type ExemptionUsageInfo,
   type ExemptionUsagePage,
+  type ExemptionUsageUpdateRequest,
 } from '@fintrack/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
@@ -174,6 +175,47 @@ export class ExemptionUsageCreateRequestDto implements ExemptionUsageCreateReque
     nullable: true,
     description:
       'The account the money came to, an account of the same household (field error ACCOUNT_UNKNOWN).',
+  })
+  @IsOptional()
+  @IsUUID()
+  accountId?: string | null;
+}
+
+/** `PATCH /api/exemption-usages/:id`: only the fields to change; `null` removes note or account. */
+export class ExemptionUsageUpdateRequestDto implements ExemptionUsageUpdateRequest {
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: MAX_ORDER_CENTS })
+  @IfPresent()
+  @IsInt()
+  @Min(1)
+  @Max(MAX_ORDER_CENTS)
+  amountCents?: number;
+
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'As for creating (USAGE_DATE_OUTSIDE_TAX_YEAR, DATE_IN_FUTURE).',
+  })
+  @IfPresent()
+  @CalendarDate()
+  usageDate?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: EXEMPTION_USAGE_NOTE_MAX_LENGTH,
+    description: `${NOTE_DESCRIPTION} \`null\` removes it.`,
+  })
+  @Transform(noteText)
+  @IsOptional()
+  @IsString()
+  @MaxCodePoints(EXEMPTION_USAGE_NOTE_MAX_LENGTH)
+  @OneLine()
+  note?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'An account of the same household (ACCOUNT_UNKNOWN); `null` removes it.',
   })
   @IsOptional()
   @IsUUID()
