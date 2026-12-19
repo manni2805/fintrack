@@ -46,6 +46,7 @@ describe('database migrations', () => {
       'Rates1797290000000',
       'Notifications1797300000000',
       'HouseholdActivityNotifications1797310000000',
+      'TaxExemption1797320000000',
     ]);
   });
 
@@ -261,6 +262,51 @@ describe('database migrations', () => {
     ).toEqual([{ source: 'manual', rate_id: null }]);
   });
 
+  it('gives every existing user an own person in the private household, and takes it back', async () => {
+    await dataSource.runMigrations({ transaction: 'each' });
+    await undoThrough('TaxExemption1797320000000');
+    const [user] = (await dataSource.query(
+      `INSERT INTO app_user (id, email, name, password_hash, password_pepper_id, password_changed_at, created_at)
+       VALUES (gen_random_uuid(), 'migration-person@example.test', 'Erika Musterfrau', 'not-a-hash', 1, now(),
+               '2026-03-01T08:00:00Z')
+       RETURNING id`,
+    )) as { id: string }[];
+    const [own, shared] = (await dataSource.query(
+      `INSERT INTO household (id, name, is_private)
+       VALUES (gen_random_uuid(), NULL, true), (gen_random_uuid(), 'Wir zwei', false)
+       RETURNING id`,
+    )) as { id: string }[];
+    for (const household of [own!, shared!]) {
+      await dataSource.query(
+        `INSERT INTO household_member (household_id, user_id, role, can_edit) VALUES ($1, $2, 'admin', true)`,
+        [household.id, user!.id],
+      );
+    }
+    await dataSource.runMigrations({ transaction: 'each' });
+    expect(
+      await dataSource.query(
+        `SELECT household_id, display_name, created_by, created_at = '2026-03-01T08:00:00Z' AS at_sign_up,
+                substring(id::text, 15, 1) AS version,
+                substring(replace(id::text, '-', ''), 1, 12) = lpad(to_hex(
+                  (extract(epoch FROM timestamptz '2026-03-01T08:00:00Z') * 1000)::bigint), 12, '0') AS timed
+           FROM person WHERE user_id = $1`,
+        [user!.id],
+      ),
+    ).toEqual([
+      {
+        household_id: own!.id,
+        display_name: null,
+        created_by: user!.id,
+        at_sign_up: true,
+        version: '7',
+        timed: true,
+      },
+    ]);
+    await undoThrough('TaxExemption1797320000000');
+    expect(await publicTables(dataSource)).not.toContain('person');
+    await dataSource.runMigrations({ transaction: 'each' });
+  });
+
   it('never synchronizes the schema from entities', () => {
     expect(dataSource.options.synchronize).toBe(false);
     expect(dataSource.options.migrationsRun).toBe(false);
@@ -293,8 +339,9 @@ describe('migration command', () => {
       'Applied migration Rates1797290000000',
       'Applied migration Notifications1797300000000',
       'Applied migration HouseholdActivityNotifications1797310000000',
-      'Database schema is up to date (15 migrations applied)',
-      'Reverted migration HouseholdActivityNotifications1797310000000',
+      'Applied migration TaxExemption1797320000000',
+      'Database schema is up to date (16 migrations applied)',
+      'Reverted migration TaxExemption1797320000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

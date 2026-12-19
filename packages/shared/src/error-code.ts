@@ -126,6 +126,42 @@ export const ErrorCode = Object.freeze({
    * the request waited. The user tries again in a moment (B11). CSV is not affected.
    */
   EXPORT_BUSY: 'EXPORT_BUSY',
+  /** 409: the household has the largest number of persons already; `params.limit` says how many. */
+  PERSONS_LIMIT_REACHED: 'PERSONS_LIMIT_REACHED',
+  /**
+   * The person is the user's own, linked to their account: its name is the account's name, and it
+   * cannot be renamed or deleted (B32).
+   */
+  PERSON_IS_ACCOUNT_OWNER: 'PERSON_IS_ACCOUNT_OWNER',
+  /**
+   * 409: the person cannot be deleted while a holder of theirs, alone or as a couple, has an
+   * exemption year. Holders without years go with the person.
+   */
+  PERSON_HAS_HOLDERS: 'PERSON_HAS_HOLDERS',
+  /**
+   * 422: the tax year cannot be chosen now: from `params.minTaxYear` (2009) to `params.maxTaxYear`
+   * (the current year, the next one from 1 October; ADR 0027).
+   */
+  EXEMPTION_TAX_YEAR_OUT_OF_RANGE: 'EXEMPTION_TAX_YEAR_OUT_OF_RANGE',
+  /** A person has an exemption year of this tax year already, alone or as a couple. */
+  EXEMPTION_YEAR_EXISTS: 'EXEMPTION_YEAR_EXISTS',
+  /**
+   * Joint assessment is refused: the partner has an own exemption year of this tax year. Merging two
+   * years comes later; the user deletes the other year first (B15, ADR 0027).
+   */
+  EXEMPTION_PARTNER_HAS_YEAR: 'EXEMPTION_PARTNER_HAS_YEAR',
+  /**
+   * 422: the orders of the year would exceed its allowance: `params.allowanceCents` and the
+   * `params.distributedCents` the other orders (or all orders, for a change of the assessment or a
+   * take-over) already have.
+   */
+  EXEMPTION_ALLOWANCE_EXCEEDED: 'EXEMPTION_ALLOWANCE_EXCEEDED',
+  /**
+   * The exemption year has orders: it cannot be deleted, and orders cannot be taken over into it.
+   */
+  EXEMPTION_YEAR_HAS_ORDERS: 'EXEMPTION_YEAR_HAS_ORDERS',
+  /** The exemption year has an order at this bank already; a bank has one order per year. */
+  EXEMPTION_BANK_TAKEN: 'EXEMPTION_BANK_TAKEN',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

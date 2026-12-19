@@ -160,6 +160,9 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
         }),
       });
       expect(me.user.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
+      expect(
+        await dataSource.query('SELECT household_id, user_id, display_name FROM person'),
+      ).toEqual([{ household_id: me.households[0]?.id, user_id: me.user.id, display_name: null }]);
 
       const [settings] = await dataSource.query(
         'SELECT setup_completed_at, updated_by FROM instance_settings',
@@ -196,7 +199,8 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
     // The last test of this database: it takes the admin, then the users away.
     it.each([
       ['no instance admin exists', 'UPDATE app_user SET is_instance_admin = false'],
-      ['no user exists any more', 'DELETE FROM app_user'],
+      // As an account deletion does it: the private household first, with the user's own person.
+      ['no user exists any more', 'DELETE FROM household; DELETE FROM app_user'],
     ])('stays closed when %s', async (_, change) => {
       await dataSource.query(change);
       const config = await request(server).get('/api/config');

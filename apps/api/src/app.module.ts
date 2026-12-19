@@ -11,6 +11,7 @@ import { ClockModule } from './common/clock.module.js';
 import type { AppConfig } from './config/app-config.js';
 import { ConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
+import { ExemptionModule } from './exemption/exemption.module.js';
 import { GoalsModule } from './goals/goals.module.js';
 import { HealthController } from './health/health.controller.js';
 import { HouseholdAccessModule } from './households/access/household-access.module.js';
@@ -51,6 +52,7 @@ export class AppModule {
         RatesModule,
         NotificationsModule,
         OverviewModule,
+        ExemptionModule,
       ],
       controllers: [HealthController],
       providers: [

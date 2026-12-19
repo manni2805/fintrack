@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ErrorCode } from '@fintrack/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { App } from 'supertest/types.js';
@@ -135,6 +136,19 @@ describe('removing an account', () => {
         [user.id, householdId, goalId, { goalId }],
       );
     }
+    // The tax exemption data the user manages, in the private household only (ADR 0027).
+    const [ownPerson, child, holder] = [randomUUID(), randomUUID(), randomUUID()];
+    await dataSource.query(
+      `INSERT INTO person (id, household_id, user_id, display_name, created_by, created_at)
+       VALUES ($1, $3, $4, NULL, $4, now()), ($2, $3, NULL, 'Kind', $4, now())`,
+      [ownPerson, child, user.householdId, user.id],
+    );
+    await dataSource.query(
+      `INSERT INTO exemption_holder (id, household_id, person_id, partner_person_id, created_by,
+                                     created_at)
+       VALUES ($1, $2, $3, $4, $5, now())`,
+      [holder, user.householdId, ownPerson, child, user.id],
+    );
     await signIn(server, user, '192.0.2.10');
     await enrolAuthenticator(app, clock, user);
     // This sign-in waits for a code.
@@ -151,12 +165,14 @@ describe('removing an account', () => {
         'account',
         'app_invitation',
         'booking',
+        'exemption_holder',
         'goal',
         'household',
         'household_invitation',
         'household_member',
         'notification',
         'password_reset_token',
+        'person',
         'rate',
         'user_preferences',
         'user_recovery_code',
@@ -174,6 +190,8 @@ describe('removing an account', () => {
     expect(await tablesWith(privateGoal)).toEqual([]);
     expect(await tablesWith(privateBooking)).toEqual([]);
     expect(await tablesWith(privateRate)).toEqual([]);
+    expect(await tablesWith(child)).toEqual([]);
+    expect(await tablesWith(holder)).toEqual([]);
     expect(await exists('household', user.householdId)).toBe(false);
     // What belongs to the shared household stays, without a name.
     expect(

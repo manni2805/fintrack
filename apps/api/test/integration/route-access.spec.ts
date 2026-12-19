@@ -14,6 +14,7 @@ const USER_LEVEL_ROUTES: readonly string[] = [
   'POST /api/auth/logout',
   'GET /api/auth/me',
   'PUT /api/auth/password',
+  'GET /api/exemption-allowances',
   'GET /api/households',
   'POST /api/households',
   'POST /api/invitations/accept',

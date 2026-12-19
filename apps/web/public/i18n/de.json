@@ -708,7 +708,16 @@
       "RATE_LIMIT_REACHED": "Ein Sparziel kann höchstens {limit} aktive Sparraten haben.",
       "RATE_ENDED": "Diese Sparrate ist beendet und lässt sich nicht mehr ändern.",
       "EXPORT_TOO_LARGE": "Ein Export kann höchstens {limit} Transaktionen enthalten, mit diesem Filter sind es {count}. Grenze den Filter weiter ein.",
-      "EXPORT_BUSY": "Gerade wird schon ein PDF erstellt. Versuch es gleich noch einmal."
+      "EXPORT_BUSY": "Gerade wird schon ein PDF erstellt. Versuch es gleich noch einmal.",
+      "PERSONS_LIMIT_REACHED": "Du kannst die Freistellung von höchstens {limit} Personen führen.",
+      "PERSON_IS_ACCOUNT_OWNER": "Das bist du. Dein Name kommt aus deinem Benutzerkonto und lässt sich im Profil ändern.",
+      "PERSON_HAS_HOLDERS": "Diese Person hat eine Freistellung für ein Jahr und kann nicht gelöscht werden. Lösche zuerst das Jahr.",
+      "EXEMPTION_TAX_YEAR_OUT_OF_RANGE": "Dieses Steuerjahr lässt sich nicht wählen. Das nächste Jahr kannst du ab 1. Oktober wählen.",
+      "EXEMPTION_YEAR_EXISTS": "Für dieses Jahr gibt es schon eine Freistellung.",
+      "EXEMPTION_PARTNER_HAS_YEAR": "Die andere Person hat für dieses Jahr schon eigene Aufträge. Lösche sie zuerst oder wähle die Zusammenveranlagung ab dem nächsten Jahr.",
+      "EXEMPTION_ALLOWANCE_EXCEEDED": "Die Aufträge dürfen zusammen höchstens {allowanceCents} betragen. Schon verteilt: {distributedCents}.",
+      "EXEMPTION_YEAR_HAS_ORDERS": "Dieses Jahr hat schon Aufträge.",
+      "EXEMPTION_BANK_TAKEN": "Bei dieser Bank gibt es für dieses Jahr schon einen Auftrag."
     },
     "field": {
       "IS_NOT_EMPTY": "Fülle dieses Feld aus.",
@@ -737,7 +746,8 @@
       "DATE_IN_PAST": "Wähle heute oder einen späteren Tag.",
       "END_BEFORE_START": "Wähle ein Ende, das nicht vor der ersten Einzahlung liegt.",
       "COUNT_BELOW_EXECUTED": "Es sind schon {executedCount, plural, one {# Einzahlung} other {# Einzahlungen}} gebucht. Wähle mindestens so viele.",
-      "RATE_DATE_TAKEN": "Die Sparrate hat an diesem Tag schon eine Buchung. Wähle einen anderen Tag."
+      "RATE_DATE_TAKEN": "Die Sparrate hat an diesem Tag schon eine Buchung. Wähle einen anderen Tag.",
+      "PERSON_UNKNOWN": "Wähle eine andere Person. Diese gibt es nicht."
     }
   },
   "notification": {

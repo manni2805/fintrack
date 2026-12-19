@@ -21,10 +21,9 @@ export interface CreatedAccount {
 /**
  * Writes a new account as setup and sign-up create it, inside the caller's transaction: the user,
  * the private household (no name, shown translated; shares everything), the membership as admin
- * with `can_edit`, and the preferences with the language used before. A taken e-mail address fails
- * with the unique violation of `uq_app_user_email`.
- *
- * The user's person for the tax exemption (A02, E2) is created by the exemption slice.
+ * with `can_edit`, the preferences with the language used before, and the user's own person for the
+ * tax exemption (E2, ADR 0002) – linked to the user, without a name of its own: it shows the
+ * account's name. A taken e-mail address fails with the unique violation of `uq_app_user_email`.
  */
 export async function insertAccount(
   manager: EntityManager,
@@ -61,6 +60,11 @@ export async function insertAccount(
     `INSERT INTO user_preferences (user_id, active_household_id, language_code, updated_at)
      VALUES ($1, $2, $3, $4)`,
     [userId, householdId, account.language, now],
+  );
+  await manager.query(
+    `INSERT INTO person (id, household_id, user_id, display_name, created_by, created_at)
+     VALUES ($1, $2, $3, NULL, $3, $4)`,
+    [uuidv7(now), householdId, userId, now],
   );
   return { userId, householdId };
 }

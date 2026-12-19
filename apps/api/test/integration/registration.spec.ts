@@ -127,6 +127,20 @@ describe('sign-up and app invitations (ADR 0010)', () => {
         },
       });
       expect(body.user.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
+      // The own person for the tax exemption (E2), without a name of its own.
+      expect(
+        await dataSource.query(
+          'SELECT household_id, display_name, created_by, created_at FROM person WHERE user_id = $1',
+          [body.user.id],
+        ),
+      ).toEqual([
+        {
+          household_id: body.households[0]?.id,
+          display_name: null,
+          created_by: body.user.id,
+          created_at: clock.now(),
+        },
+      ]);
 
       const [session] = await dataSource.query(
         'SELECT user_agent, reauthenticated_at FROM user_session WHERE token_hash = $1',

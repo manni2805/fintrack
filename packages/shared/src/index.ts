@@ -102,6 +102,34 @@ export {
 } from './calendar-date.js';
 export { CLIENT_ID_OUT_OF_WINDOW } from './client-id.js';
 export { ErrorCode, isErrorCode } from './error-code.js';
+export {
+  EXEMPTION_ASSESSMENTS,
+  EXEMPTION_FIRST_TAX_YEAR,
+  EXEMPTION_TIME_ZONE,
+  PERSONS_PER_HOUSEHOLD,
+  PERSON_NAME_MAX_LENGTH,
+  PERSON_UNKNOWN,
+  assessmentOf,
+  exemptionAllowanceCents,
+  exemptionTaxYears,
+  isExemptionTaxYear,
+} from './exemption.js';
+export type {
+  ExemptionAllowanceInfo,
+  ExemptionAssessment,
+  ExemptionHolderInfo,
+  ExemptionHolderPerson,
+  ExemptionOrderCreateRequest,
+  ExemptionOrderInfo,
+  ExemptionOrderUpdateRequest,
+  ExemptionYearCreateRequest,
+  ExemptionYearDetail,
+  ExemptionYearInfo,
+  ExemptionYearUpdateRequest,
+  PersonCreateRequest,
+  PersonInfo,
+  PersonUpdateRequest,
+} from './exemption.js';
 export { EXPORT_FORMATS, EXPORT_MAX_BOOKINGS, EXPORT_TEXTS, exportText } from './exports.js';
 export type { ExportFormat, ExportTexts } from './exports.js';
 export { GOAL_ICONS } from './goal-icons.js';

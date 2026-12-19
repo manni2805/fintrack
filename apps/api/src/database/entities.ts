@@ -2,6 +2,8 @@ import { Account } from '../accounts/account.entity.js';
 import { AuditEvent } from '../audit/audit-event.entity.js';
 import { Booking } from '../bookings/booking.entity.js';
 import { GoalCycle } from '../bookings/goal-cycle.entity.js';
+import { ExemptionHolder } from '../exemption/exemption-holder.entity.js';
+import { Person } from '../exemption/person.entity.js';
 import { Goal } from '../goals/goal.entity.js';
 import { Household } from '../households/household.entity.js';
 import { HouseholdInvitation } from '../households/household-invitation.entity.js';
@@ -27,6 +29,7 @@ export const entities = [
   AppUser,
   AuditEvent,
   Booking,
+  ExemptionHolder,
   Goal,
   GoalCycle,
   Household,
@@ -35,6 +38,7 @@ export const entities = [
   InstanceSettings,
   Notification,
   PasswordResetToken,
+  Person,
   Rate,
   UserPreferences,
   UserRecoveryCode,

@@ -414,14 +414,14 @@ German _Freistellungsaufträge_: an instruction to a bank not to withhold capita
 
 ### person
 
-| Column       | Type                 | Note                                                                                  |
-| ------------ | -------------------- | ------------------------------------------------------------------------------------- |
-| id           | uuid PK              | unique (`household_id`, `id`)                                                         |
-| household_id | uuid → household     | the owning household; always a private household (checked in the service)             |
-| user_id      | uuid null → app_user | optional link “this person is that app user”; `ON DELETE SET NULL` (the person stays) |
-| display_name | text                 |                                                                                       |
-| created_by   | uuid null → app_user | `ON DELETE SET NULL`                                                                  |
-| created_at   | timestamptz          |                                                                                       |
+| Column       | Type                 | Note                                                                                   |
+| ------------ | -------------------- | -------------------------------------------------------------------------------------- |
+| id           | uuid PK              | unique (`household_id`, `id`)                                                          |
+| household_id | uuid → household     | the owning household; always a private household (checked in the service)              |
+| user_id      | uuid null → app_user | optional link “this person is that app user”; `ON DELETE SET NULL` (the person stays)  |
+| display_name | text null            | 1–60 characters, trimmed; null for the user's own person, which shows the account name |
+| created_by   | uuid null → app_user | `ON DELETE SET NULL`                                                                   |
+| created_at   | timestamptz          |                                                                                        |
 
 Unique (`household_id`, `user_id`) where `user_id` is not null: a user appears at most once per household, but may be represented in several households (their own private household and a partner's). Every user gets a person linked to themselves in their private household on sign-up. Further persons are created by the managing user: persons without an account (a child, a partner who does not use the app) In the first version every person the managing user creates has no `user_id`; a link to the partner's app user needs a link request the partner confirms, which comes later (see [defaults](#decided-defaults-for-e2)).
 
@@ -438,7 +438,7 @@ The holder of exemption years: one person (single assessment) or a couple (joint
 | created_by        | uuid null → app_user | `ON DELETE SET NULL`                                                        |
 | created_at        | timestamptz          |                                                                             |
 
-`CHECK (partner_person_id IS NULL OR partner_person_id <> person_id)`. Unique per household and set of persons (expression index on `least` / `greatest` of the two person ids). Both persons are in the same household by the composite keys. A person with holders cannot be deleted (`ON DELETE NO ACTION`). The assessment (`single` / `joint`) is derived: joint when `partner_person_id` is set.
+`CHECK (partner_person_id IS NULL OR partner_person_id <> person_id)`. Unique per household and set of persons (expression index on `least` / `greatest` of the two person ids). Both persons are in the same household by the composite keys. A person cannot be deleted while a holder refers to it (`ON DELETE NO ACTION`); the service deletes the person's holders without years first (see the implementation notes). The assessment (`single` / `joint`) is derived: joint when `partner_person_id` is set.
 
 ### exemption_share
 
@@ -485,14 +485,15 @@ PK (`exemption_year_id`, `person_id`). Unique (`person_id`, `tax_year`): a perso
 
 ### exemption_order
 
-| Column            | Type      | Note                                                              |
-| ----------------- | --------- | ----------------------------------------------------------------- |
-| id                | uuid PK   | unique (`household_id`, `id`)                                     |
-| household_id      | uuid      |                                                                   |
-| exemption_year_id | uuid      | FK (`household_id`, `exemption_year_id`) → exemption_year         |
-| bank_key          | text null | catalogue bank                                                    |
-| bank_name         | text null | own bank; `CHECK (bank_key IS NOT NULL OR bank_name IS NOT NULL)` |
-| amount_cents      | bigint    | ≥ 0                                                               |
+| Column            | Type        | Note                                                                                        |
+| ----------------- | ----------- | ------------------------------------------------------------------------------------------- |
+| id                | uuid PK     | unique (`household_id`, `id`)                                                               |
+| household_id      | uuid        |                                                                                             |
+| exemption_year_id | uuid        | FK (`household_id`, `exemption_year_id`) → exemption_year                                   |
+| bank_key          | text null   | catalogue bank                                                                              |
+| bank_name         | text null   | own bank, 1–60 characters; `CHECK ((bank_key IS NULL) <> (bank_name IS NULL))`: exactly one |
+| amount_cents      | bigint      | 1 to 99,999,999,999 (an order of 0 is deleted instead)                                      |
+| created_at        | timestamptz | order of the orders of a year, then `id`                                                    |
 
 Unique index (`exemption_year_id`, `coalesce(bank_key, lower(bank_name))`): a bank only once per year. The sum of the orders of a year must not exceed its allowance (checked in the service). An order references a **bank**, legally correct because orders are per bank; the B12 picker lists the banks of the owning household's accounts plus “Other bank”.
 
@@ -513,6 +514,18 @@ Unique index (`exemption_year_id`, `coalesce(bank_key, lower(bank_name))`): a ba
 
 The groundwork's `exemption_year_id` on the usage is dropped (it was redundant with `order_id` and could disagree). `account_id` can only point to an account of the owning (private) household.
 
+### Implementation notes for E2
+
+Migration `TaxExemption1797320000000` creates `person`, `exemption_holder`, `exemption_allowance` (with its two rows), `exemption_year`, `exemption_year_person` and `exemption_order`; `exemption_share` and `exemption_usage` come with shares and usages. Every table refers to `household` with `ON DELETE CASCADE`, so deleting the private household removes all of it.
+
+- **The own person.** Every user has a person with `user_id` set in their private household: created with the account (setup, registration, invitation) and, for users who existed before, by the migration. Its `display_name` is null, and the API shows the current name of the account; `CHECK (user_id IS NOT NULL OR display_name IS NOT NULL)`. It cannot be renamed or deleted (`409 PERSON_IS_ACCOUNT_OWNER`). Because of the check, an `app_user` row cannot be deleted while its own person survives; account deletion removes the private household first.
+- A household has at most 20 persons (`PERSONS_PER_HOUSEHOLD`), counted under the lock of the household row (`409 PERSONS_LIMIT_REACHED`).
+- Holders are created by the years. Deleting a person deletes their holders that have no years, a couple's too (the partner stays), in the same transaction; while one of their holders has a year, the person cannot be deleted (`409 PERSON_HAS_HOLDERS`).
+- `exemption_year.tax_year` is from 2009 to 2199 in the database; the API allows 2009 to the current year, and the next one from 1 October in Europe/Berlin.
+- The trigger `tg_exemption_year_person_holder` (and `tg_exemption_year_holder` on `exemption_year`) runs at the commit and refuses a year whose rows in `exemption_year_person` are not exactly the persons of its holder.
+- Writes take the lock of the household row and then of the year row (`FOR UPDATE`) before the sum of the orders is read, so the sum never exceeds the allowance.
+- Year, order and person ids come from the device (UUID v7); holders and the year a take-over creates get their ids from the server.
+
 ### Decided defaults for E2
 
 Decided by the owner on 2026-12-18 ([ADR 0027](../adr/0027-tax-exemption-screens-and-first-scope.md)); points 2, 3, 9 and 11 differ from the earlier proposal:
@@ -527,7 +540,7 @@ Decided by the owner on 2026-12-18 ([ADR 0027](../adr/0027-tax-exemption-screens
 8. Account deletion deletes the private household and with it all exemption data the user manages (persons, holders, years, orders, usages, shares). Persons in other users' households that were linked to the user keep existing with `user_id = null`.
 9. `exemption80` goes to the managing user for every holder they manage (also a child), and later also to users linked to a person of the holder.
 10. Prototype data (exemption per household) maps to a single holder of the household creator's person, in the creator's private household.
-11. Persons the managing user creates are never linked to an app user in the first version; a link request the partner confirms comes later.
+11. Persons the managing user creates are never linked to an app user in the first version; a link request the partner confirms comes later. Because of `CHECK (user_id IS NOT NULL OR display_name IS NOT NULL)`, linking will have to copy the name into `display_name` of a linked person in another household before the user row is deleted (`ON DELETE SET NULL` would otherwise fail).
 12. A new tax year: the orders of the previous year can be taken over (bank and amount, usage 0) through `rollover`; the next tax year can be chosen from 1 October (Europe/Berlin).
 
 ## Household isolation
@@ -569,6 +582,7 @@ The only reference across households is `exemption_share.holder_id`; the guard r
 | `notification`                                                                                                                                | the user's are deleted, in every household. The `householdActivity` of other members about the user lose `memberName` and `memberId` (“Deleted user”), in every household; the deletion itself is told as `left` without a name                                                                                                                                                    |
 | `account` in a shared household                                                                                                               | stays; `owner_id` and `created_by` become null                                                                                                                                                                                                                                                                                                                                     |
 | `goal` in a shared household                                                                                                                  | stays; `created_by` becomes null                                                                                                                                                                                                                                                                                                                                                   |
+| `person`, `exemption_holder`, `exemption_year`, `exemption_year_person`, `exemption_order`                                                    | in the private household only, so deleted with it                                                                                                                                                                                                                                                                                                                                  |
 | `rate` in a shared household                                                                                                                  | stays and keeps booking; `created_by` becomes null, so its new bookings say “Deleted user”                                                                                                                                                                                                                                                                                         |
 | `household_invitation`, `app_invitation`                                                                                                      | finished ones bound to the user's address or accepted by the user are deleted. Open household invitations the user sent are revoked, as after leaving. What stays has no `created_by` or `accepted_by` and goes 30 days after it ended: one the user sent to somebody else, and one that somebody else sent to the user's address and that is still open (at most 7 days, then 30) |
 | `password_reset_token` the user created for others, `instance_settings`                                                                       | stay; `created_by` and `updated_by` become null                                                                                                                                                                                                                                                                                                                                    |

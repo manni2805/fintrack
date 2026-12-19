@@ -1,0 +1,195 @@
+import type { BankKey } from './banks.js';
+import { calendarDateIn } from './calendar-date.js';
+
+/**
+ * The tax exemption (E2, ADR 0002, ADR 0027): exemption orders (Freistellungsaufträge) of a person or
+ * a couple, kept in the private household of the managing user.
+ */
+
+/** Whose calendar decides the current tax year: German tax law. */
+export const EXEMPTION_TIME_ZONE = 'Europe/Berlin';
+
+/** The first tax year FinTrack keeps: the saver's allowance (Sparer-Pauschbetrag) began in 2009. */
+export const EXEMPTION_FIRST_TAX_YEAR = 2009;
+
+/** From this month of the current year on, the next tax year can be chosen (ADR 0027, point 2). */
+const NEXT_YEAR_FROM_MONTH = 10;
+
+/** At most 60 characters, for the name of a person without an account (B32). */
+export const PERSON_NAME_MAX_LENGTH = 60;
+
+/** A household has at most this many persons, the user's own included (`409 PERSONS_LIMIT_REACHED`). */
+export const PERSONS_PER_HOUSEHOLD = 20;
+
+/** One person is assessed single, a couple jointly. Derived, never stored. */
+export const EXEMPTION_ASSESSMENTS = ['single', 'joint'] as const;
+export type ExemptionAssessment = (typeof EXEMPTION_ASSESSMENTS)[number];
+
+/**
+ * Field error code on `personIds`: a person that does not exist in the household. Another household's
+ * persons look the same.
+ */
+export const PERSON_UNKNOWN = 'PERSON_UNKNOWN';
+
+/**
+ * The tax years that can be chosen at `now`: from 2009 to the current year, and the next year from
+ * 1 October (Europe/Berlin) on. Others answer `422 EXEMPTION_TAX_YEAR_OUT_OF_RANGE`.
+ */
+export function exemptionTaxYears(now: Date): { min: number; max: number } {
+  const [year, month] = calendarDateIn(EXEMPTION_TIME_ZONE, now).split('-').map(Number) as [
+    number,
+    number,
+  ];
+  return { min: EXEMPTION_FIRST_TAX_YEAR, max: month >= NEXT_YEAR_FROM_MONTH ? year + 1 : year };
+}
+
+/** True for a whole tax year that can be chosen at `now`. */
+export function isExemptionTaxYear(taxYear: number, now: Date): boolean {
+  const { min, max } = exemptionTaxYears(now);
+  return Number.isInteger(taxYear) && taxYear >= min && taxYear <= max;
+}
+
+/** One person is single, two persons are joint. */
+export function assessmentOf(personIds: readonly string[]): ExemptionAssessment {
+  return personIds.length === 2 ? 'joint' : 'single';
+}
+
+/** The allowance from a tax year on, until a later row changes it (`exemption_allowance`). */
+export interface ExemptionAllowanceInfo {
+  taxYear: number;
+  singleCents: number;
+  jointCents: number;
+}
+
+/**
+ * The allowance of a tax year: the latest row whose tax year is not after it, single or joint.
+ * `undefined` before the first row.
+ */
+export function exemptionAllowanceCents(
+  allowances: readonly ExemptionAllowanceInfo[],
+  taxYear: number,
+  assessment: ExemptionAssessment,
+): number | undefined {
+  const row = allowances
+    .filter((allowance) => allowance.taxYear <= taxYear)
+    .reduce<ExemptionAllowanceInfo | undefined>(
+      (latest, allowance) =>
+        latest === undefined || allowance.taxYear > latest.taxYear ? allowance : latest,
+      undefined,
+    );
+  if (row === undefined) return undefined;
+  return assessment === 'joint' ? row.jointCents : row.singleCents;
+}
+
+/** A person of the managing user's private household (S09, B15, B32). */
+export interface PersonInfo {
+  id: string;
+  householdId: string;
+  /**
+   * The name; for a person with an app account (the user's own) the account's current name, which
+   * is never stored with the person.
+   */
+  name: string;
+  /** The person is linked to an app account: it cannot be renamed or deleted here. */
+  hasAccount: boolean;
+  /** ISO 8601. */
+  createdAt: string;
+}
+
+/** Body of `POST /api/households/:hid/persons` (B32). */
+export interface PersonCreateRequest {
+  /** A UUID v7 created on the device (ADR 0017). */
+  id: string;
+  /** 1–60 characters, trimmed. */
+  name: string;
+}
+
+/** Body of `PATCH /api/persons/:id` (B32). */
+export interface PersonUpdateRequest {
+  name: string;
+}
+
+/** A person as part of a holder. */
+export interface ExemptionHolderPerson {
+  id: string;
+  name: string;
+}
+
+/** The holder of exemption years: one person (single) or a couple (joint). */
+export interface ExemptionHolderInfo {
+  id: string;
+  householdId: string;
+  assessment: ExemptionAssessment;
+  /** One person, or two for a couple, in the order they were given when the holder was created. */
+  persons: ExemptionHolderPerson[];
+}
+
+/** An exemption order at one bank (B12, S10). */
+export interface ExemptionOrderInfo {
+  id: string;
+  householdId: string;
+  exemptionYearId: string;
+  /** A bank of the catalogue; exactly one of `bankKey` and `bankName` is set. */
+  bankKey: BankKey | null;
+  bankName: string | null;
+  amountCents: number;
+  /** ISO 8601; the order of the list. */
+  createdAt: string;
+}
+
+/** An exemption year of a holder as the list answers it (S09). */
+export interface ExemptionYearInfo {
+  id: string;
+  householdId: string;
+  taxYear: number;
+  holder: ExemptionHolderInfo;
+  /** The allowance of the tax year for the holder's assessment (`exemption_allowance`). */
+  allowanceCents: number;
+  /** The sum of the year's orders; never more than `allowanceCents`. */
+  distributedCents: number;
+  orderCount: number;
+  /** The orders were taken over into the next tax year. */
+  rolledOver: boolean;
+  /** ISO 8601. */
+  createdAt: string;
+}
+
+/** One exemption year with its orders in the order they were created (S09). */
+export interface ExemptionYearDetail extends ExemptionYearInfo {
+  orders: ExemptionOrderInfo[];
+}
+
+/** Body of `POST /api/households/:hid/exemption-years` (S09, B15). */
+export interface ExemptionYearCreateRequest {
+  /** A UUID v7 created on the device (ADR 0017). */
+  id: string;
+  taxYear: number;
+  /** One person (single) or two different persons (joint) of the household. */
+  personIds: string[];
+}
+
+/** Body of `PATCH /api/exemption-years/:id`: the assessment (B15). */
+export interface ExemptionYearUpdateRequest {
+  personIds: string[];
+}
+
+/** Body of `POST /api/exemption-years/:id/orders` (B12): exactly one of `bankKey` and `bankName`. */
+export interface ExemptionOrderCreateRequest {
+  /** A UUID v7 created on the device (ADR 0017). */
+  id: string;
+  bankKey?: BankKey | null;
+  /** 1–60 characters, trimmed. */
+  bankName?: string | null;
+  /** More than 0; the orders of a year together at most its allowance. */
+  amountCents: number;
+}
+
+/**
+ * Body of `PATCH /api/exemption-orders/:id` (B12): only the fields to change. To switch between a
+ * bank of the catalogue and an own one, send both fields, one of them `null`.
+ */
+export interface ExemptionOrderUpdateRequest {
+  bankKey?: BankKey | null;
+  bankName?: string | null;
+  amountCents?: number;
+}

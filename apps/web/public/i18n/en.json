@@ -708,7 +708,16 @@
       "RATE_LIMIT_REACHED": "A savings goal can have at most {limit} active savings rates.",
       "RATE_ENDED": "This savings rate has ended and can’t be changed anymore.",
       "EXPORT_TOO_LARGE": "An export can hold at most {limit} transactions, this filter has {count}. Narrow the filter.",
-      "EXPORT_BUSY": "A PDF is being created right now. Try again in a moment."
+      "EXPORT_BUSY": "A PDF is being created right now. Try again in a moment.",
+      "PERSONS_LIMIT_REACHED": "You can keep the tax exemption of at most {limit} people.",
+      "PERSON_IS_ACCOUNT_OWNER": "This is you. Your name comes from your user account and can be changed in your profile.",
+      "PERSON_HAS_HOLDERS": "This person has a tax exemption for a year and can’t be deleted. Delete the year first.",
+      "EXEMPTION_TAX_YEAR_OUT_OF_RANGE": "This tax year can’t be chosen. The next year can be chosen from 1 October.",
+      "EXEMPTION_YEAR_EXISTS": "There’s already a tax exemption for this year.",
+      "EXEMPTION_PARTNER_HAS_YEAR": "The other person already has own orders for this year. Delete them first, or choose joint assessment from next year.",
+      "EXEMPTION_ALLOWANCE_EXCEEDED": "The orders may add up to at most {allowanceCents}. Already distributed: {distributedCents}.",
+      "EXEMPTION_YEAR_HAS_ORDERS": "This year already has orders.",
+      "EXEMPTION_BANK_TAKEN": "There’s already an order at this bank for this year."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",
@@ -737,7 +746,8 @@
       "DATE_IN_PAST": "Choose today or a later day.",
       "END_BEFORE_START": "Choose an end that isn’t before the first deposit.",
       "COUNT_BELOW_EXECUTED": "{executedCount, plural, one {# deposit has} other {# deposits have}} already been booked. Choose at least that many.",
-      "RATE_DATE_TAKEN": "The savings rate already has a booking on this day. Choose another day."
+      "RATE_DATE_TAKEN": "The savings rate already has a booking on this day. Choose another day.",
+      "PERSON_UNKNOWN": "Choose another person. This one doesn’t exist."
     }
   },
   "notification": {
