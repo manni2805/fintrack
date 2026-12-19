@@ -32,6 +32,7 @@ Security decisions are taken by Claude Code to the best of current knowledge (de
 | [0024](0024-mfa-for-local-sign-in.md)                    | MFA for local sign-in and a sign-in path open to OIDC                   | accepted |
 | [0025](0025-savings-rates-run-in-the-api-process.md)     | Savings rates: the daily run in the API process, today in Europe/Berlin | accepted |
 | [0026](0026-notifications-in-the-app.md)                 | Notifications in the app                                                | accepted |
+| [0027](0027-tax-exemption-screens-and-first-scope.md)    | Tax exemption: approved screens and the scope of the first version      | accepted |
 
 ## Writing a new ADR
 

@@ -31,7 +31,7 @@ Chosen option: "per person or couple", because it matches the law and lets a hou
 - Bad: a partner with an account cannot edit the couple's data; they read it through a shared household. How a partner confirms a link to their app user is open.
 - Good: the allowance change of 2023 and later changes are data, not code.
 - Bad: more tables and a more complex screen flow (holder picker on S09, partner choice on B15).
-- Open: the screens for E2 (S09, B12–B15) are a **UI proposal pending the owner's approval**; marriage or separation within a year and individual orders under joint assessment follow the proposed defaults in the [data model](../reference/data-model.md#tax-exemption-e2) until the owner decides.
+- The screens (S09, B12–B15) and the open domain rules were decided on 2026-12-18 in [ADR 0027](0027-tax-exemption-screens-and-first-scope.md); the [data model](../reference/data-model.md#decided-defaults-for-e2) lists the resulting defaults.
 
 ## More information
 

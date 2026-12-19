@@ -4,7 +4,7 @@ Source: screen catalogue → B12 and prototype “FinTrack – Referenz v1” (b
 
 Sheet (Pane `pn-sheet`, from the bottom on the phone, as a panel on desktop; opened with `PnSheet.open()`). Its buttons sit in `.pn-sheet-actions` (or the `[pnActions]` slot of a declarative `<pn-sheet>`): stacked, all `lg block`, primary first, sticking to the bottom while scrolling. Closed by X, swipe or a tap outside.
 
-> **E2: UI proposal pending owner approval.** The tax exemption belongs to a person or a couple, not to the household ([ADR 0002](../../adr/0002-tax-exemption-per-person.md)). The data aspects below follow the per-person model; layout and flow are a proposal until the owner approves them.
+> **E2: approved on 2026-12-18, first version** ([ADR 0027](../../adr/0027-tax-exemption-screens-and-first-scope.md)). The tax exemption belongs to a person or a couple, not to the household ([ADR 0002](../../adr/0002-tax-exemption-per-person.md)).
 
 ## Purpose
 
@@ -13,7 +13,7 @@ Create or edit an exemption order for a bank.
 ## Content
 
 - Text “Exemption 2026 · {holder} · allowance €1,000.00” (the allowance of the holder: single or joint, from `exemption_allowance`)
-- Bank (`pn-select` of the banks of the household’s accounts plus “Other bank” with a name; “Banks with an order this year can’t be chosen.”). Orders belong to a bank, not to an account.
+- Bank (`pn-select`): first the banks of the accounts the user may see in any of their households (only the bank, no account data), then the whole bank catalogue, then “Other bank” with a name field. Banks with an order in this year are disabled; hint “Your banks first, then all others. Banks with an order in {year} can’t be chosen.” Orders belong to a bank, not to an account.
 - Order amount (hint “Already distributed to other banks: {0}. Still free: {1}.”)
 
 ## Action
@@ -25,7 +25,7 @@ Primary action: “Add order” (`filled lg block`).
 ## Rules
 
 - Sum of all orders of the exemption year ≤ its allowance; a bank only once per exemption year.
-- Only the managing user, in the owning private household; never through a household the holder is shared into. The bank picker lists the banks of the owning household’s accounts.
+- Only the managing user, in the owning private household; never through a household the holder is shared into. The bank picker lists the user’s own banks first ([ADR 0027](../../adr/0027-tax-exemption-screens-and-first-scope.md), point 6).
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Data

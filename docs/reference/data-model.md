@@ -408,7 +408,7 @@ Constraints and indexes (migration `Rates1797290000000`): unique (`household_id`
 
 ## Tax exemption (E2)
 
-German _Freistellungsaufträge_: an instruction to a bank not to withhold capital-gains tax up to an amount; the total across all banks is capped by the saver's allowance (_Sparer-Pauschbetrag_). Since [ADR 0002](../adr/0002-tax-exemption-per-person.md) the holder is a **person or a couple**, not the household. The screens are a UI proposal pending the owner's approval.
+German _Freistellungsaufträge_: an instruction to a bank not to withhold capital-gains tax up to an amount; the total across all banks is capped by the saver's allowance (_Sparer-Pauschbetrag_). Since [ADR 0002](../adr/0002-tax-exemption-per-person.md) the holder is a **person or a couple**, not the household. Screens and first scope: [ADR 0027](../adr/0027-tax-exemption-screens-and-first-scope.md).
 
 **Ownership.** All exemption data of one holder – the holder, its persons, years, orders and usages – lives in **one household: the private household of the user who manages it** (the managing user, the only member and admin of that household). All these tables share `household_id`, so the composite foreign keys hold. Other households see the data only through an explicit share (`exemption_share`) while their `share_exemption` switch is on; reads through such a household are read-only ([ADR 0011](../adr/0011-household-permissions-and-isolation.md#exception-tax-exemption-shared-into-another-household)).
 
@@ -423,7 +423,7 @@ German _Freistellungsaufträge_: an instruction to a bank not to withhold capita
 | created_by   | uuid null → app_user | `ON DELETE SET NULL`                                                                  |
 | created_at   | timestamptz          |                                                                                       |
 
-Unique (`household_id`, `user_id`) where `user_id` is not null: a user appears at most once per household, but may be represented in several households (their own private household and a partner's). Every user gets a person linked to themselves in their private household on sign-up. Further persons are created by the managing user: persons without an account (a child, a partner who does not use the app) or a person linked to the partner's app user. How the partner confirms such a link is open (see [defaults](#proposed-defaults-for-open-e2-questions)).
+Unique (`household_id`, `user_id`) where `user_id` is not null: a user appears at most once per household, but may be represented in several households (their own private household and a partner's). Every user gets a person linked to themselves in their private household on sign-up. Further persons are created by the managing user: persons without an account (a child, a partner who does not use the app) In the first version every person the managing user creates has no `user_id`; a link to the partner's app user needs a link request the partner confirms, which comes later (see [defaults](#decided-defaults-for-e2)).
 
 ### exemption_holder
 
@@ -513,21 +513,22 @@ Unique index (`exemption_year_id`, `coalesce(bank_key, lower(bank_name))`): a ba
 
 The groundwork's `exemption_year_id` on the usage is dropped (it was redundant with `order_id` and could disagree). `account_id` can only point to an account of the owning (private) household.
 
-### Proposed defaults for open E2 questions
+### Decided defaults for E2
 
-Until the owner decides, the implementation follows these defaults:
+Decided by the owner on 2026-12-18 ([ADR 0027](../adr/0027-tax-exemption-screens-and-first-scope.md)); points 2, 3, 9 and 11 differ from the earlier proposal:
 
 1. Who edits: only the managing user, in the owning private household. Households the holder is shared into see it read-only.
-2. Switching single → joint mid-year (B15): the year moves to the couple's holder (created if needed); if the partner person has a single year of the same tax year in this household, both are merged after a confirmation and orders at the same bank are summed. Shares belong to the holder, so B15 shows where the new holder is shared.
-3. Separation or death mid-year: no mid-year split; the rollover into the next year forces the choice “split into two single years”.
+2. Switching single → joint mid-year (B15): the year moves to the couple's holder (created if needed). If the partner person already has a year of the same tax year in this household, the switch is refused (`409 EXEMPTION_PARTNER_HAS_YEAR`); merging two years comes later. Shares belong to the holder, so B15 shows where the new holder is shared.
+3. Separation or death mid-year: no mid-year split. For the next year the managing user switches B15 to single assessment (possible when the orders fit into the single allowance) or starts the year without orders.
 4. A joint year has only joint orders; individual orders under joint assessment are out of scope.
 5. Usages are not split per person within a joint year.
 6. Children: allowed as persons without an account, single assessment only; _NV-Bescheinigung_ out of scope.
 7. Exemption data is never copied into another household; it appears there only through `exemption_share` plus `share_exemption`.
 8. Account deletion deletes the private household and with it all exemption data the user manages (persons, holders, years, orders, usages, shares). Persons in other users' households that were linked to the user keep existing with `user_id = null`.
-9. `exemption80` goes to users linked to a person of the holder.
+9. `exemption80` goes to the managing user for every holder they manage (also a child), and later also to users linked to a person of the holder.
 10. Prototype data (exemption per household) maps to a single holder of the household creator's person, in the creator's private household.
-11. Open: how a partner's app user confirms being linked to a person in someone else's private household (proposal: the partner accepts a link request; until then only persons without an account are created for partners).
+11. Persons the managing user creates are never linked to an app user in the first version; a link request the partner confirms comes later.
+12. A new tax year: the orders of the previous year can be taken over (bank and amount, usage 0) through `rollover`; the next tax year can be chosen from 1 October (Europe/Berlin).
 
 ## Household isolation
 
