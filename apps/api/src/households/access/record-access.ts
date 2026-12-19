@@ -22,10 +22,11 @@ import {
  * The records that have a short path (`/api/accounts/:id`): their table, the column of the owner for
  * the records that have one (only accounts, ADR 0011), and a condition for records that can be
  * deleted and restored: a deleted booking is like a missing one, except for restoring it. Every
- * table has `household_id`.
+ * table has `household_id`. Exemption records live only in private households, whose one member
+ * is the managing user.
  */
 const RECORDS: Record<
-  'account' | 'goal' | 'rate' | 'booking' | 'restorableBooking',
+  'account' | 'goal' | 'rate' | 'booking' | 'restorableBooking' | 'person',
   { table: string; ownerColumn?: string; condition?: string }
 > = {
   account: { table: 'account', ownerColumn: 'owner_id' },
@@ -33,6 +34,7 @@ const RECORDS: Record<
   rate: { table: 'rate' },
   booking: { table: 'booking', condition: 'r.deleted_at IS NULL' },
   restorableBooking: { table: 'booking' },
+  person: { table: 'person' },
 };
 export type HouseholdRecord = keyof typeof RECORDS;
 
