@@ -7,7 +7,7 @@ Source: screen catalogue → S12 and prototype “FinTrack – Referenz v1” (b
 | Route (proposal) | `/exemption/usage?year=…&holder=…` (no collision with year routes)                    |
 | Navigation       | Sub-page of S09 or S10; title “Usage”; `pn-icon-group` with bell and “+” (add usage). |
 
-> **E2: UI proposal pending owner approval.** The tax exemption belongs to a person or a couple, not to the household ([ADR 0002](../../adr/0002-tax-exemption-per-person.md)). The data aspects below follow the per-person model; layout and flow are a proposal until the owner approves them.
+> **E2: approved on 2026-12-18, first version** ([ADR 0027](../../adr/0027-tax-exemption-screens-and-first-scope.md)). The tax exemption belongs to a person or a couple, not to the household ([ADR 0002](../../adr/0002-tax-exemption-per-person.md)).
 
 ## Purpose
 
