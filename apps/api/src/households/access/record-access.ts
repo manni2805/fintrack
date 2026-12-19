@@ -33,7 +33,8 @@ const RECORDS: Record<
   | 'restorableBooking'
   | 'person'
   | 'exemptionYear'
-  | 'exemptionOrder',
+  | 'exemptionOrder'
+  | 'exemptionUsage',
   { table: string; ownerColumn?: string; condition?: string }
 > = {
   account: { table: 'account', ownerColumn: 'owner_id' },
@@ -44,6 +45,7 @@ const RECORDS: Record<
   person: { table: 'person' },
   exemptionYear: { table: 'exemption_year' },
   exemptionOrder: { table: 'exemption_order' },
+  exemptionUsage: { table: 'exemption_usage', condition: 'r.deleted_at IS NULL' },
 };
 export type HouseholdRecord = keyof typeof RECORDS;
 

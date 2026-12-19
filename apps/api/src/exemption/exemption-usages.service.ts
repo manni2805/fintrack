@@ -1,0 +1,239 @@
+import {
+  ACCOUNT_UNKNOWN,
+  ErrorCode,
+  type ExemptionUsageCreateRequest,
+  exemptionUsageDateError,
+} from '@fintrack/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import { DataSource, type EntityManager } from 'typeorm';
+import { assertClientId } from '../common/client-id.js';
+import { CLOCK, type Clock } from '../common/clock.js';
+import { violatedUniqueConstraint } from '../database/unique-violation.js';
+import { householdNotFound } from '../households/access/household-access.js';
+import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
+import { ApiException, fieldError } from '../http/api-exception.js';
+import type { ExemptionUsageDto } from './dto/usage.dto.js';
+import { ExemptionYearsService } from './exemption-years.service.js';
+
+interface UsageRow {
+  id: string;
+  household_id: string;
+  order_id: string;
+  amount_cents: string;
+  usage_date: string;
+  note: string | null;
+  account_id: string | null;
+  created_at: Date;
+}
+
+const USAGE_COLUMNS = `u.id, u.household_id, u.order_id, u.amount_cents, u.usage_date::text,
+                       u.note, u.account_id, u.created_at`;
+
+const usageDto = (row: UsageRow): ExemptionUsageDto => ({
+  id: row.id,
+  householdId: row.household_id,
+  orderId: row.order_id,
+  amountCents: Number(row.amount_cents),
+  usageDate: row.usage_date,
+  note: row.note,
+  accountId: row.account_id,
+  createdAt: row.created_at.toISOString(),
+});
+
+/** What a usage is about: its order with the tax year of the order's year. */
+export interface UsageOrder {
+  id: string;
+  yearId: string;
+  taxYear: number;
+  amountCents: number;
+}
+
+/** The values of a usage that a request sets. */
+export interface UsageValues {
+  amountCents: number;
+  usageDate: string;
+  note: string | null;
+  accountId: string | null;
+}
+
+const idConflict = () => new ApiException(409, ErrorCode.ID_CONFLICT);
+
+/**
+ * The usages of the exemption orders (S10, S12, B13, B14): interest or dividends a bank offset
+ * against an order. The order is the cap: its active usages never exceed its amount. Every write
+ * holds the lock of the household row and then of the year row, like the orders (ADR 0027), so two
+ * requests cannot exceed an order together. Usages are not in the audit log.
+ */
+@Injectable()
+export class ExemptionUsagesService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly records: RecordAccess,
+    private readonly years: ExemptionYearsService,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
+
+  /** One usage; 404 if it was deleted since the guard found it. */
+  read({ householdId, recordId }: RecordContext): Promise<ExemptionUsageDto> {
+    return this.requireUsage(this.dataSource.manager, householdId, recordId);
+  }
+
+  /**
+   * Records a usage of the order (B13). A repeated request of the same user finds its usage and
+   * changes nothing (`created: false`); any other use of a known id is refused, also the id of a
+   * deleted usage (ADR 0017).
+   */
+  async create(
+    orderRecord: RecordContext,
+    request: ExemptionUsageCreateRequest,
+  ): Promise<{ usage: ExemptionUsageDto; created: boolean }> {
+    const now = this.clock.now();
+    assertClientId(request.id, now);
+    const id = request.id.toLowerCase();
+    const { householdId, userId } = orderRecord;
+    const values: UsageValues = {
+      amountCents: request.amountCents,
+      usageDate: request.usageDate,
+      note: request.note ?? null,
+      accountId: request.accountId?.toLowerCase() ?? null,
+    };
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        await this.records.requireLocked(orderRecord, 'exemption.write', manager);
+        const order = await this.requireOrder(manager, householdId, orderRecord.recordId);
+        const [stored] = (await manager.query(
+          `SELECT household_id, order_id, amount_cents, usage_date::text, note, account_id,
+                  created_by, deleted_at
+             FROM exemption_usage WHERE id = $1`,
+          [id],
+        )) as (UsageRow & { created_by: string | null; deleted_at: Date | null })[];
+        if (stored !== undefined) {
+          const repeated =
+            stored.household_id === householdId &&
+            stored.deleted_at === null &&
+            stored.created_by === userId &&
+            stored.order_id === order.id &&
+            Number(stored.amount_cents) === values.amountCents &&
+            stored.usage_date === values.usageDate &&
+            stored.note === values.note &&
+            stored.account_id === values.accountId;
+          if (!repeated) throw idConflict();
+          return { usage: await this.requireUsage(manager, householdId, id), created: false };
+        }
+        this.assertDate(values.usageDate, order.taxYear, now);
+        await this.assertAccount(manager, householdId, values.accountId);
+        const usedCents = await this.lockedUsed(manager, householdId, order);
+        this.assertFits(order, usedCents, values.amountCents);
+        await manager.query(
+          `INSERT INTO exemption_usage (id, household_id, order_id, amount_cents, usage_date, note,
+                                        account_id, created_by, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [
+            id,
+            householdId,
+            order.id,
+            values.amountCents,
+            values.usageDate,
+            values.note,
+            values.accountId,
+            userId,
+            now,
+          ],
+        );
+        return { usage: await this.requireUsage(manager, householdId, id), created: true };
+      });
+    } catch (error) {
+      // The id exists in another household; inside this one the service has looked already.
+      throw violatedUniqueConstraint(error) === 'pk_exemption_usage' ? idConflict() : error;
+    }
+  }
+
+  /** 400 unless the day lies in the tax year of the order and not after today (Europe/Berlin). */
+  assertDate(usageDate: string, taxYear: number, now: Date): void {
+    const error = exemptionUsageDateError(usageDate, taxYear, now);
+    if (error !== null) {
+      throw fieldError('usageDate', error, error === 'DATE_IN_FUTURE' ? {} : { taxYear });
+    }
+  }
+
+  /** `accountId: ACCOUNT_UNKNOWN` unless the account is one of the household. */
+  async assertAccount(
+    manager: EntityManager,
+    householdId: string,
+    accountId: string | null,
+  ): Promise<void> {
+    if (accountId === null) return;
+    const rows = (await manager.query('SELECT 1 FROM account WHERE household_id = $1 AND id = $2', [
+      householdId,
+      accountId,
+    ])) as unknown[];
+    if (rows.length === 0) throw fieldError('accountId', ACCOUNT_UNKNOWN);
+  }
+
+  /**
+   * The sum of the active usages of an order, without `exceptUsageId`, read under the lock of the
+   * year row, which every write of the order or its usages takes after the household lock.
+   */
+  async lockedUsed(
+    manager: EntityManager,
+    householdId: string,
+    order: UsageOrder,
+    exceptUsageId: string | null = null,
+  ): Promise<number> {
+    await this.years.lockYear(manager, householdId, order.yearId);
+    const [row] = (await manager.query(
+      `SELECT coalesce(sum(amount_cents), 0)::text AS cents FROM exemption_usage
+        WHERE household_id = $1 AND order_id = $2 AND deleted_at IS NULL
+          AND id IS DISTINCT FROM $3::uuid`,
+      [householdId, order.id, exceptUsageId],
+    )) as { cents: string }[];
+    return Number(row?.cents ?? 0);
+  }
+
+  /** 422 EXEMPTION_ORDER_EXCEEDED unless `amountCents` fits next to the other usages. */
+  assertFits(order: UsageOrder, usedCents: number, amountCents: number): void {
+    if (usedCents + amountCents > order.amountCents) {
+      throw new ApiException(422, ErrorCode.EXEMPTION_ORDER_EXCEEDED, {
+        orderCents: order.amountCents,
+        usedCents,
+      });
+    }
+  }
+
+  /** The order of the household with the tax year of its year; 404 if it is gone. */
+  async requireOrder(
+    manager: EntityManager,
+    householdId: string,
+    orderId: string,
+  ): Promise<UsageOrder> {
+    const [row] = (await manager.query(
+      `SELECT o.id, o.exemption_year_id, o.amount_cents, y.tax_year
+         FROM exemption_order o
+         JOIN exemption_year y ON y.household_id = o.household_id AND y.id = o.exemption_year_id
+        WHERE o.household_id = $1 AND o.id = $2`,
+      [householdId, orderId],
+    )) as { id: string; exemption_year_id: string; amount_cents: string; tax_year: number }[];
+    if (row === undefined) throw householdNotFound();
+    return {
+      id: row.id,
+      yearId: row.exemption_year_id,
+      taxYear: row.tax_year,
+      amountCents: Number(row.amount_cents),
+    };
+  }
+
+  /** An active usage of the household for a response; 404 if there is none. */
+  async requireUsage(
+    manager: EntityManager,
+    householdId: string,
+    id: string,
+  ): Promise<ExemptionUsageDto> {
+    const [row] = (await manager.query(
+      `SELECT ${USAGE_COLUMNS} FROM exemption_usage u
+        WHERE u.household_id = $1 AND u.id = $2 AND u.deleted_at IS NULL`,
+      [householdId, id],
+    )) as UsageRow[];
+    if (row === undefined) throw householdNotFound();
+    return usageDto(row);
+  }
+}

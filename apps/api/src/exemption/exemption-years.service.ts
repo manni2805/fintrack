@@ -204,16 +204,24 @@ export class ExemptionYearsService {
    * takes first: no other request can change the sum until the transaction ends.
    */
   async lockedSum(manager: EntityManager, householdId: string, yearId: string): Promise<number> {
-    await manager.query(
-      'SELECT 1 FROM exemption_year WHERE household_id = $1 AND id = $2 FOR UPDATE',
-      [householdId, yearId],
-    );
+    await this.lockYear(manager, householdId, yearId);
     const [row] = (await manager.query(
       `SELECT coalesce(sum(amount_cents), 0) AS cents FROM exemption_order
         WHERE household_id = $1 AND exemption_year_id = $2`,
       [householdId, yearId],
     )) as { cents: string }[];
     return Number(row?.cents ?? 0);
+  }
+
+  /**
+   * Locks the year row until the transaction ends. Every change of the orders of a year or of their
+   * usages takes it after the lock of the household row, so sums read afterwards stay true.
+   */
+  async lockYear(manager: EntityManager, householdId: string, yearId: string): Promise<void> {
+    await manager.query(
+      'SELECT 1 FROM exemption_year WHERE household_id = $1 AND id = $2 FOR UPDATE',
+      [householdId, yearId],
+    );
   }
 
   /**
