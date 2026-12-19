@@ -5554,7 +5554,7 @@
             }
           }
         },
-        "summary": "The exemption years with holder, allowance and the sum of the orders",
+        "summary": "The exemption years with holder, allowance, the sum of the orders and the used sum",
         "tags": [
           "exemption"
         ]
@@ -5672,7 +5672,6 @@
     },
     "/api/exemption-years/{id}": {
       "get": {
-        "description": "Without usage sums for now; they come with the usages.",
         "operationId": "readYear",
         "parameters": [
           {
@@ -5716,7 +5715,7 @@
             }
           }
         },
-        "summary": "One exemption year with its orders and allowance",
+        "summary": "One exemption year with its orders, allowance and used sums",
         "tags": [
           "exemption"
         ]
@@ -6237,6 +6236,7 @@
     },
     "/api/exemption-orders/{id}": {
       "get": {
+        "description": "Its usages are in `GET /api/exemption-years/:id/usages?orderId=`.",
         "operationId": "readOrder",
         "parameters": [
           {
@@ -6280,7 +6280,7 @@
             }
           }
         },
-        "summary": "One exemption order",
+        "summary": "One exemption order with its used sum",
         "tags": [
           "exemption"
         ]
@@ -6370,7 +6370,7 @@
             }
           },
           "422": {
-            "description": "EXEMPTION_ALLOWANCE_EXCEEDED with `allowanceCents` and `distributedCents` (the sum with the change).",
+            "description": "EXEMPTION_ALLOWANCE_EXCEEDED with `allowanceCents` and `distributedCents` (the sum with the change); EXEMPTION_ORDER_BELOW_USAGE with `usedCents`: the amount is below the active usages.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6386,7 +6386,7 @@
         ]
       },
       "delete": {
-        "description": "For good, without undo.",
+        "description": "For good, without undo, with its deleted usages.",
         "operationId": "deleteOrder",
         "parameters": [
           {
@@ -6431,9 +6431,19 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "EXEMPTION_ORDER_HAS_USAGES: delete the usages first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
-        "summary": "Delete an exemption order",
+        "summary": "Delete an exemption order without usages",
         "tags": [
           "exemption"
         ]
@@ -9701,6 +9711,10 @@
             "type": "integer",
             "description": "The sum of the orders."
           },
+          "usedCents": {
+            "type": "integer",
+            "description": "The sum of the active usages of the orders."
+          },
           "orderCount": {
             "type": "integer"
           },
@@ -9720,6 +9734,7 @@
           "holder",
           "allowanceCents",
           "distributedCents",
+          "usedCents",
           "orderCount",
           "rolledOver",
           "createdAt"
@@ -9801,6 +9816,10 @@
             "type": "integer",
             "minimum": 1
           },
+          "usedCents": {
+            "type": "integer",
+            "description": "The sum of the active usages; never more than `amountCents`."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -9813,6 +9832,7 @@
           "bankKey",
           "bankName",
           "amountCents",
+          "usedCents",
           "createdAt"
         ]
       },
@@ -9841,6 +9861,10 @@
             "type": "integer",
             "description": "The sum of the orders."
           },
+          "usedCents": {
+            "type": "integer",
+            "description": "The sum of the active usages of the orders."
+          },
           "orderCount": {
             "type": "integer"
           },
@@ -9853,7 +9877,7 @@
             "format": "date-time"
           },
           "orders": {
-            "description": "In the order they were created. The usage sums come with the usages.",
+            "description": "In the order they were created, each with its used sum.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ExemptionOrderDto"
@@ -9867,6 +9891,7 @@
           "holder",
           "allowanceCents",
           "distributedCents",
+          "usedCents",
           "orderCount",
           "rolledOver",
           "createdAt",

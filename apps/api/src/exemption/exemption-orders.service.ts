@@ -107,6 +107,10 @@ export class ExemptionOrdersService {
         } = request;
         assertOneBank({ bankKey, bankName });
         await this.assertFits(manager, householdId, order.yearId, amountCents - order.amountCents);
+        const usedCents = await this.usedCents(manager, householdId, id);
+        if (amountCents < usedCents) {
+          throw new ApiException(422, ErrorCode.EXEMPTION_ORDER_BELOW_USAGE, { usedCents });
+        }
         await manager.query(
           `UPDATE exemption_order SET bank_key = $3, bank_name = $4, amount_cents = $5
             WHERE household_id = $1 AND id = $2`,
@@ -119,13 +123,23 @@ export class ExemptionOrdersService {
     }
   }
 
-  /** Deletes an order for good. */
+  /**
+   * Deletes an order for good, only without active usages; its deleted usages, which wait for the
+   * purge, go with it.
+   */
   async delete(record: RecordContext): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       await this.records.requireLocked(record, 'exemption.write', manager);
       const order = await this.stored(manager, record.householdId, record.recordId);
       if (order === undefined) throw householdNotFound();
-      await this.years.lockedSum(manager, record.householdId, order.yearId);
+      await this.years.lockYear(manager, record.householdId, order.yearId);
+      if ((await this.usedCents(manager, record.householdId, record.recordId)) > 0) {
+        throw new ApiException(409, ErrorCode.EXEMPTION_ORDER_HAS_USAGES);
+      }
+      await manager.query('DELETE FROM exemption_usage WHERE household_id = $1 AND order_id = $2', [
+        record.householdId,
+        record.recordId,
+      ]);
       await manager.query('DELETE FROM exemption_order WHERE household_id = $1 AND id = $2', [
         record.householdId,
         record.recordId,
@@ -158,6 +172,20 @@ export class ExemptionOrdersService {
         distributedCents,
       });
     }
+  }
+
+  /** The sum of the active usages of an order; read under the lock of its year. */
+  private async usedCents(
+    manager: EntityManager,
+    householdId: string,
+    id: string,
+  ): Promise<number> {
+    const [row] = (await manager.query(
+      `SELECT coalesce(sum(amount_cents), 0)::text AS cents FROM exemption_usage
+        WHERE household_id = $1 AND order_id = $2 AND deleted_at IS NULL`,
+      [householdId, id],
+    )) as { cents: string }[];
+    return Number(row?.cents ?? 0);
   }
 
   /** An order by id, in this household or (as a taken id) in another one. */

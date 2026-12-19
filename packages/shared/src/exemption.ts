@@ -133,6 +133,8 @@ export interface ExemptionOrderInfo {
   bankKey: BankKey | null;
   bankName: string | null;
   amountCents: number;
+  /** The sum of the order's active usages; never more than `amountCents`. */
+  usedCents: number;
   /** ISO 8601; the order of the list. */
   createdAt: string;
 }
@@ -147,6 +149,8 @@ export interface ExemptionYearInfo {
   allowanceCents: number;
   /** The sum of the year's orders; never more than `allowanceCents`. */
   distributedCents: number;
+  /** The sum of the active usages of the year's orders. */
+  usedCents: number;
   orderCount: number;
   /** The orders were taken over into the next tax year. */
   rolledOver: boolean;

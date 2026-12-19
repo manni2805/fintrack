@@ -46,8 +46,7 @@ export class ExemptionYearsController {
   @Get()
   @RecordAction('exemptionYear', 'exemption.read')
   @ApiOperation({
-    summary: 'One exemption year with its orders and allowance',
-    description: 'Without usage sums for now; they come with the usages.',
+    summary: 'One exemption year with its orders, allowance and used sums',
   })
   @ApiOkResponse({ type: ExemptionYearDetailDto })
   @ApiResponse({ status: 401, ...unauthenticated })

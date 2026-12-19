@@ -103,6 +103,12 @@ export class ExemptionOrderDto implements ExemptionOrderInfo {
   @ApiProperty({ type: 'integer', minimum: 1 })
   amountCents!: number;
 
+  @ApiProperty({
+    type: 'integer',
+    description: 'The sum of the active usages; never more than `amountCents`.',
+  })
+  usedCents!: number;
+
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
 }
@@ -129,6 +135,9 @@ export class ExemptionYearDto implements ExemptionYearInfo {
   @ApiProperty({ type: 'integer', description: 'The sum of the orders.' })
   distributedCents!: number;
 
+  @ApiProperty({ type: 'integer', description: 'The sum of the active usages of the orders.' })
+  usedCents!: number;
+
   @ApiProperty({ type: 'integer' })
   orderCount!: number;
 
@@ -142,7 +151,7 @@ export class ExemptionYearDto implements ExemptionYearInfo {
 export class ExemptionYearDetailDto extends ExemptionYearDto implements ExemptionYearDetail {
   @ApiProperty({
     type: [ExemptionOrderDto],
-    description: 'In the order they were created. The usage sums come with the usages.',
+    description: 'In the order they were created, each with its used sum.',
   })
   orders!: ExemptionOrderDto[];
 }

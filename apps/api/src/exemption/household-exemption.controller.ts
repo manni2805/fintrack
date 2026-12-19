@@ -49,7 +49,7 @@ export class HouseholdExemptionController {
   @Get('exemption-years')
   @HouseholdAction('exemption.read')
   @ApiOperation({
-    summary: 'The exemption years with holder, allowance and the sum of the orders',
+    summary: 'The exemption years with holder, allowance, the sum of the orders and the used sum',
     description: 'By tax year, then age. Not paged.',
   })
   @ApiOkResponse({ type: [ExemptionYearDto] })

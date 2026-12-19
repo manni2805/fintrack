@@ -37,7 +37,10 @@ export class ExemptionOrdersController {
 
   @Get()
   @RecordAction('exemptionOrder', 'exemption.read')
-  @ApiOperation({ summary: 'One exemption order' })
+  @ApiOperation({
+    summary: 'One exemption order with its used sum',
+    description: 'Its usages are in `GET /api/exemption-years/:id/usages?orderId=`.',
+  })
   @ApiOkResponse({ type: ExemptionOrderDto })
   @ApiResponse({ status: 401, ...unauthenticated })
   @ApiResponse({ status: 404, ...orderNotFound })
@@ -68,7 +71,7 @@ export class ExemptionOrdersController {
   @ApiResponse({
     status: 422,
     ...problemResponse(
-      'EXEMPTION_ALLOWANCE_EXCEEDED with `allowanceCents` and `distributedCents` (the sum with the change).',
+      'EXEMPTION_ALLOWANCE_EXCEEDED with `allowanceCents` and `distributedCents` (the sum with the change); EXEMPTION_ORDER_BELOW_USAGE with `usedCents`: the amount is below the active usages.',
     ),
   })
   updateOrder(
@@ -81,11 +84,18 @@ export class ExemptionOrdersController {
   @Delete()
   @HttpCode(204)
   @RecordAction('exemptionOrder', 'exemption.write')
-  @ApiOperation({ summary: 'Delete an exemption order', description: 'For good, without undo.' })
+  @ApiOperation({
+    summary: 'Delete an exemption order without usages',
+    description: 'For good, without undo, with its deleted usages.',
+  })
   @ApiNoContentResponse()
   @ApiResponse({ status: 401, ...unauthenticated })
   @ApiResponse({ status: 403, ...csrfInvalid })
   @ApiResponse({ status: 404, ...orderNotFound })
+  @ApiResponse({
+    status: 409,
+    ...problemResponse('EXEMPTION_ORDER_HAS_USAGES: delete the usages first.'),
+  })
   deleteOrder(@CurrentRecord() order: RecordContext): Promise<void> {
     return this.orders.delete(order);
   }
