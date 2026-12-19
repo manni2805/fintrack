@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { HouseholdAccessModule } from '../households/access/household-access.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { ExemptionAllowancesController } from './exemption-allowances.controller.js';
 import { ExemptionOrdersController } from './exemption-orders.controller.js';
 import { ExemptionOrdersService } from './exemption-orders.service.js';
@@ -17,7 +18,7 @@ import { PersonsService } from './persons.service.js';
  * the managing user's private household.
  */
 @Module({
-  imports: [HouseholdAccessModule],
+  imports: [HouseholdAccessModule, NotificationsModule],
   controllers: [
     HouseholdPersonsController,
     PersonsController,

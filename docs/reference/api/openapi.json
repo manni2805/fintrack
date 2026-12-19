@@ -9247,6 +9247,47 @@
           "canEdit": {
             "type": "boolean",
             "description": "householdActivity: the new value of “Can edit”."
+          },
+          "taxYear": {
+            "type": "integer",
+            "description": "exemption80: the tax year of the order's year."
+          },
+          "bankKey": {
+            "type": "string",
+            "enum": [
+              "sparkasse",
+              "volksbank",
+              "deutsche-bank",
+              "commerzbank",
+              "dkb",
+              "comdirect",
+              "n26",
+              "trade-republic",
+              "postbank",
+              "santander",
+              "ing",
+              "consorsbank",
+              "targobank",
+              "hypovereinsbank",
+              "1822direkt",
+              "scalable-capital"
+            ],
+            "description": "exemption80: the order's bank of the catalogue; otherwise `bankName`."
+          },
+          "bankName": {
+            "type": "string",
+            "description": "exemption80: the order's own bank."
+          },
+          "personNames": {
+            "description": "exemption80: the names of the holder's one or two persons when it was made (an own person with its account's name).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "percent": {
+            "type": "integer",
+            "description": "exemption80: how much of the order was used, in whole percent rounded down."
           }
         }
       },
@@ -9265,6 +9306,11 @@
             "type": "string",
             "format": "uuid",
             "description": "householdActivity: the member it is about, on the household page; missing once their account is deleted."
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "exemption80: the order (S10)."
           }
         }
       },

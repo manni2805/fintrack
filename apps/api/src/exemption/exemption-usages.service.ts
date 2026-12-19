@@ -5,6 +5,7 @@ import {
   type ExemptionUsageCreateRequest,
   type ExemptionUsageUpdateRequest,
   exemptionUsageDateError,
+  reachesExemptionNotice,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
@@ -14,6 +15,7 @@ import { violatedUniqueConstraint } from '../database/unique-violation.js';
 import { householdNotFound } from '../households/access/household-access.js';
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import type {
   ExemptionUsageDto,
   ExemptionUsageListQueryDto,
@@ -76,6 +78,7 @@ export class ExemptionUsagesService {
     private readonly dataSource: DataSource,
     private readonly records: RecordAccess,
     private readonly years: ExemptionYearsService,
+    private readonly notifications: NotificationsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -198,6 +201,7 @@ export class ExemptionUsagesService {
             now,
           ],
         );
+        await this.tell(manager, householdId, order, usedCents, usedCents + values.amountCents);
         return { usage: await this.requireUsage(manager, householdId, id), created: true };
       });
     } catch (error) {
@@ -239,6 +243,13 @@ export class ExemptionUsagesService {
         `UPDATE exemption_usage SET amount_cents = $3, usage_date = $4, note = $5, account_id = $6
           WHERE household_id = $1 AND id = $2`,
         [householdId, id, values.amountCents, values.usageDate, values.note, values.accountId],
+      );
+      await this.tell(
+        manager,
+        householdId,
+        order,
+        usedCents + stored.amountCents,
+        usedCents + values.amountCents,
       );
       return this.requireUsage(manager, householdId, id);
     });
@@ -282,8 +293,24 @@ export class ExemptionUsagesService {
         'UPDATE exemption_usage SET deleted_at = NULL WHERE household_id = $1 AND id = $2',
         [householdId, id],
       );
+      await this.tell(manager, householdId, order, usedCents, usedCents + stored.amountCents);
       return this.requireUsage(manager, householdId, id);
     });
+  }
+
+  /** `exemption80` when the used sum of the order went from below 80 % to 80 % or more. */
+  private async tell(
+    manager: EntityManager,
+    householdId: string,
+    order: UsageOrder,
+    usedBefore: number,
+    usedAfter: number,
+  ): Promise<void> {
+    const { amountCents } = order;
+    const after = { usedCents: usedAfter, amountCents };
+    if (reachesExemptionNotice({ usedCents: usedBefore, amountCents }, after)) {
+      await this.notifications.exemption80(manager, householdId, order.id, after);
+    }
   }
 
   /** A usage of the household as stored, deleted or not; 404 if there is none. */

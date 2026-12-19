@@ -4,6 +4,7 @@ import {
   type ExemptionOrderCreateRequest,
   type ExemptionOrderUpdateRequest,
   assessmentOf,
+  reachesExemptionNotice,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
@@ -12,6 +13,7 @@ import { CLOCK, type Clock } from '../common/clock.js';
 import { householdNotFound } from '../households/access/household-access.js';
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import type { ExemptionOrderDto } from './dto/exemption.dto.js';
 import { ExemptionReader, allowanceOf, readAllowances } from './exemption-reader.js';
 import { ExemptionYearsService, exemptionWriteError } from './exemption-years.service.js';
@@ -40,6 +42,7 @@ export class ExemptionOrdersService {
     private readonly dataSource: DataSource,
     private readonly records: RecordAccess,
     private readonly years: ExemptionYearsService,
+    private readonly notifications: NotificationsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -116,6 +119,10 @@ export class ExemptionOrdersService {
             WHERE household_id = $1 AND id = $2`,
           [householdId, id, bankKey, bankName, amountCents],
         );
+        const after = { usedCents, amountCents };
+        if (reachesExemptionNotice({ usedCents, amountCents: order.amountCents }, after)) {
+          await this.notifications.exemption80(manager, householdId, id, after);
+        }
         return this.requireOrder(manager, householdId, id);
       });
     } catch (error) {
@@ -144,6 +151,7 @@ export class ExemptionOrdersService {
         record.householdId,
         record.recordId,
       ]);
+      await this.notifications.forget(manager, record.householdId, { orderId: record.recordId });
     });
   }
 

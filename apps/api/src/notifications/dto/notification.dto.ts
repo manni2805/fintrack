@@ -1,4 +1,6 @@
 import {
+  BANKS,
+  type BankKey,
   HOUSEHOLD_ACTIVITY_CHANGES,
   type HouseholdActivityChange,
   type HouseholdRole,
@@ -62,6 +64,34 @@ export class NotificationParamsDto implements NotificationParams {
 
   @ApiPropertyOptional({ description: 'householdActivity: the new value of “Can edit”.' })
   canEdit?: boolean;
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    description: "exemption80: the tax year of the order's year.",
+  })
+  taxYear?: number;
+
+  @ApiPropertyOptional({
+    enum: BANKS.map(({ key }) => key),
+    description: "exemption80: the order's bank of the catalogue; otherwise `bankName`.",
+  })
+  bankKey?: BankKey;
+
+  @ApiPropertyOptional({ description: "exemption80: the order's own bank." })
+  bankName?: string;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      "exemption80: the names of the holder's one or two persons when it was made (an own person with its account's name).",
+  })
+  personNames?: string[];
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    description: 'exemption80: how much of the order was used, in whole percent rounded down.',
+  })
+  percent?: number;
 }
 
 export class NotificationTargetDto implements NotificationTarget {
@@ -77,6 +107,9 @@ export class NotificationTargetDto implements NotificationTarget {
       'householdActivity: the member it is about, on the household page; missing once their account is deleted.',
   })
   memberId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'exemption80: the order (S10).' })
+  orderId?: string;
 }
 
 export class NotificationDto implements NotificationInfo {
