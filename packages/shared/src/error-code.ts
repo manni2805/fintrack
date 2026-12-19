@@ -133,7 +133,10 @@ export const ErrorCode = Object.freeze({
    * cannot be renamed or deleted (B32).
    */
   PERSON_IS_ACCOUNT_OWNER: 'PERSON_IS_ACCOUNT_OWNER',
-  /** The person cannot be deleted while exemption years were kept for them, alone or as a couple. */
+  /**
+   * 409: the person cannot be deleted while a holder of theirs, alone or as a couple, has an
+   * exemption year. Holders without years go with the person.
+   */
   PERSON_HAS_HOLDERS: 'PERSON_HAS_HOLDERS',
   /**
    * 422: the tax year cannot be chosen now: from `params.minTaxYear` (2009) to `params.maxTaxYear`

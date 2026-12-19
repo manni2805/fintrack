@@ -59,7 +59,7 @@ export class PersonsController {
   @ApiResponse({
     status: 409,
     ...problemResponse(
-      `${accountOwner} PERSON_HAS_HOLDERS: exemption years were kept for the person.`,
+      `${accountOwner} PERSON_HAS_HOLDERS: a holder of the person, alone or as a couple, has an exemption year. Holders without years are deleted with the person.`,
     ),
   })
   deletePerson(@CurrentRecord() person: RecordContext): Promise<void> {

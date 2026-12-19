@@ -5413,7 +5413,7 @@
             }
           },
           "409": {
-            "description": "PERSON_IS_ACCOUNT_OWNER: the user’s own person, named like the account. PERSON_HAS_HOLDERS: exemption years were kept for the person.",
+            "description": "PERSON_IS_ACCOUNT_OWNER: the user’s own person, named like the account. PERSON_HAS_HOLDERS: a holder of the person, alone or as a couple, has an exemption year. Holders without years are deleted with the person.",
             "content": {
               "application/problem+json": {
                 "schema": {

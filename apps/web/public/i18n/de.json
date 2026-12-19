@@ -711,7 +711,7 @@
       "EXPORT_BUSY": "Gerade wird schon ein PDF erstellt. Versuch es gleich noch einmal.",
       "PERSONS_LIMIT_REACHED": "Du kannst die Freistellung von höchstens {limit} Personen führen.",
       "PERSON_IS_ACCOUNT_OWNER": "Das bist du. Dein Name kommt aus deinem Benutzerkonto und lässt sich im Profil ändern.",
-      "PERSON_HAS_HOLDERS": "Diese Person hat Freistellungsaufträge und kann nicht gelöscht werden.",
+      "PERSON_HAS_HOLDERS": "Diese Person hat eine Freistellung für ein Jahr und kann nicht gelöscht werden. Lösche zuerst das Jahr.",
       "EXEMPTION_TAX_YEAR_OUT_OF_RANGE": "Dieses Steuerjahr lässt sich nicht wählen. Das nächste Jahr kannst du ab 1. Oktober wählen.",
       "EXEMPTION_YEAR_EXISTS": "Für dieses Jahr gibt es schon eine Freistellung.",
       "EXEMPTION_PARTNER_HAS_YEAR": "Die andere Person hat für dieses Jahr schon eigene Aufträge. Lösche sie zuerst oder wähle die Zusammenveranlagung ab dem nächsten Jahr.",

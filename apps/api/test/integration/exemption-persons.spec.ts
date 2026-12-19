@@ -16,6 +16,7 @@ describe('persons', () => {
   beforeEach(async () => {
     hid = t.hid();
     // Every test starts with the own persons only.
+    await t.dataSource.query('DELETE FROM exemption_holder');
     await t.dataSource.query('DELETE FROM person WHERE user_id IS NULL');
   });
 
@@ -37,12 +38,22 @@ describe('persons', () => {
   const expectProblem = (response: Response, status: number, code: string) => {
     expect([response.status, response.body.code]).toEqual([status, code]);
   };
-  const addHolder = (personId: string) =>
-    t.dataSource.query(
-      `INSERT INTO exemption_holder (id, household_id, person_id, created_at)
-       VALUES ($1, $2, $3, now())`,
-      [randomUUID(), hid, personId],
+  const addHolder = async (personId: string, partnerId: string | null = null) => {
+    const id = randomUUID();
+    await t.dataSource.query(
+      `INSERT INTO exemption_holder (id, household_id, person_id, partner_person_id, created_at)
+       VALUES ($1, $2, $3, $4, now())`,
+      [id, hid, personId, partnerId],
     );
+    return id;
+  };
+  const holders = async () =>
+    (
+      (await t.dataSource.query(
+        'SELECT id FROM exemption_holder WHERE household_id = $1 ORDER BY id',
+        [hid],
+      )) as { id: string }[]
+    ).map((row) => row.id);
 
   describe('GET /api/households/:hid/persons', () => {
     it('lists the own person with the account name first, then the others', async () => {
@@ -269,16 +280,48 @@ describe('persons', () => {
       expectProblem(await remove(kim), 404, ErrorCode.NOT_FOUND);
     });
 
-    it('refuses a person with holders and the own person', async () => {
+    it('deletes a person with the holders that have no years, the partner stays', async () => {
       const kim = await t.seedPerson(hid, { name: 'Kim' });
+      t.clock.advance(1000);
+      const robin = await t.seedPerson(hid, { name: 'Robin' });
       await addHolder(kim);
+      await addHolder(kim, robin);
+      const robinAlone = await addHolder(robin);
+      expect((await remove(kim)).status).toBe(204);
+      expect(await stored()).toEqual([
+        ['own', null],
+        ['person', 'Robin'],
+      ]);
+      expect(await holders()).toEqual([robinAlone]);
+    });
+
+    it.each<[string, (kim: string, robin: string) => string[]]>([
+      ['alone', (kim) => [kim]],
+      ['as a couple', (kim, robin) => [robin, kim]],
+    ])('refuses a person while a holder of theirs has a year (%s)', async (_, personIds) => {
+      const kim = await t.seedPerson(hid, { name: 'Kim' });
+      t.clock.advance(1000);
+      const robin = await t.seedPerson(hid, { name: 'Robin' });
+      const year = await t
+        .send('manager', 'post', `/households/${hid}/exemption-years`)
+        .send({ id: t.newId(), taxYear: 2026, personIds: personIds(kim, robin) });
+      expect(year.status).toBe(201);
+      // The other holder of the person has no years; it stays as well.
+      await addHolder(kim, personIds(kim, robin).length === 1 ? robin : null);
+      const before = await holders();
       expectProblem(await remove(kim), 409, ErrorCode.PERSON_HAS_HOLDERS);
-      expectProblem(await remove(t.ownPersons.manager), 409, ErrorCode.PERSON_IS_ACCOUNT_OWNER);
       expect(await stored()).toEqual([
         ['own', null],
         ['person', 'Kim'],
+        ['person', 'Robin'],
       ]);
-      await t.dataSource.query('DELETE FROM exemption_holder WHERE household_id = $1', [hid]);
+      expect(await holders()).toEqual(before);
+      expect(await t.rows('exemption_year', hid)).toHaveLength(1);
+    });
+
+    it('refuses the own person', async () => {
+      expectProblem(await remove(t.ownPersons.manager), 409, ErrorCode.PERSON_IS_ACCOUNT_OWNER);
+      expect(await stored()).toEqual([['own', null]]);
     });
 
     it('answers 401 without a session', async () => {

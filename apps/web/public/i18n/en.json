@@ -711,7 +711,7 @@
       "EXPORT_BUSY": "A PDF is being created right now. Try again in a moment.",
       "PERSONS_LIMIT_REACHED": "You can keep the tax exemption of at most {limit} people.",
       "PERSON_IS_ACCOUNT_OWNER": "This is you. Your name comes from your user account and can be changed in your profile.",
-      "PERSON_HAS_HOLDERS": "This person has exemption orders and can’t be deleted.",
+      "PERSON_HAS_HOLDERS": "This person has a tax exemption for a year and can’t be deleted. Delete the year first.",
       "EXEMPTION_TAX_YEAR_OUT_OF_RANGE": "This tax year can’t be chosen. The next year can be chosen from 1 October.",
       "EXEMPTION_YEAR_EXISTS": "There’s already a tax exemption for this year.",
       "EXEMPTION_PARTNER_HAS_YEAR": "The other person already has own orders for this year. Delete them first, or choose joint assessment from next year.",

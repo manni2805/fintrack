@@ -438,7 +438,7 @@ The holder of exemption years: one person (single assessment) or a couple (joint
 | created_by        | uuid null → app_user | `ON DELETE SET NULL`                                                        |
 | created_at        | timestamptz          |                                                                             |
 
-`CHECK (partner_person_id IS NULL OR partner_person_id <> person_id)`. Unique per household and set of persons (expression index on `least` / `greatest` of the two person ids). Both persons are in the same household by the composite keys. A person with holders cannot be deleted (`ON DELETE NO ACTION`). The assessment (`single` / `joint`) is derived: joint when `partner_person_id` is set.
+`CHECK (partner_person_id IS NULL OR partner_person_id <> person_id)`. Unique per household and set of persons (expression index on `least` / `greatest` of the two person ids). Both persons are in the same household by the composite keys. A person cannot be deleted while a holder refers to it (`ON DELETE NO ACTION`); the service deletes the person's holders without years first (see the implementation notes). The assessment (`single` / `joint`) is derived: joint when `partner_person_id` is set.
 
 ### exemption_share
 
@@ -520,7 +520,7 @@ Migration `TaxExemption1797320000000` creates `person`, `exemption_holder`, `exe
 
 - **The own person.** Every user has a person with `user_id` set in their private household: created with the account (setup, registration, invitation) and, for users who existed before, by the migration. Its `display_name` is null, and the API shows the current name of the account; `CHECK (user_id IS NOT NULL OR display_name IS NOT NULL)`. It cannot be renamed or deleted (`409 PERSON_IS_ACCOUNT_OWNER`). Because of the check, an `app_user` row cannot be deleted while its own person survives; account deletion removes the private household first.
 - A household has at most 20 persons (`PERSONS_PER_HOUSEHOLD`), counted under the lock of the household row (`409 PERSONS_LIMIT_REACHED`).
-- Holders are created by the years and never deleted, so a person who was ever part of a holder cannot be deleted (`409 PERSON_HAS_HOLDERS`).
+- Holders are created by the years. Deleting a person deletes their holders that have no years, a couple's too (the partner stays), in the same transaction; while one of their holders has a year, the person cannot be deleted (`409 PERSON_HAS_HOLDERS`).
 - `exemption_year.tax_year` is from 2009 to 2199 in the database; the API allows 2009 to the current year, and the next one from 1 October in Europe/Berlin.
 - The trigger `tg_exemption_year_person_holder` (and `tg_exemption_year_holder` on `exemption_year`) runs at the commit and refuses a year whose rows in `exemption_year_person` are not exactly the persons of its holder.
 - Writes take the lock of the household row and then of the year row (`FOR UPDATE`) before the sum of the orders is read, so the sum never exceeds the allowance.
@@ -540,7 +540,7 @@ Decided by the owner on 2026-12-18 ([ADR 0027](../adr/0027-tax-exemption-screens
 8. Account deletion deletes the private household and with it all exemption data the user manages (persons, holders, years, orders, usages, shares). Persons in other users' households that were linked to the user keep existing with `user_id = null`.
 9. `exemption80` goes to the managing user for every holder they manage (also a child), and later also to users linked to a person of the holder.
 10. Prototype data (exemption per household) maps to a single holder of the household creator's person, in the creator's private household.
-11. Persons the managing user creates are never linked to an app user in the first version; a link request the partner confirms comes later.
+11. Persons the managing user creates are never linked to an app user in the first version; a link request the partner confirms comes later. Because of `CHECK (user_id IS NOT NULL OR display_name IS NOT NULL)`, linking will have to copy the name into `display_name` of a linked person in another household before the user row is deleted (`ON DELETE SET NULL` would otherwise fail).
 12. A new tax year: the orders of the previous year can be taken over (bank and amount, usage 0) through `rollover`; the next tax year can be chosen from 1 October (Europe/Berlin).
 
 ## Household isolation

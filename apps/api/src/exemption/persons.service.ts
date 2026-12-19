@@ -12,7 +12,6 @@ import {
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException } from '../http/api-exception.js';
 import type { PersonDto } from './dto/person.dto.js';
-import { ExemptionHolder } from './exemption-holder.entity.js';
 import { requireOwningHousehold } from './owning-household.js';
 import { Person } from './person.entity.js';
 
@@ -125,17 +124,31 @@ export class PersonsService {
   }
 
   /**
-   * Deletes a person without an account and without holders (B32). Holders are created under the
-   * same lock, so none can appear between the check and the deletion.
+   * Deletes a person without an account (B32), together with their holders that have no years – a
+   * couple's holder too, the partner stays. While a holder of the person has a year: 409
+   * PERSON_HAS_HOLDERS, and nothing is deleted. Years are created under the same lock, so none can
+   * appear between the check and the deletion.
    */
   async delete(record: RecordContext): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       const { householdId, id } = await this.lockedPerson(record, manager);
-      const holders = await manager.existsBy(ExemptionHolder, [
-        { householdId, personId: id },
-        { householdId, partnerPersonId: id },
-      ]);
-      if (holders) throw new ApiException(409, ErrorCode.PERSON_HAS_HOLDERS);
+      const withYears = (await manager.query(
+        `SELECT 1 FROM exemption_holder h
+          WHERE h.household_id = $1 AND (h.person_id = $2 OR h.partner_person_id = $2)
+            AND EXISTS (SELECT 1 FROM exemption_year y
+                         WHERE y.household_id = h.household_id AND y.holder_id = h.id)
+          LIMIT 1`,
+        [householdId, id],
+      )) as unknown[];
+      if (withYears.length > 0) throw new ApiException(409, ErrorCode.PERSON_HAS_HOLDERS);
+      // The years of a holder go with it (ON DELETE CASCADE), so the condition is repeated here.
+      await manager.query(
+        `DELETE FROM exemption_holder h
+          WHERE h.household_id = $1 AND (h.person_id = $2 OR h.partner_person_id = $2)
+            AND NOT EXISTS (SELECT 1 FROM exemption_year y
+                             WHERE y.household_id = h.household_id AND y.holder_id = h.id)`,
+        [householdId, id],
+      );
       await manager.delete(Person, { householdId, id });
     });
   }
