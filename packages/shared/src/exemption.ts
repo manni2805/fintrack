@@ -193,3 +193,82 @@ export interface ExemptionOrderUpdateRequest {
   bankName?: string | null;
   amountCents?: number;
 }
+
+/** At most 140 characters for the note of a usage, one line, counted in Unicode code points. */
+export const EXEMPTION_USAGE_NOTE_MAX_LENGTH = 140;
+
+/** “Undo” can restore a deleted usage for this long, like a booking (`409 RESTORE_WINDOW_ENDED`). */
+export const EXEMPTION_USAGE_RESTORE_MINUTES = 10;
+
+/** A filter of the list of usages takes at most this many values. */
+export const EXEMPTION_USAGE_FILTER_MAX_VALUES = 100;
+
+/**
+ * Field error code on `usageDate`: the day is not in the tax year of the order's exemption year
+ * (`params.taxYear`). A day after today in Europe/Berlin is `DATE_IN_FUTURE`.
+ */
+export const USAGE_DATE_OUTSIDE_TAX_YEAR = 'USAGE_DATE_OUTSIDE_TAX_YEAR';
+
+/**
+ * What is wrong with the day of a usage of an order of `taxYear` at `now`: a day of another tax
+ * year, or one after today in Europe/Berlin; `null` if it fits. `usageDate` is `YYYY-MM-DD`.
+ */
+export function exemptionUsageDateError(
+  usageDate: string,
+  taxYear: number,
+  now: Date,
+): typeof USAGE_DATE_OUTSIDE_TAX_YEAR | 'DATE_IN_FUTURE' | null {
+  if (usageDate.slice(0, 4) !== String(taxYear)) return USAGE_DATE_OUTSIDE_TAX_YEAR;
+  if (usageDate > calendarDateIn(EXEMPTION_TIME_ZONE, now)) return 'DATE_IN_FUTURE';
+  return null;
+}
+
+/**
+ * A usage of an order: interest or dividends the bank offset against it (B13, B14, S10, S12). The
+ * usages of an order together never exceed its amount.
+ */
+export interface ExemptionUsageInfo {
+  id: string;
+  householdId: string;
+  orderId: string;
+  amountCents: number;
+  /** `YYYY-MM-DD`, in the tax year of the order's year. */
+  usageDate: string;
+  note: string | null;
+  /** The account the money came to, for information; `null` once that account is deleted. */
+  accountId: string | null;
+  /** ISO 8601. */
+  createdAt: string;
+}
+
+/** Answer of `GET /api/exemption-years/:id/usages` (S12): one page and the sum of all pages. */
+export interface ExemptionUsagePage {
+  items: ExemptionUsageInfo[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** The sum of every usage the filter matches, not only of this page (“5 usages · €541.80”). */
+  sumCents: number;
+}
+
+/** Body of `POST /api/exemption-orders/:id/usages` (B13). */
+export interface ExemptionUsageCreateRequest {
+  /** A UUID v7 created on the device (ADR 0017). */
+  id: string;
+  /** More than 0; the usages of the order together at most its amount. */
+  amountCents: number;
+  /** `YYYY-MM-DD`: in the tax year of the order, not after today (Europe/Berlin). */
+  usageDate: string;
+  /** Up to 140 characters on one line, trimmed; blank is no note. */
+  note?: string | null;
+  /** An account of the same household. */
+  accountId?: string | null;
+}
+
+/** Body of `PATCH /api/exemption-usages/:id` (B14): only the fields to change; `null` removes. */
+export interface ExemptionUsageUpdateRequest {
+  amountCents?: number;
+  usageDate?: string;
+  note?: string | null;
+  accountId?: string | null;
+}

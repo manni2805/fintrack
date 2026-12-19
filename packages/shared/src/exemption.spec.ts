@@ -3,12 +3,16 @@ import {
   EXEMPTION_ASSESSMENTS,
   EXEMPTION_FIRST_TAX_YEAR,
   EXEMPTION_TIME_ZONE,
+  EXEMPTION_USAGE_FILTER_MAX_VALUES,
+  EXEMPTION_USAGE_NOTE_MAX_LENGTH,
+  EXEMPTION_USAGE_RESTORE_MINUTES,
   type ExemptionAllowanceInfo,
   PERSONS_PER_HOUSEHOLD,
   PERSON_NAME_MAX_LENGTH,
   assessmentOf,
   exemptionAllowanceCents,
   exemptionTaxYears,
+  exemptionUsageDateError,
   isExemptionTaxYear,
 } from './index.js';
 
@@ -75,6 +79,39 @@ describe('tax exemption (E2)', () => {
 
     it('knows no allowance before the first row', () => {
       expect(exemptionAllowanceCents(ALLOWANCES, 2008, 'single')).toBeUndefined();
+    });
+  });
+
+  it('has the limits of the usages', () => {
+    expect({
+      EXEMPTION_USAGE_FILTER_MAX_VALUES,
+      EXEMPTION_USAGE_NOTE_MAX_LENGTH,
+      EXEMPTION_USAGE_RESTORE_MINUTES,
+    }).toEqual({
+      EXEMPTION_USAGE_FILTER_MAX_VALUES: 100,
+      EXEMPTION_USAGE_NOTE_MAX_LENGTH: 140,
+      EXEMPTION_USAGE_RESTORE_MINUTES: 10,
+    });
+  });
+
+  describe('exemptionUsageDateError', () => {
+    // 31 December 2026, 23:30 in Berlin.
+    const now = new Date('2026-12-31T22:30:00Z');
+    it.each<[string, number, string | null]>([
+      ['2026-01-01', 2026, null],
+      ['2026-12-31', 2026, null],
+      ['2025-12-31', 2026, 'USAGE_DATE_OUTSIDE_TAX_YEAR'],
+      ['2027-01-01', 2026, 'USAGE_DATE_OUTSIDE_TAX_YEAR'],
+      ['2027-01-01', 2027, 'DATE_IN_FUTURE'],
+    ])('answers %s for the tax year %i with %s', (usageDate, taxYear, error) => {
+      expect(exemptionUsageDateError(usageDate, taxYear, now)).toBe(error);
+    });
+
+    it('takes today in Europe/Berlin, not in UTC', () => {
+      // 1 January 2027, 00:30 in Berlin, still 31 December in UTC.
+      expect(exemptionUsageDateError('2027-01-01', 2027, new Date('2026-12-31T23:30:00Z'))).toBe(
+        null,
+      );
     });
   });
 
