@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import {
+  EXEMPTION_ASSESSMENTS,
+  EXEMPTION_FIRST_TAX_YEAR,
+  EXEMPTION_TIME_ZONE,
+  type ExemptionAllowanceInfo,
+  PERSONS_PER_HOUSEHOLD,
+  PERSON_NAME_MAX_LENGTH,
+  assessmentOf,
+  exemptionAllowanceCents,
+  exemptionTaxYears,
+  isExemptionTaxYear,
+} from './index.js';
+
+/** The rows the migration seeds (data model: exemption_allowance). */
+const ALLOWANCES: ExemptionAllowanceInfo[] = [
+  { taxYear: 2009, singleCents: 80_100, jointCents: 160_200 },
+  { taxYear: 2023, singleCents: 100_000, jointCents: 200_000 },
+];
+
+describe('tax exemption (E2)', () => {
+  it('has the limits of the data model and ADR 0027', () => {
+    expect({
+      EXEMPTION_FIRST_TAX_YEAR,
+      EXEMPTION_TIME_ZONE,
+      PERSONS_PER_HOUSEHOLD,
+      PERSON_NAME_MAX_LENGTH,
+    }).toEqual({
+      EXEMPTION_FIRST_TAX_YEAR: 2009,
+      EXEMPTION_TIME_ZONE: 'Europe/Berlin',
+      PERSONS_PER_HOUSEHOLD: 20,
+      PERSON_NAME_MAX_LENGTH: 60,
+    });
+    expect(EXEMPTION_ASSESSMENTS).toEqual(['single', 'joint']);
+  });
+
+  describe('exemptionTaxYears', () => {
+    it.each([
+      ['in the middle of the year', '2026-06-15T12:00:00Z', 2026],
+      ['on 30 September, late in the evening in Berlin', '2026-09-30T21:59:59Z', 2026],
+      ['from 1 October in Berlin, still September in UTC', '2026-09-30T22:00:00Z', 2027],
+      ['on 31 December', '2026-12-31T22:59:59Z', 2027],
+      ['on 1 January in Berlin, still December in UTC', '2026-12-31T23:00:00Z', 2027],
+      ['in January', '2027-01-15T12:00:00Z', 2027],
+    ])('offers the years from 2009 %s', (_, now, max) => {
+      expect(exemptionTaxYears(new Date(now))).toEqual({ min: 2009, max });
+    });
+
+    it('allows exactly the years of the range', () => {
+      const now = new Date('2026-10-01T08:00:00Z');
+      expect([2008, 2009, 2026, 2027, 2028].map((year) => isExemptionTaxYear(year, now))).toEqual([
+        false,
+        true,
+        true,
+        true,
+        false,
+      ]);
+      expect(isExemptionTaxYear(2026.5, now)).toBe(false);
+    });
+  });
+
+  describe('exemptionAllowanceCents', () => {
+    it.each<[number, 'single' | 'joint', number]>([
+      [2009, 'single', 80_100],
+      [2022, 'joint', 160_200],
+      [2023, 'single', 100_000],
+      [2027, 'joint', 200_000],
+    ])('takes the latest row up to %i (%s)', (taxYear, assessment, cents) => {
+      expect(exemptionAllowanceCents(ALLOWANCES, taxYear, assessment)).toBe(cents);
+    });
+
+    it('does not depend on the order of the rows', () => {
+      expect(exemptionAllowanceCents([...ALLOWANCES].reverse(), 2024, 'single')).toBe(100_000);
+    });
+
+    it('knows no allowance before the first row', () => {
+      expect(exemptionAllowanceCents(ALLOWANCES, 2008, 'single')).toBeUndefined();
+    });
+  });
+
+  it('assesses one person single and two jointly', () => {
+    expect([assessmentOf(['a']), assessmentOf(['a', 'b'])]).toEqual(['single', 'joint']);
+  });
+});
