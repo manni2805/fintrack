@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Patch } from '@nestjs/common';
 import {
   ApiNoContentResponse,
   ApiOkResponse,
@@ -14,7 +14,7 @@ import {
 } from '../households/access/record-access.js';
 import { csrfInvalid, unauthenticated } from '../households/responses.js';
 import { problemResponse } from '../openapi/problem-response.js';
-import { ExemptionYearDetailDto } from './dto/exemption.dto.js';
+import { ExemptionYearDetailDto, ExemptionYearUpdateRequestDto } from './dto/exemption.dto.js';
 import { ExemptionYearsService } from './exemption-years.service.js';
 
 export const yearNotFound = problemResponse(
@@ -39,6 +39,38 @@ export class ExemptionYearsController {
   @ApiResponse({ status: 404, ...yearNotFound })
   readYear(@CurrentRecord() year: RecordContext): Promise<ExemptionYearDetailDto> {
     return this.years.read(year);
+  }
+
+  @Patch()
+  @RecordAction('exemptionYear', 'exemption.write')
+  @ApiOperation({
+    summary: 'Change the assessment: one person (single) or two (joint)',
+    description:
+      'The year moves with its orders to the holder of the persons, found or created. Joint assessment is refused while the partner has an own year of the tax year (no merge, ADR 0027); single assessment only while the orders fit its allowance. The same persons change nothing.',
+  })
+  @ApiOkResponse({ type: ExemptionYearDetailDto })
+  @ApiResponse({
+    status: 400,
+    ...problemResponse('VALIDATION_FAILED; field error `personIds: PERSON_UNKNOWN`.'),
+  })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...csrfInvalid })
+  @ApiResponse({ status: 404, ...yearNotFound })
+  @ApiResponse({
+    status: 409,
+    ...problemResponse('EXEMPTION_PARTNER_HAS_YEAR: delete the partner’s year first.'),
+  })
+  @ApiResponse({
+    status: 422,
+    ...problemResponse(
+      'EXEMPTION_ALLOWANCE_EXCEEDED with `allowanceCents` (the new allowance) and `distributedCents` (the sum of the orders).',
+    ),
+  })
+  assessYear(
+    @CurrentRecord() year: RecordContext,
+    @Body() dto: ExemptionYearUpdateRequestDto,
+  ): Promise<ExemptionYearDetailDto> {
+    return this.years.assess(year, dto.personIds);
   }
 
   @Delete()

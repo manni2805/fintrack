@@ -3,6 +3,7 @@ import {
   type ExemptionAllowanceInfo,
   type ExemptionYearCreateRequest,
   PERSON_UNKNOWN,
+  assessmentOf,
   exemptionTaxYears,
   isExemptionTaxYear,
 } from '@fintrack/shared';
@@ -24,7 +25,7 @@ import type {
   ExemptionYearDetailDto,
   ExemptionYearDto,
 } from './dto/exemption.dto.js';
-import { ExemptionReader, readAllowances } from './exemption-reader.js';
+import { ExemptionReader, allowanceOf, readAllowances } from './exemption-reader.js';
 import { requireOwningHousehold } from './owning-household.js';
 
 /** A year of the household for a response; 404 if it is gone. */
@@ -144,6 +145,75 @@ export class ExemptionYearsService {
     } catch (error) {
       throw exemptionWriteError(error);
     }
+  }
+
+  /**
+   * Changes the assessment of a year (B15): the year moves to the holder of the persons, found or
+   * created, with its orders. A new person must not have a year of the tax year (no merge, ADR 0027,
+   * point 5), and the orders must fit the new allowance.
+   */
+  async assess(
+    record: RecordContext,
+    requested: readonly string[],
+  ): Promise<ExemptionYearDetailDto> {
+    const { householdId, recordId: id, userId } = record;
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        await this.records.requireLocked(record, 'exemption.write', manager);
+        const reader = new ExemptionReader(manager, householdId);
+        const stored = await this.yearPersons(manager, householdId, id);
+        if (stored === undefined) throw householdNotFound();
+        const personIds = personSet(requested);
+        if (stored.personIds.join() === personIds.join()) return requireYear(reader, id);
+        await this.assertPersons(manager, householdId, personIds);
+        const newcomers = personIds.filter((person) => !stored.personIds.includes(person));
+        if (await this.haveYear(manager, householdId, newcomers, stored.taxYear, id)) {
+          throw new ApiException(409, ErrorCode.EXEMPTION_PARTNER_HAS_YEAR);
+        }
+        const allowanceCents = allowanceOf(
+          await readAllowances(manager),
+          stored.taxYear,
+          assessmentOf(personIds),
+        );
+        const distributedCents = await this.lockedSum(manager, householdId, id);
+        if (distributedCents > allowanceCents) {
+          throw new ApiException(422, ErrorCode.EXEMPTION_ALLOWANCE_EXCEEDED, {
+            allowanceCents,
+            distributedCents,
+          });
+        }
+        const holderId = await this.holderFor(manager, householdId, userId, requested);
+        await manager.query(
+          'UPDATE exemption_year SET holder_id = $3 WHERE household_id = $1 AND id = $2',
+          [householdId, id, holderId],
+        );
+        await manager.query(
+          'DELETE FROM exemption_year_person WHERE household_id = $1 AND exemption_year_id = $2',
+          [householdId, id],
+        );
+        await this.insertYearPersons(manager, householdId, id, stored.taxYear, personIds);
+        return requireYear(reader, id);
+      });
+    } catch (error) {
+      throw exemptionWriteError(error);
+    }
+  }
+
+  /**
+   * The sum of a year's orders under the lock of the year row, which every change of its orders
+   * takes first: no other request can change the sum until the transaction ends.
+   */
+  async lockedSum(manager: EntityManager, householdId: string, yearId: string): Promise<number> {
+    await manager.query(
+      'SELECT 1 FROM exemption_year WHERE household_id = $1 AND id = $2 FOR UPDATE',
+      [householdId, yearId],
+    );
+    const [row] = (await manager.query(
+      `SELECT coalesce(sum(amount_cents), 0) AS cents FROM exemption_order
+        WHERE household_id = $1 AND exemption_year_id = $2`,
+      [householdId, yearId],
+    )) as { cents: string }[];
+    return Number(row?.cents ?? 0);
   }
 
   /** Deletes a year without orders, for good (B15: “delete them first”). The holder stays. */
