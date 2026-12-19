@@ -47,6 +47,7 @@ describe('database migrations', () => {
       'Notifications1797300000000',
       'HouseholdActivityNotifications1797310000000',
       'TaxExemption1797320000000',
+      'ExemptionUsages1797330000000',
     ]);
   });
 
@@ -307,6 +308,36 @@ describe('database migrations', () => {
     await dataSource.runMigrations({ transaction: 'each' });
   });
 
+  it('takes the exemption80 notifications back with the usages and keeps the others', async () => {
+    await dataSource.runMigrations({ transaction: 'each' });
+    const [user] = (await dataSource.query(
+      `INSERT INTO app_user (id, email, name, password_hash, password_pepper_id, password_changed_at)
+       VALUES (gen_random_uuid(), 'migration-usage@example.test', 'Erika Musterfrau', 'not-a-hash', 1, now())
+       RETURNING id`,
+    )) as { id: string }[];
+    const [household] = (await dataSource.query(
+      `INSERT INTO household (id, name, is_private) VALUES (gen_random_uuid(), NULL, true) RETURNING id`,
+    )) as { id: string }[];
+    await dataSource.query(
+      `INSERT INTO household_member (household_id, user_id, role, can_edit) VALUES ($1, $2, 'admin', true)`,
+      [household!.id, user!.id],
+    );
+    for (const kind of ['exemption80', 'goalReached']) {
+      await dataSource.query(
+        `INSERT INTO notification (id, user_id, household_id, kind, subject_id, about_date, params,
+                                   target, created_at)
+         VALUES (gen_random_uuid(), $1, $2, $3, gen_random_uuid(), '2026-12-14', '{}', '{}', now())`,
+        [user!.id, household!.id, kind],
+      );
+    }
+    await undoThrough('ExemptionUsages1797330000000');
+    expect(await publicTables(dataSource)).not.toContain('exemption_usage');
+    expect(
+      await dataSource.query('SELECT kind FROM notification WHERE user_id = $1', [user!.id]),
+    ).toEqual([{ kind: 'goalReached' }]);
+    await dataSource.runMigrations({ transaction: 'each' });
+  });
+
   it('never synchronizes the schema from entities', () => {
     expect(dataSource.options.synchronize).toBe(false);
     expect(dataSource.options.migrationsRun).toBe(false);
@@ -340,8 +371,9 @@ describe('migration command', () => {
       'Applied migration Notifications1797300000000',
       'Applied migration HouseholdActivityNotifications1797310000000',
       'Applied migration TaxExemption1797320000000',
-      'Database schema is up to date (16 migrations applied)',
-      'Reverted migration TaxExemption1797320000000',
+      'Applied migration ExemptionUsages1797330000000',
+      'Database schema is up to date (17 migrations applied)',
+      'Reverted migration ExemptionUsages1797330000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

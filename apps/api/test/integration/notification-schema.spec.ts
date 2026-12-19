@@ -164,8 +164,20 @@ describe('notification schema', () => {
     });
   });
 
+  it('accepts the 80 % of an exemption order', async () => {
+    const user = await insertUser();
+    const id = await insertNotification(user, await insertHousehold(user), {
+      kind: 'exemption80' as never,
+      params: { taxYear: 2026, bankKey: 'ing', personNames: ['Anna'], percent: 80 } as never,
+      target: { orderId: randomUUID() } as never,
+    });
+    expect(await dataSource.getRepository(Notification).findOneByOrFail({ id })).toMatchObject({
+      kind: 'exemption80',
+    });
+  });
+
   it.each<[string, Partial<Notification>, RegExp]>([
-    ['an unknown kind', { kind: 'exemption80' as never }, /ck_notification_kind/],
+    ['an unknown kind', { kind: 'exemption90' as never }, /ck_notification_kind/],
     ['params that are no object', { params: [] as never }, /ck_notification_params/],
     ['a target that is no object', { target: 'goal' as never }, /ck_notification_target/],
     ['a day before 2000', { aboutDate: '1999-12-31' }, /ck_notification_about_date_range/],
