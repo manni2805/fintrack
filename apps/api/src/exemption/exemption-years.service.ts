@@ -216,6 +216,94 @@ export class ExemptionYearsService {
     return Number(row?.cents ?? 0);
   }
 
+  /**
+   * Takes the orders of a year over into the next tax year of the same holder (S09; ADR 0027,
+   * point 2): bank and amount, into a year that is created if it is missing and must have no
+   * orders. Marks the year as rolled over. Answers the next year.
+   */
+  async rollover(record: RecordContext): Promise<ExemptionYearDetailDto> {
+    const { householdId, recordId: id } = record;
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        await this.records.requireLocked(record, 'exemption.write', manager);
+        const [source] = (await manager.query(
+          `SELECT holder_id, tax_year FROM exemption_year WHERE household_id = $1 AND id = $2`,
+          [householdId, id],
+        )) as { holder_id: string; tax_year: number }[];
+        if (source === undefined) throw householdNotFound();
+        const taxYear = source.tax_year + 1;
+        this.assertTaxYear(taxYear);
+        const sourceCents = await this.lockedSum(manager, householdId, id);
+        const [found] = (await manager.query(
+          'SELECT id FROM exemption_year WHERE household_id = $1 AND holder_id = $2 AND tax_year = $3',
+          [householdId, source.holder_id, taxYear],
+        )) as { id: string }[];
+        const [holder] = (await manager.query(
+          'SELECT person_id, partner_person_id FROM exemption_holder WHERE household_id = $1 AND id = $2',
+          [householdId, source.holder_id],
+        )) as { person_id: string; partner_person_id: string | null }[];
+        if (holder === undefined) throw householdNotFound();
+        const personIds = personSet(
+          [holder.person_id, holder.partner_person_id].filter((person) => person !== null),
+        );
+        let nextId: string;
+        if (found === undefined) {
+          if (await this.haveYear(manager, householdId, personIds, taxYear)) throw yearExists();
+          const now = this.clock.now();
+          nextId = uuidv7(now);
+          await manager.query(
+            `INSERT INTO exemption_year (id, household_id, holder_id, tax_year, created_at)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [nextId, householdId, source.holder_id, taxYear, now],
+          );
+          await this.insertYearPersons(manager, householdId, nextId, taxYear, personIds);
+        } else {
+          nextId = found.id;
+          if ((await this.lockedSum(manager, householdId, nextId)) > 0) {
+            throw new ApiException(409, ErrorCode.EXEMPTION_YEAR_HAS_ORDERS);
+          }
+        }
+        const allowanceCents = allowanceOf(
+          await readAllowances(manager),
+          taxYear,
+          assessmentOf(personIds),
+        );
+        if (sourceCents > allowanceCents) {
+          throw new ApiException(422, ErrorCode.EXEMPTION_ALLOWANCE_EXCEEDED, {
+            allowanceCents,
+            distributedCents: sourceCents,
+          });
+        }
+        const orders = await new ExemptionReader(manager, householdId).orders(id);
+        for (const [index, order] of orders.entries()) {
+          // A millisecond apart, so the copies keep the order of the originals.
+          const createdAt = new Date(this.clock.now().getTime() + index);
+          await manager.query(
+            `INSERT INTO exemption_order (id, household_id, exemption_year_id, bank_key, bank_name,
+                                          amount_cents, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [
+              uuidv7(createdAt),
+              householdId,
+              nextId,
+              order.bankKey,
+              order.bankName,
+              order.amountCents,
+              createdAt,
+            ],
+          );
+        }
+        await manager.query(
+          'UPDATE exemption_year SET rolled_over = true WHERE household_id = $1 AND id = $2',
+          [householdId, id],
+        );
+        return requireYear(new ExemptionReader(manager, householdId), nextId);
+      });
+    } catch (error) {
+      throw exemptionWriteError(error);
+    }
+  }
+
   /** Deletes a year without orders, for good (B15: “delete them first”). The holder stays. */
   async delete(record: RecordContext): Promise<void> {
     await this.dataSource.transaction(async (manager) => {

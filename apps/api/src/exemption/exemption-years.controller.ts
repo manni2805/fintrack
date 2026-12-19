@@ -15,6 +15,7 @@ import {
   type RecordContext,
 } from '../households/access/record-access.js';
 import { csrfInvalid, unauthenticated } from '../households/responses.js';
+import { fieldError } from '../http/api-exception.js';
 import { problemResponse } from '../openapi/problem-response.js';
 import {
   ExemptionOrderCreateRequestDto,
@@ -141,5 +142,40 @@ export class ExemptionYearsController {
     const { order, created } = await this.orders.create(year, dto);
     response.status(created ? 201 : 200);
     return order;
+  }
+
+  @Post('rollover')
+  @HttpCode(200)
+  @RecordAction('exemptionYear', 'exemption.write')
+  @ApiOperation({
+    summary: 'Take the orders over into the next tax year of the same holder',
+    description:
+      'Copies bank and amount of every order into the year of the next tax year, which is created if it is missing and must have no orders. Marks this year as rolled over and answers the next year. No body.',
+  })
+  @ApiOkResponse({ type: ExemptionYearDetailDto, description: 'The next year.' })
+  @ApiResponse({ status: 400, ...problemResponse('VALIDATION_FAILED: a body with fields.') })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...csrfInvalid })
+  @ApiResponse({ status: 404, ...yearNotFound })
+  @ApiResponse({
+    status: 409,
+    ...problemResponse(
+      'EXEMPTION_YEAR_HAS_ORDERS: the next year has orders; EXEMPTION_YEAR_EXISTS: a person of the holder has a year of the next tax year with another holder.',
+    ),
+  })
+  @ApiResponse({
+    status: 422,
+    ...problemResponse(
+      'EXEMPTION_TAX_YEAR_OUT_OF_RANGE: the next tax year cannot be chosen yet; EXEMPTION_ALLOWANCE_EXCEEDED: the orders exceed the allowance of the next year.',
+    ),
+  })
+  rolloverYear(
+    @CurrentRecord() year: RecordContext,
+    @Body() body: unknown,
+  ): Promise<ExemptionYearDetailDto> {
+    // No fields: an old client must not believe that it chose the orders.
+    const [field] = typeof body === 'object' && body !== null ? Object.keys(body) : [];
+    if (field !== undefined) throw fieldError(field, 'UNKNOWN_FIELD');
+    return this.years.rollover(year);
   }
 }
