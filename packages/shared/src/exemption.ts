@@ -18,7 +18,7 @@ const NEXT_YEAR_FROM_MONTH = 10;
 /** At most 60 characters, for the name of a person without an account (B32). */
 export const PERSON_NAME_MAX_LENGTH = 60;
 
-/** A household has at most this many persons, the user's own included (`422 PERSONS_LIMIT`). */
+/** A household has at most this many persons, the user's own included (`409 PERSONS_LIMIT_REACHED`). */
 export const PERSONS_PER_HOUSEHOLD = 20;
 
 /** One person is assessed single, a couple jointly. Derived, never stored. */

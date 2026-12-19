@@ -126,8 +126,8 @@ export const ErrorCode = Object.freeze({
    * the request waited. The user tries again in a moment (B11). CSV is not affected.
    */
   EXPORT_BUSY: 'EXPORT_BUSY',
-  /** 422: the household has the largest number of persons already; `params.limit` says how many. */
-  PERSONS_LIMIT: 'PERSONS_LIMIT',
+  /** 409: the household has the largest number of persons already; `params.limit` says how many. */
+  PERSONS_LIMIT_REACHED: 'PERSONS_LIMIT_REACHED',
   /**
    * The person is the user's own, linked to their account: its name is the account's name, and it
    * cannot be renamed or deleted (B32).

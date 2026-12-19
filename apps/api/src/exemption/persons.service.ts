@@ -89,7 +89,9 @@ export class PersonsService {
           return { person: await this.read(manager, householdId, id), created: false };
         }
         if ((await manager.countBy(Person, { householdId })) >= PERSONS_PER_HOUSEHOLD) {
-          throw new ApiException(422, ErrorCode.PERSONS_LIMIT, { limit: PERSONS_PER_HOUSEHOLD });
+          throw new ApiException(409, ErrorCode.PERSONS_LIMIT_REACHED, {
+            limit: PERSONS_PER_HOUSEHOLD,
+          });
         }
         await manager.insert(Person, {
           id,

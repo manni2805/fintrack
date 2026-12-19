@@ -709,7 +709,7 @@
       "RATE_ENDED": "This savings rate has ended and can’t be changed anymore.",
       "EXPORT_TOO_LARGE": "An export can hold at most {limit} transactions, this filter has {count}. Narrow the filter.",
       "EXPORT_BUSY": "A PDF is being created right now. Try again in a moment.",
-      "PERSONS_LIMIT": "You can keep the tax exemption of at most {limit} people.",
+      "PERSONS_LIMIT_REACHED": "You can keep the tax exemption of at most {limit} people.",
       "PERSON_IS_ACCOUNT_OWNER": "This is you. Your name comes from your user account and can be changed in your profile.",
       "PERSON_HAS_HOLDERS": "This person has exemption orders and can’t be deleted.",
       "EXEMPTION_TAX_YEAR_OUT_OF_RANGE": "This tax year can’t be chosen. The next year can be chosen from 1 October.",

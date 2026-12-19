@@ -709,7 +709,7 @@
       "RATE_ENDED": "Diese Sparrate ist beendet und lässt sich nicht mehr ändern.",
       "EXPORT_TOO_LARGE": "Ein Export kann höchstens {limit} Transaktionen enthalten, mit diesem Filter sind es {count}. Grenze den Filter weiter ein.",
       "EXPORT_BUSY": "Gerade wird schon ein PDF erstellt. Versuch es gleich noch einmal.",
-      "PERSONS_LIMIT": "Du kannst die Freistellung von höchstens {limit} Personen führen.",
+      "PERSONS_LIMIT_REACHED": "Du kannst die Freistellung von höchstens {limit} Personen führen.",
       "PERSON_IS_ACCOUNT_OWNER": "Das bist du. Dein Name kommt aus deinem Benutzerkonto und lässt sich im Profil ändern.",
       "PERSON_HAS_HOLDERS": "Diese Person hat Freistellungsaufträge und kann nicht gelöscht werden.",
       "EXEMPTION_TAX_YEAR_OUT_OF_RANGE": "Dieses Steuerjahr lässt sich nicht wählen. Das nächste Jahr kannst du ab 1. Oktober wählen.",

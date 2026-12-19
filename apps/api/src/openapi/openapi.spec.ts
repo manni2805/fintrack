@@ -73,7 +73,7 @@ describe('createOpenApiDocument', () => {
             'RATE_ENDED',
             'EXPORT_TOO_LARGE',
             'EXPORT_BUSY',
-            'PERSONS_LIMIT',
+            'PERSONS_LIMIT_REACHED',
             'PERSON_IS_ACCOUNT_OWNER',
             'PERSON_HAS_HOLDERS',
             'EXEMPTION_TAX_YEAR_OUT_OF_RANGE',

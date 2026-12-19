@@ -59,10 +59,11 @@ export class HouseholdPersonsController {
   @ApiResponse({ status: 401, ...unauthenticated })
   @ApiResponse({ status: 403, ...csrfInvalid })
   @ApiResponse({ status: 404, ...notOwning })
-  @ApiResponse({ status: 409, ...problemResponse('ID_CONFLICT: the id is taken.') })
   @ApiResponse({
-    status: 422,
-    ...problemResponse('PERSONS_LIMIT with `limit`: the household has 20 persons.'),
+    status: 409,
+    ...problemResponse(
+      'ID_CONFLICT: the id is taken; PERSONS_LIMIT_REACHED with `limit`: the household has 20 persons.',
+    ),
   })
   async createPerson(
     @CurrentHousehold() household: HouseholdContext,

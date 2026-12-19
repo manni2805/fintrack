@@ -163,7 +163,7 @@ describe('persons', () => {
     it(`keeps at most ${PERSONS_PER_HOUSEHOLD} persons, the own one included`, async () => {
       for (let i = 1; i < PERSONS_PER_HOUSEHOLD; i++) await t.seedPerson(hid, { name: `P${i}` });
       const response = await create({ id: t.newId(), name: 'Eine zu viel' });
-      expectProblem(response, 422, ErrorCode.PERSONS_LIMIT);
+      expectProblem(response, 409, ErrorCode.PERSONS_LIMIT_REACHED);
       expect(response.body.params).toEqual({ limit: PERSONS_PER_HOUSEHOLD });
       expect(await stored()).toHaveLength(PERSONS_PER_HOUSEHOLD);
     });
@@ -174,7 +174,7 @@ describe('persons', () => {
         () => create({ id: t.newId(), name: 'Kim' }),
         () => create({ id: t.newId(), name: 'Robin' }),
       ]);
-      expect(responses.map(({ status }) => status).sort()).toEqual([201, 422]);
+      expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
       expect(await stored()).toHaveLength(PERSONS_PER_HOUSEHOLD);
     });
 
