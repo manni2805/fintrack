@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import type { ExemptionYearInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnFieldGroup } from '@manni2805/pane/field-group';
@@ -39,6 +40,7 @@ import {
   readYear,
   yearChoices,
 } from './exemption-choice';
+import { ExemptionEmpty } from './exemption-empty';
 import { ExemptionYear } from './exemption-year';
 
 /** Up to this many years are segments; more are a select. */
@@ -53,6 +55,7 @@ const MAX_SEGMENTS = 3;
 @Component({
   selector: 'ft-exemption-page',
   imports: [
+    ExemptionEmpty,
     ExemptionYear,
     HouseholdSwitcher,
     LoadProblem,
@@ -128,8 +131,20 @@ const MAX_SEGMENTS = 3;
               </pn-field-group>
             }
           </div>
+          @if (holder(); as shown) {
+            @if (!current()) {
+              <ft-exemption-empty
+                [holder]="shown"
+                [taxYear]="taxYear()"
+                [before]="before()"
+                [previous]="detail()"
+              />
+            }
+          }
           @if (detail(); as year) {
-            <ft-exemption-year [year]="year" />
+            @if (current()) {
+              <ft-exemption-year [year]="year" />
+            }
           } @else if (yearError(); as error) {
             <ft-load-problem [error]="error" (retry)="retry()" (back)="go(homeUrl)" />
           } @else if (yearId()) {
@@ -185,11 +200,13 @@ export class ExemptionPage {
   protected readonly taxYear = computed(() =>
     chooseYear(this.years(), this.query().get('year'), this.now()),
   );
+  /** The chosen year if it has orders, and else the year before if that one has. */
+  protected readonly current = computed(() => this.withOrders(this.taxYear()));
+  protected readonly before = computed(() =>
+    this.current() ? null : this.withOrders(this.taxYear() - 1),
+  );
   /** The year whose orders the page shows; `null` when there are none. */
-  protected readonly yearId = computed(() => {
-    const year = this.holder()?.years.find(({ taxYear }) => taxYear === this.taxYear());
-    return year && year.orderCount > 0 ? year.id : null;
-  });
+  protected readonly yearId = computed(() => (this.current() ?? this.before())?.id ?? null);
   protected readonly detail = computed(() => {
     const id = this.yearId();
     return id === null ? null : this.exemption.year(id);
@@ -232,10 +249,19 @@ export class ExemptionPage {
     });
   }
 
+  private withOrders(taxYear: number): ExemptionYearInfo | null {
+    const year = this.holder()?.years.find((one) => one.taxYear === taxYear);
+    return year && year.orderCount > 0 ? year : null;
+  }
+
   private async readYear(id: string): Promise<void> {
     if (this.failed()?.id === id) this.failed.set(null);
     try {
       await this.exemption.loadYear(id);
+      const listed = this.exemption.years()?.find((year) => year.id === id);
+      const read = this.exemption.year(id);
+      // Changed meanwhile, e.g. on another device: whether the year is empty depends on the list.
+      if (listed && read && listed.orderCount !== read.orderCount) await this.exemption.load();
     } catch (thrown) {
       const error = toApiError(thrown);
       this.failed.set({ id, error });

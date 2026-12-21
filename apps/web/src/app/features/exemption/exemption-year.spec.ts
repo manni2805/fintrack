@@ -101,6 +101,34 @@ describe('ft-exemption-year', () => {
     });
   });
 
+  describe('Orders', () => {
+    const rows = (root: HTMLElement) =>
+      [...section(root, 'Orders').querySelectorAll<HTMLElement>('pn-list-row')].map((row) => ({
+        bank: textOf(row.querySelector('.pn-row-title')),
+        used: textOf(row.querySelector('.ft-exemption-used')),
+        badge: textOf(row.querySelector('pn-badge')),
+        initials: textOf(row.querySelector('pn-avatar')),
+      }));
+
+    it('lists the banks with what is used, and leads nowhere yet', async () => {
+      const root = await show(YEAR);
+      expect(rows(root)).toEqual([
+        { bank: 'ING', used: '€411.85 of €500.00', badge: 'Almost used up', initials: 'I' },
+        { bank: 'Trade Republic', used: '€129.95 of €300.00', badge: '', initials: 'TR' },
+      ]);
+      expect(section(root, 'Orders').querySelector('button, a')).toBeNull();
+    });
+
+    it.each([
+      [39_999, ''],
+      [40_000, 'Almost used up'],
+      [50_000, 'Almost used up'],
+    ])('marks an order of 50000 cents with %i used: %j', async (usedCents, badge) => {
+      const root = await show(withOrders(yearInfo(2026), [orderInfo({ usedCents })]));
+      expect(rows(root)[0]?.badge).toBe(badge);
+    });
+  });
+
   it('is there in German', async () => {
     const root = await show(YEAR, 'de');
     expect([...root.querySelectorAll('h2')].map(textOf).slice(0, 2)).toEqual([

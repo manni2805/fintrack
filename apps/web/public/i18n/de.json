@@ -610,6 +610,9 @@
     "distributionOf": "Verteilung des Pauschbetrags {year}",
     "distributedOf": "von {amount} verteilt",
     "stillFree": "Noch frei",
+    "orders": "Aufträge",
+    "ordersFrom": "Aufträge aus {year}",
+    "usedOf": "{used} von {amount}",
     "usage": "Nutzung",
     "used": "Genutzt",
     "remaining": "Übrig",
@@ -834,6 +837,16 @@
     "notSaved": "Nicht gespeichert: {why}"
   },
   "empty": {
+    "exemption": {
+      "title": "Noch keine Freistellungs­aufträge",
+      "yearTitle": "Noch keine Aufträge für {year}",
+      "body": "Mit einem Freistellungsauftrag zahlt dir deine Bank Zinsen und Dividenden bis zu dessen Höhe ohne Steuerabzug aus.",
+      "allowance": {
+        "single": "Alle Aufträge einer Person für {year} dürfen zusammen {amount} betragen.",
+        "joint": "Alle Aufträge eines Paars für {year} dürfen zusammen {amount} betragen."
+      },
+      "stayValid": "Deine Aufträge bleiben bei den Banken gültig, bis du sie änderst."
+    },
     "overview": {
       "title": "Willkommen bei FinTrack",
       "body": "Füge ein Konto hinzu, um deinen Gesamtsaldo zu sehen, und lege dein erstes Sparziel an."

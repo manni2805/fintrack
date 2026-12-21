@@ -8,6 +8,8 @@ import {
   type PersonInfo,
 } from '@fintrack/shared';
 import {
+  ALLOWANCES,
+  ALLOWANCES_URL,
   AUTUMN,
   NOW,
   PERSONS_URL,
@@ -56,6 +58,8 @@ describe('S09 tax exemption', () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    // The texts of an empty year ask for the allowances; the specs about them answer.
+    http().match(ALLOWANCES_URL);
     http().verify();
   });
 
@@ -253,6 +257,84 @@ describe('S09 tax exemption', () => {
       expect(root.querySelector('ft-exemption-year')).toBeNull();
       expect(subtitle(root)[1]).toBe('Alex');
     });
+  });
+
+  describe('a year without orders', () => {
+    const empty = (root: HTMLElement) => root.querySelector('pn-empty-state');
+    const last = withOrders(yearInfo(2025), [
+      orderInfo({ amountCents: 60_000 }),
+      orderInfo({ bankName: 'Bank am Platz', amountCents: 40_000 }),
+    ]);
+
+    it('explains an exemption order, with the allowance, and has no button', async () => {
+      const { root, refresh } = await open([alex], []);
+      http().expectOne(ALLOWANCES_URL).flush(ALLOWANCES);
+      await refresh();
+      expect(textOf(empty(root))).toContain('No tax exemption orders yet');
+      expect(textOf(empty(root))).toContain('€1,000.00');
+      expect(empty(root)?.querySelector('button')).toBeNull();
+    });
+
+    it('names the allowance of a couple in the year shown', async () => {
+      const { root, refresh } = await open([alex, sam], [yearInfo(2022, [alex, sam])], {
+        query: '?year=2022',
+      });
+      http().expectOne(ALLOWANCES_URL).flush(ALLOWANCES);
+      await refresh();
+      expect(textOf(empty(root))).toContain('€1,602.00');
+    });
+
+    it('is explained without the amount when the allowances cannot be read', async () => {
+      const { root, refresh } = await open([alex], []);
+      failWith(ALLOWANCES_URL, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(textOf(empty(root))).toContain('No tax exemption orders yet');
+      expect(textOf(empty(root))).not.toContain('€');
+      expect(root.querySelector('ft-load-problem')).toBeNull();
+    });
+
+    it('lists the orders of the year before, which stay valid', async () => {
+      const { root, refresh } = await open([alex], [summaryOf(last)]);
+      http().expectOne(yearUrl(last.id)).flush(last);
+      http().match(ALLOWANCES_URL);
+      await refresh();
+      expect(textOf(empty(root))).toContain('No orders for 2026 yet');
+      expect(textOf(empty(root))).toContain('stay valid at the banks until you change them');
+      expect(textOf(root.querySelector('h2'))).toBe('Orders from 2025');
+      expect(
+        [...root.querySelectorAll('pn-list-row')].map((row) => [
+          textOf(row.querySelector('.pn-row-title')),
+          textOf(row.querySelector('.pn-row-value')),
+        ]),
+      ).toEqual([
+        ['ING', '€600.00'],
+        ['Bank am Platz', '€400.00'],
+      ]);
+      expect(root.querySelector('.ft-page')?.querySelector('pn-list-row button')).toBeNull();
+    });
+
+    it('does not list those of an older year', async () => {
+      const older = withOrders(yearInfo(2024), [orderInfo()]);
+      const { root, refresh } = await open([alex], [summaryOf(older)]);
+      http().match(ALLOWANCES_URL);
+      await refresh();
+      expect(textOf(empty(root))).toContain('No orders for 2026 yet');
+      expect(textOf(empty(root))).not.toContain('stay valid');
+      expect(root.querySelector('pn-list-row')).toBeNull();
+    });
+  });
+
+  it('reads the years again when a year has more or fewer orders than they say', async () => {
+    const year = withOrders(yearInfo(2026), [orderInfo()]);
+    const { root, refresh } = await open([alex], [summaryOf(year)]);
+    http()
+      .expectOne(yearUrl(year.id))
+      .flush(withOrders(yearInfo(2026), []));
+    await refresh();
+    answer([alex], [yearInfo(2026)]);
+    await refresh();
+    http().match(ALLOWANCES_URL);
+    expect(textOf(root.querySelector('pn-empty-state'))).toContain('No tax exemption orders yet');
   });
 
   describe('the address', () => {

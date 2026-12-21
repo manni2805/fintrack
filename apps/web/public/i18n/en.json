@@ -609,6 +609,9 @@
     "distributionOf": "Distribution of the allowance {year}",
     "distributedOf": "of {amount} distributed",
     "stillFree": "Still free",
+    "orders": "Orders",
+    "ordersFrom": "Orders from {year}",
+    "usedOf": "{used} of {amount}",
     "order": "Tax exemption order",
     "usage": "Usage",
     "used": "Used",
@@ -834,6 +837,16 @@
     "notSaved": "Not saved: {why}"
   },
   "empty": {
+    "exemption": {
+      "title": "No tax exemption orders yet",
+      "yearTitle": "No orders for {year} yet",
+      "body": "With an exemption order (Freistellungsauftrag) your bank pays interest and dividends without deducting tax, up to the amount of the order.",
+      "allowance": {
+        "single": "All orders of one person for {year} can add up to {amount}.",
+        "joint": "All orders of a couple for {year} can add up to {amount}."
+      },
+      "stayValid": "Your orders stay valid at the banks until you change them."
+    },
     "overview": {
       "title": "Welcome to FinTrack",
       "body": "Add an account to see your total balance, and create your first savings goal."
