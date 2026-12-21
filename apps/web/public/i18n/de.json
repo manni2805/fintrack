@@ -600,6 +600,7 @@
   },
   "exemption": {
     "order": "Freistellungs­auftrag",
+    "allowance": "Sparer­pausch­betrag {year}",
     "usage": "Nutzung",
     "almostUsedUp": "Fast ausgeschöpft",
     "mode": {

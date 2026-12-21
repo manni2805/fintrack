@@ -599,6 +599,7 @@
     }
   },
   "exemption": {
+    "allowance": "Saver’s allowance {year}",
     "order": "Tax exemption order",
     "usage": "Usage",
     "almostUsedUp": "Almost used up",

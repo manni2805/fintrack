@@ -843,3 +843,22 @@ h1[tabindex='-1']:focus-visible {
 .ft-export-button {
   display: contents;
 }
+
+/* S09: the allowance and the assessment, then whose it is: on a line of its own below 600 px. */
+.ft-exemption-sub {
+  margin: 0;
+}
+
+.ft-exemption-names {
+  display: block;
+}
+
+@media (min-width: 600px) {
+  .ft-exemption-names {
+    display: inline;
+  }
+
+  .ft-exemption-names::before {
+    content: '· ';
+  }
+}
