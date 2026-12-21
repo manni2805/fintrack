@@ -12,6 +12,7 @@ import {
   type ExemptionOrderCreateRequest,
   type ExemptionOrderInfo,
   type ExemptionOrderUpdateRequest,
+  type ExemptionShareInfo,
   type ExemptionYearCreateRequest,
   type ExemptionYearDetail,
   type ExemptionYearInfo,
@@ -88,6 +89,18 @@ export class ExemptionHolderDto implements ExemptionHolderInfo {
     description: 'One person, or two for a couple.',
   })
   persons!: ExemptionHolderPersonDto[];
+}
+
+export class ExemptionShareDto implements ExemptionShareInfo {
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'A shared household of the user; its name and switch are in `GET /api/households`.',
+  })
+  householdId!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
 }
 
 export class ExemptionOrderDto implements ExemptionOrderInfo {

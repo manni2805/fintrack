@@ -6878,6 +6878,192 @@
           "exemption"
         ]
       }
+    },
+    "/api/exemption-holders/{id}/shares": {
+      "get": {
+        "description": "Also those whose `shareExemption` is off: the data appears there once it is on.",
+        "operationId": "listShares",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The holder.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExemptionShareDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such holder, or the user does not manage it (also if they can read it through a shared household).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The shared households the holder is shared into, oldest share first",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
+    "/api/exemption-holders/{id}/shares/{hid}": {
+      "put": {
+        "description": "Idempotent, without a body. Also while `shareExemption` of the household is off. The share ends with the membership of the user.",
+        "operationId": "createShare",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The holder.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "description": "The shared household.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such holder or household, a holder the user does not manage, a private household, or one the user is not a member of. The answer is the same for all of them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Show the holder in a shared household, read-only",
+        "tags": [
+          "exemption"
+        ]
+      },
+      "delete": {
+        "description": "Also 204 if it was not shared.",
+        "operationId": "deleteShare",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The holder.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "description": "The shared household.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such holder or household, a holder the user does not manage, a private household, or one the user is not a member of. The answer is the same for all of them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "No longer show the holder in a shared household",
+        "tags": [
+          "exemption"
+        ]
+      }
     }
   },
   "info": {
@@ -10304,6 +10490,24 @@
             "description": "An account of the same household (ACCOUNT_UNKNOWN); `null` removes it."
           }
         }
+      },
+      "ExemptionShareDto": {
+        "type": "object",
+        "properties": {
+          "householdId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A shared household of the user; its name and switch are in `GET /api/households`."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "householdId",
+          "createdAt"
+        ]
       },
       "ProblemDetails": {
         "type": "object",

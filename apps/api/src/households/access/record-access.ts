@@ -32,6 +32,7 @@ const RECORDS: Record<
   | 'booking'
   | 'restorableBooking'
   | 'person'
+  | 'exemptionHolder'
   | 'exemptionYear'
   | 'exemptionOrder'
   | 'exemptionUsage'
@@ -44,6 +45,7 @@ const RECORDS: Record<
   booking: { table: 'booking', condition: 'r.deleted_at IS NULL' },
   restorableBooking: { table: 'booking' },
   person: { table: 'person' },
+  exemptionHolder: { table: 'exemption_holder' },
   exemptionYear: { table: 'exemption_year' },
   exemptionOrder: { table: 'exemption_order' },
   exemptionUsage: { table: 'exemption_usage', condition: 'r.deleted_at IS NULL' },
