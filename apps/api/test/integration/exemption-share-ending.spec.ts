@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ExemptionTestApp } from './exemption-support.js';
 import { type RowLock, householdLock, whileLocked } from './locks.js';
-import { seedHousehold } from './support.js';
+import { auditEvents, seedHousehold } from './support.js';
 
 /**
  * A share ends with the membership of the managing user, or with the household it leads into (ADR
@@ -70,6 +70,30 @@ describe('the end of an exemption share', () => {
     );
     expect(response.status).toBe(204);
     expect(await t.storedShares()).toEqual([[shared, ofMember, t.users.member.id]]);
+  });
+
+  it('is in the audit log with who caused it and why', async () => {
+    const events = async () =>
+      (await auditEvents(t.app, 'exemption.unshared')).filter(
+        ({ household_id }) => household_id === shared,
+      );
+    const event = (actor: string, holder: string, reason: string) => ({
+      actor_user_id: actor,
+      household_id: shared,
+      target_type: 'exemption_holder',
+      target_id: holder,
+      meta: { reason },
+    });
+    const ofMember = await shareOfMember();
+    await t.share(holderId, shared);
+    await leave();
+    const left = event(t.users.manager.id, holderId, 'memberLeft');
+    expect(await events()).toEqual([left]);
+    await t.send('stranger', 'delete', `/households/${shared}/members/${t.users.member.id}`);
+    expect(await events()).toEqual(
+      expect.arrayContaining([left, event(t.users.stranger.id, ofMember, 'memberRemoved')]),
+    );
+    expect(await events()).toHaveLength(2);
   });
 
   it('does not depend on `shared_by`, which can be empty', async () => {

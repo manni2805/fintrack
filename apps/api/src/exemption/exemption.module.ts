@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuditModule } from '../audit/audit.module.js';
 import { HouseholdAccessModule } from '../households/access/household-access.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { ExemptionAllowancesController } from './exemption-allowances.controller.js';
@@ -21,7 +22,7 @@ import { PersonsService } from './persons.service.js';
  * in a shared household (ADR 0011, exception).
  */
 @Module({
-  imports: [HouseholdAccessModule, NotificationsModule],
+  imports: [AuditModule, HouseholdAccessModule, NotificationsModule],
   controllers: [
     HouseholdPersonsController,
     PersonsController,

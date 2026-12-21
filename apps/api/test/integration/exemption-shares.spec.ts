@@ -4,7 +4,7 @@ import type { Response } from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ExemptionTestApp, type ExemptionUser } from './exemption-support.js';
 import { householdLock, whileLocked } from './locks.js';
-import { seedHousehold } from './support.js';
+import { auditEvents, seedHousehold } from './support.js';
 
 /** `/api/exemption-holders/:id/shares`: where a holder can be seen (B33; ADR 0011, exception). */
 describe('exemption shares', () => {
@@ -83,6 +83,23 @@ describe('exemption shares', () => {
     await t.share(holderId);
     await remove(t.sharedHouseholdId);
     expect(await t.dataSource.query('SELECT 1 FROM notification')).toEqual([]);
+  });
+
+  it('records each change once in the audit log, with ids only', async () => {
+    // Shared twice and taken back twice: one event each.
+    for (const send of [put, put, remove, remove]) await send(second);
+    for (const action of ['exemption.shared', 'exemption.unshared'] as const) {
+      const events = await auditEvents(t.app, action);
+      expect(events.filter(({ household_id }) => household_id === second)).toEqual([
+        {
+          actor_user_id: t.users.manager.id,
+          household_id: second,
+          target_type: 'exemption_holder',
+          target_id: holderId,
+          meta: {},
+        },
+      ]);
+    }
   });
 
   it('answers the same 404 for every household or holder it cannot share', async () => {

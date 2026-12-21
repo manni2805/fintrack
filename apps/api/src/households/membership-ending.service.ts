@@ -14,6 +14,12 @@ type Role = HouseholdMemberDto['role'];
 /** 409: the change would leave a household with members but without an admin (S13, B22). */
 export const lastAdmin = () => new ApiException(409, ErrorCode.LAST_ADMIN);
 
+/** Who ended the shares of a member, and why, for the audit log. */
+interface ShareEndCause {
+  actorId: string;
+  reason: RevocationReason;
+}
+
 /** `meta.reason` of the household events that the deletion of an account causes. */
 const ACCOUNT_DELETED = 'accountDeleted' satisfies RevocationReason;
 
@@ -81,7 +87,10 @@ export class MembershipEnding {
     const self = memberId === actorId;
     const reason = self ? 'memberLeft' : 'memberRemoved';
     await this.invitations.revokeOf(manager, householdId, memberId, actorId, reason);
-    const householdDeleted = await this.remove(manager, householdId, memberId, total);
+    const householdDeleted = await this.remove(manager, householdId, memberId, total, {
+      actorId,
+      reason,
+    });
     if (!householdDeleted) {
       await this.notifications.householdActivity(
         manager,
@@ -184,13 +193,15 @@ export class MembershipEnding {
    * household falls back to their private one, their accounts stay in the household without an
    * owner (ADR 0011), their savings rates keep running without a creator (ADR 0025), and the
    * exemption holders they shared into the household are no longer shared (ADR 0011, exception).
-   * Returns whether the household was deleted.
+   * The end of each share is recorded with its `cause`, but not when the holders go with the
+   * account. Returns whether the household was deleted.
    */
   private async remove(
     manager: EntityManager,
     householdId: string,
     memberId: string,
     total: number,
+    cause?: ShareEndCause,
   ): Promise<boolean> {
     if (total === 1) {
       await lockExemptionShares(manager, 's.household_id = $1', [householdId]);
@@ -201,12 +212,7 @@ export class MembershipEnding {
       householdId,
       memberId,
     ]);
-    await lockExemptionShares(manager, SHARES_OF_MEMBER, [householdId, memberId]);
-    await manager.query(
-      `DELETE FROM exemption_share s USING exemption_holder h
-        WHERE h.id = s.holder_id AND ${SHARES_OF_MEMBER}`,
-      [householdId, memberId],
-    );
+    await this.endShares(manager, householdId, memberId, cause);
     await manager.query(
       'UPDATE account SET owner_id = NULL WHERE household_id = $1 AND owner_id = $2',
       [householdId, memberId],
@@ -222,5 +228,34 @@ export class MembershipEnding {
       [memberId, householdId],
     );
     return false;
+  }
+
+  /** Deletes the shares of the member's holders into the household, each recorded with its cause. */
+  private async endShares(
+    manager: EntityManager,
+    householdId: string,
+    memberId: string,
+    cause: ShareEndCause | undefined,
+  ): Promise<void> {
+    await lockExemptionShares(manager, SHARES_OF_MEMBER, [householdId, memberId]);
+    const [ended] = (await manager.query(
+      `DELETE FROM exemption_share s USING exemption_holder h
+        WHERE h.id = s.holder_id AND ${SHARES_OF_MEMBER}
+        RETURNING s.holder_id`,
+      [householdId, memberId],
+    )) as [{ holder_id: string }[], number];
+    if (cause === undefined) return;
+    for (const { holder_id } of ended) {
+      await this.audit.record(
+        {
+          action: 'exemption.unshared',
+          actorUserId: cause.actorId,
+          householdId,
+          target: { type: 'exemption_holder', id: holder_id },
+          meta: { reason: cause.reason },
+        },
+        manager,
+      );
+    }
   }
 }
