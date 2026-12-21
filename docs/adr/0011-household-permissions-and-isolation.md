@@ -37,6 +37,7 @@ Chosen option: "central guard, scoped repositories and composite foreign keys".
 | Remove a member, dissolve the household                   | ✓                                                | –                                 | –                                 |
 | Leave the household                                       | ✓ (not the last admin)                           | ✓                                 | ✓                                 |
 
+- One's own holders are shared into a shared household by any of its members, also while `share_exemption` is off (`exemption.share`, [B33](../reference/screens/B33-show-in-households.md)).
 - A `share_*` switch that is off hides the area from non-admins completely: reads answer 404, and the UI hides it. `share_exemption` is stricter: it also hides shared exemption data from admins (see below).
 - Accounts: the account itself (name, settings, deletion) is changed by its owner or an admin; balances by the owner, an admin or members with `can_edit`.
 - A visible action without permission answers **403** `FORBIDDEN`; the UI hides such actions (hidden, not disabled).
@@ -60,6 +61,20 @@ Tax exemption data (E2, [ADR 0002](0002-tax-exemption-per-person.md)) is the one
 - Read-only: reads through B never allow writes. Writes are accepted only in the owning household; a write reached through B, or by anyone but the managing user, answers 404 and changes nothing.
 - Guard rule: for a short path (`/api/exemption-years/:id`) the guard loads the record and allows a read if the user is a member of its household **or** a member of a household B with `exemption_share(B, holder)` and `B.share_exemption`; it allows a write only for the admin of the record's own household. Lists under `/api/households/:hid/…` return the household's own data plus, for a shared household, the holders shared into it while `share_exemption` is on.
 - Required tests for every E2 read: visible with share and switch on; 404 without the share; 404 with the switch off; a write through B answers 404 and changes nothing (see [api.md](../reference/api.md#tax-exemption-e2)).
+
+**Refinements with the implementation (2026-12-22)**
+
+- **Four conditions, in the query of the request, never cached:** the user is a member of B, B is a shared household, the share (B, holder) exists, and B has `share_exemption` on. The switch counts for admins of B too. A list in a household with the switch on and nothing shared is empty; with the switch off it is 404.
+- **One entrance:** `RecordAccess.require()` looks for a share only when the user is not the managing user, and only if `exemption.read` is all the route does. Every write therefore ends in the first check with 404. Lists go through `ExemptionReading`, which also limits every query to the holders shared.
+- **One snapshot:** a read through a share checks the access again and reads the data in one `REPEATABLE READ` transaction. Without it, a year that moves to a holder who is not shared (a changed assessment) between the guard and the read would be shown once more.
+- **What stays with the managing user:** the persons, the banks for B12, holders that are not shared into B, and in which other households a holder is shared (the `shares` paths answer 404 to readers). The `accountId` of a usage is always `null` for a reader, because it names an account of a private household. The `note` of a usage is shown.
+- **Readers learn who shares a holder** (`sharedByName`, the current name of the managing user): a member of the same household, whose name they see on S13 anyway.
+- **`householdId` stays the owning household.** To a reader it is an opaque id that answers 404 everywhere. A client derives from it whether it may edit: only when it is the user's own private household.
+- **Shares end with the membership** in the same transaction, found by the household that owns the holder, not by `shared_by`, which can be empty. Joining again does not bring them back.
+- **Sharing and unsharing are security events** in the audit log (`exemption.shared`, `exemption.unshared`; ids only), because they decide who can read the data. Only real changes are recorded. The end by leaving is told by the event of the membership.
+- **Locks:** sharing locks both households, by id, and then checks both sides again. Everything that deletes several shares locks their rows first, by household and holder ([data model](../reference/data-model.md#exemption_share)).
+- A route with `:id` and `:hid` (`…/exemption-holders/:id/shares/:hid`) is checked by the `HouseholdGuard` for `:hid`; its service checks `:id` with `RecordAccess`.
+- **`exemption-isolation.spec.ts` lists every route of the tax exemption** and fails for a new one without a case.
 
 ### Implementation (households API, part 1, 2026-12-10)
 

@@ -351,10 +351,14 @@ Per person or couple ([ADR 0002](../adr/0002-tax-exemption-per-person.md)). All 
 
 These paths replace the groundwork's `/exemptions/:year` and `/exemptions/usages` routes, which also collided with each other.
 
-Implemented: persons, holders, allowances, exemption years with the assessment and the take-over, the orders, the usages, the banks for B12 and `exemption80` ([ADR 0027](../adr/0027-tax-exemption-screens-and-first-scope.md)). Not yet: shares, the annual report. Until shares exist, every E2 path answers `404` for any household but the user's own private one – a shared household too, also for its admins.
+Implemented: persons, holders, allowances, exemption years with the assessment and the take-over, the orders, the usages, the banks for B12 and `exemption80` ([ADR 0027](../adr/0027-tax-exemption-screens-and-first-scope.md)). Also implemented: the shares and reading through them. Not yet: the annual report.
+
+- **Shares (B33)**, only for the managing user of the holder. **List** `GET /api/exemption-holders/:id/shares` → a plain array `{ householdId, createdAt }`, oldest first: the shared households the holder is shared into and the user is a member of; name and switch are in `GET /api/households`. **Share** `PUT …/shares/:hid` without a body → `204`, also when it was shared before and while the household's `shareExemption` is off. **Unshare** `DELETE …/shares/:hid` → `204`, also when it was not shared. The same `404` for a holder of somebody else, an unknown or private household and one the user is not a member of; readers get it too. No notification and no household activity.
+- **Reading through a share:** a member of the shared household, admin or not, reads holders, years, their usages, orders and single usages while the holder is shared into it and its `shareExemption` is on; both are checked with every request. The lists in a shared household answer only what is shared into it (nothing: `200` and an empty array); with the switch off they are `404`, also for admins. Persons, banks and shares are `404` there, and so is every change.
+- **What a reader gets** is the answer of the managing user with two differences: `accountId` of a usage is always `null`, and a holder has `sharedByName`, the name of the managing user (“View only. Shared by …”, S09). For the managing user the field is missing, also when they read their own holder in the shared household. The `note` of a usage is visible to readers. `householdId` stays the owning household, which answers `404` to them. There is no `canEdit`: an exemption record can be edited exactly when its `householdId` is the user's own private household.
 
 - **A person** is `{ id, householdId, name, hasAccount, createdAt }`. Every user has one in the private household from the start (`hasAccount: true`): its `name` is the current name of the account, and it cannot be renamed or deleted (`409 PERSON_IS_ACCOUNT_OWNER`). **List:** a plain array in the order of creation. **Create** `{ id, name }` → `201`; `id` as for [accounts](#accounts), `name` trimmed, 1–60 characters on one line; the same request again answers `200`, any other use of the id `409 ID_CONFLICT`. `409 PERSONS_LIMIT_REACHED` with `limit` when the household has 20 persons. **Rename** `{ name }` → `200`. **Delete** → `204`; their holders without years (also a couple's, the partner stays) go with them; `409 PERSON_HAS_HOLDERS` while one of their holders has a year, and then nothing is deleted.
-- **A holder** is `{ id, householdId, assessment, persons: [{ id, name }] }` with `assessment` `single` (one person) or `joint` (two). Holders are created with the years; those without years go when one of their persons is deleted. **List** `GET …/exemption-holders`: a plain array, oldest first.
+- **A holder** is `{ id, householdId, assessment, persons: [{ id, name }] }` with `assessment` `single` (one person) or `joint` (two), for readers also `sharedByName`. Holders are created with the years; those without years go when one of their persons is deleted. **List** `GET …/exemption-holders`: a plain array, oldest first.
 - **Allowances** `GET /api/exemption-allowances` → every row `{ taxYear, singleCents, jointCents }`, oldest first, for every signed-in user. A row applies from its tax year until a later row (`exemptionAllowanceCents()` in `packages/shared`).
 - **A year** is `{ id, householdId, taxYear, holder, allowanceCents, distributedCents, usedCents, orderCount, rolledOver, createdAt }`; `allowanceCents` follows the tax year and the holder's assessment, `distributedCents` is the sum of the orders, `usedCents` the sum of their active usages. `GET /api/exemption-years/:id` adds `orders`. **List** `?taxYear=` (optional, 2009–2199): a plain array by tax year, then age.
 - **Tax years** go from 2009 to the current year, and to the next one from 1 October in Europe/Berlin (`exemptionTaxYears()` in `packages/shared`); others are `422 EXEMPTION_TAX_YEAR_OUT_OF_RANGE` with `minTaxYear` and `maxTaxYear`.
@@ -369,15 +373,15 @@ Implemented: persons, holders, allowances, exemption years with the assessment a
 - **`exemption80`** is written to the managing user when a new, edited or restored usage or a lower order amount takes an order from below 80 % used to 80 % or more ([notifications](#notifications-banks-operations)).
 - Every change of a year, its orders or their usages takes the lock of the household row and then of the year row, so two requests cannot exceed the allowance or an order together. Changes are not in the audit log.
 
-**Required cross-household tests** for every E2 read (in addition to the usual test from a household the user is not a member of). User U is a member of shared household B; the holder belongs to the private household of manager M, who is also a member of B:
+**Required cross-household tests** (`exemption-isolation.spec.ts`, which fails for an E2 route without a case) for every E2 read (in addition to the usual test from a household the user is not a member of). User U is a member of shared household B; the holder belongs to the private household of manager M, who is also a member of B:
 
-| Case                                                    | Expected                         |
-| ------------------------------------------------------- | -------------------------------- |
-| Share (B, holder) exists and B has `share_exemption` on | U reads the data through B (200) |
-| No share for B                                          | 404                              |
-| Share exists, B has `share_exemption` off               | 404 (also for B's admins)        |
-| Any write by U (or through B) on the shared data        | 404, nothing changed             |
-| Share created or removed by anyone but M                | 404                              |
+| Case                                                    | Expected                                         |
+| ------------------------------------------------------- | ------------------------------------------------ |
+| Share (B, holder) exists and B has `share_exemption` on | U reads the data through B (200)                 |
+| No share for B                                          | 404; the two lists answer 200 without the holder |
+| Share exists, B has `share_exemption` off               | 404 (also for B's admins)                        |
+| Any write by U (or through B) on the shared data        | 404, nothing changed                             |
+| Share created or removed by anyone but M                | 404                                              |
 
 ### Notifications, banks, operations
 
