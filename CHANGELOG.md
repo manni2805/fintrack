@@ -132,6 +132,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - The API waits at most 10 seconds for a database connection from its pool of 10 (before: forever); a request that cannot get one answers `500` instead of hanging, and connecting to PostgreSQL gives up after 10 seconds too.
 - The web app's password rules use the limits and the character count (NFC code points) of `packages/shared`, as the API does.
 - Commits are small and focused: one concern each, about 400 changed lines at most without translation files, the lockfile and generated files (`CLAUDE.md` rule 2, `CONTRIBUTING.md`); the `prepare-commit` and `delegate-task` skills and the PR reviewer check it.
+- Node.js 26.14.0 → 26.15.0 (`.nvmrc`, `engines`, the `api` and `web` images), a security release of Node.js. Developers switch with `nvm install 26.15.0` and `nvm use 26.15.0`; with nvm-windows also `npm install -g pnpm@12.23.0`.
 - Node.js 26.13.1 → 26.14.0 (`.nvmrc`, `engines`, the `api` and `web` build images) and the `web` image from nginx 1.30.6 (stable) to 1.31.7 (mainline, see ADR 0022). Developers switch with `nvm install 26.14.0` and `nvm use 26.14.0`.
 - ADRs 0003 and 0013, S16: the appearance script that runs before the body renders is an inline script hashed by `autoCsp`, not an external file (`autoCsp` loads external scripts dynamically, so they would not block rendering). The palette values are Pane's `standard` / `soft` (data model, ADR 0003).
 

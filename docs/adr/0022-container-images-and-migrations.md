@@ -19,7 +19,7 @@ Self-hosters run FinTrack with Docker Compose ([ADR 0007](0007-stack-and-monorep
 
 | Image                         | Base                                            | Runs as           |
 | ----------------------------- | ----------------------------------------------- | ----------------- |
-| `api` (`apps/api/Dockerfile`) | `node:26.14.0-alpine3.24` (version of `.nvmrc`) | `node` (uid 1000) |
+| `api` (`apps/api/Dockerfile`) | `node:26.15.0-alpine3.24` (version of `.nvmrc`) | `node` (uid 1000) |
 | `web` (`apps/web/Dockerfile`) | `nginxinc/nginx-unprivileged:1.31.7-alpine3.24` | uid 101           |
 | `postgres`                    | `postgres:18.7-alpine3.24`                      | uid 70            |
 | `mailpit` (development)       | `axllent/mailpit:v1.34.1`                       | uid 1000          |
