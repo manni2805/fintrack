@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
+import { type AuditAction, AuditService } from '../audit/audit.service.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import {
   HouseholdAccess,
@@ -27,6 +28,7 @@ export class ExemptionSharesService {
     private readonly dataSource: DataSource,
     private readonly access: HouseholdAccess,
     private readonly records: RecordAccess,
+    private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -48,43 +50,56 @@ export class ExemptionSharesService {
 
   /** Shares the holder into the household; a repeated request changes nothing. */
   async share(target: HouseholdContext, holderId: string): Promise<void> {
-    await this.change(target, holderId, (manager, holder) =>
-      manager.query(
+    await this.change(target, holderId, 'exemption.shared', async (manager, holder) => {
+      const added = (await manager.query(
         `INSERT INTO exemption_share (household_id, holder_id, shared_by, created_at)
          VALUES ($1, $2, $3, $4)
-         ON CONFLICT ON CONSTRAINT pk_exemption_share DO NOTHING`,
+         ON CONFLICT ON CONSTRAINT pk_exemption_share DO NOTHING
+         RETURNING holder_id`,
         [target.householdId, holder.recordId, target.userId, this.clock.now()],
-      ),
-    );
+      )) as unknown[];
+      return added.length > 0;
+    });
   }
 
   /** Takes the share back; a missing one is no error. */
   async unshare(target: HouseholdContext, holderId: string): Promise<void> {
-    await this.change(target, holderId, (manager, holder) =>
-      manager.query('DELETE FROM exemption_share WHERE household_id = $1 AND holder_id = $2', [
-        target.householdId,
-        holder.recordId,
-      ]),
-    );
+    await this.change(target, holderId, 'exemption.unshared', async (manager, holder) => {
+      const [, removed] = (await manager.query(
+        'DELETE FROM exemption_share WHERE household_id = $1 AND holder_id = $2',
+        [target.householdId, holder.recordId],
+      )) as [unknown[], number];
+      return removed > 0;
+    });
   }
 
   /**
    * Runs a change once the user is the managing user of the holder and a member of the shared
    * household, 404 otherwise. Both are read again after the rows of both households are locked:
    * the end of a membership holds the lock of its household too, so it either removes this share or
-   * is seen here.
+   * is seen here. What really changed is a security event: it decides who can read the data.
    */
   private async change(
     { householdId, userId }: HouseholdContext,
     holderId: string,
-    write: (manager: EntityManager, holder: RecordContext) => Promise<unknown>,
+    action: AuditAction,
+    write: (manager: EntityManager, holder: RecordContext) => Promise<boolean>,
   ): Promise<void> {
     const found = await this.records.require(userId, holderId, OWN_HOLDER);
     await this.dataSource.transaction(async (manager) => {
       await lockHouseholds(manager, [found.householdId, householdId]);
       const holder = await this.records.require(userId, holderId, OWN_HOLDER, manager);
       await this.access.require(userId, householdId, 'exemption.share', manager);
-      await write(manager, holder);
+      if (!(await write(manager, holder))) return;
+      await this.audit.record(
+        {
+          action,
+          actorUserId: userId,
+          householdId,
+          target: { type: 'exemption_holder', id: holder.recordId },
+        },
+        manager,
+      );
     });
   }
 }
