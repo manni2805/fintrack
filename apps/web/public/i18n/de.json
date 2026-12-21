@@ -610,6 +610,13 @@
     "distributionOf": "Verteilung des Pauschbetrags {year}",
     "distributedOf": "von {amount} verteilt",
     "stillFree": "Noch frei",
+    "person": {
+      "add": "Person hinzufügen",
+      "addOption": "Person hinzufügen …",
+      "added": "„{name}“ hinzugefügt",
+      "name": "Name",
+      "hint": "Für ein Kind oder jemanden ohne eigenes FinTrack-Konto. Nur du siehst und führst diese Freistellung."
+    },
     "orders": "Aufträge",
     "ordersFrom": "Aufträge aus {year}",
     "usedOf": "{used} von {amount}",

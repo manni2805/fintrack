@@ -1,11 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -31,6 +33,7 @@ import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { HouseholdActions } from '../household/household-actions';
 import { NotificationBell } from '../notifications/notification-bell';
+import { ExemptionActions } from './exemption-actions';
 import {
   type HolderChoice,
   chooseHolder,
@@ -45,6 +48,8 @@ import { ExemptionYear } from './exemption-year';
 
 /** Up to this many years are segments; more are a select. */
 const MAX_SEGMENTS = 3;
+/** The value of the last option of “For”, which opens B32; no id looks like it. */
+const ADD_PERSON = 'add-person';
 
 /**
  * S09 · Tax exemption: the exemption orders of a person or a couple in one tax year, in the private
@@ -106,6 +111,7 @@ const MAX_SEGMENTS = 3;
           }
           <div class="ft-exemption-pickers">
             <pn-select
+              #holderSelect
               name="holder"
               [label]="t('exemption.for')"
               [options]="holderOptions()"
@@ -172,6 +178,8 @@ export class ExemptionPage {
   protected readonly households = inject(HouseholdsService);
   protected readonly actions = inject(HouseholdActions);
   protected readonly online = inject(Connectivity).online;
+  private readonly persons = inject(ExemptionActions);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly focus = inject(PageFocus);
   private readonly now = inject(CLOCK);
   private readonly router = inject(Router);
@@ -224,12 +232,14 @@ export class ExemptionPage {
   protected readonly yearSkeleton = delayedLoading(
     computed(() => this.yearId() !== null && !this.detail() && !this.yearError()),
   );
-  protected readonly holderOptions = computed(() =>
-    (this.choices() ?? []).map((choice) => ({
+  protected readonly holderOptions = computed(() => [
+    ...(this.choices() ?? []).map((choice) => ({
       value: choice.id,
       label: this.text(`exemption.option.${choice.assessment}`, { name: this.names(choice) }),
     })),
-  );
+    { value: ADD_PERSON, label: this.text('exemption.person.addOption') },
+  ]);
+  private readonly holderSelect = viewChild<PnSelect>('holderSelect');
   protected readonly yearOptions = computed(() =>
     this.years().map((year) => ({ value: `${year}`, label: `${year}` })),
   );
@@ -283,10 +293,18 @@ export class ExemptionPage {
   }
 
   protected showHolder(id: string | undefined): void {
+    if (id === ADD_PERSON) return void this.addPerson();
     const holder = this.choices()?.find((choice) => choice.id === id);
     if (!holder || holder.id === this.holder()?.id) return;
     const years = yearChoices(holder, this.exemption.years() ?? [], this.now());
     this.show(holder.id, chooseYear(years, `${this.taxYear()}`, this.now()));
+  }
+
+  /** “Add person …” is no choice: the select goes back at once to whom the page shows. */
+  private async addPerson(): Promise<void> {
+    this.holderSelect()?.value.set(this.holder()?.id);
+    const person = await this.persons.addPerson();
+    if (person && !this.destroyRef.destroyed) this.showHolder(person.id);
   }
 
   protected showYear(year: string | undefined): void {
@@ -306,7 +324,7 @@ export class ExemptionPage {
     void this.router.navigateByUrl(url);
   }
 
-  private text(key: string, params: Record<string, unknown>): string {
+  private text(key: string, params: Record<string, unknown> = {}): string {
     this.language.lang();
     return this.transloco.translate(key, params);
   }

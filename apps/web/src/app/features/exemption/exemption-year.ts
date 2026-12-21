@@ -28,12 +28,12 @@ import { accountBank } from '../accounts/account-view';
 @Component({
   selector: 'ft-exemption-year',
   imports: [
+    PnAmount,
     PnAvatar,
     PnBadge,
+    PnCard,
     PnList,
     PnListRow,
-    PnAmount,
-    PnCard,
     PnSectionHeader,
     PnShareBar,
     PnStat,

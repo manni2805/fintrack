@@ -7,6 +7,7 @@ import {
   type MeResponse,
   type PersonInfo,
 } from '@fintrack/shared';
+import { PnToast } from '@manni2805/pane/toast';
 import {
   ALLOWANCES,
   ALLOWANCES_URL,
@@ -33,6 +34,7 @@ import {
 } from '../../../testing/households';
 import {
   LEVEL_1,
+  answerCsrf,
   button,
   choose,
   click,
@@ -43,6 +45,7 @@ import {
   provideTestApp,
   settle,
   textOf,
+  typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
 import { SessionService } from '../../core/auth/session.service';
@@ -119,7 +122,7 @@ describe('S09 tax exemption', () => {
   describe('“For”', () => {
     it('offers the holders and the persons without a year', async () => {
       const { root } = await open([alex, sam, mia], [yearInfo(2026, [alex, sam])]);
-      expect(options(root, 'For')).toEqual(['Alex & Sam · joint', 'Mia · single']);
+      expect(options(root, 'For').slice(0, -1)).toEqual(['Alex & Sam · joint', 'Mia · single']);
       expect(chosen(root, 'For')).toBe('Alex & Sam · joint');
     });
 
@@ -141,6 +144,65 @@ describe('S09 tax exemption', () => {
       choose(root, 'For', 'Mia · single');
       await refresh();
       expect(url()).toBe('/exemption?year=2026&holder=holder-mia');
+    });
+  });
+
+  describe('“Add person …”', () => {
+    const POST = { method: 'POST', url: PERSONS_URL };
+    const sheet = () => document.body.querySelector<HTMLElement>('.pn-sheet');
+    const ADD = 'Add person …';
+    afterEach(() => document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove()));
+
+    it('opens B32, and cancelling keeps the choice', async () => {
+      const { root, refresh } = await open([alex, sam], []);
+      expect(options(root, 'For').at(-1)).toBe(ADD);
+      choose(root, 'For', 'Sam · single');
+      await refresh();
+      const before = url();
+      choose(root, 'For', ADD);
+      await refresh();
+      expect(textOf(sheet())).toContain('Add person');
+      expect(chosen(root, 'For')).toBe('Sam · single');
+      sheet()?.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click();
+      await refresh();
+      expect(chosen(root, 'For')).toBe('Sam · single');
+      expect(url()).toBe(before);
+      // The same option can be chosen again.
+      choose(root, 'For', ADD);
+      await refresh();
+      expect(chosen(root, 'For')).toBe('Sam · single');
+    });
+
+    it('selects the new person in the year shown, which stays empty', async () => {
+      now = AUTUMN;
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      const { root, refresh } = await open([alex], [], { query: '?year=2027' });
+      choose(root, 'For', ADD);
+      await refresh();
+      const form = sheet() as HTMLElement;
+      typeInto(form, 'name', 'Mia');
+      click(form, 'Add person');
+      await answerCsrf();
+      http().expectOne(POST).flush(mia);
+      await refresh();
+      expect(url()).toBe(`/exemption?year=2027&holder=${mia.id}`);
+      expect(chosen(root, 'For')).toBe('Mia · single');
+      expect(textOf(root.querySelector('pn-empty-state'))).toContain('No tax exemption orders yet');
+      expect(toast).toHaveBeenCalledWith('“Mia” added', { tone: 'success' });
+    });
+
+    it('does not come back when the page was left meanwhile', async () => {
+      const { root, refresh } = await open([alex], []);
+      choose(root, 'For', ADD);
+      await refresh();
+      const form = sheet() as HTMLElement;
+      typeInto(form, 'name', 'Mia');
+      click(form, 'Add person');
+      await answerCsrf();
+      await TestBed.inject(Router).navigateByUrl('/more');
+      http().expectOne(POST).flush(mia);
+      await refresh();
+      expect(url()).toBe('/more');
     });
   });
 

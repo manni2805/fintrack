@@ -609,6 +609,13 @@
     "distributionOf": "Distribution of the allowance {year}",
     "distributedOf": "of {amount} distributed",
     "stillFree": "Still free",
+    "person": {
+      "add": "Add person",
+      "addOption": "Add person …",
+      "added": "“{name}” added",
+      "name": "Name",
+      "hint": "For a child or someone without their own FinTrack account. Only you see and keep their tax exemption."
+    },
     "orders": "Orders",
     "ordersFrom": "Orders from {year}",
     "usedOf": "{used} of {amount}",
