@@ -30,10 +30,13 @@ describe('exemption orders', () => {
     expect(response.status).toBe(201);
     return response.body.id as string;
   };
-  const create = (values: object, user: ExemptionUser = 'manager', year = yearId) =>
-    t
+  /** Creates orders one millisecond apart, so their order never depends on their random ids. */
+  const create = (values: object, user: ExemptionUser = 'manager', year = yearId) => {
+    t.clock.advance(1);
+    return t
       .send(user, 'post', `/exemption-years/${year}/orders`)
       .send({ id: t.newId(), bankKey: 'ing', amountCents: 40_000, ...values });
+  };
   const read = (id: string, user: ExemptionUser = 'manager') =>
     t.send(user, 'get', `/exemption-orders/${id}`);
   const update = (id: string, values: object, user: ExemptionUser = 'manager') =>
@@ -69,7 +72,7 @@ describe('exemption orders', () => {
         bankName: null,
         amountCents: 40_000,
         usedCents: 0,
-        createdAt: NOW.toISOString(),
+        createdAt: t.clock.now().toISOString(),
       });
       const own = await create({ bankKey: undefined, bankName: '  Kreissparkasse  ' });
       expect(own.status).toBe(201);
