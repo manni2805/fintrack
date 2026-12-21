@@ -11,6 +11,7 @@ import { lockUser } from '../auth/sign-in/lock-user.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { uuidv7 } from '../common/uuid.js';
 import { ApiException } from '../http/api-exception.js';
+import { lockExemptionShares } from './access/exemption-share-locks.js';
 import { HouseholdAccess, authorize, householdNotFound } from './access/household-access.js';
 import type { HouseholdDetailDto, HouseholdSummaryDto } from './dto/household.dto.js';
 
@@ -249,6 +250,7 @@ export class HouseholdsService {
         'SELECT count(*)::int AS count FROM household_member WHERE household_id = $1',
         [householdId],
       )) as { count: number }[];
+      await lockExemptionShares(manager, 's.household_id = $1', [householdId]);
       await manager.query('DELETE FROM household WHERE id = $1', [householdId]);
       await this.audit.record(
         {

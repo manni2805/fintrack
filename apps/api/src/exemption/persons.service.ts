@@ -4,6 +4,7 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { assertClientId } from '../common/client-id.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { violatedUniqueConstraint } from '../database/unique-violation.js';
+import { lockExemptionShares } from '../households/access/exemption-share-locks.js';
 import {
   HouseholdAccess,
   type HouseholdContext,
@@ -127,11 +128,16 @@ export class PersonsService {
    * Deletes a person without an account (B32), together with their holders that have no years – a
    * couple's holder too, the partner stays. While a holder of the person has a year: 409
    * PERSON_HAS_HOLDERS, and nothing is deleted. Years are created under the same lock, so none can
-   * appear between the check and the deletion.
+   * appear between the check and the deletion. The shares of the holders go with them.
    */
   async delete(record: RecordContext): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       const { householdId, id } = await this.lockedPerson(record, manager);
+      await lockExemptionShares(
+        manager,
+        'h.household_id = $1 AND (h.person_id = $2 OR h.partner_person_id = $2)',
+        [householdId, id],
+      );
       const withYears = (await manager.query(
         `SELECT 1 FROM exemption_holder h
           WHERE h.household_id = $1 AND (h.person_id = $2 OR h.partner_person_id = $2)

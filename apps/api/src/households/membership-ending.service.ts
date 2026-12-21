@@ -4,6 +4,7 @@ import type { EntityManager } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import { ApiException } from '../http/api-exception.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { lockExemptionShares } from './access/exemption-share-locks.js';
 import { householdNotFound } from './access/household-access.js';
 import type { HouseholdMemberDto } from './dto/member.dto.js';
 import { InvitationRevocation, type RevocationReason } from './invitation-revocation.service.js';
@@ -42,6 +43,14 @@ export async function memberCounts(
   )) as { total: number; admins: number }[];
   return row ?? { total: 0, admins: 0 };
 }
+
+/**
+ * The shares `s` of the holders `h` that user `$2` manages into household `$1`. The owning household
+ * of the holder decides, not `shared_by`, which can be empty (ADR 0011).
+ */
+const SHARES_OF_MEMBER = `s.household_id = $1 AND EXISTS (
+  SELECT 1 FROM household o JOIN household_member m ON m.household_id = o.id AND m.user_id = $2
+   WHERE o.id = h.household_id AND o.is_private)`;
 
 /**
  * Ends memberships in shared households (S13, B22), always inside the caller's transaction, which
@@ -173,8 +182,9 @@ export class MembershipEnding {
   /**
    * Deletes the household with its last member, otherwise the membership: the member's active
    * household falls back to their private one, their accounts stay in the household without an
-   * owner (ADR 0011), and their savings rates keep running without a creator (ADR 0025). (Their exemption shares into the household are deleted by the exemption slice
-   * once `exemption_share` exists.) Returns whether the household was deleted.
+   * owner (ADR 0011), their savings rates keep running without a creator (ADR 0025), and the
+   * exemption holders they shared into the household are no longer shared (ADR 0011, exception).
+   * Returns whether the household was deleted.
    */
   private async remove(
     manager: EntityManager,
@@ -183,6 +193,7 @@ export class MembershipEnding {
     total: number,
   ): Promise<boolean> {
     if (total === 1) {
+      await lockExemptionShares(manager, 's.household_id = $1', [householdId]);
       await manager.query('DELETE FROM household WHERE id = $1', [householdId]);
       return true;
     }
@@ -190,6 +201,12 @@ export class MembershipEnding {
       householdId,
       memberId,
     ]);
+    await lockExemptionShares(manager, SHARES_OF_MEMBER, [householdId, memberId]);
+    await manager.query(
+      `DELETE FROM exemption_share s USING exemption_holder h
+        WHERE h.id = s.holder_id AND ${SHARES_OF_MEMBER}`,
+      [householdId, memberId],
+    );
     await manager.query(
       'UPDATE account SET owner_id = NULL WHERE household_id = $1 AND owner_id = $2',
       [householdId, memberId],
