@@ -124,6 +124,13 @@ export interface ExemptionHolderInfo {
   persons: ExemptionHolderPerson[];
 }
 
+/** A shared household a holder is shared into (B33); its name and switch are in the households. */
+export interface ExemptionShareInfo {
+  householdId: string;
+  /** ISO 8601. */
+  createdAt: string;
+}
+
 /** An exemption order at one bank (B12, S10). */
 export interface ExemptionOrderInfo {
   id: string;
