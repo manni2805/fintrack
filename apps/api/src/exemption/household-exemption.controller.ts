@@ -26,7 +26,14 @@ import {
 import { ExemptionYearsService } from './exemption-years.service.js';
 import { notOwning } from './household-persons.controller.js';
 
-/** The holders and exemption years of the managing user's private household (S09, B15). */
+const notVisible = problemResponse(
+  'NOT_FOUND: no such household, the user is not a member, or its `shareExemption` is off (also for admins).',
+);
+
+/**
+ * The holders and exemption years of the managing user's private household (S09, B15), and of the
+ * holders shared into a shared household, read-only (ADR 0011, exception).
+ */
 @ApiTags('exemption')
 @ApiParam({ name: 'hid', format: 'uuid' })
 @Controller('households/:hid')
@@ -36,13 +43,13 @@ export class HouseholdExemptionController {
   @Get('exemption-holders')
   @HouseholdAction('exemption.read')
   @ApiOperation({
-    summary: 'The holders of the household: one person or a couple, oldest first',
+    summary: 'The holders the household sees: one person or a couple, oldest first',
     description:
-      'Holders are created with the years. Persons without a holder are in `GET …/persons`.',
+      'In the private household all of them; they are created with the years, and persons without a holder are in `GET …/persons`. In a shared household those shared into it, with `sharedByName`, read-only.',
   })
   @ApiOkResponse({ type: [ExemptionHolderDto] })
   @ApiResponse({ status: 401, ...unauthenticated })
-  @ApiResponse({ status: 404, ...notOwning })
+  @ApiResponse({ status: 404, ...notVisible })
   listHolders(@CurrentHousehold() household: HouseholdContext): Promise<ExemptionHolderDto[]> {
     return this.years.holders(household);
   }
@@ -65,12 +72,13 @@ export class HouseholdExemptionController {
   @HouseholdAction('exemption.read')
   @ApiOperation({
     summary: 'The exemption years with holder, allowance, the sum of the orders and the used sum',
-    description: 'By tax year, then age. Not paged.',
+    description:
+      'By tax year, then age. Not paged. In a shared household the years of the holders shared into it, read-only.',
   })
   @ApiOkResponse({ type: [ExemptionYearDto] })
   @ApiResponse({ status: 400, ...problemResponse('VALIDATION_FAILED: taxYear.') })
   @ApiResponse({ status: 401, ...unauthenticated })
-  @ApiResponse({ status: 404, ...notOwning })
+  @ApiResponse({ status: 404, ...notVisible })
   listYears(
     @CurrentHousehold() household: HouseholdContext,
     @Query() query: ExemptionYearListQueryDto,

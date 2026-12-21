@@ -15,7 +15,10 @@ interface HolderRow {
   id: string;
   household_id: string;
   person_id: string;
+  person_name: string;
   partner_person_id: string | null;
+  partner_name: string | null;
+  manager_name: string | null;
 }
 
 interface YearRow {
@@ -45,6 +48,20 @@ interface OrderRow {
 const USED_CENTS = `(SELECT coalesce(sum(u.amount_cents), 0) FROM exemption_usage u
                      WHERE u.household_id = o.household_id AND u.order_id = o.id
                        AND u.deleted_at IS NULL)`;
+
+/**
+ * How a household sees exemption data (ADR 0011): `owned` is its own data, for the managing user;
+ * `shared` is the data of the holders shared into it, for its members.
+ */
+export type ExemptionView = 'owned' | 'shared';
+
+/**
+ * The holders shared into the shared household `$1` while its switch is on. That the user is a
+ * member of it is checked by the caller, in the same snapshot.
+ */
+const SHARED_HOLDERS = `(SELECT s.holder_id FROM exemption_share s
+                           JOIN household b ON b.id = s.household_id
+                          WHERE s.household_id = $1 AND NOT b.is_private AND b.share_exemption)`;
 
 /** The allowance rows, oldest first (reference data, the same for every household). */
 export async function readAllowances(manager: EntityManager): Promise<ExemptionAllowanceInfo[]> {
@@ -81,39 +98,56 @@ export const orderDto = (row: OrderRow): ExemptionOrderDto => ({
 });
 
 /**
- * Reads the exemption data of one household for the responses (S09). Every query is scoped by
- * the household; the caller has checked the access.
+ * Reads the exemption data that one household sees for the responses (S09). Every query is scoped
+ * by the household and its view; the caller has checked the access.
  */
 export class ExemptionReader {
-  private names?: Map<string, string>;
-
   constructor(
     private readonly manager: EntityManager,
     private readonly householdId: string,
+    private readonly view: ExemptionView = 'owned',
   ) {}
 
-  /** The holders, oldest first, with the names of their persons. */
-  async holders(holderId?: string): Promise<ExemptionHolderDto[]> {
+  /**
+   * The holders, oldest first, with the names of their persons: a person's own name, or the current
+   * name of its account. In the shared view also with the name of the managing user, the one member
+   * of the owning household.
+   */
+  async holders(): Promise<ExemptionHolderDto[]> {
+    const scope = this.view === 'owned' ? 'h.household_id = $1' : `h.id IN ${SHARED_HOLDERS}`;
     const rows = (await this.manager.query(
-      `SELECT id, household_id, person_id, partner_person_id FROM exemption_holder
-        WHERE household_id = $1 AND ($2::uuid IS NULL OR id = $2::uuid)
-        ORDER BY created_at, id`,
-      [this.householdId, holderId ?? null],
+      `SELECT h.id, h.household_id, h.person_id, coalesce(p.display_name, pu.name, '') AS person_name,
+              h.partner_person_id, coalesce(q.display_name, qu.name, '') AS partner_name,
+              (SELECT u.name FROM household_member m JOIN app_user u ON u.id = m.user_id
+                WHERE m.household_id = h.household_id ORDER BY m.joined_at LIMIT 1) AS manager_name
+         FROM exemption_holder h
+         JOIN person p ON p.household_id = h.household_id AND p.id = h.person_id
+         LEFT JOIN app_user pu ON pu.id = p.user_id
+         LEFT JOIN person q ON q.household_id = h.household_id AND q.id = h.partner_person_id
+         LEFT JOIN app_user qu ON qu.id = q.user_id
+        WHERE ${scope}
+        ORDER BY h.created_at, h.id`,
+      [this.householdId],
     )) as HolderRow[];
-    const names = await this.personNames();
     return rows.map((row) => {
-      const ids = [row.person_id, row.partner_person_id].filter((id) => id !== null);
+      const persons = [{ id: row.person_id, name: row.person_name }];
+      if (row.partner_person_id !== null) {
+        persons.push({ id: row.partner_person_id, name: row.partner_name ?? '' });
+      }
       return {
         id: row.id,
         householdId: row.household_id,
         assessment: row.partner_person_id === null ? 'single' : 'joint',
-        persons: ids.map((id) => ({ id, name: names.get(id) ?? '' })),
+        persons,
+        ...(this.view === 'shared' && { sharedByName: row.manager_name ?? '' }),
       };
     });
   }
 
   /** The years with their holder, allowance and sums: of one tax year, or one year by id. */
   async years(filter: { taxYear?: number; id?: string } = {}): Promise<ExemptionYearDto[]> {
+    const scope =
+      this.view === 'owned' ? 'y.household_id = $1' : `y.holder_id IN ${SHARED_HOLDERS}`;
     const rows = (await this.manager.query(
       `SELECT y.id, y.household_id, y.holder_id, y.tax_year, y.rolled_over, y.created_at,
               coalesce(sum(o.amount_cents), 0) AS distributed_cents,
@@ -122,7 +156,7 @@ export class ExemptionReader {
          FROM exemption_year y
          LEFT JOIN exemption_order o
            ON o.household_id = y.household_id AND o.exemption_year_id = y.id
-        WHERE y.household_id = $1
+        WHERE ${scope}
           AND ($2::int IS NULL OR y.tax_year = $2::int)
           AND ($3::uuid IS NULL OR y.id = $3::uuid)
         GROUP BY y.id
@@ -169,19 +203,5 @@ export class ExemptionReader {
       [this.householdId, yearId, orderId ?? null],
     )) as OrderRow[];
     return rows.map(orderDto);
-  }
-
-  /** The name of every person: its own, or the current name of its account. */
-  private async personNames(): Promise<Map<string, string>> {
-    if (this.names === undefined) {
-      const rows = (await this.manager.query(
-        `SELECT p.id, coalesce(p.display_name, u.name, '') AS name
-           FROM person p LEFT JOIN app_user u ON u.id = p.user_id
-          WHERE p.household_id = $1`,
-        [this.householdId],
-      )) as { id: string; name: string }[];
-      this.names = new Map(rows.map((row) => [row.id, row.name]));
-    }
-    return this.names;
   }
 }

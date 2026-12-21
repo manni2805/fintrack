@@ -19,7 +19,7 @@ import { PersonCreateRequestDto, PersonDto } from './dto/person.dto.js';
 import { PersonsService } from './persons.service.js';
 
 export const notOwning = problemResponse(
-  'NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).',
+  'NOT_FOUND: no such household, the user is not a member, or it is not their private household, where exemption data lives. A share never shows this.',
 );
 
 /** The persons of the tax exemption in the managing user's private household (S09, B15, B32). */

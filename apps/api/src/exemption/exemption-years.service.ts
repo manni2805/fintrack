@@ -89,10 +89,27 @@ export class ExemptionYearsService {
     return readAllowances(this.dataSource.manager);
   }
 
-  /** The holders of the household with their persons. */
-  holders({ householdId, membership }: HouseholdContext): Promise<ExemptionHolderDto[]> {
-    requireOwningHousehold(membership);
-    return new ExemptionReader(this.dataSource.manager, householdId).holders();
+  /** The holders the household sees with their persons: its own, or those shared into it. */
+  holders(household: HouseholdContext): Promise<ExemptionHolderDto[]> {
+    return this.readAs(household, (reader) => reader.holders());
+  }
+
+  /**
+   * Reads what the household sees. For a shared one the membership and the switch are checked again
+   * in the snapshot (REPEATABLE READ) all the data comes from, so nothing shows that was no longer
+   * shared, or not shared yet, at that moment (ADR 0011, exception).
+   */
+  private readAs<T>(
+    { householdId, membership, userId }: HouseholdContext,
+    read: (reader: ExemptionReader) => Promise<T>,
+  ): Promise<T> {
+    if (membership.isPrivate) {
+      return read(new ExemptionReader(this.dataSource.manager, householdId));
+    }
+    return this.dataSource.transaction('REPEATABLE READ', async (manager) => {
+      await this.access.require(userId, householdId, 'exemption.read', manager);
+      return read(new ExemptionReader(manager, householdId, 'shared'));
+    });
   }
 
   /**
@@ -121,13 +138,9 @@ export class ExemptionYearsService {
     return { bankKeys: rows.map(({ bank_key }) => bank_key).filter(isBankKey) };
   }
 
-  /** The years of the household, of one tax year or all, by tax year and age. */
-  list(
-    { householdId, membership }: HouseholdContext,
-    taxYear?: number,
-  ): Promise<ExemptionYearDto[]> {
-    requireOwningHousehold(membership);
-    return new ExemptionReader(this.dataSource.manager, householdId).years({ taxYear });
+  /** The years the household sees, of one tax year or all, by tax year and age. */
+  list(household: HouseholdContext, taxYear?: number): Promise<ExemptionYearDto[]> {
+    return this.readAs(household, (reader) => reader.years({ taxYear }));
   }
 
   /** One year with its orders; 404 if it was deleted since the guard found it. */
