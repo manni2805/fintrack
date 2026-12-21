@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { AccountRemoval } from '../../src/account/account-removal.service.js';
 import { ExemptionTestApp } from './exemption-support.js';
 import { type RowLock, householdLock, lockWaitStarted, whileLocked } from './locks.js';
-import { seedHousehold, seedUser } from './support.js';
+import { auditEvents, seedHousehold, seedUser } from './support.js';
 
 /**
  * A share lasts as long as the membership of the managing user in the household it leads into (ADR
@@ -40,6 +40,11 @@ describe('the end of exemption shares', () => {
        VALUES ($1, $2, $3, $4)`,
       [household, holder, sharedBy, t.clock.now()],
     );
+  /** The events of shares that ended in this household. */
+  const unshared = async () =>
+    (await auditEvents(t.app, 'exemption.unshared')).filter(
+      ({ household_id }) => household_id === household,
+    );
   const shared = async () => (await t.storedShares()).map(([hid, holder]) => [hid, holder]);
 
   it('ends the shares of a member who leaves, only theirs and only there', async () => {
@@ -57,6 +62,8 @@ describe('the end of exemption shares', () => {
   });
 
   it('ends the shares of a member who is removed, also when nobody is named as the sharer', async () => {
+    const ofMember = await t.holderOf(await t.createYear('member'));
+    await insertShare(ofMember, t.users.member.id);
     await insertShare(holderId, null);
     const response = await t.send(
       'stranger',
@@ -64,7 +71,29 @@ describe('the end of exemption shares', () => {
       `/households/${household}/members/${t.users.manager.id}`,
     );
     expect(response.status).toBe(204);
-    expect(await shared()).toEqual([]);
+    expect(await shared()).toEqual([[household, ofMember]]);
+  });
+
+  it('records each ended share once, with who caused it and why', async () => {
+    const ofMember = await t.holderOf(await t.createYear('member'));
+    await insertShare(ofMember, t.users.member.id);
+    await t.share(holderId, household);
+    const event = (actor: string, holder: string, reason: string) => ({
+      actor_user_id: actor,
+      household_id: household,
+      target_type: 'exemption_holder',
+      target_id: holder,
+      meta: { reason },
+    });
+    const left = event(t.users.manager.id, holderId, 'memberLeft');
+    await leave();
+    expect(await unshared()).toEqual([left]);
+    await t.send('stranger', 'delete', `/households/${household}/members/${t.users.member.id}`);
+    const events = await unshared();
+    expect(events).toHaveLength(2);
+    expect(events).toEqual(
+      expect.arrayContaining([left, event(t.users.stranger.id, ofMember, 'memberRemoved')]),
+    );
   });
 
   it('does not bring them back when the member joins again', async () => {
@@ -112,6 +141,8 @@ describe('the end of exemption shares', () => {
     await t.share(holderId, household);
     await t.app.get(AccountRemoval).remove(user.id, '192.0.2.1', async () => null);
     expect(await shared()).toEqual([[household, holderId]]);
+    // The deletion of the account says it; its holders are gone.
+    expect(await unshared()).toEqual([]);
   });
 
   it('leaves no share behind when the user shares and leaves at the same time', async () => {
@@ -178,15 +209,20 @@ describe('the end of exemption shares', () => {
       await t.dataSource.query('DELETE FROM person WHERE id = $1', [kim]);
     });
 
-    it.each<[string, () => PromiseLike<{ status: number }>]>([
-      ['deleting a person', () => t.send('manager', 'delete', `/persons/${kim}`)],
-      ['leaving', () => leave()],
-      ['dissolving', () => t.send('stranger', 'delete', `/households/${household}`)],
-    ])('%s locks them in one order', async (_, send) => {
-      const [response] = await whileLocked(t.dataSource, lockShare(FIRST), [send], (runner) =>
+    const deletePerson = () => t.send('manager', 'delete', `/persons/${kim}`);
+    const dissolve = () => t.send('stranger', 'delete', `/households/${household}`);
+
+    it.each<[string, (() => PromiseLike<{ status: number }>)[]]>([
+      ['deleting a person', [deletePerson]],
+      ['leaving', [() => leave()]],
+      ['dissolving', [dissolve]],
+      ['deleting a person while leaving', [deletePerson, () => leave()]],
+      ['deleting a person while dissolving', [deletePerson, dissolve]],
+    ])('%s locks them in one order', async (_, requests) => {
+      const responses = await whileLocked(t.dataSource, lockShare(FIRST), requests, (runner) =>
         runner.query(...lockShare(LATER, 'NOWAIT')),
       );
-      expect(response!.status).toBe(204);
+      expect(responses.map(({ status }) => status)).toEqual(requests.map(() => 204));
       expect(await shared()).toEqual([]);
     });
   });

@@ -30,13 +30,14 @@ export async function lockSharesOf(
 /**
  * Ends the shares of a member into the household they leave: those of the holders in their own
  * private household. Not by `shared_by`, which only says who did it and can be empty. The caller
- * holds the lock of the household, so no share can be added meanwhile.
+ * holds the lock of the household, so no share can be added meanwhile. Returns the holders whose
+ * share ended.
  */
 export async function endSharesOfMember(
   manager: EntityManager,
   householdId: string,
   memberId: string,
-): Promise<void> {
+): Promise<string[]> {
   const shares = (await manager.query(
     `SELECT s.holder_id
        FROM exemption_share s
@@ -46,9 +47,10 @@ export async function endSharesOfMember(
       WHERE s.household_id = $1 ${IN_ORDER}`,
     [householdId, memberId],
   )) as { holder_id: string }[];
-  if (shares.length === 0) return;
+  const holderIds = shares.map((share) => share.holder_id);
   await manager.query(
     'DELETE FROM exemption_share WHERE household_id = $1 AND holder_id = ANY($2::uuid[])',
-    [householdId, shares.map((share) => share.holder_id)],
+    [householdId, holderIds],
   );
+  return holderIds;
 }
