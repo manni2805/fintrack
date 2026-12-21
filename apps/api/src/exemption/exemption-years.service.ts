@@ -128,10 +128,8 @@ export class ExemptionYearsService {
   }
 
   /** One year with its orders; 404 if it was deleted since the guard found it. */
-  async read({ householdId, recordId }: RecordContext): Promise<ExemptionYearDetailDto> {
-    const year = await new ExemptionReader(this.dataSource.manager, householdId).year(recordId);
-    if (year === undefined) throw householdNotFound();
-    return year;
+  read(record: RecordContext): Promise<ExemptionYearDetailDto> {
+    return this.reading.ofRecord(record, (reader) => requireYear(reader, record.recordId));
   }
 
   /**

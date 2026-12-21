@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { HouseholdAccess, type HouseholdContext } from '../households/access/household-access.js';
+import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ExemptionReader, type SharedHolder } from './exemption-reader.js';
 
 /**
@@ -42,6 +43,7 @@ export class ExemptionReading {
   constructor(
     private readonly dataSource: DataSource,
     private readonly access: HouseholdAccess,
+    private readonly records: RecordAccess,
   ) {}
 
   /** Reads what is visible in a household. */
@@ -55,6 +57,33 @@ export class ExemptionReading {
     return this.dataSource.transaction('REPEATABLE READ', async (manager) => {
       await this.access.require(userId, householdId, 'exemption.read', manager);
       return read(new ExemptionReader(manager, await sharedHolders(manager, householdId, userId)));
+    });
+  }
+
+  /**
+   * Reads something about a record. `current` is the record as the same snapshot sees it;
+   * `current.sharedInto` says whether a reader gets the answer.
+   */
+  async ofRecord<T>(
+    record: RecordContext,
+    read: (reader: ExemptionReader, manager: EntityManager, current: RecordContext) => Promise<T>,
+  ): Promise<T> {
+    if (record.sharedInto === undefined) {
+      const { manager } = this.dataSource;
+      return read(new ExemptionReader(manager, record.householdId), manager, record);
+    }
+    return this.dataSource.transaction('REPEATABLE READ', async (manager) => {
+      const current = await this.records.require(
+        record.userId,
+        record.recordId,
+        { record: record.record, actions: ['exemption.read'] },
+        manager,
+      );
+      const scope =
+        current.sharedInto === undefined
+          ? current.householdId
+          : await sharedHolders(manager, current.sharedInto, current.userId);
+      return read(new ExemptionReader(manager, scope), manager, current);
     });
   }
 }

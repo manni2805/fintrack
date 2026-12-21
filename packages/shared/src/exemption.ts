@@ -251,7 +251,10 @@ export interface ExemptionUsageInfo {
   /** `YYYY-MM-DD`, in the tax year of the order's year. */
   usageDate: string;
   note: string | null;
-  /** The account the money came to, for information; `null` once that account is deleted. */
+  /**
+   * The account the money came to, for information; `null` once that account is deleted, and always
+   * for somebody who reads the usage through a shared household.
+   */
   accountId: string | null;
   /** ISO 8601. */
   createdAt: string;

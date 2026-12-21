@@ -5757,7 +5757,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption year, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption year, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5837,7 +5837,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption year, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption year, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5910,7 +5910,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption year, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption year, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6012,7 +6012,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption year, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption year, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6104,7 +6104,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption year, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption year, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6322,7 +6322,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption order, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption order, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6402,7 +6402,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption order, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption order, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6475,7 +6475,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption order, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption order, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6577,7 +6577,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption order, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption order, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6648,7 +6648,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such usage, a deleted one, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such usage, a deleted one, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6728,7 +6728,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such usage, a deleted one, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such usage, a deleted one, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6791,7 +6791,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such usage, a deleted one, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such usage, a deleted one, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10321,7 +10321,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The account the money came to; `null` once that account is deleted."
+            "description": "The account the money came to; `null` once that account is deleted, and always for somebody who reads the usage through a shared household."
           },
           "createdAt": {
             "type": "string",
