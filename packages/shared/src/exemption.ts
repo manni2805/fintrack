@@ -122,6 +122,11 @@ export interface ExemptionHolderInfo {
   assessment: ExemptionAssessment;
   /** One person, or two for a couple, in the order they were given when the holder was created. */
   persons: ExemptionHolderPerson[];
+  /**
+   * The name of the managing user, only for somebody who reads the holder through a shared household
+   * (“View only. Shared by …”, S09). Missing for the managing user.
+   */
+  sharedByName?: string;
 }
 
 /** A shared household a holder is shared into (B33); its name and switch are in the households. */

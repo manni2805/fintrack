@@ -5,6 +5,7 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
 import { ExemptionAllowancesController } from './exemption-allowances.controller.js';
 import { ExemptionOrdersController } from './exemption-orders.controller.js';
 import { ExemptionOrdersService } from './exemption-orders.service.js';
+import { ExemptionReading } from './exemption-reading.service.js';
 import { ExemptionSharesController } from './exemption-shares.controller.js';
 import { ExemptionSharesService } from './exemption-shares.service.js';
 import { ExemptionUsagesController } from './exemption-usages.controller.js';
@@ -34,6 +35,7 @@ import { PersonsService } from './persons.service.js';
     ExemptionSharesController,
   ],
   providers: [
+    ExemptionReading,
     PersonsService,
     ExemptionYearsService,
     ExemptionOrdersService,

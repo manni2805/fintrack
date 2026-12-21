@@ -89,6 +89,12 @@ export class ExemptionHolderDto implements ExemptionHolderInfo {
     description: 'One person, or two for a couple.',
   })
   persons!: ExemptionHolderPersonDto[];
+
+  @ApiPropertyOptional({
+    description:
+      'Who shares the holder: the name of the managing user, only for the other members of a household it is shared into (“Shared by …”). Missing for the managing user.',
+  })
+  sharedByName?: string;
 }
 
 export class ExemptionShareDto implements ExemptionShareInfo {

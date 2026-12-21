@@ -5159,7 +5159,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (persons and banks are never shared, and changes are made only there).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5249,7 +5249,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (persons and banks are never shared, and changes are made only there).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5431,7 +5431,7 @@
     },
     "/api/households/{hid}/exemption-holders": {
       "get": {
-        "description": "Holders are created with the years. Persons without a holder are in `GET …/persons`.",
+        "description": "In the own private household all of them, in a shared household those shared into it. Holders are created with the years. Persons without a holder are in `GET …/persons`.",
         "operationId": "listHolders",
         "parameters": [
           {
@@ -5468,7 +5468,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is a shared household whose `shareExemption` is off (also for its admins).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5478,7 +5478,7 @@
             }
           }
         },
-        "summary": "The holders of the household: one person or a couple, oldest first",
+        "summary": "The holders visible in the household: one person or a couple, oldest first",
         "tags": [
           "exemption"
         ]
@@ -5520,7 +5520,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (persons and banks are never shared, and changes are made only there).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5538,7 +5538,7 @@
     },
     "/api/households/{hid}/exemption-years": {
       "get": {
-        "description": "By tax year, then age. Not paged.",
+        "description": "By tax year, then age. Not paged. In a shared household the years of the holders shared into it.",
         "operationId": "listYears",
         "parameters": [
           {
@@ -5596,7 +5596,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is a shared household whose `shareExemption` is off (also for its admins).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5686,7 +5686,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (persons and banks are never shared, and changes are made only there).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9962,6 +9962,10 @@
             "items": {
               "$ref": "#/components/schemas/ExemptionHolderPersonDto"
             }
+          },
+          "sharedByName": {
+            "type": "string",
+            "description": "Who shares the holder: the name of the managing user, only for the other members of a household it is shared into (“Shared by …”). Missing for the managing user."
           }
         },
         "required": [
