@@ -614,6 +614,16 @@
       "add": "Person hinzufügen",
       "addOption": "Person hinzufügen …",
       "added": "„{name}“ hinzugefügt",
+      "edit": "Person bearbeiten",
+      "updated": "Person gespeichert",
+      "gone": "Diese Person gibt es nicht mehr.",
+      "delete": {
+        "action": "Person löschen",
+        "title": "„{name}“ löschen?",
+        "text": "Die Person wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+        "blocked": "{name} hat Freistellungsaufträge und kann nicht gelöscht werden.",
+        "done": "„{name}“ gelöscht"
+      },
       "name": "Name",
       "hint": "Für ein Kind oder jemanden ohne eigenes FinTrack-Konto. Nur du siehst und führst diese Freistellung."
     },

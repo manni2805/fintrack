@@ -7,6 +7,7 @@ import {
   type MeResponse,
   type PersonInfo,
 } from '@fintrack/shared';
+import { PnDialog } from '@manni2805/pane/dialog';
 import { PnToast } from '@manni2805/pane/toast';
 import {
   ALLOWANCES,
@@ -203,6 +204,64 @@ describe('S09 tax exemption', () => {
       http().expectOne(POST).flush(mia);
       await refresh();
       expect(url()).toBe('/more');
+    });
+  });
+
+  describe('“Edit person”', () => {
+    const more = (root: HTMLElement) =>
+      root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]');
+    const sheet = () => document.body.querySelector<HTMLElement>('.pn-sheet') as HTMLElement;
+    afterEach(() => document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove()));
+
+    async function edit(query = `?holder=${mia.id}`) {
+      const page = await open([alex, mia], [], { query });
+      more(page.root)?.click();
+      await page.refresh();
+      const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+      expect(items.map(textOf)).toEqual(['Edit person']);
+      items[0]?.click();
+      await page.refresh();
+      return page;
+    }
+
+    it('is there for a person without an account only, alone', async () => {
+      const years = [yearInfo(2026, [alex, sam])];
+      const { root, refresh } = await open([alex, sam, mia], years);
+      expect(more(root)).toBeNull();
+      choose(root, 'For', 'Mia · single');
+      await refresh();
+      expect(more(root)).not.toBeNull();
+    });
+
+    it('shows a new name everywhere at once', async () => {
+      const { root, refresh } = await edit();
+      typeInto(sheet(), 'name', 'Mia Lou');
+      await refresh();
+      click(sheet(), 'Save changes');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'PATCH', url: `/api/persons/${mia.id}` })
+        .flush({ ...mia, name: 'Mia Lou' });
+      await refresh();
+      expect(subtitle(root)[1]).toBe('Mia Lou');
+      expect(chosen(root, 'For')).toBe('Mia Lou · single');
+    });
+
+    it('selects the user after the person was deleted, and keeps the focus', async () => {
+      vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      const { root, refresh } = await edit();
+      click(sheet(), 'Delete person');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'DELETE', url: `/api/persons/${mia.id}` })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await refresh();
+      expect(chosen(root, 'For')).toBe('Alex · single');
+      expect(url()).toBe('/exemption?year=2026');
+      expect(toast).toHaveBeenCalledWith('“Mia” deleted', { tone: 'success' });
+      expect(more(root)).toBeNull();
+      await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
     });
   });
 

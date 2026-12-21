@@ -2,14 +2,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { ErrorCode, PERSON_NAME_MAX_LENGTH, type PersonInfo } from '@fintrack/shared';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
+import { PnDialog } from '@manni2805/pane/dialog';
 import { PN_SHEET_DATA, PnSheetOffline, PnSheetRef } from '@manni2805/pane/sheet';
 import { PnTextField } from '@manni2805/pane/text-field';
 import { errorFocus } from '../../building-blocks/error-focus/error-focus';
@@ -23,10 +26,10 @@ import { ExemptionService } from '../../core/exemption/exemption.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { isGone, sheetError } from '../household/household-feedback';
 
-/** The household the person is added to: the user's private one. */
-export interface PersonSheetData {
-  householdId: string;
-}
+/** With a person the sheet edits them, with the user's private household it adds one there. */
+export type PersonSheetData = { householdId: string } | { person: PersonInfo };
+/** The person as saved; `gone` when they, or the household, no longer exist (404). */
+export type PersonSheetResult = PersonInfo | 'deleted' | 'gone';
 
 let nextId = 0;
 
@@ -35,7 +38,8 @@ let nextId = 0;
  *
  * The id is made here when the sheet opens, so sending the form again after a lost answer does not
  * create a second person (ADR 0017); after the server has refused the time in it, the next try takes a
- * new one. Closes with the person as the API returned it, or with `gone` (404).
+ * new one. In edit mode it renames the person or, after a question, deletes them for good; a person
+ * with a year, alone or in a couple, cannot be deleted.
  */
 @Component({
   selector: 'ft-person-sheet',
@@ -69,55 +73,137 @@ let nextId = 0;
           size="lg"
           block
           [loading]="showSaving()"
-          [disabled]="busy() || !online()"
+          [disabled]="busy() || !online() || !changed()"
           [attr.aria-describedby]="online() ? null : offlineId"
         >
-          {{ t('exemption.person.add') }}
+          {{ t(person ? 'common.saveChanges' : 'exemption.person.add') }}
         </button>
+        @if (person; as edited) {
+          <button
+            #deleteButton
+            pnButton
+            type="button"
+            variant="destructive"
+            size="lg"
+            block
+            aria-haspopup="dialog"
+            [loading]="showDeleting()"
+            [disabled]="busy() || !online() || !deletable()"
+            [attr.aria-describedby]="hasYears() ? blockedId : online() ? null : offlineId"
+            (click)="remove(edited)"
+          >
+            {{ t('exemption.person.delete.action') }}
+          </button>
+          @if (hasYears()) {
+            <p class="t-footnote ft-muted ft-sheet-reason ft-long-name" [id]="blockedId">
+              {{ t('exemption.person.delete.blocked', { name: edited.name }) }}
+            </p>
+          }
+        }
       </div>
     </form>
   `,
 })
 export class PersonSheet {
   private readonly data = inject(PN_SHEET_DATA) as PersonSheetData;
-  private readonly ref = inject(PnSheetRef<PersonInfo | 'gone'>);
+  /** The person to edit; `null` when adding one. */
+  protected readonly person = 'person' in this.data ? this.data.person : null;
+  private readonly ref = inject(PnSheetRef<PersonSheetResult>);
   private readonly exemption = inject(ExemptionService);
+  private readonly dialog = inject(PnDialog);
+  private readonly transloco = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly now = inject(CLOCK);
   protected readonly online = inject(Connectivity).online;
 
   protected readonly offlineId = `ft-person-offline-${++nextId}`;
+  protected readonly blockedId = `ft-person-blocked-${nextId}`;
   protected readonly nameMax = PERSON_NAME_MAX_LENGTH;
 
   private id = clientId(this.now());
-  protected readonly name = signal('');
+  protected readonly name = signal(this.person?.name ?? '');
+  /** The answer to a rename may have got lost: then the old name is a change as well. */
+  private readonly tried = signal(false);
+  protected readonly changed = computed(
+    () => this.tried() || this.name().trim() !== this.person?.name,
+  );
+  protected readonly hasYears = computed(
+    () => this.person !== null && this.exemption.hasYears(this.person.id),
+  );
+  protected readonly deletable = computed(
+    () => this.exemption.years() !== null && !this.hasYears(),
+  );
   protected readonly error = signal<Message | undefined>(undefined);
   protected readonly formError = signal<Message | null>(null);
   /** What is on its way. */
-  private readonly sending = signal<'save' | null>(null);
+  private readonly sending = signal<'save' | 'delete' | null>(null);
   protected readonly busy = computed(() => this.sending() !== null);
   protected readonly showSaving = delayedLoading(
     computed(() => this.sending() === 'save'),
     LOADING_DELAY.button,
   );
+  protected readonly showDeleting = delayedLoading(
+    computed(() => this.sending() === 'delete'),
+    LOADING_DELAY.button,
+  );
+  private readonly nameField = viewChild.required(PnTextField, { read: ElementRef<HTMLElement> });
+  private readonly deleteButton = viewChild('deleteButton', { read: ElementRef<HTMLElement> });
   private readonly focusError = errorFocus();
 
   constructor() {
     const subscription = inject(SessionService).ended.subscribe(() => this.ref.close());
-    inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
+    this.destroyRef.onDestroy(() => subscription.unsubscribe());
   }
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.busy() || !this.online()) return;
+    if (this.busy() || !this.online() || !this.changed()) return;
     this.formError.set(null);
     const name = this.name().trim();
     this.error.set(nameError(name, this.nameMax) ?? undefined);
     if (this.error()) return this.focusError();
     this.sending.set('save');
     try {
-      this.ref.close(await this.exemption.addPerson(this.data.householdId, { id: this.id, name }));
+      this.ref.close(await this.send(name));
     } catch (error) {
       this.failed(error);
+    } finally {
+      this.sending.set(null);
+    }
+  }
+
+  private send(name: string): Promise<PersonInfo> {
+    if ('householdId' in this.data) {
+      return this.exemption.addPerson(this.data.householdId, { id: this.id, name });
+    }
+    this.tried.set(true);
+    return this.exemption.renamePerson(this.data.person.id, name);
+  }
+
+  /** Asks, then deletes the person for good; a name that was changed in the form is dropped. */
+  protected async remove({ id, name }: PersonInfo): Promise<void> {
+    const t = (key: string) => this.transloco.translate<string>(key, { name });
+    const confirmed = await this.dialog.confirm({
+      title: t('exemption.person.delete.title'),
+      text: t('exemption.person.delete.text'),
+      confirmLabel: t('exemption.person.delete.action'),
+      cancelLabel: t('common.cancel'),
+      kind: 'destructive',
+    });
+    if (!confirmed || this.destroyRef.destroyed || this.busy() || !this.online()) return;
+    this.formError.set(null);
+    this.sending.set('delete');
+    try {
+      await this.exemption.deletePerson(id);
+      this.ref.close('deleted');
+    } catch (error) {
+      if (isGone(error)) return this.ref.close('gone');
+      this.formError.set(sheetError(error));
+      const used = hasErrorCode(error, ErrorCode.PERSON_HAS_HOLDERS);
+      // With the years the button is disabled and says why, so the focus goes to the name.
+      if (used) await this.exemption.load();
+      const field = this.nameField().nativeElement.querySelector('input') ?? undefined;
+      this.focusError(used ? field : this.deleteButton()?.nativeElement);
     } finally {
       this.sending.set(null);
     }

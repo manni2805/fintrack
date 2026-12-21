@@ -11,14 +11,17 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { ExemptionYearInfo } from '@fintrack/shared';
+import type { ExemptionYearInfo, PersonInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnFieldGroup } from '@manni2805/pane/field-group';
+import { PnIconButton } from '@manni2805/pane/icon-button';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
+import { type PnMenuItem, PnMenu, PnMenuTrigger } from '@manni2805/pane/menu';
 import { PnSegmented } from '@manni2805/pane/segmented';
 import { PnSelect } from '@manni2805/pane/select';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
+import { PnTooltip } from '@manni2805/pane/tooltip';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
@@ -68,10 +71,14 @@ const ADD_PERSON = 'add-person';
     PageHeader,
     PnBanner,
     PnFieldGroup,
+    PnIconButton,
     PnIconGroup,
+    PnMenu,
+    PnMenuTrigger,
     PnSegmented,
     PnSelect,
     PnSkeleton,
+    PnTooltip,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,6 +105,19 @@ const ADD_PERSON = 'add-person';
         />
         <pn-icon-group pnTrailing [label]="t('nav.exemption')">
           <ft-notification-bell />
+          @if (menuItems().length > 0) {
+            <pn-tooltip side="start" [label]="t('common.moreActions')">
+              <button
+                pnIconButton
+                variant="plain"
+                icon="more"
+                [label]="t('common.moreActions')"
+                [pnMenuTrigger]="menu"
+              ></button>
+              <!-- Only with its trigger: without one Pane shows a menu in place. -->
+              <pn-menu #menu [label]="t('nav.exemption')" [items]="menuItems()" />
+            </pn-tooltip>
+          }
         </pn-icon-group>
       </ft-page-header>
       <div class="ft-page">
@@ -239,6 +259,20 @@ export class ExemptionPage {
     })),
     { value: ADD_PERSON, label: this.text('exemption.person.addOption') },
   ]);
+  /** Everything that can be done with the holder; without an entry there is no menu. */
+  protected readonly menuItems = computed<PnMenuItem[]>(() => {
+    const holder = this.holder();
+    const person = holder?.assessment === 'single' ? holder.persons[0] : undefined;
+    // The name of the user is that of their account.
+    if (!person || person.hasAccount) return [];
+    return [
+      {
+        label: this.text('exemption.person.edit'),
+        icon: 'edit',
+        onSelect: () => void this.editPerson(person),
+      },
+    ];
+  });
   private readonly holderSelect = viewChild<PnSelect>('holderSelect');
   protected readonly yearOptions = computed(() =>
     this.years().map((year) => ({ value: `${year}`, label: `${year}` })),
@@ -305,6 +339,13 @@ export class ExemptionPage {
     this.holderSelect()?.value.set(this.holder()?.id);
     const person = await this.persons.addPerson();
     if (person && !this.destroyRef.destroyed) this.showHolder(person.id);
+  }
+
+  private async editPerson(person: PersonInfo): Promise<void> {
+    if ((await this.persons.editPerson(person)) || this.destroyRef.destroyed) return;
+    // Without the person the page shows the user; the menu is gone with them.
+    this.show(undefined, this.taxYear());
+    this.focus.keep();
   }
 
   protected showYear(year: string | undefined): void {

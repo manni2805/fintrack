@@ -881,3 +881,9 @@ h1[tabindex='-1']:focus-visible {
 .ft-exemption-card p {
   margin: 0;
 }
+
+/* Why an action of a sheet is not possible, below its button. */
+.ft-sheet-reason {
+  margin: 0;
+  text-align: center;
+}

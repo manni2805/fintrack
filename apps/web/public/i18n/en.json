@@ -613,6 +613,16 @@
       "add": "Add person",
       "addOption": "Add person …",
       "added": "“{name}” added",
+      "edit": "Edit person",
+      "updated": "Person saved",
+      "gone": "This person no longer exists.",
+      "delete": {
+        "action": "Delete person",
+        "title": "Delete “{name}”?",
+        "text": "The person will be permanently deleted. This can’t be undone.",
+        "blocked": "{name} has exemption orders and can’t be deleted.",
+        "done": "“{name}” deleted"
+      },
       "name": "Name",
       "hint": "For a child or someone without their own FinTrack account. Only you see and keep their tax exemption."
     },

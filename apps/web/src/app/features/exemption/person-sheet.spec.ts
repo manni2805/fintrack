@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode, type PersonCreateRequest, type PersonInfo } from '@fintrack/shared';
-import { NOW, PERSONS_URL, YEARS_URL, mia } from '../../../testing/exemption';
-import { PRIVATE_ID, openSheet } from '../../../testing/households';
+import { PnDialog } from '@manni2805/pane/dialog';
+import { NOW, PERSONS_URL, YEARS_URL, alex, mia, yearInfo } from '../../../testing/exemption';
+import { PRIVATE_ID, answerRefresh, openSheet } from '../../../testing/households';
 import {
   answerCsrf,
   button,
@@ -21,6 +22,7 @@ import {
 } from '../../../testing/test-app';
 import { SessionService } from '../../core/auth/session.service';
 import { CLOCK } from '../../core/clock';
+import { ExemptionService } from '../../core/exemption/exemption.service';
 import { PersonSheet, type PersonSheetData } from './person-sheet';
 
 const POST = { method: 'POST', url: PERSONS_URL };
@@ -143,6 +145,116 @@ describe('B32 person sheet', () => {
       const { ref } = await add();
       TestBed.inject(SessionService).endLocally();
       await expect(ref.closed).resolves.toBeUndefined();
+    });
+  });
+
+  describe('editing a person', () => {
+    const ONE = `/api/persons/${mia.id}`;
+    const PATCH = { method: 'PATCH', url: ONE };
+    const DELETE = { method: 'DELETE', url: ONE };
+    const hintOf = (sheet: HTMLElement, control: HTMLElement | undefined) =>
+      textOf(sheet.querySelector(`#${control?.getAttribute('aria-describedby') ?? 'none'}`));
+
+    async function edit({ years = [yearInfo(2026)], confirmed = true } = {}) {
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(confirmed);
+      const opened = await open({ person: mia });
+      void TestBed.inject(ExemptionService).load();
+      http().expectOne(PERSONS_URL).flush([alex, mia]);
+      http().expectOne(YEARS_URL).flush(years);
+      await opened.refresh();
+      return { ...opened, confirm };
+    }
+
+    it('saves a new name, and only a new one', async () => {
+      const { sheet, ref, refresh } = await edit();
+      expect(button(sheet, 'Save changes')?.disabled).toBe(true);
+      typeInto(sheet, 'name', ' Mia Lou ');
+      await refresh();
+      click(sheet, 'Save changes');
+      await answerCsrf();
+      const request = http().expectOne(PATCH);
+      expect(request.request.body).toEqual({ name: 'Mia Lou' });
+      request.flush({ ...mia, name: 'Mia Lou' });
+      await refresh();
+      await expect(ref.closed).resolves.toMatchObject({ name: 'Mia Lou' });
+    });
+
+    it('can send the old name after a lost answer', async () => {
+      const { sheet, refresh } = await edit();
+      typeInto(sheet, 'name', 'Mia Lou');
+      await refresh();
+      click(sheet, 'Save changes');
+      await answerCsrf();
+      http().expectOne(PATCH).error(new ProgressEvent('error'));
+      await refresh();
+      // The new name may be stored, so going back to the old one is a change as well.
+      typeInto(sheet, 'name', 'Mia');
+      await refresh();
+      click(sheet, 'Save changes');
+      await settle();
+      expect(http().expectOne(PATCH).request.body).toEqual({ name: 'Mia' });
+    });
+
+    it('asks and deletes a person without a year', async () => {
+      const { sheet, ref, refresh, confirm } = await edit();
+      click(sheet, 'Delete person');
+      await answerCsrf();
+      expect(confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Delete “Mia”?', kind: 'destructive' }),
+      );
+      http().expectOne(DELETE).flush(null, { status: 204, statusText: 'No Content' });
+      await refresh();
+      await expect(ref.closed).resolves.toBe('deleted');
+    });
+
+    it('deletes nothing on Cancel', async () => {
+      const { sheet, refresh } = await edit({ confirmed: false });
+      click(sheet, 'Delete person');
+      await refresh();
+      http().expectNone(DELETE);
+    });
+
+    it.each([
+      ['alone', [mia]],
+      ['in a couple', [alex, mia]],
+    ])('cannot delete a person with a year %s, and says why', async (_, holder) => {
+      const { sheet } = await edit({ years: [yearInfo(2025, holder)] });
+      const remove = button(sheet, 'Delete person');
+      expect(remove?.disabled).toBe(true);
+      expect(hintOf(sheet, remove)).toBe('Mia has exemption orders and can’t be deleted.');
+    });
+
+    it('cannot delete before the years are known', async () => {
+      const { sheet } = await open({ person: mia });
+      expect(button(sheet, 'Delete person')?.disabled).toBe(true);
+    });
+
+    it('says so and keeps the focus when the person got a year meanwhile', async () => {
+      const { sheet, refresh } = await edit();
+      const remove = button(sheet, 'Delete person');
+      remove?.focus();
+      remove?.click();
+      await answerCsrf();
+      failWith(DELETE, 409, ErrorCode.PERSON_HAS_HOLDERS);
+      await settle();
+      http().expectOne(PERSONS_URL).flush([alex, mia]);
+      http()
+        .expectOne(YEARS_URL)
+        .flush([yearInfo(2026, [mia])]);
+      await refresh();
+      expect(textOf(sheet.querySelector('pn-banner'))).toContain('can’t be deleted');
+      expect(button(sheet, 'Delete person')?.disabled).toBe(true);
+      expect(focused()).toBe('name');
+    });
+
+    it('closes when the person is gone', async () => {
+      const { sheet, ref, refresh } = await edit();
+      click(sheet, 'Delete person');
+      await answerCsrf();
+      failWith(DELETE, 404, ErrorCode.NOT_FOUND);
+      await answerRefresh(me({}, 'en'));
+      await refresh();
+      await expect(ref.closed).resolves.toBe('gone');
     });
   });
 });
