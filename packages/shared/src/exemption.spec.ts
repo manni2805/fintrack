@@ -3,12 +3,18 @@ import {
   EXEMPTION_ASSESSMENTS,
   EXEMPTION_FIRST_TAX_YEAR,
   EXEMPTION_TIME_ZONE,
+  EXEMPTION_USAGE_FILTER_MAX_VALUES,
+  EXEMPTION_USAGE_NOTE_MAX_LENGTH,
+  EXEMPTION_USAGE_RESTORE_MINUTES,
   type ExemptionAllowanceInfo,
   PERSONS_PER_HOUSEHOLD,
   PERSON_NAME_MAX_LENGTH,
   assessmentOf,
   exemptionAllowanceCents,
   exemptionTaxYears,
+  exemptionUsageDateError,
+  exemptionUsedPercent,
+  reachesExemptionNotice,
   isExemptionTaxYear,
 } from './index.js';
 
@@ -75,6 +81,80 @@ describe('tax exemption (E2)', () => {
 
     it('knows no allowance before the first row', () => {
       expect(exemptionAllowanceCents(ALLOWANCES, 2008, 'single')).toBeUndefined();
+    });
+  });
+
+  it('has the limits of the usages', () => {
+    expect({
+      EXEMPTION_USAGE_FILTER_MAX_VALUES,
+      EXEMPTION_USAGE_NOTE_MAX_LENGTH,
+      EXEMPTION_USAGE_RESTORE_MINUTES,
+    }).toEqual({
+      EXEMPTION_USAGE_FILTER_MAX_VALUES: 100,
+      EXEMPTION_USAGE_NOTE_MAX_LENGTH: 140,
+      EXEMPTION_USAGE_RESTORE_MINUTES: 10,
+    });
+  });
+
+  describe('exemptionUsageDateError', () => {
+    // 31 December 2026, 23:30 in Berlin.
+    const now = new Date('2026-12-31T22:30:00Z');
+    it.each<[string, number, string | null]>([
+      ['2026-01-01', 2026, null],
+      ['2026-12-31', 2026, null],
+      ['2025-12-31', 2026, 'USAGE_DATE_OUTSIDE_TAX_YEAR'],
+      ['2027-01-01', 2026, 'USAGE_DATE_OUTSIDE_TAX_YEAR'],
+      ['2027-01-01', 2027, 'DATE_IN_FUTURE'],
+    ])('answers %s for the tax year %i with %s', (usageDate, taxYear, error) => {
+      expect(exemptionUsageDateError(usageDate, taxYear, now)).toBe(error);
+    });
+
+    it('takes today in Europe/Berlin, not in UTC', () => {
+      // 1 January 2027, 00:30 in Berlin, still 31 December in UTC.
+      expect(exemptionUsageDateError('2027-01-01', 2027, new Date('2026-12-31T23:30:00Z'))).toBe(
+        null,
+      );
+    });
+  });
+
+  describe('the 80 % notice', () => {
+    it('rounds the used percent down', () => {
+      expect([
+        exemptionUsedPercent(0, 50_000),
+        exemptionUsedPercent(39_999, 50_000),
+        exemptionUsedPercent(40_000, 50_000),
+        exemptionUsedPercent(49_999, 50_000),
+        exemptionUsedPercent(50_000, 50_000),
+      ]).toEqual([0, 79, 80, 99, 100]);
+    });
+
+    it.each<[string, [number, number], [number, number], boolean]>([
+      ['from below to exactly 80 %', [39_999, 50_000], [40_000, 50_000], true],
+      ['from 0 to 100 %', [0, 50_000], [50_000, 50_000], true],
+      ['staying below', [0, 50_000], [39_999, 50_000], false],
+      ['from 80 % on', [40_000, 50_000], [45_000, 50_000], false],
+      ['dropping below', [45_000, 50_000], [10_000, 50_000], false],
+      ['a lower order', [30_000, 50_000], [30_000, 37_500], true],
+      ['a lower order, still below', [30_000, 50_000], [30_000, 37_501], false],
+      ['a higher order', [40_000, 50_000], [40_000, 60_000], false],
+    ])('%s: %s', (_, [usedBefore, amountBefore], [usedAfter, amountAfter], reached) => {
+      expect(
+        reachesExemptionNotice(
+          { usedCents: usedBefore, amountCents: amountBefore },
+          { usedCents: usedAfter, amountCents: amountAfter },
+        ),
+      ).toBe(reached);
+    });
+
+    it('counts in integers, also for amounts near the largest', () => {
+      const amount = 99_999_999_999;
+      const at = Math.ceil((amount * 80) / 100);
+      expect(
+        reachesExemptionNotice(
+          { usedCents: at - 1, amountCents: amount },
+          { usedCents: at, amountCents: amount },
+        ),
+      ).toBe(true);
     });
   });
 

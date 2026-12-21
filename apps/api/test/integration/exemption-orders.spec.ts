@@ -19,7 +19,7 @@ describe('exemption orders', () => {
   beforeEach(async () => {
     t.clock.set(NOW);
     hid = t.hid();
-    await t.dataSource.query('DELETE FROM exemption_holder');
+    await t.clearExemption();
     yearId = await createYear('manager', hid, [t.ownPersons.manager]);
   });
 
@@ -68,6 +68,7 @@ describe('exemption orders', () => {
         bankKey: 'ing',
         bankName: null,
         amountCents: 40_000,
+        usedCents: 0,
         createdAt: NOW.toISOString(),
       });
       const own = await create({ bankKey: undefined, bankName: '  Kreissparkasse  ' });
@@ -259,6 +260,74 @@ describe('exemption orders', () => {
       }
       expect(await stored(strangerYear)).toHaveLength(1);
       expect(await stored()).toHaveLength(1);
+    });
+  });
+
+  describe('orders with usages', () => {
+    /** Records usages one millisecond apart, so their order never depends on chance. */
+    const use = async (orderId: string, ...amounts: number[]) => {
+      const ids: string[] = [];
+      for (const amountCents of amounts) {
+        t.clock.advance(1);
+        const response = await t
+          .send('manager', 'post', `/exemption-orders/${orderId}/usages`)
+          .send({ id: t.newId(), amountCents, usageDate: '2026-06-30' });
+        expect(response.status).toBe(201);
+        ids.push(response.body.id as string);
+      }
+      return ids;
+    };
+    const removeUsage = async (id: string) => {
+      expect((await t.send('manager', 'delete', `/exemption-usages/${id}`)).status).toBe(204);
+    };
+    const usages = async (orderId: string) =>
+      (await t.dataSource.query('SELECT id FROM exemption_usage WHERE order_id = $1', [
+        orderId,
+      ])) as unknown[];
+
+    it('reads the used sum of the active usages with the order and the year', async () => {
+      const id = (await create({ amountCents: 50_000 })).body.id as string;
+      const other = (await create({ bankKey: 'dkb', amountCents: 30_000 })).body.id as string;
+      const [, deleted] = await use(id, 10_000, 5_000);
+      await use(other, 2_500);
+      await removeUsage(deleted!);
+      expect((await read(id)).body).toMatchObject({ amountCents: 50_000, usedCents: 10_000 });
+      const year = await t.send('manager', 'get', `/exemption-years/${yearId}`);
+      expect(year.body).toMatchObject({
+        distributedCents: 80_000,
+        usedCents: 12_500,
+        orders: [
+          { id, usedCents: 10_000 },
+          { id: other, usedCents: 2_500 },
+        ],
+      });
+      const years = await t.send('manager', 'get', `/households/${hid}/exemption-years`);
+      expect(years.body).toMatchObject([{ id: yearId, usedCents: 12_500 }]);
+      expect((await update(id, { bankKey: 'comdirect' })).body.usedCents).toBe(10_000);
+    });
+
+    it('lowers an order down to its used sum, not below', async () => {
+      const id = (await create({ amountCents: 50_000 })).body.id as string;
+      await use(id, 20_000, 10_000);
+      const below = await update(id, { amountCents: 29_999 });
+      expectProblem(below, 422, ErrorCode.EXEMPTION_ORDER_BELOW_USAGE);
+      expect(below.body.params).toEqual({ usedCents: 30_000 });
+      expect((await stored())[0]?.amount_cents).toBe(50_000);
+      const exact = await update(id, { amountCents: 30_000 });
+      expect(exact.status).toBe(200);
+      expect(exact.body).toMatchObject({ amountCents: 30_000, usedCents: 30_000 });
+    });
+
+    it('deletes an order only without active usages, and its deleted usages with it', async () => {
+      const id = (await create({})).body.id as string;
+      const [first, second] = await use(id, 100, 200);
+      await removeUsage(first!);
+      expectProblem(await remove(id), 409, ErrorCode.EXEMPTION_ORDER_HAS_USAGES);
+      expect(await stored()).toHaveLength(1);
+      await removeUsage(second!);
+      expect((await remove(id)).status).toBe(204);
+      expect(await stored()).toEqual([]);
+      expect(await usages(id)).toEqual([]);
     });
   });
 });

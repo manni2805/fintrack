@@ -717,7 +717,10 @@
       "EXEMPTION_PARTNER_HAS_YEAR": "The other person already has own orders for this year. Delete them first, or choose joint assessment from next year.",
       "EXEMPTION_ALLOWANCE_EXCEEDED": "The orders may add up to at most {allowanceCents}. Already distributed: {distributedCents}.",
       "EXEMPTION_YEAR_HAS_ORDERS": "This year already has orders.",
-      "EXEMPTION_BANK_TAKEN": "There’s already an order at this bank for this year."
+      "EXEMPTION_BANK_TAKEN": "There’s already an order at this bank for this year.",
+      "EXEMPTION_ORDER_EXCEEDED": "The usage can add up to at most {orderCents}. Already used: {usedCents}.",
+      "EXEMPTION_ORDER_BELOW_USAGE": "The order can’t go below its usage of {usedCents}.",
+      "EXEMPTION_ORDER_HAS_USAGES": "This order has usages. Delete them first."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",
@@ -747,7 +750,8 @@
       "END_BEFORE_START": "Choose an end that isn’t before the first deposit.",
       "COUNT_BELOW_EXECUTED": "{executedCount, plural, one {# deposit has} other {# deposits have}} already been booked. Choose at least that many.",
       "RATE_DATE_TAKEN": "The savings rate already has a booking on this day. Choose another day.",
-      "PERSON_UNKNOWN": "Choose another person. This one doesn’t exist."
+      "PERSON_UNKNOWN": "Choose another person. This one doesn’t exist.",
+      "USAGE_DATE_OUTSIDE_TAX_YEAR": "Choose a day in {taxYear}."
     }
   },
   "notification": {
@@ -772,7 +776,8 @@
       "body": "The balance of “{accountName}” hasn’t been updated since {date}. Enter the current balance."
     },
     "exemption80": {
-      "title": "Tax exemption 80% used"
+      "title": "Tax exemption 80% used",
+      "body": "{names}: {percent} of the {taxYear} exemption order at {bank} is used."
     },
     "householdActivity": {
       "title": "Household activity",

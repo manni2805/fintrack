@@ -104,6 +104,43 @@ export class ExemptionTestApp {
     return id;
   }
 
+  /** A year of the tax year through the API; the user's own person by default. */
+  async createYear(
+    user: ExemptionUser = 'manager',
+    personIds: string[] = [this.ownPersons[user]],
+    taxYear = 2026,
+  ): Promise<string> {
+    const response = await this.send(
+      user,
+      'post',
+      `/households/${this.hid(user)}/exemption-years`,
+    ).send({ id: this.newId(), taxYear, personIds });
+    if (response.status !== 201) throw new Error(`year not created: ${response.status}`);
+    return response.body.id as string;
+  }
+
+  /** An order of a year through the API. */
+  async createOrder(
+    yearId: string,
+    values: object = {},
+    user: ExemptionUser = 'manager',
+  ): Promise<string> {
+    const response = await this.send(user, 'post', `/exemption-years/${yearId}/orders`).send({
+      id: this.newId(),
+      bankKey: 'ing',
+      amountCents: 50_000,
+      ...values,
+    });
+    if (response.status !== 201) throw new Error(`order not created: ${response.status}`);
+    return response.body.id as string;
+  }
+
+  /** Removes every exemption record (usages first: they keep their orders). */
+  async clearExemption(): Promise<void> {
+    await this.dataSource.query('DELETE FROM exemption_usage');
+    await this.dataSource.query('DELETE FROM exemption_holder');
+  }
+
   /** The rows of a table in a household, for checks that nothing changed. */
   rows(table: string, householdId: string): Promise<Record<string, unknown>[]> {
     return this.dataSource.query(

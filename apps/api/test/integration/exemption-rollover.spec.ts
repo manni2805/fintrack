@@ -19,7 +19,7 @@ describe('POST /api/exemption-years/:id/rollover', () => {
     t.clock.set(NOW);
     hid = t.hid();
     me = t.ownPersons.manager;
-    await t.dataSource.query('DELETE FROM exemption_holder');
+    await t.clearExemption();
     await t.dataSource.query('DELETE FROM person WHERE user_id IS NULL');
     sam = await t.seedPerson(hid, { name: 'Sam' });
   });
@@ -93,6 +93,31 @@ describe('POST /api/exemption-years/:id/rollover', () => {
         [response.body.id],
       ),
     ).toEqual([me, sam].sort().map((person_id) => ({ person_id })));
+  });
+
+  it('never takes the usages over: the next year starts unused', async () => {
+    const id = await createYear(2026);
+    const order = await t.createOrder(id, { amountCents: 50_000 });
+    const usage = await t
+      .send('manager', 'post', `/exemption-orders/${order}/usages`)
+      .send({ id: t.newId(), amountCents: 41_185, usageDate: '2026-09-30' });
+    expect(usage.status).toBe(201);
+    const response = await rollover(id);
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      distributedCents: 50_000,
+      usedCents: 0,
+      orders: [{ amountCents: 50_000, usedCents: 0 }],
+    });
+    expect(
+      await t.dataSource.query(
+        `SELECT count(*)::int AS count FROM exemption_usage u
+           JOIN exemption_order o ON o.id = u.order_id WHERE o.exemption_year_id = $1`,
+        [response.body.id],
+      ),
+    ).toEqual([{ count: 0 }]);
+    const source = await t.send('manager', 'get', `/exemption-years/${id}`);
+    expect(source.body).toMatchObject({ usedCents: 41_185, orders: [{ usedCents: 41_185 }] });
   });
 
   it('fills the next year of the holder if it has no orders yet', async () => {

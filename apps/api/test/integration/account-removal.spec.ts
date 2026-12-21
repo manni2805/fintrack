@@ -149,6 +149,31 @@ describe('removing an account', () => {
        VALUES ($1, $2, $3, $4, $5, now())`,
       [holder, user.householdId, ownPerson, child, user.id],
     );
+    const [year, order, usage] = [randomUUID(), randomUUID(), randomUUID()];
+    await dataSource.transaction(async (manager) => {
+      await manager.query(
+        `INSERT INTO exemption_year (id, household_id, holder_id, tax_year, created_at)
+         VALUES ($1, $2, $3, 2026, now())`,
+        [year, user.householdId, holder],
+      );
+      await manager.query(
+        `INSERT INTO exemption_year_person (household_id, exemption_year_id, person_id, tax_year)
+         VALUES ($1, $2, $3, 2026), ($1, $2, $4, 2026)`,
+        [user.householdId, year, ownPerson, child],
+      );
+    });
+    await dataSource.query(
+      `INSERT INTO exemption_order (id, household_id, exemption_year_id, bank_key, amount_cents,
+                                    created_at)
+       VALUES ($1, $2, $3, 'ing', 100000, now())`,
+      [order, user.householdId, year],
+    );
+    await dataSource.query(
+      `INSERT INTO exemption_usage (id, household_id, order_id, amount_cents, usage_date,
+                                    account_id, created_by, created_at)
+       VALUES ($1, $2, $3, 2500, '2026-03-31', $4, $5, now())`,
+      [usage, user.householdId, order, privateAccount, user.id],
+    );
     await signIn(server, user, '192.0.2.10');
     await enrolAuthenticator(app, clock, user);
     // This sign-in waits for a code.
@@ -166,6 +191,7 @@ describe('removing an account', () => {
         'app_invitation',
         'booking',
         'exemption_holder',
+        'exemption_usage',
         'goal',
         'household',
         'household_invitation',
@@ -192,6 +218,8 @@ describe('removing an account', () => {
     expect(await tablesWith(privateRate)).toEqual([]);
     expect(await tablesWith(child)).toEqual([]);
     expect(await tablesWith(holder)).toEqual([]);
+    expect(await tablesWith(order)).toEqual([]);
+    expect(await tablesWith(usage)).toEqual([]);
     expect(await exists('household', user.householdId)).toBe(false);
     // What belongs to the shared household stays, without a name.
     expect(

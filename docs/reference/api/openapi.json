@@ -5484,6 +5484,58 @@
         ]
       }
     },
+    "/api/households/{hid}/exemption-banks": {
+      "get": {
+        "description": "The bank keys of every account the user may see in any of their households (as in the accounts list), each once, by key. Only the keys.",
+        "operationId": "listBanks",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionBanksResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The banks B12 offers first",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
     "/api/households/{hid}/exemption-years": {
       "get": {
         "description": "By tax year, then age. Not paged.",
@@ -5554,7 +5606,7 @@
             }
           }
         },
-        "summary": "The exemption years with holder, allowance and the sum of the orders",
+        "summary": "The exemption years with holder, allowance, the sum of the orders and the used sum",
         "tags": [
           "exemption"
         ]
@@ -5672,7 +5724,6 @@
     },
     "/api/exemption-years/{id}": {
       "get": {
-        "description": "Without usage sums for now; they come with the usages.",
         "operationId": "readYear",
         "parameters": [
           {
@@ -5716,7 +5767,7 @@
             }
           }
         },
-        "summary": "One exemption year with its orders and allowance",
+        "summary": "One exemption year with its orders, allowance and used sums",
         "tags": [
           "exemption"
         ]
@@ -6089,6 +6140,116 @@
         ]
       }
     },
+    "/api/exemption-years/{id}/usages": {
+      "get": {
+        "description": "Then the newest record, then the id. Filters `orderId` and `month` (`YYYY-MM`) may be repeated; they combine with AND, their values with OR. `sumCents` is the sum of every usage the filter matches.",
+        "operationId": "listUsages",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "orderId",
+            "required": false,
+            "in": "query",
+            "description": "An order of the year. May be repeated, at most 100 times; a usage matches one of the values. An order of another year or household answers 404.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "The month of the usage day, `YYYY-MM`. May be repeated, at most 100 times; a usage matches one of the values.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+              }
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionUsagePageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: page, pageSize, orderId, month (`MATCHES`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such exemption year, one of another household, or an order in the filter that is not one of the year.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The usages of the year’s orders, paged, newest day first",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
     "/api/exemption-allowances": {
       "get": {
         "description": "A row applies from its tax year until a later row: the allowance of a year is the latest row whose tax year is not after it (`exemptionAllowanceCents()` in `@fintrack/shared`).",
@@ -6127,6 +6288,7 @@
     },
     "/api/exemption-orders/{id}": {
       "get": {
+        "description": "Its usages are in `GET /api/exemption-years/:id/usages?orderId=`.",
         "operationId": "readOrder",
         "parameters": [
           {
@@ -6170,7 +6332,7 @@
             }
           }
         },
-        "summary": "One exemption order",
+        "summary": "One exemption order with its used sum",
         "tags": [
           "exemption"
         ]
@@ -6260,7 +6422,7 @@
             }
           },
           "422": {
-            "description": "EXEMPTION_ALLOWANCE_EXCEEDED with `allowanceCents` and `distributedCents` (the sum with the change).",
+            "description": "EXEMPTION_ALLOWANCE_EXCEEDED with `allowanceCents` and `distributedCents` (the sum with the change); EXEMPTION_ORDER_BELOW_USAGE with `usedCents`: the amount is below the active usages.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6276,7 +6438,7 @@
         ]
       },
       "delete": {
-        "description": "For good, without undo.",
+        "description": "For good, without undo, with its deleted usages.",
         "operationId": "deleteOrder",
         "parameters": [
           {
@@ -6321,9 +6483,397 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "EXEMPTION_ORDER_HAS_USAGES: delete the usages first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
-        "summary": "Delete an exemption order",
+        "summary": "Delete an exemption order without usages",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
+    "/api/exemption-orders/{id}/usages": {
+      "post": {
+        "description": "The device creates the id, so the same request can be sent again: it answers 200 with the stored usage. The usages of an order together at most its amount.",
+        "operationId": "createUsage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExemptionUsageCreateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same request was received before.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionUsageDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionUsageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `id: CLIENT_ID_OUT_OF_WINDOW`, `usageDate: USAGE_DATE_OUTSIDE_TAX_YEAR` (with `taxYear`), `usageDate: DATE_IN_FUTURE`, `accountId: ACCOUNT_UNKNOWN`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such exemption order, or one of another household (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ID_CONFLICT: the id is taken.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "EXEMPTION_ORDER_EXCEEDED with `orderCents` and `usedCents` (the other active usages of the order).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record a usage of the order: interest or dividends the bank offset against it",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
+    "/api/exemption-usages/{id}": {
+      "get": {
+        "operationId": "readUsage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionUsageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such usage, a deleted one, or one of another household (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One usage of an exemption order",
+        "tags": [
+          "exemption"
+        ]
+      },
+      "patch": {
+        "description": "Only the fields sent change; `null` removes the note or the account.",
+        "operationId": "updateUsage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExemptionUsageUpdateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionUsageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED; field errors `usageDate: USAGE_DATE_OUTSIDE_TAX_YEAR`, `usageDate: DATE_IN_FUTURE`, `accountId: ACCOUNT_UNKNOWN`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such usage, a deleted one, or one of another household (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "EXEMPTION_ORDER_EXCEEDED with `orderCents` and `usedCents` (the other active usages of the order).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change the amount, day, note or account of a usage",
+        "tags": [
+          "exemption"
+        ]
+      },
+      "delete": {
+        "description": "It can be restored for 10 minutes (“Undo”) and is purged after a day.",
+        "operationId": "deleteUsage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such usage, a deleted one, or one of another household (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete a usage",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
+    "/api/exemption-usages/{id}/restore": {
+      "post": {
+        "description": "A usage that is not deleted is answered as it is. No body.",
+        "operationId": "restoreUsage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExemptionUsageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such usage, a purged one, or one of another household.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "RESTORE_WINDOW_ENDED with `minutes`; RESTORE_NOT_POSSIBLE: the usage no longer fits the order.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Undo the delete of a usage within 10 minutes",
         "tags": [
           "exemption"
         ]
@@ -8749,6 +9299,47 @@
           "canEdit": {
             "type": "boolean",
             "description": "householdActivity: the new value of “Can edit”."
+          },
+          "taxYear": {
+            "type": "integer",
+            "description": "exemption80: the tax year of the order's year."
+          },
+          "bankKey": {
+            "type": "string",
+            "enum": [
+              "sparkasse",
+              "volksbank",
+              "deutsche-bank",
+              "commerzbank",
+              "dkb",
+              "comdirect",
+              "n26",
+              "trade-republic",
+              "postbank",
+              "santander",
+              "ing",
+              "consorsbank",
+              "targobank",
+              "hypovereinsbank",
+              "1822direkt",
+              "scalable-capital"
+            ],
+            "description": "exemption80: the order's bank of the catalogue; otherwise `bankName`."
+          },
+          "bankName": {
+            "type": "string",
+            "description": "exemption80: the order's own bank."
+          },
+          "personNames": {
+            "description": "exemption80: the names of the holder's one or two persons when it was made (an own person with its account's name).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "percent": {
+            "type": "integer",
+            "description": "exemption80: how much of the order was used, in whole percent rounded down."
           }
         }
       },
@@ -8767,6 +9358,11 @@
             "type": "string",
             "format": "uuid",
             "description": "householdActivity: the member it is about, on the household page; missing once their account is deleted."
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "exemption80: the order (S10)."
           }
         }
       },
@@ -8790,7 +9386,8 @@
               "goalDue",
               "goalReached",
               "accountAttention",
-              "householdActivity"
+              "householdActivity",
+              "exemption80"
             ]
           },
           "params": {
@@ -9188,6 +9785,39 @@
           "persons"
         ]
       },
+      "ExemptionBanksResponseDto": {
+        "type": "object",
+        "properties": {
+          "bankKeys": {
+            "type": "array",
+            "description": "The banks of the accounts the user may see in any of their households (as in the accounts list), each once, by key. Only keys: no accounts, names, amounts or households.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sparkasse",
+                "volksbank",
+                "deutsche-bank",
+                "commerzbank",
+                "dkb",
+                "comdirect",
+                "n26",
+                "trade-republic",
+                "postbank",
+                "santander",
+                "ing",
+                "consorsbank",
+                "targobank",
+                "hypovereinsbank",
+                "1822direkt",
+                "scalable-capital"
+              ]
+            }
+          }
+        },
+        "required": [
+          "bankKeys"
+        ]
+      },
       "ExemptionYearDto": {
         "type": "object",
         "properties": {
@@ -9213,6 +9843,10 @@
             "type": "integer",
             "description": "The sum of the orders."
           },
+          "usedCents": {
+            "type": "integer",
+            "description": "The sum of the active usages of the orders."
+          },
           "orderCount": {
             "type": "integer"
           },
@@ -9232,6 +9866,7 @@
           "holder",
           "allowanceCents",
           "distributedCents",
+          "usedCents",
           "orderCount",
           "rolledOver",
           "createdAt"
@@ -9313,6 +9948,10 @@
             "type": "integer",
             "minimum": 1
           },
+          "usedCents": {
+            "type": "integer",
+            "description": "The sum of the active usages; never more than `amountCents`."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -9325,6 +9964,7 @@
           "bankKey",
           "bankName",
           "amountCents",
+          "usedCents",
           "createdAt"
         ]
       },
@@ -9353,6 +9993,10 @@
             "type": "integer",
             "description": "The sum of the orders."
           },
+          "usedCents": {
+            "type": "integer",
+            "description": "The sum of the active usages of the orders."
+          },
           "orderCount": {
             "type": "integer"
           },
@@ -9365,7 +10009,7 @@
             "format": "date-time"
           },
           "orders": {
-            "description": "In the order they were created. The usage sums come with the usages.",
+            "description": "In the order they were created, each with its used sum.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ExemptionOrderDto"
@@ -9379,6 +10023,7 @@
           "holder",
           "allowanceCents",
           "distributedCents",
+          "usedCents",
           "orderCount",
           "rolledOver",
           "createdAt",
@@ -9452,6 +10097,89 @@
           "amountCents"
         ]
       },
+      "ExemptionUsageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "householdId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "usageDate": {
+            "type": "string",
+            "format": "date",
+            "description": "A day in the tax year of the order’s year."
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 140
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The account the money came to; `null` once that account is deleted."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "householdId",
+          "orderId",
+          "amountCents",
+          "usageDate",
+          "note",
+          "accountId",
+          "createdAt"
+        ]
+      },
+      "ExemptionUsagePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExemptionUsageDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "sumCents": {
+            "type": "integer",
+            "description": "The sum of every usage the filter matches, of all pages."
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "sumCents"
+        ]
+      },
       "ExemptionAllowanceDto": {
         "type": "object",
         "properties": {
@@ -9509,6 +10237,71 @@
             "type": "integer",
             "minimum": 1,
             "description": "The orders of a year together at most its allowance (422 EXEMPTION_ALLOWANCE_EXCEEDED)."
+          }
+        }
+      },
+      "ExemptionUsageCreateRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A UUID v7 created on the device, its time at most 24 hours away from the time of the server (field error CLIENT_ID_OUT_OF_WINDOW)."
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999,
+            "description": "The usages of the order together at most its amount (422 EXEMPTION_ORDER_EXCEEDED)."
+          },
+          "usageDate": {
+            "type": "string",
+            "format": "date",
+            "description": "A day in the tax year of the order’s year (field error USAGE_DATE_OUTSIDE_TAX_YEAR with `taxYear`), not after today in Europe/Berlin (DATE_IN_FUTURE)."
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 140,
+            "description": "Up to 140 characters on one line, without control characters. Stored trimmed; empty is `null`."
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The account the money came to, an account of the same household (field error ACCOUNT_UNKNOWN)."
+          }
+        },
+        "required": [
+          "id",
+          "amountCents",
+          "usageDate"
+        ]
+      },
+      "ExemptionUsageUpdateRequestDto": {
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "usageDate": {
+            "type": "string",
+            "format": "date",
+            "description": "As for creating (USAGE_DATE_OUTSIDE_TAX_YEAR, DATE_IN_FUTURE)."
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 140,
+            "description": "Up to 140 characters on one line, without control characters. Stored trimmed; empty is `null`. `null` removes it."
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An account of the same household (ACCOUNT_UNKNOWN); `null` removes it."
           }
         }
       },
@@ -9582,7 +10375,10 @@
               "EXEMPTION_PARTNER_HAS_YEAR",
               "EXEMPTION_ALLOWANCE_EXCEEDED",
               "EXEMPTION_YEAR_HAS_ORDERS",
-              "EXEMPTION_BANK_TAKEN"
+              "EXEMPTION_BANK_TAKEN",
+              "EXEMPTION_ORDER_EXCEEDED",
+              "EXEMPTION_ORDER_BELOW_USAGE",
+              "EXEMPTION_ORDER_HAS_USAGES"
             ]
           },
           "params": {

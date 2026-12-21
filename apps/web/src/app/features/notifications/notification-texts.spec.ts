@@ -117,6 +117,20 @@ describe('NotificationTexts', () => {
       'Kontostand prüfen',
       'Der Kontostand von „Tagesgeld“ ist seit dem 18. November unverändert. Trag den aktuellen Stand ein.',
     ],
+    [
+      'en',
+      'exemption80',
+      { taxYear: 2026, bankKey: 'ing', personNames: ['Alex', 'Sam'], percent: 80 },
+      'Tax exemption 80% used',
+      'Alex and Sam: 80% of the 2026 exemption order at ING is used.',
+    ],
+    [
+      'de',
+      'exemption80',
+      { taxYear: 2026, bankName: 'Sparda', personNames: ['Alex'], percent: 99 },
+      'Freistellung ab 80 % genutzt',
+      `Alex: 99${NBSP}% des Freistellungsauftrags 2026 bei Sparda sind genutzt.`,
+    ],
   ])('renders %s %s', (lang, kind, params, title, body) => {
     expect(setup(lang).text(of(kind, params))).toEqual({ title, body });
   });
@@ -140,6 +154,11 @@ describe('NotificationTexts', () => {
       neutral,
     );
     expect(texts.text(of('accountAttention', { accountName: 'Giro', date: 'yesterday' }))).toEqual(
+      neutral,
+    );
+    const order = { taxYear: 2026, personNames: ['Alex'], percent: 80 };
+    expect(texts.text(of('exemption80', { ...order, bankKey: 'gone' as never }))).toEqual(neutral);
+    expect(texts.text(of('exemption80', { ...order, bankKey: 'ing', personNames: [] }))).toEqual(
       neutral,
     );
   });

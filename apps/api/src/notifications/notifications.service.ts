@@ -1,4 +1,5 @@
 import {
+  type BankKey,
   type GoalEvent,
   type HouseholdActivityChange,
   type HouseholdRole,
@@ -7,6 +8,7 @@ import {
   type NotificationParams,
   type NotificationTarget,
   canSeeNotification,
+  exemptionUsedPercent,
   isNotificationOn,
   notificationPreferences,
   rateToday,
@@ -242,6 +244,55 @@ export class NotificationsService {
   }
 
   /**
+   * `exemption80` (ADR 0026, ADR 0027 point 7): the order is now used to 80 % or more. The caller
+   * decides that a change crossed the line (`reachesExemptionNotice`). It goes to the managing user,
+   * the member of the private household that holds the order, who also made the change. Every
+   * crossing is a subject of its own (a new id), so dropping below and reaching 80 % again on the
+   * same day is told again.
+   */
+  async exemption80(
+    manager: EntityManager,
+    householdId: string,
+    orderId: string,
+    use: { usedCents: number; amountCents: number },
+  ): Promise<number> {
+    const [order] = (await manager.query(
+      `SELECT y.tax_year, o.bank_key, o.bank_name,
+              array(SELECT coalesce(p.display_name, u.name, '')
+                      FROM exemption_year_person yp
+                      JOIN person p ON p.household_id = yp.household_id AND p.id = yp.person_id
+                      LEFT JOIN app_user u ON u.id = p.user_id
+                     WHERE yp.household_id = y.household_id AND yp.exemption_year_id = y.id
+                     ORDER BY p.id) AS person_names
+         FROM exemption_order o
+         JOIN exemption_year y ON y.household_id = o.household_id AND y.id = o.exemption_year_id
+        WHERE o.household_id = $1 AND o.id = $2`,
+      [householdId, orderId],
+    )) as {
+      tax_year: number;
+      bank_key: BankKey | null;
+      bank_name: string | null;
+      person_names: string[];
+    }[];
+    if (order === undefined) return 0;
+    const params: NotificationParams = { taxYear: order.tax_year };
+    if (order.bank_key !== null) params.bankKey = order.bank_key;
+    if (order.bank_name !== null) params.bankName = order.bank_name;
+    params.personNames = order.person_names;
+    params.percent = exemptionUsedPercent(use.usedCents, use.amountCents);
+    const now = this.clock.now();
+    return this.notify(manager, householdId, [
+      {
+        kind: 'exemption80',
+        subjectId: uuidv7(now),
+        aboutDate: rateToday(now),
+        params,
+        target: { orderId },
+      },
+    ]);
+  }
+
+  /**
    * Takes the name of a user whose account is being deleted out of the household activity of every
    * household (ADR 0026): what is told about them stays, as about a “Deleted user”, like their
    * bookings. Call it in the transaction of the deletion. The rows are locked in id order, like the
@@ -260,18 +311,23 @@ export class NotificationsService {
   }
 
   /**
-   * Deletes the notifications about a goal or an account that is being deleted: those whose subject
-   * it is and those that lead to it, so for a goal also those of its savings rates. Call it in the
+   * Deletes the notifications about a goal, an account or an exemption order that is being deleted:
+   * those whose subject it is and those that lead to it, so for a goal also those of its savings
+   * rates. Call it in the
    * transaction of the deletion, under the household lock. The rows are locked in id order, like
    * “Mark all as read” does, so the two cannot wait for each other in a circle.
    */
   async forget(
     manager: EntityManager,
     householdId: string,
-    deleted: { goalId: string } | { accountId: string },
+    deleted: { goalId: string } | { accountId: string } | { orderId: string },
   ): Promise<void> {
     const [key, id] =
-      'goalId' in deleted ? ['goalId', deleted.goalId] : ['accountId', deleted.accountId];
+      'goalId' in deleted
+        ? ['goalId', deleted.goalId]
+        : 'accountId' in deleted
+          ? ['accountId', deleted.accountId]
+          : ['orderId', deleted.orderId];
     await manager.query(
       `DELETE FROM notification WHERE id IN (
          SELECT id FROM notification

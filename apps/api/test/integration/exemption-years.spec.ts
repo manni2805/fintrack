@@ -94,6 +94,7 @@ describe('exemption years', () => {
         },
         allowanceCents: 100_000,
         distributedCents: 0,
+        usedCents: 0,
         orderCount: 0,
         rolledOver: false,
         createdAt: NOW.toISOString(),
@@ -330,11 +331,12 @@ describe('exemption years', () => {
             bankKey: 'ing',
             bankName: null,
             amountCents: 12_345,
+            usedCents: 0,
             createdAt: expect.any(String),
           },
         ],
       });
-      expect(response.body).not.toHaveProperty('usedCents');
+      expect(response.body.usedCents).toBe(0);
     });
 
     it('deletes a year without orders; its holder stays', async () => {

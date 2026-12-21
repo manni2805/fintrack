@@ -162,6 +162,15 @@ export const ErrorCode = Object.freeze({
   EXEMPTION_YEAR_HAS_ORDERS: 'EXEMPTION_YEAR_HAS_ORDERS',
   /** The exemption year has an order at this bank already; a bank has one order per year. */
   EXEMPTION_BANK_TAKEN: 'EXEMPTION_BANK_TAKEN',
+  /**
+   * 422: the usages of the order would exceed its amount: `params.orderCents` and the
+   * `params.usedCents` the other active usages of the order have already.
+   */
+  EXEMPTION_ORDER_EXCEEDED: 'EXEMPTION_ORDER_EXCEEDED',
+  /** 422: an order cannot be lowered below its active usages, `params.usedCents`. */
+  EXEMPTION_ORDER_BELOW_USAGE: 'EXEMPTION_ORDER_BELOW_USAGE',
+  /** 409: the order has usages; it can be deleted once they are deleted. */
+  EXEMPTION_ORDER_HAS_USAGES: 'EXEMPTION_ORDER_HAS_USAGES',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

@@ -3,6 +3,7 @@ import {
   HOUSEHOLD_ACTIVITY_CHANGES,
   type NotificationInfo,
   type NotificationParams,
+  bankByKey,
 } from '@fintrack/shared';
 import { TranslocoService } from '@jsverse/transloco';
 import { FormatService } from '../../core/format/format.service';
@@ -16,6 +17,12 @@ export interface NotificationText {
 
 type Values = Record<string, unknown>;
 
+/** How values other than dates are written in the reader's language. */
+interface Formats {
+  percent: (ratio: number) => string;
+  list: (items: string[]) => string;
+}
+
 const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value);
@@ -26,7 +33,10 @@ const isCount = (value: unknown): value is number =>
  * `…Cents` parameter as money, i18n.md); dates are formatted here.
  */
 const VALUES: Readonly<
-  Record<string, (params: NotificationParams, date: (day: string) => string) => Values | null>
+  Record<
+    string,
+    (params: NotificationParams, date: (day: string) => string, formats: Formats) => Values | null
+  >
 > = {
   rateReminder: ({ goalName, amountCents, date }, day) =>
     isText(goalName) && isCount(amountCents) && isText(date)
@@ -51,6 +61,19 @@ const VALUES: Readonly<
     isText(goalName) && isCount(amountCents) ? { goalName, amountCents } : null,
   accountAttention: ({ accountName, date }, day) =>
     isText(accountName) && isText(date) ? { accountName, date: day(date) } : null,
+  // The bank of the catalogue by its name, or the own one; the one or two persons of the holder.
+  exemption80: ({ taxYear, bankKey, bankName, personNames, percent }, _, formats) => {
+    const bank = isText(bankKey) ? bankByKey(bankKey)?.name : bankName;
+    const names = Array.isArray(personNames) && personNames.length > 0 ? personNames : null;
+    return isCount(taxYear) && isText(bank) && names?.every(isText) && isCount(percent)
+      ? {
+          taxYear: String(taxYear),
+          bank,
+          names: formats.list(names),
+          percent: formats.percent(percent / 100),
+        }
+      : null;
+  },
 };
 
 /**
@@ -77,7 +100,11 @@ export class NotificationTexts {
     let values: Values | null = null;
     try {
       const read = Object.hasOwn(VALUES, kind) ? VALUES[kind] : undefined;
-      values = read?.(params ?? {}, (day) => this.format.date(day)) ?? null;
+      const formats: Formats = {
+        percent: (ratio) => this.format.percent(ratio),
+        list: (items) => new Intl.ListFormat(lang, { type: 'conjunction' }).format(items),
+      };
+      values = read?.(params ?? {}, (day) => this.format.date(day), formats) ?? null;
     } catch {
       // A date the app cannot read.
     }
