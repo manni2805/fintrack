@@ -1,6 +1,7 @@
 import { MAX_CALENDAR_DATE, MIN_CALENDAR_DATE, isCalendarDate } from '@fintrack/shared';
 import { applyDecorators } from '@nestjs/common';
-import { IsString, Matches, MaxLength, ValidateBy, ValidateIf, isEmail } from 'class-validator';
+import { IsString, Matches, MaxLength, ValidateBy, ValidateIf } from 'class-validator';
+import { isNewEmail } from '../identity/email.js';
 
 /** Validate only when the field is present; unlike `@IsOptional()` a `null` is still rejected. */
 export const IfPresent = () => ValidateIf((_object: object, value: unknown) => value !== undefined);
@@ -26,17 +27,9 @@ export const MaxCodePoints = (max: number) =>
  */
 export const OneLine = () => Matches(/^\P{Cc}*$/u);
 
-/** White space, control characters and characters without a visible shape. */
-const BLANK_OR_INVISIBLE = /[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/u;
-
 /**
- * An e-mail address that FinTrack stores or sends mail to, at most 254 characters, without white
- * space, control characters and invisible characters. `isEmail()` accepts them in places, but
- * nodemailer then sends the mail to another address than the stored one: `vic<U+2003>tim@…` goes to
- * `tim@…`, and a zero width space disappears from a domain. A normal space in a quoted local part
- * (`"a b"@example.org`) would arrive, but is refused as well: one simple rule, and hardly anyone has
- * such an address. The field error is `IS_EMAIL` for all of them. Not for the sign-in, where a
- * malformed address is an unknown one.
+ * An e-mail address that FinTrack stores or sends mail to (`isNewEmail()`), at most 254 characters.
+ * The field error is `IS_EMAIL`. Not for the sign-in, where a malformed address is an unknown one.
  */
 export const NewEmail = () =>
   applyDecorators(
@@ -44,7 +37,7 @@ export const NewEmail = () =>
     ValidateBy({
       name: 'isEmail',
       validator: {
-        validate: (value: unknown) => isEmail(value) && !BLANK_OR_INVISIBLE.test(value as string),
+        validate: isNewEmail,
         defaultMessage: () =>
           '$property must be an e-mail address without spaces, control or invisible characters',
       },
