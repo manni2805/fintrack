@@ -600,6 +600,11 @@
   },
   "exemption": {
     "allowance": "Saver’s allowance {year}",
+    "for": "For",
+    "option": {
+      "single": "{name} · single",
+      "joint": "{name} · joint"
+    },
     "order": "Tax exemption order",
     "usage": "Usage",
     "almostUsedUp": "Almost used up",

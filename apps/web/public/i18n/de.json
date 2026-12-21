@@ -601,6 +601,11 @@
   "exemption": {
     "order": "Freistellungs­auftrag",
     "allowance": "Sparer­pausch­betrag {year}",
+    "for": "Für",
+    "option": {
+      "single": "{name} · einzeln",
+      "joint": "{name} · gemeinsam"
+    },
     "usage": "Nutzung",
     "almostUsedUp": "Fast ausgeschöpft",
     "mode": {

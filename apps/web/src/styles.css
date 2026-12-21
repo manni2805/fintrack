@@ -862,3 +862,11 @@ h1[tabindex='-1']:focus-visible {
     content: '· ';
   }
 }
+
+/* S09: “For” and the year side by side where both fit. */
+.ft-exemption-pickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}

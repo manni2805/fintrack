@@ -1,11 +1,22 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import {
   ErrorCode,
   type ExemptionYearInfo,
   type MeResponse,
   type PersonInfo,
 } from '@fintrack/shared';
-import { NOW, PERSONS_URL, YEARS_URL, alex, mia, sam, yearInfo } from '../../../testing/exemption';
+import {
+  AUTUMN,
+  NOW,
+  PERSONS_URL,
+  YEARS_URL,
+  alex,
+  mia,
+  sam,
+  yearInfo,
+} from '../../../testing/exemption';
 import {
   PRIVATE_ID,
   SHARED_ID,
@@ -15,12 +26,14 @@ import {
 } from '../../../testing/households';
 import {
   LEVEL_1,
+  choose,
   click,
   failWith,
   http,
   me,
   openSignedIn,
   provideTestApp,
+  settle,
   textOf,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
@@ -55,8 +68,20 @@ describe('S09 tax exemption', () => {
     return page;
   }
 
+  const select = (root: HTMLElement, label: string) =>
+    [...root.querySelectorAll('pn-select')]
+      .find((one) => textOf(one.querySelector('label')) === label)
+      ?.querySelector('select');
+  const options = (root: HTMLElement, label: string) =>
+    [...(select(root, label)?.options ?? [])].map((option) => textOf(option));
+  const chosen = (root: HTMLElement, label: string) =>
+    textOf(select(root, label)?.selectedOptions[0]);
+  const segments = (root: HTMLElement) => [
+    ...root.querySelectorAll<HTMLElement>('pn-segmented [role="radio"]'),
+  ];
   const subtitle = (root: HTMLElement) =>
     [...root.querySelectorAll('.ft-exemption-sub > span')].map(textOf);
+  const url = () => TestBed.inject(Router).url;
 
   it('is a tab root that says whose allowance of which year it shows', async () => {
     const { root } = await open([alex], []);
@@ -71,6 +96,70 @@ describe('S09 tax exemption', () => {
   it('names both persons of a couple', async () => {
     const { root } = await open([alex, sam], [yearInfo(2026, [alex, sam])]);
     expect(subtitle(root)).toEqual(['Saver’s allowance 2026 · Joint assessment', 'Alex & Sam']);
+  });
+
+  it('writes nothing, whoever and whichever year is looked at', async () => {
+    const { root, refresh } = await open([alex, sam], [yearInfo(2025)]);
+    choose(root, 'For', 'Sam · single');
+    await refresh();
+    // `verify()` finds any further request, e.g. one that creates a year.
+    expect(subtitle(root)).toEqual(['Saver’s allowance 2026 · Single assessment', 'Sam']);
+  });
+
+  describe('“For”', () => {
+    it('offers the holders and the persons without a year', async () => {
+      const { root } = await open([alex, sam, mia], [yearInfo(2026, [alex, sam])]);
+      expect(options(root, 'For')).toEqual(['Alex & Sam · joint', 'Mia · single']);
+      expect(chosen(root, 'For')).toBe('Alex & Sam · joint');
+    });
+
+    it('keeps the choice in the address, with the year, as no step of the history', async () => {
+      const { root, refresh } = await open([alex, mia], [yearInfo(2025), yearInfo(2025, [mia])]);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+      choose(root, 'For', 'Mia · single');
+      await refresh();
+      expect(url()).toBe('/exemption?year=2026&holder=holder-mia');
+      expect(navigate.mock.calls[0]?.[1]).toMatchObject({ replaceUrl: true });
+      expect(subtitle(root)[1]).toBe('Mia');
+    });
+
+    it('changes to a year the other holder has', async () => {
+      const { root, refresh } = await open([alex, mia], [yearInfo(2023), yearInfo(2026, [mia])], {
+        query: '?year=2023',
+      });
+      expect(subtitle(root)[0]).toContain('2023');
+      choose(root, 'For', 'Mia · single');
+      await refresh();
+      expect(url()).toBe('/exemption?year=2026&holder=holder-mia');
+    });
+  });
+
+  describe('the year', () => {
+    it('is up to three segments', async () => {
+      const { root, refresh } = await open([alex], [yearInfo(2024), yearInfo(2025)]);
+      expect(segments(root).map(textOf)).toEqual(['2024', '2025', '2026']);
+      segments(root)[1]?.click();
+      await refresh();
+      expect(url()).toBe(`/exemption?year=2025&holder=holder-alex`);
+      expect(subtitle(root)[0]).toContain('2025');
+    });
+
+    it('is a select from four years on', async () => {
+      now = AUTUMN;
+      const { root, refresh } = await open([alex], [yearInfo(2024), yearInfo(2025)]);
+      expect(segments(root)).toEqual([]);
+      expect(options(root, 'Year')).toEqual(['2024', '2025', '2026', '2027']);
+      expect(chosen(root, 'Year')).toBe('2026');
+      choose(root, 'Year', '2027');
+      await refresh();
+      expect(subtitle(root)[0]).toContain('2027');
+    });
+
+    it('has no picker when there is only one', async () => {
+      const { root } = await open([alex], []);
+      expect(segments(root)).toEqual([]);
+      expect(select(root, 'Year')).toBeUndefined();
+    });
   });
 
   describe('the address', () => {
@@ -89,6 +178,21 @@ describe('S09 tax exemption', () => {
       const { root } = await open([alex, mia], years, { query });
       expect(subtitle(root)[1]).toBe('Alex');
       expect(root.querySelector('ft-load-problem')).toBeNull();
+    });
+
+    it('has the choice again after Back', async () => {
+      const { root, refresh } = await open([alex, mia], years);
+      choose(root, 'For', 'Mia · single');
+      await refresh();
+      await TestBed.inject(Router).navigateByUrl('/more');
+      TestBed.inject(Location).back();
+      await settle();
+      await vi.waitFor(() => expect(url()).toContain('holder-mia'));
+      await refresh();
+      http().match(PERSONS_URL)[0]?.flush([alex, mia]);
+      http().match(YEARS_URL)[0]?.flush(years);
+      await refresh();
+      expect(subtitle(root)[1]).toBe('Mia');
     });
   });
 
@@ -120,6 +224,9 @@ describe('S09 tax exemption', () => {
     window.dispatchEvent(new Event('offline'));
     await refresh();
     expect(textOf(root.querySelector('pn-banner'))).toContain('You are offline');
+    choose(root, 'For', 'Mia · single');
+    await refresh();
+    expect(subtitle(root)[1]).toBe('Mia');
   });
 
   it('shows nothing of the private household after a switch, also from a late answer', async () => {

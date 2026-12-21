@@ -8,9 +8,12 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
+import { PnFieldGroup } from '@manni2805/pane/field-group';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
+import { PnSegmented } from '@manni2805/pane/segmented';
+import { PnSelect } from '@manni2805/pane/select';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
@@ -21,9 +24,11 @@ import { CLOCK } from '../../core/clock';
 import { ExemptionService } from '../../core/exemption/exemption.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { LanguageService } from '../../i18n/language.service';
 import { HouseholdActions } from '../household/household-actions';
 import { NotificationBell } from '../notifications/notification-bell';
 import {
+  type HolderChoice,
   chooseHolder,
   chooseYear,
   currentTaxYear,
@@ -31,6 +36,9 @@ import {
   readYear,
   yearChoices,
 } from './exemption-choice';
+
+/** Up to this many years are segments; more are a select. */
+const MAX_SEGMENTS = 3;
 
 /**
  * S09 · Tax exemption: the exemption orders of a person or a couple in one tax year, in the private
@@ -46,7 +54,10 @@ import {
     NotificationBell,
     PageHeader,
     PnBanner,
+    PnFieldGroup,
     PnIconGroup,
+    PnSegmented,
+    PnSelect,
     PnSkeleton,
     TranslocoDirective,
   ],
@@ -85,6 +96,33 @@ import {
           } @else if (exemption.error(); as error) {
             <ft-load-problem [error]="error" (retry)="load()" />
           }
+          <div class="ft-exemption-pickers">
+            <pn-select
+              name="holder"
+              [label]="t('exemption.for')"
+              [options]="holderOptions()"
+              [value]="holder()?.id"
+              (valueChange)="showHolder($event)"
+            />
+            @if (yearOptions().length > maxSegments) {
+              <pn-select
+                name="year"
+                [label]="t('filter.year')"
+                [options]="yearOptions()"
+                [value]="'' + taxYear()"
+                (valueChange)="showYear($event)"
+              />
+            } @else if (yearOptions().length > 1) {
+              <pn-field-group [label]="t('filter.year')">
+                <pn-segmented
+                  [label]="t('filter.year')"
+                  [options]="yearOptions()"
+                  [value]="'' + taxYear()"
+                  (valueChange)="showYear($event)"
+                />
+              </pn-field-group>
+            }
+          </div>
         } @else if (exemption.error(); as error) {
           <ft-load-problem [error]="error" (retry)="load()" (back)="go(homeUrl)" />
         } @else {
@@ -105,9 +143,13 @@ export class ExemptionPage {
   protected readonly online = inject(Connectivity).online;
   private readonly now = inject(CLOCK);
   private readonly router = inject(Router);
-  private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
+  private readonly route = inject(ActivatedRoute);
+  private readonly transloco = inject(TranslocoService);
+  private readonly language = inject(LanguageService);
+  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
 
   protected readonly homeUrl = HOME_URL;
+  protected readonly maxSegments = MAX_SEGMENTS;
 
   /** Whom the page can show; `null` until the persons and the years are known. */
   protected readonly choices = computed(() => {
@@ -126,6 +168,15 @@ export class ExemptionPage {
   protected readonly taxYear = computed(() =>
     chooseYear(this.years(), this.query().get('year'), this.now()),
   );
+  protected readonly holderOptions = computed(() =>
+    (this.choices() ?? []).map((choice) => ({
+      value: choice.id,
+      label: this.text(`exemption.option.${choice.assessment}`, { name: this.names(choice) }),
+    })),
+  );
+  protected readonly yearOptions = computed(() =>
+    this.years().map((year) => ({ value: `${year}`, label: `${year}` })),
+  );
   protected readonly skeleton = delayedLoading(
     computed(() => this.choices() === null && this.exemption.error() === null),
   );
@@ -141,11 +192,36 @@ export class ExemptionPage {
   }
 
   /** “Alex”, or “Alex & Sam”. */
-  protected names({ persons }: { persons: { name: string }[] }): string {
+  protected names({ persons }: HolderChoice): string {
     return persons.map(({ name }) => name).join(' & ');
+  }
+
+  protected showHolder(id: string | undefined): void {
+    const holder = this.choices()?.find((choice) => choice.id === id);
+    if (!holder || holder.id === this.holder()?.id) return;
+    const years = yearChoices(holder, this.exemption.years() ?? [], this.now());
+    this.show(holder.id, chooseYear(years, `${this.taxYear()}`, this.now()));
+  }
+
+  protected showYear(year: string | undefined): void {
+    this.show(this.holder()?.id, Number(year));
+  }
+
+  /** The choice is no step of the history: Back leaves the page. */
+  private show(holder: string | undefined, year: number): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { year, holder },
+      replaceUrl: true,
+    });
   }
 
   protected go(url: string): void {
     void this.router.navigateByUrl(url);
+  }
+
+  private text(key: string, params: Record<string, unknown>): string {
+    this.language.lang();
+    return this.transloco.translate(key, params);
   }
 }
