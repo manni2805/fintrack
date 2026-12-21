@@ -844,6 +844,28 @@ h1[tabindex='-1']:focus-visible {
   display: contents;
 }
 
+/* Five tabs in German need 331 px with Pane's side padding, so “Mehr” would stand outside the bar on
+   a small phone (reported as a Pane candidate). */
+@media (max-width: 379.98px) {
+  .pn-shell-tabs .pn-tab {
+    padding-inline: 3px;
+  }
+}
+
+/* S09: the sections of a year stand in the page with its gap, not in a box of their own. */
+ft-exemption-year,
+ft-exemption-empty {
+  display: contents;
+}
+
+/* S09: the badge of an order beside what is used, below it where both do not fit. */
+.ft-exemption-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
 /* S09: the allowance and the assessment, then whose it is: on a line of its own below 600 px. */
 .ft-exemption-sub {
   margin: 0;
@@ -859,7 +881,8 @@ h1[tabindex='-1']:focus-visible {
   }
 
   .ft-exemption-names::before {
-    content: '· ';
+    content: ' · ';
+    white-space: pre;
   }
 }
 

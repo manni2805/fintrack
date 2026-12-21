@@ -85,7 +85,7 @@ import { accountBank } from '../accounts/account-view';
             @let bank = bankOf(order) ?? '';
             <pn-list-row [title]="bank">
               <pn-avatar pnIcon shape="square" [initials]="initials(bank)" />
-              <span pnSubtitle>
+              <span pnSubtitle class="ft-exemption-order">
                 <span class="ft-exemption-used">{{
                   t('exemption.usedOf', {
                     used: format.money(order.usedCents),
