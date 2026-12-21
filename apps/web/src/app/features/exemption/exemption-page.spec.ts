@@ -14,18 +14,24 @@ import {
   YEARS_URL,
   alex,
   mia,
+  orderInfo,
   sam,
+  summaryOf,
+  withOrders,
   yearInfo,
+  yearUrl,
 } from '../../../testing/exemption';
 import {
   PRIVATE_ID,
   SHARED_ID,
+  answerRefresh,
   privateSummary,
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
 import {
   LEVEL_1,
+  button,
   choose,
   click,
   failWith,
@@ -159,6 +165,93 @@ describe('S09 tax exemption', () => {
       const { root } = await open([alex], []);
       expect(segments(root)).toEqual([]);
       expect(select(root, 'Year')).toBeUndefined();
+    });
+  });
+
+  describe('a year with orders', () => {
+    const own = withOrders(yearInfo(2026), [orderInfo({ usedCents: 1_000 })]);
+    const mias = withOrders(yearInfo(2026, [mia]), [orderInfo({ amountCents: 20_000 })]);
+    const persons = [alex, mia];
+    const years = [summaryOf(own), summaryOf(mias)];
+    const distributed = (root: HTMLElement) => textOf(root.querySelector('ft-exemption-year'));
+
+    it('is read with its orders and shown', async () => {
+      const { root, refresh } = await open(persons, years);
+      expect(root.querySelector('[aria-busy="true"]')).not.toBeNull();
+      http().expectOne(yearUrl(own.id)).flush(own);
+      await refresh();
+      expect(distributed(root)).toContain('€500.00 of €1,000.00 distributed');
+      expect(root.querySelector('[aria-busy="true"]')).toBeNull();
+    });
+
+    it('never shows the answer for the holder chosen before', async () => {
+      const { root, refresh } = await open(persons, years);
+      const first = http().expectOne(yearUrl(own.id));
+      choose(root, 'For', 'Mia · single');
+      await refresh();
+      const second = http().expectOne(yearUrl(mias.id));
+      first.flush(own);
+      await refresh();
+      expect(root.querySelector('ft-exemption-year')).toBeNull();
+      second.flush(mias);
+      await refresh();
+      expect(distributed(root)).toContain('€200.00 of €1,000.00 distributed');
+    });
+
+    it('is shown at once when it is chosen again, and read again', async () => {
+      const { root, refresh } = await open(persons, years);
+      http().expectOne(yearUrl(own.id)).flush(own);
+      await refresh();
+      choose(root, 'For', 'Mia · single');
+      await refresh();
+      http().expectOne(yearUrl(mias.id)).flush(mias);
+      await refresh();
+      choose(root, 'For', 'Alex · single');
+      await refresh();
+      expect(distributed(root)).toContain('€500.00');
+      http().expectOne(yearUrl(own.id)).flush(own);
+    });
+
+    it('keeps the pickers when it cannot be read, and tries again without losing the focus', async () => {
+      const { root, refresh } = await open(persons, years);
+      failWith(yearUrl(own.id), 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(select(root, 'For')).toBeDefined();
+      button(root, 'Retry')?.focus();
+      click(root, 'Retry');
+      await refresh();
+      http().expectOne(PERSONS_URL).flush(persons);
+      http().expectOne(YEARS_URL).flush(years);
+      http().expectOne(yearUrl(own.id)).flush(own);
+      await refresh();
+      expect(distributed(root)).toContain('€500.00');
+      expect(document.activeElement).not.toBe(document.body);
+    });
+
+    it('says once that it could not be read again, and keeps what was read before', async () => {
+      const { root, refresh } = await open(persons, years);
+      http().expectOne(yearUrl(own.id)).flush(own);
+      await refresh();
+      choose(root, 'For', 'Mia · single');
+      await refresh();
+      http().expectOne(yearUrl(mias.id)).flush(mias);
+      choose(root, 'For', 'Alex · single');
+      await refresh();
+      failWith(yearUrl(own.id), 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(root.querySelectorAll('ft-load-problem')).toHaveLength(1);
+      expect(distributed(root)).toContain('€500.00');
+    });
+
+    it('reads the years again when it was deleted meanwhile (404)', async () => {
+      const { root, refresh } = await open(persons, years);
+      failWith(yearUrl(own.id), 404, ErrorCode.NOT_FOUND);
+      await answerRefresh(me({}, 'en'), [privateSummary()]);
+      answer(persons, [summaryOf(mias)]);
+      await refresh();
+      expect(root.querySelector('ft-load-problem')).toBeNull();
+      expect(root.querySelector('ft-exemption-year')).toBeNull();
+      expect(subtitle(root)[1]).toBe('Alex');
     });
   });
 

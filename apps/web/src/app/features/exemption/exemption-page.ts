@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  signal,
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -18,7 +19,9 @@ import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { type ApiError, toApiError } from '../../core/api/api-error';
 import { HOME_URL } from '../../core/auth/session.service';
 import { CLOCK } from '../../core/clock';
 import { ExemptionService } from '../../core/exemption/exemption.service';
@@ -36,6 +39,7 @@ import {
   readYear,
   yearChoices,
 } from './exemption-choice';
+import { ExemptionYear } from './exemption-year';
 
 /** Up to this many years are segments; more are a select. */
 const MAX_SEGMENTS = 3;
@@ -49,6 +53,7 @@ const MAX_SEGMENTS = 3;
 @Component({
   selector: 'ft-exemption-page',
   imports: [
+    ExemptionYear,
     HouseholdSwitcher,
     LoadProblem,
     NotificationBell,
@@ -93,8 +98,8 @@ const MAX_SEGMENTS = 3;
             <pn-banner tone="warning" [title]="t('offline.title')">
               {{ t('offline.sheetHint') }}
             </pn-banner>
-          } @else if (exemption.error(); as error) {
-            <ft-load-problem [error]="error" (retry)="load()" />
+          } @else if (outdated(); as error) {
+            <ft-load-problem [error]="error" (retry)="retry()" />
           }
           <div class="ft-exemption-pickers">
             <pn-select
@@ -123,8 +128,19 @@ const MAX_SEGMENTS = 3;
               </pn-field-group>
             }
           </div>
+          @if (detail(); as year) {
+            <ft-exemption-year [year]="year" />
+          } @else if (yearError(); as error) {
+            <ft-load-problem [error]="error" (retry)="retry()" (back)="go(homeUrl)" />
+          } @else if (yearId()) {
+            <div [attr.aria-busy]="true">
+              @if (yearSkeleton()) {
+                <pn-skeleton variant="block" height="240" />
+              }
+            </div>
+          }
         } @else if (exemption.error(); as error) {
-          <ft-load-problem [error]="error" (retry)="load()" (back)="go(homeUrl)" />
+          <ft-load-problem [error]="error" (retry)="retry()" (back)="go(homeUrl)" />
         } @else {
           <div [attr.aria-busy]="true">
             @if (skeleton()) {
@@ -141,6 +157,7 @@ export class ExemptionPage {
   protected readonly households = inject(HouseholdsService);
   protected readonly actions = inject(HouseholdActions);
   protected readonly online = inject(Connectivity).online;
+  private readonly focus = inject(PageFocus);
   private readonly now = inject(CLOCK);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -168,6 +185,28 @@ export class ExemptionPage {
   protected readonly taxYear = computed(() =>
     chooseYear(this.years(), this.query().get('year'), this.now()),
   );
+  /** The year whose orders the page shows; `null` when there are none. */
+  protected readonly yearId = computed(() => {
+    const year = this.holder()?.years.find(({ taxYear }) => taxYear === this.taxYear());
+    return year && year.orderCount > 0 ? year.id : null;
+  });
+  protected readonly detail = computed(() => {
+    const id = this.yearId();
+    return id === null ? null : this.exemption.year(id);
+  });
+  /** Why a year could not be read; only the one that is shown counts. */
+  private readonly failed = signal<{ id: string; error: ApiError } | null>(null);
+  protected readonly yearError = computed(() => {
+    const failed = this.failed();
+    return failed && failed.id === this.yearId() ? failed.error : null;
+  });
+  /** Why what the page shows may not be up to date. */
+  protected readonly outdated = computed(
+    () => this.exemption.error() ?? (this.detail() && this.yearError()),
+  );
+  protected readonly yearSkeleton = delayedLoading(
+    computed(() => this.yearId() !== null && !this.detail() && !this.yearError()),
+  );
   protected readonly holderOptions = computed(() =>
     (this.choices() ?? []).map((choice) => ({
       value: choice.id,
@@ -183,12 +222,33 @@ export class ExemptionPage {
 
   constructor() {
     effect(() => {
-      if (this.households.activeId() && this.exemption.available()) untracked(() => this.load());
+      if (this.households.activeId() && this.exemption.available()) {
+        untracked(() => void this.exemption.load());
+      }
+    });
+    effect(() => {
+      const id = this.yearId();
+      if (id !== null) untracked(() => void this.readYear(id));
     });
   }
 
-  protected load(): void {
-    void this.exemption.load();
+  private async readYear(id: string): Promise<void> {
+    if (this.failed()?.id === id) this.failed.set(null);
+    try {
+      await this.exemption.loadYear(id);
+    } catch (thrown) {
+      const error = toApiError(thrown);
+      this.failed.set({ id, error });
+      // Deleted meanwhile, e.g. on another device: the list no longer has it.
+      if (error.status === 404) await this.exemption.load();
+    }
+  }
+
+  protected async retry(): Promise<void> {
+    const id = this.yearId();
+    await Promise.all([this.exemption.load(), id === null ? undefined : this.readYear(id)]);
+    // “Retry” had the focus and is gone.
+    this.focus.keep();
   }
 
   /** “Alex”, or “Alex & Sam”. */

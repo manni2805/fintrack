@@ -870,3 +870,14 @@ h1[tabindex='-1']:focus-visible {
   gap: var(--space-4);
   align-items: start;
 }
+
+/* S09: what is distributed, above the share bar of the banks. */
+.ft-exemption-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ft-exemption-card p {
+  margin: 0;
+}

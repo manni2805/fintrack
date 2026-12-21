@@ -605,8 +605,17 @@
       "single": "{name} · single",
       "joint": "{name} · joint"
     },
+    "distribution": "Distribution",
+    "distributionOf": "Distribution of the allowance {year}",
+    "distributedOf": "of {amount} distributed",
+    "stillFree": "Still free",
     "order": "Tax exemption order",
     "usage": "Usage",
+    "used": "Used",
+    "remaining": "Remaining",
+    "share": "Share",
+    "ofAmount": "of {amount}",
+    "ofAllowance": "of the allowance",
     "almostUsedUp": "Almost used up",
     "mode": {
       "single": "Single assessment",

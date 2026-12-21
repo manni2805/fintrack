@@ -606,7 +606,16 @@
       "single": "{name} · einzeln",
       "joint": "{name} · gemeinsam"
     },
+    "distribution": "Verteilung",
+    "distributionOf": "Verteilung des Pauschbetrags {year}",
+    "distributedOf": "von {amount} verteilt",
+    "stillFree": "Noch frei",
     "usage": "Nutzung",
+    "used": "Genutzt",
+    "remaining": "Übrig",
+    "share": "Anteil",
+    "ofAmount": "von {amount}",
+    "ofAllowance": "des Pauschbetrags",
     "almostUsedUp": "Fast ausgeschöpft",
     "mode": {
       "single": "Einzel­veranlagung",
