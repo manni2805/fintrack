@@ -4,6 +4,7 @@ import type { EntityManager } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import { ApiException } from '../http/api-exception.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { endSharesOfMember, lockSharesInto } from './access/exemption-share-ending.js';
 import { householdNotFound } from './access/household-access.js';
 import type { HouseholdMemberDto } from './dto/member.dto.js';
 import { InvitationRevocation, type RevocationReason } from './invitation-revocation.service.js';
@@ -173,8 +174,9 @@ export class MembershipEnding {
   /**
    * Deletes the household with its last member, otherwise the membership: the member's active
    * household falls back to their private one, their accounts stay in the household without an
-   * owner (ADR 0011), and their savings rates keep running without a creator (ADR 0025). (Their exemption shares into the household are deleted by the exemption slice
-   * once `exemption_share` exists.) Returns whether the household was deleted.
+   * owner (ADR 0011), their savings rates keep running without a creator (ADR 0025), and the tax
+   * exemption they shared into the household is no longer shown there (ADR 0011, exception). Returns
+   * whether the household was deleted.
    */
   private async remove(
     manager: EntityManager,
@@ -183,9 +185,11 @@ export class MembershipEnding {
     total: number,
   ): Promise<boolean> {
     if (total === 1) {
+      await lockSharesInto(manager, householdId);
       await manager.query('DELETE FROM household WHERE id = $1', [householdId]);
       return true;
     }
+    await endSharesOfMember(manager, householdId, memberId);
     await manager.query('DELETE FROM household_member WHERE household_id = $1 AND user_id = $2', [
       householdId,
       memberId,
