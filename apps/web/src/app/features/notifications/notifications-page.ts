@@ -18,6 +18,7 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { SessionOverError } from '../../core/api/api-error';
 import { errorMessage } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
+import { byDay } from '../../core/format/by-day';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
@@ -43,13 +44,6 @@ interface Day {
   title: string;
   rows: Row[];
 }
-
-/** The local calendar day of a moment, `YYYY-MM-DD`. */
-const dayOf = (moment: string): string => {
-  const date = new Date(moment);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-};
 
 /**
  * S18 · Notifications: the notifications of all the user's households, newest first, grouped by day
@@ -116,13 +110,13 @@ const dayOf = (moment: string): string => {
                 <pn-list>
                   @for (row of day.rows; track row.item.id) {
                     <pn-list-row
-                      chevron
                       class="ft-notification-row"
+                      [chevron]="link.leads(row.item)"
                       [icon]="row.item.kind === 'admin' ? 'sliders' : undefined"
-                      [title]="row.title"
                       [attr.data-id]="row.item.id"
                       (click)="link.open(row.item)"
                     >
+                      <span pnTitle class="ft-row-title-wrap ft-long-name">{{ row.title }}</span>
                       <!-- Spaces Angular keeps, so the name of the row reads “title text time New”. -->
                       <span pnSubtitle
                         >&ngsp;
@@ -196,24 +190,21 @@ export class NotificationsPage {
     const names = this.householdNames();
     // A household activity about the reader speaks to them.
     const reader = this.session.user()?.id;
-    const days: Day[] = [];
-    for (const item of items) {
-      const key = dayOf(item.createdAt);
-      let day = days.at(-1);
-      if (day?.key !== key) {
-        day = { key, title: this.format.relativeDay(key), rows: [] };
-        days.push(day);
-      }
+    const rowOf = (item: NotificationInfo): Row => {
       const household = item.householdId === null ? undefined : names?.get(item.householdId);
       const time = this.format.time(item.createdAt);
-      day.rows.push({
+      return {
         item,
         ...this.texts.text(item, reader),
         meta: household ? `${time} · ${household}` : time,
         unread: item.readAt === null,
-      });
-    }
-    return days;
+      };
+    };
+    return byDay(items, ({ createdAt }) => createdAt).map(({ day, items: ofDay }) => ({
+      key: day,
+      title: this.format.relativeDay(day),
+      rows: ofDay.map(rowOf),
+    }));
   });
 
   constructor() {

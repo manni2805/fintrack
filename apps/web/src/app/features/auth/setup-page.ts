@@ -67,6 +67,7 @@ export class SetupPage {
       }
       throw error;
     }
+    this.flow.setupCompleted();
     await this.flow.next();
   };
 

@@ -129,12 +129,29 @@
       "offline": "Du bist offline. Zum Einrichten von FinTrack brauchst du eine Internetverbindung.",
       "doneBody": "Melde dich mit deinem Konto an."
     },
+    "setupDone": {
+      "title": "Du bist Administrator",
+      "intro": "Du hast das erste Benutzerkonto dieses FinTrack erstellt.",
+      "users": {
+        "title": "Nutzer und Einladungen",
+        "text": "Du bestimmst, wer ein Benutzerkonto erstellen darf."
+      },
+      "status": {
+        "title": "Status der Instanz",
+        "text": "Du siehst, ob Mail, Netzwerk und Datenbank funktionieren."
+      },
+      "privacy": {
+        "title": "Keine fremden Finanzdaten",
+        "text": "Konten und Sparziele anderer Personen bleiben für dich unsichtbar."
+      },
+      "later": "Du kannst das später unter „Administration“ ändern.",
+      "continue": "Weiter"
+    },
     "welcome": {
       "tagline": "Spare gezielt für das, was dir wichtig ist – allein oder gemeinsam als Haushalt.",
       "benefitGoals": "Sparziele mit Fortschritt",
       "benefitRates": "Sparraten, die sich selbst buchen",
-      "benefitExemption": "Freistellung im Blick",
-      "inviteOnly": "Registrierung nur mit Einladung. Bitte die Person, die dieses FinTrack verwaltet, um einen Einladungslink."
+      "benefitExemption": "Freistellung im Blick"
     },
     "signUp": {
       "intro": "Mit E-Mail und Passwort. Dein privater Haushalt wird automatisch angelegt.",
@@ -175,9 +192,8 @@
       "title": "Einladung",
       "app": "Du bist eingeladen, dieses FinTrack zu nutzen.",
       "validUntil": "Gültig bis {date}",
-      "invalidTitle": "Diese Einladung ist nicht mehr gültig",
-      "invalidBody": "Bitte um eine neue Einladung.",
-      "signupClosed": "Registrieren ist in diesem FinTrack gerade nicht möglich. Frag die Person, die es verwaltet.",
+      "invalidTitle": "Diese Einladung gilt nicht",
+      "invalidBody": "Sie ist abgelaufen, wurde schon benutzt oder zurückgezogen. Bitte um eine neue.",
       "signedIn": "Du bist bereits angemeldet. Diese Einladung ist zum Anlegen eines neuen Kontos.",
       "openApp": "FinTrack öffnen",
       "offline": "Du bist offline. Zum Annehmen der Einladung brauchst du eine Internetverbindung.",
@@ -189,7 +205,7 @@
       "alreadyMember": "Du bist bereits Mitglied von „{name}“.",
       "openHousehold": "Haushalt öffnen",
       "haveAccount": "Ich habe schon ein Konto",
-      "signInToAccept": "Melde dich an, um diese Einladung anzunehmen. Du brauchst ein bestehendes Konto.",
+      "signInToAccept": "Melde dich an, um beizutreten. In diesem FinTrack brauchst du dafür ein bestehendes Benutzerkonto.",
       "comeBack": "Nach der Anmeldung geht es hier mit der Einladung weiter."
     },
     "unavailable": {
@@ -211,6 +227,12 @@
       "title": "Code eingeben",
       "app": "Gib den Code ein, den deine Authenticator-App für FinTrack anzeigt.",
       "recovery": "Gib einen deiner Wiederherstellungscodes ein. Jeder gilt einmal."
+    },
+    "noSignUp": {
+      "invite": "Ein neues Konto gibt es hier nur mit Einladung.",
+      "closed": "Neue Konten sind in diesem FinTrack derzeit nicht möglich.",
+      "title": "Keine neuen Konten",
+      "body": "In diesem FinTrack kannst du kein Benutzerkonto anlegen."
     }
   },
   "household": {
@@ -319,7 +341,7 @@
       "emailHint": "Per E-Mail: Nur diese Adresse kann annehmen.",
       "linkHint": "Wer den Link hat, kann ihn einmal annehmen.",
       "accountNeeded": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Hat sie keins, muss sie zuerst jemand zu FinTrack einladen, der es verwaltet.",
-      "accountAdmin": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Hat sie keins, lade sie zuerst zu FinTrack ein, mit dem Befehl „invite“ auf dem Server.",
+      "accountAdmin": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Hat sie keins, lade sie zuerst zu FinTrack ein.",
       "accountClosed": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Neue können gerade nicht angelegt werden.",
       "canEditHint": "Sonst nur ansehen. Gilt für Sparziele, Sparraten, Buchungen und Kontostände geteilter Bereiche.",
       "send": "Einladung senden",
@@ -1194,7 +1216,12 @@
       "keep": "Benutzerkonto behalten",
       "unanswered": "Keine Antwort von FinTrack. Dein Benutzerkonto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal.",
       "notYet": "Keine Antwort von FinTrack. Dein Benutzerkonto ist noch nicht gelöscht. Versuche es noch einmal.",
-      "signedInAgain": "Du bist wieder angemeldet, aber dein Benutzerkonto ist noch nicht gelöscht."
+      "signedInAgain": "Du bist wieder angemeldet, aber dein Benutzerkonto ist noch nicht gelöscht.",
+      "administrator": {
+        "title": "Du bist Administrator",
+        "body": "Übertrage die Rolle zuerst an eine andere Person. Danach kannst du dein Benutzerkonto löschen.",
+        "action": "Administration öffnen"
+      }
     }
   },
   "more": {
@@ -1208,13 +1235,132 @@
       "title": "Kein Zugriff",
       "body": "Nur der Administrator dieser Instanz kann diese Seite sehen."
     },
+    "overview": {
+      "deactivated": "{n} deaktiviert",
+      "fine": "Alles in Ordnung",
+      "notes": "{n, plural, one {# Hinweis} other {# Hinweise}}",
+      "withInvitations": "{mode} · {n, plural, one {# offene Einladung} other {# offene Einladungen}}",
+      "gateway": {
+        "body": "Alle Anfragen kommen von derselben Adresse. Trage deinen Reverse Proxy in TRUSTED_PROXIES ein.",
+        "action": "Ansehen"
+      }
+    },
+    "status": {
+      "title": "Status",
+      "entry": "Status und Konfiguration",
+      "intro": "Einstellungen mit Variablennamen änderst du in deiner .env. Danach führst du „docker compose up -d“ aus.",
+      "signIn": "Anmeldung",
+      "localSignIn": "Lokale Anmeldung",
+      "on": "An",
+      "mfa": "Zwei-Faktor-Anmeldung",
+      "optional": "Freiwillig",
+      "required": "Pflicht",
+      "mail": {
+        "title": "Mail",
+        "server": "Server",
+        "sender": "Absender",
+        "off": {
+          "title": "Mail ist nicht eingerichtet",
+          "body": "FinTrack funktioniert auch so. Einladungen und Passwort-Links gibst du als Link weiter."
+        }
+      },
+      "testMail": {
+        "send": "Test-Mail an mich senden",
+        "to": "Geht an {address}",
+        "sent": "Test-Mail gesendet. Schau in dein Postfach.",
+        "failed": "Die Test-Mail kam nicht beim Mailserver an. Prüf die SMTP-Werte.",
+        "signedInAgain": "Du bist wieder angemeldet, aber die Test-Mail wurde nicht gesendet.",
+        "unanswered": "Keine Antwort von FinTrack. Die Test-Mail wurde vielleicht gesendet. Schau in dein Postfach, bevor du es noch einmal versuchst."
+      },
+      "network": {
+        "title": "Netzwerk",
+        "instance": "Adresse der Instanz",
+        "client": "Deine erkannte Adresse",
+        "footer": "Stimmt deine Adresse nicht, fehlt dein Reverse Proxy in TRUSTED_PROXIES.",
+        "gateway": {
+          "title": "IP-Prüfung wirkungslos",
+          "body": "Alle Anfragen kommen von derselben Adresse. Sperren nach Fehlversuchen treffen dann alle zugleich."
+        }
+      },
+      "database": {
+        "title": "Datenbank und Aufgaben",
+        "postgres": "PostgreSQL",
+        "connected": "Verbunden",
+        "size": "Größe der Datenbank",
+        "rates": "Sparraten zuletzt ausgeführt",
+        "never": "Noch nie",
+        "footer": "FinTrack erstellt selbst keine Backups. Sichere die Datenbank regelmäßig, die Anleitung findest du in der Dokumentation."
+      }
+    },
     "version": "Version",
     "versionOf": "FinTrack {version}",
+    "role": "Rolle",
     "footer": "Es gibt genau einen Administrator. Du siehst Benutzerkonten und Zugänge, aber keine Finanzdaten anderer Personen.",
     "secure": {
       "title": "Sichere dein Benutzerkonto",
       "body": "Als Administrator solltest du die Zwei-Faktor-Anmeldung einschalten.",
       "action": "Einrichten"
+    },
+    "log": {
+      "title": "Protokoll",
+      "hint": "Anmeldungen und Änderungen",
+      "note": "Einträge werden nach 180 Tagen gelöscht. Finanzdaten stehen nie im Protokoll.",
+      "more": "Weitere anzeigen",
+      "shown": "{n, plural, =0 {Keine Einträge} one {# Eintrag angezeigt} other {# Einträge angezeigt}}",
+      "filter": {
+        "event": "Ereignis",
+        "person": "Person",
+        "all": "Alle",
+        "signIn": "Anmeldungen",
+        "failed": "Fehlversuche",
+        "signUp": "Neue Konten",
+        "administration": "Administration"
+      },
+      "none": {
+        "title": "Keine Einträge",
+        "body": "Zu diesen Filtern gibt es keine Einträge."
+      },
+      "who": {
+        "deleted": "Gelöschtes Benutzerkonto",
+        "unknown": "Unbekanntes Benutzerkonto",
+        "commandLine": "Kommandozeile"
+      },
+      "event": {
+        "signIn": "Anmeldung",
+        "signInFailed": "Anmeldung fehlgeschlagen",
+        "wrongCode": "Falscher Code",
+        "accountCreated": "Benutzerkonto erstellt",
+        "accountDeleted": "Benutzerkonto gelöscht",
+        "accountDeactivated": "Benutzerkonto deaktiviert",
+        "accountActivated": "Benutzerkonto aktiviert",
+        "passwordLinkCreated": "Passwort-Link erstellt",
+        "secondFactorReset": "Zweiter Faktor zurückgesetzt",
+        "signedOutEverywhere": "Überall abgemeldet",
+        "signUpChanged": "Registrierung geändert",
+        "invitationCreated": "Einladung erstellt",
+        "invitationWithdrawn": "Einladung zurückgezogen",
+        "administratorChanged": "Administrator gewechselt",
+        "testMailSent": "Test-Mail gesendet"
+      },
+      "entry": {
+        "time": "Zeitpunkt",
+        "account": "Betrifft",
+        "doneBy": "Ausgeführt von",
+        "before": "Vorher",
+        "now": "Jetzt",
+        "householdInvitations": "Haushalts-Einladungen",
+        "ip": "IP-Adresse",
+        "identifier": "Kennung"
+      },
+      "mode": {
+        "open": "Offen",
+        "invite": "Nur mit Einladung",
+        "closed": "Geschlossen"
+      },
+      "newAccounts": {
+        "allowed": "Neue Konten erlaubt",
+        "notAllowed": "Keine neuen Konten"
+      }
     },
     "users": {
       "title": "Nutzer",
@@ -1304,6 +1450,87 @@
         "notYet": "Keine Antwort von FinTrack. Das Benutzerkonto ist noch nicht gelöscht. Versuche es noch einmal.",
         "unanswered": "Keine Antwort von FinTrack. Das Benutzerkonto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal."
       }
+    },
+    "transfer": {
+      "title": "Administrator übertragen",
+      "setUp": {
+        "title": "Zuerst die Zwei-Faktor-Anmeldung einrichten",
+        "body": "Die Rolle lässt sich nur mit Passwort und Code übertragen.",
+        "action": "Jetzt einrichten"
+      },
+      "question": "Wer soll Administrator werden?",
+      "footer": "Auswählen kannst du nur aktive Personen mit Zwei-Faktor-Anmeldung.",
+      "withoutMfa": "Ohne Zwei-Faktor-Anmeldung",
+      "none": {
+        "title": "Noch niemand da",
+        "body": "Lade zuerst eine zweite Person ein. Sie braucht die Zwei-Faktor-Anmeldung."
+      },
+      "text": "Bestätige mit deinem Passwort und einem Code. {name} wird sofort Administrator, du verlierst die Rolle.",
+      "submit": "Übertragen",
+      "another": "Andere Person wählen",
+      "ask": {
+        "title": "Administrator übertragen?",
+        "text": "Nur {name} kann dir die Rolle zurückgeben."
+      },
+      "done": "Administrator gewechselt",
+      "notYet": "Keine Antwort von FinTrack. Die Rolle ist noch nicht übertragen. Versuche es noch einmal.",
+      "unanswered": "Keine Antwort von FinTrack. Die Rolle ist vielleicht schon übertragen. Prüfe deine Verbindung und versuche es noch einmal.",
+      "signedInAgain": "Du bist wieder angemeldet, aber die Rolle ist noch nicht übertragen."
+    },
+    "registration": {
+      "title": "Registrierung",
+      "who": "Wer darf ein Benutzerkonto erstellen?",
+      "mode": {
+        "open": "Offen",
+        "invite": "Nur mit Einladung",
+        "closed": "Geschlossen"
+      },
+      "text": {
+        "open": "Jede Person mit der Adresse dieses FinTrack kann ein Benutzerkonto erstellen.",
+        "invite": "Neue Konten gibt es mit einem Einladungslink.",
+        "closed": "Auch mit einem Einladungslink entsteht kein neues Konto.",
+        "closedHousehold": "Neue Konten gibt es nur über Haushalts-Einladungen."
+      },
+      "household": {
+        "title": "Haushalts-Einladungen",
+        "allow": "Neue Konten erlauben",
+        "footer": "Eingeschaltet kann jedes Haushaltsmitglied mit Einladungsrecht neue Personen in dieses FinTrack holen."
+      },
+      "saved": "Gespeichert"
+    },
+    "invitations": {
+      "title": "Einladungen",
+      "closed": "Offene Einladungen gelten nicht, solange die Registrierung geschlossen ist.",
+      "noNote": "Ohne Notiz",
+      "none": {
+        "title": "Keine offenen Einladungen",
+        "body": "Erstelle einen Link für jede Person, die du einladen willst."
+      },
+      "one": "Einladung",
+      "note": "Notiz",
+      "linkGone": "Den Link kann FinTrack nicht noch einmal zeigen. Ging er verloren, zieh die Einladung zurück und erstelle eine neue.",
+      "withdraw": {
+        "action": "Einladung zurückziehen",
+        "title": "Einladung zurückziehen?",
+        "text": "Der Link funktioniert danach nicht mehr.",
+        "confirm": "Zurückziehen",
+        "done": "Einladung zurückgezogen"
+      }
+    },
+    "invite": {
+      "title": "Einladung erstellen",
+      "person": "Person einladen",
+      "note": "Notiz (freiwillig)",
+      "notePlaceholder": "z. B. Lena",
+      "noteHint": "Nur für dich, damit du Einladungen wiedererkennst.",
+      "email": "E-Mail (freiwillig)",
+      "emailHint": "Dann kann nur diese Adresse den Link nutzen.",
+      "household": "Die Person bekommt einen eigenen privaten Haushalt. Zu einem geteilten Haushalt lädst du auf der Haushaltsseite ein.",
+      "submit": "Link erstellen",
+      "ready": "Einladungslink",
+      "give": "Schick den Link der Person, die du einladen willst. Sie erstellt damit ihr eigenes Benutzerkonto.",
+      "once": "Gilt 7 Tage und für ein Benutzerkonto. FinTrack zeigt den Link nur jetzt.",
+      "lost": "Keine Antwort von FinTrack. Vielleicht gibt es schon eine Einladung, aber ihr Link lässt sich nicht mehr zeigen. Zieh sie zurück und erstelle eine neue."
     }
   },
   "mfa": {

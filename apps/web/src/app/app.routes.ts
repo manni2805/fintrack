@@ -2,7 +2,7 @@ import type { Routes } from '@angular/router';
 import {
   instanceReadyGuard,
   pendingStepGuard,
-  registrationOpenGuard,
+  setupDoneGuard,
   setupGuard,
   signedInGuard,
   signedOutGuard,
@@ -20,13 +20,18 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/setup-page').then((m) => m.SetupPage),
   },
   {
+    path: 'setup/done',
+    canActivate: [setupDoneGuard],
+    loadComponent: () => import('./features/auth/setup-done-page').then((m) => m.SetupDonePage),
+  },
+  {
     path: 'welcome',
     canActivate: [signedOutGuard],
     loadComponent: () => import('./features/auth/welcome-page').then((m) => m.WelcomePage),
   },
   {
     path: 'register',
-    canActivate: [signedOutGuard, registrationOpenGuard],
+    canActivate: [signedOutGuard],
     loadComponent: () => import('./features/auth/sign-up-page').then((m) => m.SignUpPage),
   },
   {
@@ -139,6 +144,19 @@ export const routes: Routes = [
         path: 'admin',
         canDeactivate: [mayLeaveGuard],
         loadComponent: () => import('./features/admin/admin-page').then((m) => m.AdminPage),
+      },
+      {
+        path: 'admin/log',
+        loadComponent: () => import('./features/admin/log-page').then((m) => m.LogPage),
+      },
+      {
+        path: 'admin/registration',
+        loadComponent: () =>
+          import('./features/admin/registration-page').then((m) => m.RegistrationPage),
+      },
+      {
+        path: 'admin/status',
+        loadComponent: () => import('./features/admin/status-page').then((m) => m.StatusPage),
       },
       {
         path: 'admin/users',

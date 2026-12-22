@@ -19,6 +19,7 @@ import {
   typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
+import { LanguageService } from '../../i18n/language.service';
 
 describe('creating an account: A00 instance setup, A02 sign-up', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
@@ -41,7 +42,7 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
       expect(root.querySelector('ft-password-rules')).not.toBeNull();
     });
 
-    it('creates the admin and opens the start page', async () => {
+    it('creates the admin and says what the role means (A08)', async () => {
       const { root, refresh } = await openPage('/setup', { setupRequired: true });
       fill(root);
       click(root, 'Create administrator account');
@@ -60,7 +61,7 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
         .expectOne('/api/auth/me')
         .flush(me({ isInstanceAdmin: true }));
       await refresh();
-      expect(TestBed.inject(Router).url).toBe('/');
+      expect(TestBed.inject(Router).url).toBe('/setup/done');
     });
 
     it('leads to the set-up of a required second factor (A07)', async () => {
@@ -150,6 +151,25 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
       expect(textOf(root.querySelector('pn-banner'))).toContain('Signing up isn’t possible');
       expect(focused()).toBe('Create account');
     });
+
+    it.each(['invite', 'closed'] as const)(
+      'says in mode %s that there are no new accounts, and leads to the sign-in',
+      async (registrationMode) => {
+        const { root, refresh } = await openPage('/register', { registrationMode });
+        expect(TestBed.inject(Router).url).toBe('/register');
+        expect(root.querySelector('input')).toBeNull();
+        const text = () => textOf(root.querySelector('pn-empty-state'));
+        expect(text()).toContain('No new accounts');
+        expect(text()).toContain('You can’t create a user account on this FinTrack.');
+        TestBed.inject(LanguageService).use('de');
+        await refresh();
+        expect(text()).toContain('Keine neuen Konten');
+        expect(text()).toContain('In diesem FinTrack kannst du kein Benutzerkonto anlegen.');
+        click(root, 'Anmelden');
+        await refresh();
+        expect(TestBed.inject(Router).url).toBe('/login');
+      },
+    );
 
     it('signs up without an invitation token and opens the start page', async () => {
       const { root, refresh } = await openPage('/register', { registrationMode: 'open' });

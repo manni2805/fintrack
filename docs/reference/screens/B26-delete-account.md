@@ -14,6 +14,8 @@ Delete your own user account.
 - “Enter your current password to delete your user account.” and the password
 - With a second factor also a code of the authenticator app or a recovery code, as in [B30](B30-two-factor-sign-in.md)
 
+**For the administrator** instead of all this: `pn-banner tone="info"` “You are the administrator” – “Transfer the role to another person first. Then you can delete your user account.” and “Open administration” (`filled`, `lg block`) → [S30](S30-administration.md), where the role is transferred ([B38](B38-transfer-administrator.md)). Nothing is asked and no request is sent.
+
 ## Action
 
 Primary action: “Delete user account” (`variant="destructive"`, `lg block`; Pane never uses a filled red button).
@@ -34,7 +36,7 @@ Primary action: “Delete user account” (`variant="destructive"`, `lg block`; 
   - No answer again: “No answer from FinTrack. Your user account may already be deleted. Check your connection and try again.”
   - Until the API has answered a deletion, every further try asks for the session first, and a missing one leads to A03 instead of D02.
 
-- The administrator cannot delete the account (`409 LAST_INSTANCE_ADMIN`) before the role has gone to somebody else ([ADR 0030](../../adr/0030-instance-administration.md)): “You’re the administrator of this FinTrack. Transfer the role to another person first.”
+- The administrator cannot delete the account (`409 LAST_INSTANCE_ADMIN`) before the role has gone to somebody else ([ADR 0030](../../adr/0030-instance-administration.md)). If the app did not know of the role yet, the answer brings the same banner, and “Open administration” reads the user again first.
 - The same address can sign up again as a new user.
 
 ## Data
@@ -42,10 +44,11 @@ Primary action: “Delete user account” (`variant="destructive"`, `lg block`; 
 - `POST /api/auth/account/deletion` with `{ currentPassword, code? }` → `204` ([API reference](../api.md#deleting-the-account)). Field errors `currentPassword: CURRENT_PASSWORD_INCORRECT` and, once the password is right, `code: MFA_CODE_INVALID`; `429` with the limits of the password change.
 - `GET /api/me/mfa` says whether a code is needed. S15 has read it, the sheet reads it again; if it is still wrong, the API asks for the code (`code: IS_STRING`, not counted as an attempt) and the field appears.
 - `GET /api/households` has the member counts for the names. Whether somebody else is a manager it does not say, so that line of the list stays general. Without an answer the list has no names.
-- The app does not look at `user.isInstanceAdmin` before: the role may have moved since. The `409` explains it in the sheet.
+- `user.isInstanceAdmin` of `GET /api/auth/me` decides what the sheet shows; the `409` stays as the protection on the server.
 
 ## Implementation status
 
+- What the administrator sees: `features/profile/administrator-notice.ts`, since 2026-12-22.
 - API since 2026-12-14, the sheet since 2026-12-15: `features/profile/delete-account-sheet.ts`, with password and code from `features/mfa/proof-step.ts`; the request and what follows from it are in `features/profile/account-deletion.ts`.
 - Notifications, push subscriptions and tax exemption data do not exist yet, so the list does not mention them; it gets a line with the tax exemption slice. What happens to today's tables: [data model](../data-model.md#account-deletion).
 - Not in the list, although the data model has it: accounts of the user in a shared household stay without an owner, and open invitations the user sent are revoked.

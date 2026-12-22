@@ -5,13 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import type { ConfigResponse, MeResponse } from '@fintrack/shared';
 import { http, me, provideTestApp, settle, startSession } from '../../../testing/test-app';
 import { UnavailablePage } from '../../features/auth/unavailable-page';
-import {
-  instanceReadyGuard,
-  registrationOpenGuard,
-  setupGuard,
-  signedInGuard,
-  signedOutGuard,
-} from './guards';
+import { instanceReadyGuard, setupGuard, signedInGuard, signedOutGuard } from './guards';
 
 @Component({ template: '' })
 class Blank {}
@@ -20,7 +14,7 @@ class Blank {}
 const routes: Routes = [
   { path: 'setup', canActivate: [setupGuard], component: Blank },
   { path: 'welcome', canActivate: [signedOutGuard], component: Blank },
-  { path: 'register', canActivate: [signedOutGuard, registrationOpenGuard], component: Blank },
+  { path: 'register', canActivate: [signedOutGuard], component: Blank },
   { path: 'login', canActivate: [signedOutGuard], component: Blank },
   { path: 'forgot-password', canActivate: [signedOutGuard], component: Blank },
   { path: 'reset-password', canActivate: [instanceReadyGuard], component: Blank },
@@ -77,13 +71,13 @@ describe('start-up routing and guards', () => {
     },
   );
 
-  it('opens sign-up only in registration mode open', async () => {
-    expect(await open('/register', { registrationMode: 'invite' }, signedOut)).toBe('/welcome');
-  });
-
-  it('opens sign-up in registration mode open', async () => {
-    expect(await open('/register', { registrationMode: 'open' }, signedOut)).toBe('/register');
-  });
+  // The page itself says when there are no new accounts.
+  it.each(['open', 'invite', 'closed'] as const)(
+    'opens the sign-up page in registration mode %s',
+    async (registrationMode) => {
+      expect(await open('/register', { registrationMode }, signedOut)).toBe('/register');
+    },
+  );
 
   it('keeps a signed-in user on the pages they open', async () => {
     expect(await open('/settings', {})).toBe('/settings');

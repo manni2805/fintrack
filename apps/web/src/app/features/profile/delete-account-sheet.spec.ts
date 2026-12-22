@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type HouseholdSummary, type MfaStatusResponse } from '@fintrack/shared';
+import { OVERVIEW_URL, adminMe, adminOverview } from '../../../testing/admin';
 import { privateSummary, sharedSummary } from '../../../testing/households';
 import { keptByBrowser, mfaStatus } from '../../../testing/mfa';
 import {
@@ -181,15 +182,67 @@ describe('B26 delete account', () => {
     expect(input('code')).not.toBeNull();
   });
 
-  it('tells the administrator why it is not possible', async () => {
-    const { send, refresh } = await openSheet();
-    await send();
-    failWith(URL, 409, ErrorCode.LAST_INSTANCE_ADMIN);
-    await refresh();
-    expect(textOf(sheet().querySelector('.pn-banner-danger'))).toBe(
-      'You’re the administrator of this FinTrack. Transfer the role to another person first.',
-    );
-    expect(button(sheet(), 'Delete user account')?.disabled).toBe(false);
+  describe('for the administrator', () => {
+    const notice = () => sheet().querySelector<HTMLElement>('.pn-banner-info');
+    const openAsAdmin = async (language: 'de' | 'en') => {
+      const page = await openSignedIn('/profile', [], adminMe(language));
+      click(page.root, language === 'de' ? 'Benutzerkonto löschen' : 'Delete user account');
+      await page.refresh();
+      return page;
+    };
+
+    it('says that the role has to go first, and asks nothing', async () => {
+      const { refresh } = await openAsAdmin('en');
+      expect(textOf(notice())).toBe(
+        'You are the administratorTransfer the role to another person first. Then you can delete your user account.',
+      );
+      expect(input('currentPassword')).toBeNull();
+      expect(button(sheet(), 'Delete user account')).toBeUndefined();
+      const open = button(sheet(), 'Open administration')!;
+      for (const name of ['pn-btn-filled', 'pn-btn-lg', 'pn-btn-block']) {
+        expect(open.classList).toContain(name);
+      }
+      await vi.waitFor(() => expect(document.activeElement).toBe(open));
+      expect(document.getElementById(open.getAttribute('aria-describedby')!)).toBe(
+        sheet().querySelector('pn-banner'),
+      );
+      open.click();
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/admin');
+      http().expectOne('/api/me/mfa').flush(mfaStatus());
+      http().expectOne(OVERVIEW_URL).flush(adminOverview());
+      await vi.waitFor(() => expect(sheet()).toBeNull());
+      await refresh();
+      await vi.waitFor(() => expect(textOf(document.activeElement)).toBe('Administration'));
+    });
+
+    it('speaks German', async () => {
+      await openAsAdmin('de');
+      expect(textOf(notice())).toBe(
+        'Du bist AdministratorÜbertrage die Rolle zuerst an eine andere Person. Danach kannst du dein Benutzerkonto löschen.',
+      );
+      expect(button(sheet(), 'Administration öffnen')).toBeDefined();
+    });
+
+    it('says the same if the role came while the app did not know (409)', async () => {
+      const { send, refresh } = await openSheet();
+      await send();
+      failWith(URL, 409, ErrorCode.LAST_INSTANCE_ADMIN);
+      await refresh();
+      expect(textOf(notice())).toContain('Transfer the role to another person first.');
+      expect(input('currentPassword')).toBeNull();
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(button(sheet(), 'Open administration')),
+      );
+      click(sheet(), 'Open administration');
+      await refresh();
+      // S30 is only open to somebody the app knows as the administrator.
+      http().expectOne('/api/auth/me').flush(adminMe());
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/admin');
+      http().expectOne('/api/me/mfa').flush(mfaStatus());
+      http().expectOne(OVERVIEW_URL).flush(adminOverview());
+    });
   });
 
   it('after a lost answer says that the account may be gone', async () => {

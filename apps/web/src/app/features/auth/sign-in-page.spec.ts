@@ -156,8 +156,24 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
       expect(TestBed.inject(Router).url).toBe('/');
     });
 
-    it('offers "Create new account" only in registration mode open', async () => {
-      expect(button((await openPage('/login')).root, 'Create new account')).toBeUndefined();
+    it.each([
+      [
+        'invite',
+        'New accounts here are by invitation only.',
+        'Ein neues Konto gibt es hier nur mit Einladung.',
+      ],
+      [
+        'closed',
+        'Sign-up is closed on this FinTrack.',
+        'Neue Konten sind in diesem FinTrack derzeit nicht möglich.',
+      ],
+    ] as const)('in mode %s says so instead of “Create new account”', async (mode, en, de) => {
+      const { root, refresh } = await openPage('/login', { registrationMode: mode });
+      expect(button(root, 'Create new account')).toBeUndefined();
+      expect(textOf(root)).toContain(en);
+      TestBed.inject(LanguageService).use('de');
+      await refresh();
+      expect(textOf(root)).toContain(de);
     });
 
     it('offers "Forgot password?"', async () => {

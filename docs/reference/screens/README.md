@@ -19,6 +19,7 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | A05     | Accept invitation         | [A05-accept-invitation.md](A05-accept-invitation.md)                 |
 | A06     | Enter code                | [A06-enter-code.md](A06-enter-code.md)                               |
 | A07     | Required two-factor setup | [A07-required-two-factor-setup.md](A07-required-two-factor-setup.md) |
+| A08     | You are the administrator | [A08-you-are-the-administrator.md](A08-you-are-the-administrator.md) |
 | S01     | Overview                  | [S01-overview.md](S01-overview.md)                                   |
 | S02     | Savings goals             | [S02-savings-goals.md](S02-savings-goals.md)                         |
 | S03     | Savings goal detail       | [S03-savings-goal-detail.md](S03-savings-goal-detail.md)             |
@@ -41,6 +42,9 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | S30     | Administration            | [S30-administration.md](S30-administration.md)                       |
 | S31     | Users                     | [S31-users.md](S31-users.md)                                         |
 | S32     | User                      | [S32-user.md](S32-user.md)                                           |
+| S33     | Sign-up                   | [S33-sign-up.md](S33-sign-up.md)                                     |
+| S34     | Status                    | [S34-status.md](S34-status.md)                                       |
+| S35     | Log                       | [S35-log.md](S35-log.md)                                             |
 | B01     | Create savings goal       | [B01-create-savings-goal.md](B01-create-savings-goal.md)             |
 | B02     | Edit savings goal         | [B02-edit-savings-goal.md](B02-edit-savings-goal.md)                 |
 | B03     | Deposit (choose goal)     | [B03-deposit-choose-goal.md](B03-deposit-choose-goal.md)             |
@@ -74,6 +78,10 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | B32     | Add person                | [B32-add-person.md](B32-add-person.md)                               |
 | B33     | Show in households        | [B33-show-in-households.md](B33-show-in-households.md)               |
 | B34     | Account action            | [B34-account-action.md](B34-account-action.md)                       |
+| B35     | Create invitation         | [B35-create-invitation.md](B35-create-invitation.md)                 |
+| B36     | Open invitation           | [B36-open-invitation.md](B36-open-invitation.md)                     |
+| B37     | Log entry                 | [B37-log-entry.md](B37-log-entry.md)                                 |
+| B38     | Transfer administrator    | [B38-transfer-administrator.md](B38-transfer-administrator.md)       |
 | D01     | Dialog: sign out          | [D01-dialog-sign-out.md](D01-dialog-sign-out.md)                     |
 | D02     | Dialog: sign in again     | [D02-dialog-sign-in-again.md](D02-dialog-sign-in-again.md)           |
 | Z01–Z13 | States                    | [states.md](states.md)                                               |

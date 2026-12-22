@@ -85,6 +85,20 @@ export class FormatService {
   }
 
   /**
+   * The size of something large, e.g. the database, in decimal units: `8,1 MB` / `8.1 MB`, without
+   * decimals from 10 MB on, and in GB from 10 GB on.
+   */
+  megabytes(bytes: number): string {
+    const megabytes = bytes / 1_000_000;
+    const inGigabytes = megabytes >= 10_000;
+    return new Intl.NumberFormat(this.pane.locale(), {
+      style: 'unit',
+      unit: inGigabytes ? 'gigabyte' : 'megabyte',
+      maximumFractionDigits: megabytes < 10 ? 1 : 0,
+    }).format(inGigabytes ? megabytes / 1000 : megabytes);
+  }
+
+  /**
    * A calendar day: `long` → `28. November` / `28 November`, `short` → `28. Nov.` / `28 Nov`. The
    * year is added only when it is not the current year: `28. November 2025`.
    */
@@ -116,12 +130,16 @@ export class FormatService {
 
   /** A time on the 24-hour clock: `00:59 Uhr` / `00:59`. */
   time(value: DateInput): string {
-    const time = new Intl.DateTimeFormat(this.pane.locale(), {
+    return this.text('date.time', { time: this.clock(value) });
+  }
+
+  /** Only the digits, for a column of times (S35): `00:59`. */
+  clock(value: DateInput): string {
+    return new Intl.DateTimeFormat(this.pane.locale(), {
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23',
     }).format(toDate(value));
-    return this.text('date.time', { time });
   }
 
   /** `Samstag` / `Saturday`. */

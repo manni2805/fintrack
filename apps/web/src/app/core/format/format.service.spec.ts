@@ -282,6 +282,25 @@ describe('FormatService', () => {
     });
   });
 
+  describe('megabytes', () => {
+    it.each([
+      [0, '0 MB', '0 MB'],
+      [8_123_456, '8,1 MB', '8.1 MB'],
+      [9_949_999, '9,9 MB', '9.9 MB'],
+      [10_400_000, '10 MB', '10 MB'],
+      [48_300_000, '48 MB', '48 MB'],
+      [1_536_000_000, '1.536 MB', '1,536 MB'],
+      [12_300_000_000, '12 GB', '12 GB'],
+    ])('shows %i bytes in decimal units', (bytes, german, english) => {
+      const format = setup('de');
+      // Which space stands before the unit is up to the browser.
+      const shown = () => format.megabytes(bytes).replace(/\s/g, ' ');
+      expect(shown()).toBe(german);
+      TestBed.inject(LanguageService).use('en');
+      expect(shown()).toBe(english);
+    });
+  });
+
   describe('date', () => {
     it.each<[AppLang, string, 'short' | 'long', string]>([
       ['de', '2026-11-28', 'short', '28. Nov.'],
@@ -411,6 +430,7 @@ describe('FormatService', () => {
       ['relativeDay (date)', (f) => f.relativeDay('2026-12-01'), '1. Dezember', '1 December'],
       ['due', (f) => f.due('2026-12-23'), 'noch 15 Tage', '15 days left'],
       ['time', (f) => f.time(new Date(2026, 11, 8, 0, 59)), '00:59 Uhr', '00:59'],
+      ['clock', (f) => f.clock(new Date(2026, 11, 8, 0, 59)), '00:59', '00:59'],
     ])('%s updates after a language switch', (_, read, german, english) => {
       const format = setup('de');
       const text = computed(() => read(format));

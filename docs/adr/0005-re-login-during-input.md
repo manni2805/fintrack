@@ -36,6 +36,8 @@ Added on 2026-12-15 for deleting the user account ([B26](../reference/screens/B2
 
 Signing in again proves who sits there, not that they still want to delete the account, or to leave or dissolve the household: the dialog asks for a password to keep an input, it does not name the deletion, and time may have passed. So D02 opens as for every other request, but afterwards the request is not repeated. The sheet of B26 is still open and says in one sentence that the user is signed in again and that the account is not deleted yet; the user presses the button again. The password stays in the memory of the form as before. A one-time code is cleared, because the sign-in may have used it up. On S13 a toast says that the user is signed in again and still a member, or, if the household would have been deleted, that it still exists; the action starts again in the menu, with its question.
 
+The administrator's actions on other accounts and the transfer of the role ([ADR 0030](0030-instance-administration.md)) are not repeated either.
+
 In the web app the request carries the context token `NO_REPLAY`: the interceptor opens the dialog, and the caller gets the `401` once the same user is signed in. Requests that only save an input keep the rule above. So does deleting a money account or a savings goal, which is one record and not everything a person or a household has entered.
 
 ## More information

@@ -465,6 +465,31 @@ body {
   white-space: normal;
 }
 
+/* Choice list (building-blocks/choice-list): rows of a list with a native radio in each. */
+ft-choice-list {
+  display: block;
+}
+
+/* The label covers its whole row, so that a tap anywhere chooses it. */
+.ft-choice-label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+/* The radio is not visible, its row shows the focus: inward, because the list clips it. */
+.ft-choice:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* The explanation is read here and nowhere else: all of it, not Pane's two lines. */
+.ft-choice .pn-row-sub {
+  display: block;
+  overflow: visible;
+}
+
 /* Text for screen readers only. */
 .ft-visually-hidden {
   position: absolute;
@@ -633,9 +658,39 @@ h1[tabindex='-1']:focus-visible {
   }
 }
 
-/* S30–S32: the content between the states of an admin page stands in the page with the page's gap. */
+/* S30–S35: the content between the states of an admin page stands in the page with the page's gap. */
 ft-admin-state {
   display: contents;
+}
+
+/* Names of variables, files and commands in the administration: in one piece. */
+.ft-code {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+/* S34: an address stands below its title if both do not fit side by side. Without this Pane gives it
+   45 % of the row and breaks it in the middle of a word; now only one longer than the row breaks. */
+.ft-address-row > .pn-row {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.ft-address-row .pn-row-text {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+.ft-address-row .pn-row-value {
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.ft-test-mail {
+  margin-top: var(--space-4);
+}
+
+.ft-status-intro {
+  margin: 0;
+  color: var(--ink-muted);
 }
 
 /* S31: a person in the list. The avatar fills Pane's tile, the name and the last
@@ -647,7 +702,8 @@ ft-admin-state {
   width: 100%;
   height: 100%;
 }
-.ft-user-row .pn-row-sub {
+.ft-user-row .pn-row-sub,
+.ft-row-sub-wrap .pn-row-sub {
   display: block;
   overflow: visible;
 }
@@ -668,6 +724,42 @@ ft-admin-state {
   flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: var(--space-1);
+}
+
+/* B38: the question of a step in a sheet, and avatar and name of a person who cannot be chosen. The
+   reason next to them keeps its full contrast. */
+.ft-step-question {
+  margin: 0;
+}
+.ft-unavailable {
+  opacity: var(--opacity-disabled);
+}
+
+/* S35: what happened and to whom always wraps, however long the name is. */
+.ft-log-row .pn-row-sub {
+  display: block;
+  overflow: visible;
+}
+/* Side by side from the width at which none of the events is cut. */
+.ft-log-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-3);
+}
+/* The digits of the times stand below each other. */
+.ft-log-row .pn-row-value {
+  font-variant-numeric: tabular-nums;
+}
+.ft-log-note {
+  margin: 0;
+}
+
+/* B37: an address and the identifier of the action get more of the row than Pane's 45 %. */
+.ft-log-code-row .pn-row-value {
+  max-width: 65%;
+}
+.ft-log-identifier {
+  font-family: var(--font-mono);
 }
 
 /* Signed-in pages (features/more, profile, settings): sections below the nav bar. */
@@ -748,6 +840,11 @@ ft-admin-state {
 
 .ft-form > p {
   margin: 0;
+}
+
+/* A08: the icon of the administration above the title. */
+.ft-setup-done-icon {
+  color: var(--accent);
 }
 
 .ft-auth-brand {
@@ -895,7 +992,7 @@ ft-admin-state {
   text-align: center;
 }
 
-/* B34: a link reads from the left. */
+/* B34, B35: a link reads from the left. */
 .ft-link-card {
   text-align: start;
 }

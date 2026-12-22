@@ -37,6 +37,8 @@ describe('FinTrack icons', () => {
     ['plus', '"+" in the header'],
     ['more', '"…" More actions'],
     ['sliders', 'S30 administration'],
+    ['server', 'S34 status'],
+    ['user-plus', 'S30 sign-up'],
   ])('resolve %s, named by the specification (%s)', (name) => {
     expect(resolves(name)).toBe(true);
   });

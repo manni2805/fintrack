@@ -25,7 +25,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 **Setup**
 
 - While no user exists, every page of the web app redirects to the setup page (A00); `GET /api/config` reports `setupRequired: true`.
-- `POST /api/setup` creates the first user and its private household, signs it in and records `instance_settings.setup_completed_at` and `admin_user_id` (until 2026-12-22 the mark `is_instance_admin` on the user). It runs in one transaction with a lock on `instance_settings`; a second request after a user exists answers 409 `SETUP_ALREADY_COMPLETED`. Afterwards the endpoint is closed for good.
+- `POST /api/setup` creates the first user and its private household, signs it in and records `instance_settings.setup_completed_at` and `admin_user_id` (until 2026-12-22 the mark `is_instance_admin` on the user). It runs in one transaction with a lock on `instance_settings`; a second request after a user exists answers 409 `SETUP_ALREADY_COMPLETED`. Afterwards the endpoint is closed for good. The app then says once what the role means and lets the administrator choose the registration mode ([A08](../reference/screens/A08-you-are-the-administrator.md)).
 - No one-time code. **Risk:** whoever reaches a fresh instance first becomes its admin. The self-hosting guide tells the self-hoster to finish the setup before the instance is reachable by others (for example before opening the reverse proxy or port forwarding). Listed in [arc42 §11](../architecture/11-risks.md).
 
 **Registration mode**
@@ -34,7 +34,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 - `open`: anyone can sign up (A02).
 - `invite`: sign-up only with an **app invitation** created by the instance admin, or with a household invitation while `household_invite_signup` is on (below). The invitation link opens A05.
 - `closed`: no sign-up, except with a household invitation while `household_invite_signup` is on.
-- `GET /api/config` reports the mode so A01 can hide "Create account".
+- `GET /api/config` reports the mode so A01 can hide "Create account". A01 and A03 say what the mode means, but not that `household_invite_signup` may be on.
 
 **Sign-in**
 
@@ -78,6 +78,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 - `GET /api/admin/invitations` lists the open ones, those of the CLI too, without a link: only its hash is stored.
 - `DELETE /api/admin/invitations/:invitationId` withdraws an open one, in every mode. Withdrawing and signing up are conditional updates of the same row, so at the same moment exactly one of them succeeds. If the sign-up wins, the administrator gets `404`.
 - An address that has an account already is not reported at the creation. The sign-up says so to the person.
+- Screens: [S33](../reference/screens/S33-sign-up.md) (settings and open invitations), [B35](../reference/screens/B35-create-invitation.md) and [B36](../reference/screens/B36-open-invitation.md).
 
 ### Addition: changing the settings (2026-12-22)
 

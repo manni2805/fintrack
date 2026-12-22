@@ -1,9 +1,19 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
+  AdminInvitation,
+  AdminInvitationCreateRequest,
+  AdminLogGroup,
+  AdminLogPage,
+  AdminOverview,
   AdminPasswordLink,
+  AdminRegistration,
+  AdminRegistrationUpdateRequest,
+  AdminStatus,
+  AdminTransferRequest,
   AdminUserInfo,
   AdminUserSummary,
+  CreatedAdminInvitation,
   IdentityProofRequest,
 } from '@fintrack/shared';
 import { ErrorCode } from '@fintrack/shared/error-code';
@@ -13,9 +23,27 @@ import { NO_REPLAY } from '../api/skip-relogin';
 import { SessionService } from '../auth/session.service';
 
 const USERS = '/api/admin/users';
+const REGISTRATION = '/api/admin/registration';
+const OVERVIEW = '/api/admin/overview';
+const STATUS = '/api/admin/status';
+const TEST_MAIL = '/api/admin/test-mail';
+const INVITATIONS = '/api/admin/invitations';
+const LOG = '/api/admin/audit-events';
+const TRANSFER = '/api/admin/transfer';
+
+/** Which events of the log to read. */
+export interface AdminLogQuery {
+  group?: AdminLogGroup | null;
+  /** Who did it, or whom it is about. */
+  userId?: string | null;
+  cursor?: string | null;
+}
+
+/** For a change: after D02 the administrator decides again. */
+const once = () => ({ context: new HttpContext().set(NO_REPLAY, true) });
 
 /**
- * The administration of the instance (ADR 0030, S31, S32, B34). Nothing is kept here or on the
+ * The administration of the instance (ADR 0030, S30–S35, B34–B36, B38). Nothing is kept here or on the
  * device: names, addresses and a password link go straight to the page or sheet that shows them.
  *
  * - A `403 FORBIDDEN` means that the role has gone to somebody else, or that it was the own account:
@@ -28,6 +56,31 @@ const USERS = '/api/admin/users';
 export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
+
+  /** S30: the numbers and notes of the start page. */
+  overview(): Promise<AdminOverview> {
+    return this.ask(this.http.get<AdminOverview>(OVERVIEW));
+  }
+
+  /** S34: whether FinTrack is set up correctly. */
+  status(): Promise<AdminStatus> {
+    return this.ask(this.http.get<AdminStatus>(STATUS));
+  }
+
+  /** S34: a mail to the own address. The answer waits for the mail server, up to 20 seconds. */
+  async sendTestMail(): Promise<void> {
+    await this.ask(this.http.post<null>(TEST_MAIL, null, once()));
+  }
+
+  /** S35: the newest events, or those after a `cursor` of the API; what is `null` filters nothing. */
+  log({ group, userId, cursor }: AdminLogQuery = {}): Promise<AdminLogPage> {
+    const params = {
+      ...(group && { group }),
+      ...(userId && { userId }),
+      ...(cursor && { cursor }),
+    };
+    return this.ask(this.http.get<AdminLogPage>(LOG, { params }));
+  }
 
   /** S31: every account of the instance. */
   users(): Promise<AdminUserSummary[]> {
@@ -67,10 +120,38 @@ export class AdminService {
     return this.change(id, 'deletion', proof);
   }
 
+  /** S33: who can create an account. */
+  registration(): Promise<AdminRegistration> {
+    return this.ask(this.http.get<AdminRegistration>(REGISTRATION));
+  }
+
+  updateRegistration(change: AdminRegistrationUpdateRequest): Promise<AdminRegistration> {
+    return this.ask(this.http.patch<AdminRegistration>(REGISTRATION, change, once()));
+  }
+
+  /** S33: the open invitations to this FinTrack, without their links. */
+  invitations(): Promise<AdminInvitation[]> {
+    return this.ask(this.http.get<AdminInvitation[]>(INVITATIONS));
+  }
+
+  /** B35: its link is only in this answer. */
+  createInvitation(invitation: AdminInvitationCreateRequest): Promise<CreatedAdminInvitation> {
+    return this.ask(this.http.post<CreatedAdminInvitation>(INVITATIONS, invitation, once()));
+  }
+
+  /** B36. */
+  async withdrawInvitation(id: string): Promise<void> {
+    await this.ask(this.http.delete(`${INVITATIONS}/${encodeURIComponent(id)}`, once()));
+  }
+
+  /** B38: the answer brings a new session, which `AdminTransfer` takes over. */
+  async transfer(request: AdminTransferRequest): Promise<void> {
+    await this.ask(this.http.post(TRANSFER, request, once()));
+  }
+
   private change<T = void>(id: string, action: string, body: object | null = null): Promise<T> {
-    const context = new HttpContext().set(NO_REPLAY, true);
     const url = `${USERS}/${encodeURIComponent(id)}/${action}`;
-    return this.ask(this.http.post<T>(url, body, { context }));
+    return this.ask(this.http.post<T>(url, body, once()));
   }
 
   private async ask<T>(request: Observable<T>): Promise<T> {
