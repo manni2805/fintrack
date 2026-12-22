@@ -288,7 +288,7 @@ Implemented: the savings goals, the savings rates, the bookings with their cycle
 - **Edit** changes only the fields sent, with the rules of creating. `dueDate: null` removes the date; `null` in any other field is refused. Who gets `accountId: null` leaves the field out.
 - **Delete** → `204`, without undo.
 - `404 NOT_FOUND` for a goal that is missing, in another household or hidden because goals are not shared; `403 FORBIDDEN` for a visible goal the user may not change. Changes of goals are not in the audit log.
-- **Cycles** `GET /api/goals/:id/cycles` → plain array of the completed cycles, newest first: `{ cycleNo, dueDate, paidOutCents, endedOn, bookingCount }`. The current cycle is not in it.
+- **Cycles** `GET /api/goals/:id/cycles` → plain array of the completed cycles, newest first: `{ cycleNo, dueDate, paidOutCents, endedOn, payoutBookingId, bookingCount }`. `payoutBookingId` is the withdrawal that completed the cycle: the only booking of a completed cycle that can be deleted (below). The current cycle is not in it.
 
 Savings rates ([data model](data-model.md#rate-savings-rate)) need `rates.read` to read and `rates.write` to create, edit and end, and the goal visible (`goals.read`), because the answers carry it. Without `rates.read` every rate path answers `404`; a viewer who can see the rates gets `403` on the writes. Rates are not in the audit log.
 

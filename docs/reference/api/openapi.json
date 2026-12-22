@@ -9238,6 +9238,11 @@
             "format": "date",
             "description": "The booking date of the payout that completed it."
           },
+          "payoutBookingId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "That payout. Deleting it reopens the cycle, if it is the last completed one and the current cycle has no bookings; no other booking of a completed cycle can be deleted."
+          },
           "bookingCount": {
             "type": "integer",
             "minimum": 1,
@@ -9249,6 +9254,7 @@
           "dueDate",
           "paidOutCents",
           "endedOn",
+          "payoutBookingId",
           "bookingCount"
         ]
       },

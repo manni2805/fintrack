@@ -24,6 +24,13 @@ export class GoalCycleDto implements GoalCycleInfo {
   @ApiProperty({ format: 'date', description: 'The booking date of the payout that completed it.' })
   endedOn!: string;
 
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'That payout. Deleting it reopens the cycle, if it is the last completed one and the current cycle has no bookings; no other booking of a completed cycle can be deleted.',
+  })
+  payoutBookingId!: string;
+
   @ApiProperty({ type: 'integer', minimum: 1, description: 'The bookings of the cycle.' })
   bookingCount!: number;
 }

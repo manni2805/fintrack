@@ -117,10 +117,13 @@ describe('completed cycles', () => {
       expect((await cycles('viewer', goal)).body).toEqual([]);
       await seedBooking(t.app, hid, goal, { amountCents: 300, bookingDate: '2026-10-01' });
       await seedBooking(t.app, hid, goal, { amountCents: 900, deletedAt: t.clock.now() });
-      await book(goal, { amountCents: 300, bookingDate: '2026-10-20' });
+      const payout = async (values: Partial<BookingCreateRequest>) =>
+        ((await book(goal, values)).body as WriteBody).booking.id;
+      const first = await payout({ amountCents: 300, bookingDate: '2026-10-20' });
       await seedBooking(t.app, hid, goal, { amountCents: 800 });
       await book(goal, { amountCents: 100 });
-      await book(goal, { amountCents: 700 });
+      // Only the withdrawal that took the last of the money completed the cycle.
+      const second = await payout({ amountCents: 700 });
       // The current cycle is not completed.
       await seedBooking(t.app, hid, goal, { amountCents: 50 });
       const response = await cycles('viewer', goal);
@@ -131,6 +134,7 @@ describe('completed cycles', () => {
           dueDate: '2026-11-30',
           paidOutCents: 800,
           endedOn: '2026-12-14',
+          payoutBookingId: second,
           bookingCount: 3,
         },
         {
@@ -138,6 +142,7 @@ describe('completed cycles', () => {
           dueDate: '2026-10-31',
           paidOutCents: 300,
           endedOn: '2026-10-20',
+          payoutBookingId: first,
           bookingCount: 2,
         },
       ]);
