@@ -20,15 +20,14 @@ import { ErrorCode } from '@fintrack/shared/error-code';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
-import { PnCard } from '@manni2805/pane/card';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
-import { PnRadioGroup } from '@manni2805/pane/radio-group';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnSwitch } from '@manni2805/pane/switch';
 import { PnToast } from '@manni2805/pane/toast';
+import { ChoiceList } from '../../building-blocks/choice-list/choice-list';
 import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
@@ -70,18 +69,17 @@ interface SignUp {
   selector: 'ft-registration-page',
   imports: [
     AdminState,
+    ChoiceList,
     CreateInvitationSheet,
     NotificationBell,
     OpenInvitationSheet,
     PageHeader,
     PnBanner,
     PnButton,
-    PnCard,
     PnEmptyState,
     PnIconGroup,
     PnList,
     PnListRow,
-    PnRadioGroup,
     PnSectionHeader,
     PnSwitch,
     TranslocoDirective,
@@ -111,19 +109,14 @@ interface SignUp {
                 {{ t(failed.message.key, failed.message.params) }}
               </pn-banner>
             }
-            <section>
-              <pn-section-header [title]="t('admin.registration.who')" />
-              <pn-card>
-                <pn-radio-group
-                  [label]="t('admin.registration.who')"
-                  [options]="modes()"
-                  [value]="settings.registrationMode"
-                  [disabled]="busy() || !online()"
-                  [attr.aria-describedby]="online() ? null : 'ft-registration-offline'"
-                  (valueChange)="chooseMode($event)"
-                />
-              </pn-card>
-            </section>
+            <ft-choice-list
+              [label]="t('admin.registration.who')"
+              [options]="modes()"
+              [value]="settings.registrationMode"
+              [disabled]="busy() || !online()"
+              [describedBy]="online() ? null : 'ft-registration-offline'"
+              (valueChange)="save({ registrationMode: $event })"
+            />
             @let closed = settings.registrationMode === 'closed';
             @if (!closed || invitations().length > 0) {
               <section class="ft-stack">
@@ -251,12 +244,11 @@ export class RegistrationPage {
 
   protected readonly modes = computed(() => {
     this.language.lang();
-    const t = (key: string, params = {}) =>
-      this.transloco.translate<string>(`admin.registration.${key}`, params);
+    const t = (key: string) => this.transloco.translate<string>(`admin.registration.${key}`);
     const household = this.shown()?.householdInviteSignup;
     return MODES.map((mode) => {
       const text = t(`text.${mode === 'closed' && household ? 'closedHousehold' : mode}`);
-      return { value: mode, label: t('choice', { mode: t(`mode.${mode}`), text }) };
+      return { value: mode, label: t(`mode.${mode}`), text };
     });
   });
 
@@ -270,11 +262,6 @@ export class RegistrationPage {
       arrival.destroy();
       if (settings.registrationMode !== 'closed') untracked(() => this.creating.set(true));
     });
-  }
-
-  protected chooseMode(value: string | undefined): void {
-    const registrationMode = MODES.find((mode) => mode === value);
-    if (registrationMode) void this.save({ registrationMode });
   }
 
   protected readonly retry = (): void => {
