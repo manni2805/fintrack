@@ -15,6 +15,7 @@ import { MfaCodeLimiter } from './mfa/mfa-code-limiter.js';
 import { MfaPolicyService } from './mfa/mfa-policy.service.js';
 import { MfaSignInController } from './mfa/mfa-sign-in.controller.js';
 import { MfaSignInService } from './mfa/mfa-sign-in.service.js';
+import { SecondFactorReset } from './mfa/second-factor-reset.service.js';
 import { SecondFactorService } from './mfa/second-factor.service.js';
 import { TotpStartupCheck } from './mfa/totp-startup-check.js';
 import { TotpSecretCipher } from './mfa/totp-secret-cipher.js';
@@ -59,6 +60,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
     },
     MfaPolicyService,
     SecondFactorService,
+    SecondFactorReset,
     MfaCodeLimiter,
     MfaCodeCheck,
     MfaSignInService,
@@ -88,6 +90,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
     PasswordResetLinks,
     MfaPolicyService,
     SecondFactorService,
+    SecondFactorReset,
     IdentityProof,
     SignInCompletionService,
     SessionService,

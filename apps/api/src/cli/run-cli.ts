@@ -7,9 +7,7 @@ import {
   type CreatedResetLink,
   PasswordResetLinks,
 } from '../auth/password/password-reset-links.js';
-import { removeSecondFactor } from '../auth/mfa/remove-second-factor.js';
-import { endSessionsOfUser } from '../auth/session/end-sessions.js';
-import { lockUser } from '../auth/sign-in/lock-user.js';
+import { SecondFactorReset } from '../auth/mfa/second-factor-reset.service.js';
 import type { Clock } from '../common/clock.js';
 import { ConfigError, type DatabaseConfig } from '../config/app-config.js';
 import { createDataSourceOptions } from '../database/data-source-options.js';
@@ -234,30 +232,15 @@ async function resetLink(
   return 0;
 }
 
-/**
- * For a user who lost the phone and the recovery codes. The password stays: whoever signs in next
- * still needs it, and sets up a new second factor where it is required.
- */
 async function mfaReset(
   userId: string,
   dataSource: DataSource,
   audit: AuditService,
   io: CliIo,
 ): Promise<number> {
-  const endedSessions = await dataSource.transaction(async (manager) => {
-    await lockUser(userId, manager);
-    if (!(await removeSecondFactor(userId, manager))) return null;
-    const ended = await endSessionsOfUser(userId, manager);
-    await audit.record(
-      {
-        action: 'auth.mfa.reset',
-        target: { type: 'app_user', id: userId },
-        meta: { origin: 'cli', endedSessions: ended },
-      },
-      manager,
-    );
-    return ended;
-  });
+  const endedSessions = await dataSource.transaction((manager) =>
+    new SecondFactorReset(audit).reset(userId, { origin: 'cli' }, manager),
+  );
   if (endedSessions === null) {
     io.err('This account has no second factor. Nothing was changed.');
     return 1;
