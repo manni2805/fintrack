@@ -1,9 +1,13 @@
-import type { HouseholdAction } from '@fintrack/shared';
 import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { signedInSessionOf } from '../../auth/session/auth.guard.js';
-import { HOUSEHOLD_ACTION, HouseholdAccess, attachHousehold } from './household-access.js';
+import {
+  HOUSEHOLD_ACTION,
+  HouseholdAccess,
+  type HouseholdActions,
+  attachHousehold,
+} from './household-access.js';
 
 /**
  * Global guard for every route with a `:hid` parameter (ADR 0011). It runs after the session and
@@ -24,19 +28,19 @@ export class HouseholdGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== 'http') return true;
     const request = context.switchToHttp().getRequest<Request>();
-    const action = this.reflector.getAllAndOverride<HouseholdAction | undefined>(HOUSEHOLD_ACTION, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const actions = this.reflector.getAllAndOverride<HouseholdActions | undefined>(
+      HOUSEHOLD_ACTION,
+      [context.getHandler(), context.getClass()],
+    );
     const householdId = (request.params as Record<string, string | undefined>)['hid'];
     if (householdId === undefined) {
-      if (action !== undefined) throw new Error('@HouseholdAction() on a route without :hid');
+      if (actions !== undefined) throw new Error('@HouseholdAction() on a route without :hid');
       return true;
     }
-    if (action === undefined) throw new Error('A :hid route needs @HouseholdAction()');
+    if (actions === undefined) throw new Error('A :hid route needs @HouseholdAction()');
     const session = signedInSessionOf(request);
     if (session === undefined) throw new Error('A :hid route cannot be public');
-    attachHousehold(request, await this.access.require(session.userId, householdId, action));
+    attachHousehold(request, await this.access.require(session.userId, householdId, actions));
     return true;
   }
 }

@@ -81,6 +81,11 @@ export interface RateInfo {
   endedAt: string | null;
   /** How many due dates were booked. */
   executedCount: number;
+  /**
+   * `YYYY-MM-DD`: the last due date the server booked, or `null` before the first one. It stays when
+   * that booking is moved, edited or deleted, and when the rate ends; no date up to it is booked again.
+   */
+  lastRunOn: string | null;
   /** The sum of the bookings of the rate that are not deleted. */
   bookedCents: number;
   /** `YYYY-MM-DD` of the next deposit, or `null` once the rate ended or no date is left. */

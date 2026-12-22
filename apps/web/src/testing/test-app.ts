@@ -21,6 +21,7 @@ import type {
   MfaStatusResponse,
   NotificationListResponse,
   OverviewResponse,
+  RateInfo,
   SessionInfo,
 } from '@fintrack/shared';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -73,6 +74,11 @@ export interface TestAppOptions {
    */
   years?: number[] | 'backend';
   /**
+   * What the API answers for the savings rates of a household, which S08 reads for its filter (none by
+   * default). With `backend` the spec answers the request itself.
+   */
+  rates?: RateInfo[] | 'backend';
+  /**
    * What the API answers for the overview, which the start page S01 reads whenever a spec signs in or
    * leaves for the start page (nothing shared by default). With `backend` the spec answers it itself.
    */
@@ -95,6 +101,7 @@ const NOTHING_SHARED: OverviewResponse = {
 
 const ACCOUNTS_URL = /^\/api\/households\/[^/]+\/accounts$/;
 const YEARS_URL = /^\/api\/households\/[^/]+\/bookings\/years$/;
+const RATES_URL = /^\/api\/households\/[^/]+\/rates$/;
 const OVERVIEW_URL = /^\/api\/households\/[^/]+\/overview$/;
 const NOTIFICATIONS_URL = /^\/api\/notifications$/;
 const NO_NOTIFICATIONS: NotificationListResponse = { items: [], unreadCount: 0 };
@@ -117,6 +124,7 @@ export function provideTestApp(options: TestAppOptions = {}): (Provider | Enviro
         apiInterceptor,
         ...answering(ACCOUNTS_URL, options.accounts ?? []),
         ...answering(YEARS_URL, options.years ?? []),
+        ...answering(RATES_URL, options.rates ?? []),
         ...answering(OVERVIEW_URL, options.overview ?? NOTHING_SHARED),
         ...answering(NOTIFICATIONS_URL, options.notifications ?? NO_NOTIFICATIONS),
       ]),

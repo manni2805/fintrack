@@ -3,7 +3,7 @@ import type { BookingInfo, GoalInfo } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane/toast';
 import { GOAL_ID, NOW, SAVINGS_ID, accountInfo, goalInfo } from '../../../testing/accounts';
 import { openList, someBookings } from '../../../testing/booking-list';
-import { cycleInfo } from '../../../testing/goals';
+import { cycleInfo, rateInfo } from '../../../testing/goals';
 import { PRIVATE_ID } from '../../../testing/households';
 import {
   click,
@@ -20,13 +20,19 @@ import { COARSE_POINTER } from './file-delivery';
 
 const LIST = `/api/households/${PRIVATE_ID}/bookings`;
 const EXPORT = `${LIST}/export`;
+const ENDED = '0193c000-0000-7000-8000-0000000000c3';
 const GOAL = `/api/goals/${GOAL_ID}`;
 
 describe('the export icon of S08 and S04', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        ...provideTestApp({ routes, accounts: [accountInfo()], years: 'backend' }),
+        ...provideTestApp({
+          routes,
+          accounts: [accountInfo()],
+          years: 'backend',
+          rates: [rateInfo(), rateInfo({ id: ENDED, amountCents: 2_000, status: 'ended' })],
+        }),
         { provide: CLOCK, useValue: () => NOW },
         { provide: COARSE_POINTER, useValue: false },
       ],
@@ -88,6 +94,27 @@ describe('the export icon of S08 and S04', () => {
         'Savings goal: Urlaub Portugal',
         'Type: Paid in',
       ]);
+    });
+
+    it('takes the savings rates along, named as in the filter', async () => {
+      const chosen = `rateId=${rateInfo().id}&rateId=${ENDED}&`;
+      const { root, refresh } = await openList(
+        `?rate=${rateInfo().id}&rate=${ENDED}`,
+        chosen,
+        someBookings(2),
+      );
+      exportIcon(root)?.click();
+      await refresh();
+      await answerCount(refresh, `${chosen}page=1&pageSize=1`);
+      expect(summary()).toEqual([
+        'Year: All',
+        'Month: All',
+        'Savings rate: Urlaub Portugal · €45.00 monthly, Urlaub Portugal · €20.00 monthly · Ended',
+      ]);
+      click(sheet()!, 'Download');
+      await refresh();
+      const { request } = http().expectOne(({ url }) => url === EXPORT);
+      expect(request.params.getAll('rateId')).toEqual([rateInfo().id, ENDED]);
     });
 
     it('is not there without any transaction, like the filters', async () => {

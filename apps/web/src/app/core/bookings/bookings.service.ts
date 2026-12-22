@@ -48,7 +48,7 @@ function attachmentName(disposition: string | null): string | null {
 
 /**
  * Which bookings a list shows, with the names of the API: a booking matches one of the values of every
- * filter that is there. The API answers 404 to an account or a goal it does not know, and `cycleNo`
+ * filter that is there. The API answers 404 to an account, a goal or a savings rate it does not know, and `cycleNo`
  * needs exactly one goal.
  */
 export interface BookingFilter {
@@ -56,6 +56,7 @@ export interface BookingFilter {
   month?: readonly number[];
   accountId?: readonly string[];
   goalId?: readonly string[];
+  rateId?: readonly string[];
   cycleNo?: number;
   type?: BookingType;
 }
