@@ -80,7 +80,7 @@ describe('NotificationLink', () => {
     await answerRead();
     await opening;
     expect(router().url).toBe(`/goals/${GOAL_ID}`);
-    expect(state()).toMatchObject({ goalsUrl: '/notifications' });
+    expect(state()).toMatchObject({ fromPage: true });
   });
 
   it('opens an account (S07), whose Back leads to S18', async () => {
@@ -89,7 +89,7 @@ describe('NotificationLink', () => {
     await answerRead();
     await opening;
     expect(router().url).toBe(`/accounts/${ACCOUNT_ID}`);
-    expect(state()).toMatchObject({ accountsUrl: '/notifications' });
+    expect(state()).toMatchObject({ fromPage: true });
   });
 
   describe('of a tax exemption order (S10)', () => {

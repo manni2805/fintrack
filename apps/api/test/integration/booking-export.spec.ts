@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { ErrorCode } from '@fintrack/shared';
 import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ExclusiveSlot } from '../../src/bookings/export/exclusive-slot.js';
+import type { ExclusiveSlot } from '../../src/common/exclusive-slot.js';
 import { PDF_RENDER_SLOT } from '../../src/bookings/export/pdf-slot.js';
 import { uuidv7 } from '../../src/common/uuid.js';
 import { pdfContent } from '../pdf-text.js';

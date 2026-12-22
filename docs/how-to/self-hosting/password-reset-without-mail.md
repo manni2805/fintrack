@@ -48,6 +48,7 @@ A new password does not remove a second factor. If the person also lost the phon
 | Exit code `2` and the usage text                       | Wrong command, option or e-mail address; check the spelling. `docker compose exec api node dist/cli.js help` lists the commands.     |
 | `Invalid configuration:` with a list of variables      | The `api` container lacks `APP_URL` or a `DATABASE_*` variable; see the [configuration reference](../../reference/configuration.md). |
 | `Failed: The database schema is not up to date: …`     | The migrations of this release have not run: `docker compose up -d` runs them before the API starts.                                 |
+| `Failed: The database is newer than this version of …` | An older version runs on the database of a newer one; see [Go back to the version before](update.md#go-back-to-the-version-before).  |
 | `Failed:` with an error name                           | The database is not reachable; check `docker compose ps` and `docker compose logs postgres`.                                         |
 | The person sees “Link expired” or “Invitation invalid” | The link was used, expired or replaced by a newer one. Create a new one.                                                             |
 

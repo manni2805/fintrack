@@ -237,6 +237,39 @@ describe('ThemeService', () => {
     });
   });
 
+  describe('the colour around the page (theme-color)', () => {
+    /** Pane's page background from its tokens, which the test page has loaded. */
+    const background = () => getComputedStyle(root).getPropertyValue('--bg').trim();
+    let meta: HTMLMetaElement;
+
+    beforeEach(() => {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.append(meta);
+    });
+    afterEach(() => meta.remove());
+
+    it.each(['light', 'dark'] as const)('is the background of Pane when %s is chosen', (choice) => {
+      const theme = setup({ systemDark: choice === 'light' });
+      theme.init();
+      theme.setTheme(choice);
+      expect(attributes().theme).toBe(choice);
+      expect(background()).toMatch(/^#[0-9a-f]{6}$/);
+      expect(meta.content).toBe(background());
+    });
+
+    it('follows the system and the account', () => {
+      const theme = setup({ systemDark: false });
+      theme.init();
+      const light = meta.content;
+      system.flip(true);
+      expect(meta.content).toBe(background());
+      expect(meta.content).not.toBe(light);
+      theme.useAccountAppearance({ theme: 'light' });
+      expect(meta.content).toBe(light);
+    });
+  });
+
   describe("the user's choice on this device", () => {
     it.each<['system' | 'light' | 'dark', boolean, string]>([
       ['dark', false, 'dark'],

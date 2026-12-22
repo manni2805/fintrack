@@ -1,5 +1,6 @@
 import { Account } from '../accounts/account.entity.js';
 import { AuditEvent } from '../audit/audit-event.entity.js';
+import { BankLogo } from '../banks/bank-logo.entity.js';
 import { Booking } from '../bookings/booking.entity.js';
 import { GoalCycle } from '../bookings/goal-cycle.entity.js';
 import { ExemptionHolder } from '../exemption/exemption-holder.entity.js';
@@ -28,6 +29,7 @@ export const entities = [
   AppInvitation,
   AppUser,
   AuditEvent,
+  BankLogo,
   Booking,
   ExemptionHolder,
   Goal,

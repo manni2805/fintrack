@@ -20,7 +20,7 @@ import {
   WITHDRAWAL_EXCEEDS_SAVED,
   isErrorCode,
 } from '@fintrack/shared';
-import { ApiError } from './api-error';
+import { ApiError, isUnanswered } from './api-error';
 
 /** A translation key with its parameters: `t(message.key, message.params)`. */
 export interface Message {
@@ -78,7 +78,7 @@ function waitingTime(seconds: number): { unit: 'seconds' | 'minutes' | 'hours'; 
  */
 export function errorMessage(error: unknown): Message {
   if (!(error instanceof ApiError)) return { key: 'errors.code.INTERNAL_ERROR', params: {} };
-  if (error.status === 0) return { key: 'errors.network', params: {} };
+  if (isUnanswered(error)) return { key: 'errors.network', params: {} };
   if (error.code === ErrorCode.RATE_LIMITED) {
     const seconds = error.retryAfterSeconds;
     if (seconds === null) return { key: 'errors.rateLimitedLater', params: {} };

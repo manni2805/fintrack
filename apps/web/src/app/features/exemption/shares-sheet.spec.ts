@@ -175,7 +175,7 @@ describe('B33 show in households', () => {
       await settle();
       lost(PUT);
       await settle();
-      http().expectOne(SHARES_URL).error(new ProgressEvent('error'));
+      failWith(SHARES_URL, 500, ErrorCode.INTERNAL_ERROR);
       await refresh();
       // Never “off” while the household may still see it.
       expect(isOn(sheet)).toBe(true);

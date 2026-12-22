@@ -2,6 +2,7 @@
 import { type Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { MfaEnrolmentResponse, MfaStatusResponse } from '@fintrack/shared';
+import { NEVER } from 'rxjs';
 import { PnToast } from '@manni2805/pane/toast';
 import { Connectivity } from '../app/core/network/connectivity';
 import { LanguageService } from '../app/i18n/language.service';
@@ -49,8 +50,18 @@ export function setUpStepTest() {
   const online = signal(true);
   const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
   vi.stubGlobal('navigator', { clipboard: { writeText } });
+  const connectivity: Partial<Connectivity> = {
+    online,
+    network: online,
+    reachable: signal(true),
+    answered: NEVER,
+    returned: NEVER,
+    lost: () => undefined,
+    heard: () => undefined,
+    reached: () => undefined,
+  };
   TestBed.configureTestingModule({
-    providers: [provideTestApp(), { provide: Connectivity, useValue: { online } }],
+    providers: [provideTestApp(), { provide: Connectivity, useValue: connectivity }],
   });
   TestBed.inject(LanguageService).use('en');
   return { online, writeText, toast: vi.spyOn(TestBed.inject(PnToast), 'show') };

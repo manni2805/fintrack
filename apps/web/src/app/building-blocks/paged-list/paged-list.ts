@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, type ParamMap } from '@angular/router';
+import { readAgain } from '../../core/network/read-again';
 import { WideLayout } from '../../core/layout/wide-layout';
 import type { ListPart } from '../../core/api/first-entries';
 import type { OpenedRecord, PageHistory } from '../../core/routing/page-history';
@@ -104,6 +105,7 @@ export abstract class PagedList<T extends { id: string }, F, P extends ListPart<
   );
 
   constructor() {
+    readAgain(() => this.read());
     effect(() => {
       this.request();
       untracked(() => this.read());

@@ -26,6 +26,7 @@ import { bankInitials } from '../../building-blocks/bank-logo/bank-logo';
 import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import type { Message } from '../../core/api/error-message';
+import { BanksService } from '../../core/banks/banks.service';
 import { ExemptionService } from '../../core/exemption/exemption.service';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
@@ -126,7 +127,12 @@ import type { HolderChoice } from './exemption-choice';
             @for (order of year.orders; track order.id) {
               @let bank = bankOf(order) ?? '';
               <pn-list-row [title]="bank">
-                <pn-avatar pnIcon shape="square" [initials]="initials(bank)" />
+                <pn-avatar
+                  pnIcon
+                  shape="square"
+                  [initials]="initials(bank)"
+                  [src]="logos.logoOf(order.bankKey)"
+                />
                 <span pnValue>{{ format.money(order.amountCents) }}</span>
               </pn-list-row>
             }
@@ -151,6 +157,7 @@ export class ExemptionEmpty {
   protected readonly online = inject(Connectivity).online;
   protected readonly bankOf = accountBank;
   protected readonly initials = bankInitials;
+  protected readonly logos = inject(BanksService);
 
   /** Nobody has made an order for this holder in any year. */
   protected readonly first = computed(() =>

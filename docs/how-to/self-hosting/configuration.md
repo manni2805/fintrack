@@ -24,6 +24,7 @@ FinTrack does not terminate TLS. Your reverse proxy does, and forwards to `web` 
 - **Pass:** `Host`, and `X-Forwarded-For` with the client address.
 - **Do not remove** the headers FinTrack sends: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Cache-Control`.
 - **Do not cache** responses below `/api/`.
+- **Allow request bodies of at least 2.1 MB**, for uploaded bank logos. Caddy and Traefik have no limit by default; nginx has 1 MB: set `client_max_body_size 3m;`. FinTrack itself refuses larger ones.
 - `WEB_BIND_ADDRESS` stays `127.0.0.1` when the proxy runs on the same host. Set it to an address of the host only if the proxy runs elsewhere, and then firewall the port so that only the proxy reaches it.
 
 **Client address.** Rate limits and the audit log need the real client address. `web` takes it from `X-Forwarded-For` **only** when the request comes from an address in `TRUSTED_PROXIES`; from any other peer the header is ignored, so nobody can fake an address by sending the header. `web` then passes exactly that one address to the API, which trusts only `web` ([ADR 0020](../../adr/0020-client-address-and-rate-limits.md)).
@@ -46,7 +47,7 @@ If your proxy is behind another proxy (e.g. a CDN), list both; `web` takes the r
 
 ## Registration
 
-`REGISTRATION_MODE` (`open`, `invite`, `closed`; default `invite`) and `HOUSEHOLD_INVITE_SIGNUP` (`true`/`false`; default `false`) are **initial values** ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)): FinTrack stores them in the database on the first start, and from then on they are changed in the app. Changing the variables later has no effect.
+`REGISTRATION_MODE` (`open`, `invite`, `closed`; default `invite`) and `HOUSEHOLD_INVITE_SIGNUP` (`true`/`false`; default `false`) are **initial values** ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)): FinTrack stores them in the database on the first start. Changing the variables later has no effect, and there is no page in the app to change them yet, so choose before the first start.
 
 - `open`: anyone who can reach FinTrack can create an account.
 - `invite` (recommended): new accounts only with an invitation from the instance admin; create one with `docker compose exec api node dist/cli.js invite` ([how-to](password-reset-without-mail.md#invite-a-new-user)).
@@ -82,7 +83,7 @@ To try the settings safely, point FinTrack at [Mailpit](https://mailpit.axllent.
 
 ## Pepper and its rotation
 
-The pepper (`secrets/pepper`, 32–1024 characters) is mixed into every password hash and never stored in the database ([ADR 0012](../../adr/0012-passwords-and-sessions.md)). The key that encrypts the secrets of authenticator apps is derived from it too ([ADR 0024](../../adr/0024-mfa-for-local-sign-in.md)). A database dump alone is therefore useless for cracking passwords – and **without the pepper no password works**. Back it up separately from the database dump, and restore a dump only together with the pepper (and `PEPPER_ID`) that were in use when it was made.
+The pepper (`secrets/pepper`, 32–1024 characters) is mixed into every password hash and never stored in the database ([ADR 0012](../../adr/0012-passwords-and-sessions.md)). The key that encrypts the secrets of authenticator apps is derived from it too ([ADR 0024](../../adr/0024-mfa-for-local-sign-in.md)). A database dump alone is therefore useless for cracking passwords – and **without the pepper no password works**. [Back it up](backup-and-restore.md), if you can in another place than the database dump, and restore a dump only together with the pepper (and `PEPPER_ID`) that were in use when it was made.
 
 Create it once, before the first start (the [installation guide](install.md#2-create-the-secrets) does this):
 
@@ -90,7 +91,7 @@ Create it once, before the first start (the [installation guide](install.md#2-cr
 openssl rand -base64 48 | tr -d '\n' > secrets/pepper
 ```
 
-> **A lost or changed pepper locks every user out.** FinTrack cannot detect a wrong pepper with the same `PEPPER_ID`: every sign-in simply fails. If the pepper is lost, every user needs a password reset (reset links created by the instance admin or the CLI arrive with the password-reset feature). Never replace `secrets/pepper` except as part of the rotation below.
+> **A lost or changed pepper locks every user out.** FinTrack cannot detect a wrong pepper with the same `PEPPER_ID`: every sign-in simply fails. If the pepper is lost, every user needs a password reset: create the links with the [CLI](password-reset-without-mail.md#reset-a-forgotten-password). Never replace `secrets/pepper` except as part of the rotation below.
 
 At every start the API logs how many users have a hash with a pepper id that is neither `PEPPER_ID` nor `PEPPER_PREVIOUS_ID`; those users cannot sign in until their password is reset. It logs the same for the secrets of authenticator apps; those users need a [recovery code or `mfa-reset`](two-factor-sign-in.md).
 

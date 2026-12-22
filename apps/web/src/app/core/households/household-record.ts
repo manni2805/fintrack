@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ErrorCode } from '@fintrack/shared/error-code';
 import { ApiError, toApiError } from '../api/api-error';
 import { Connectivity } from '../network/connectivity';
+import { readAgain } from '../network/read-again';
 import type { HouseholdRecord } from './household-list';
 import { HouseholdsService } from './households.service';
 
@@ -51,6 +52,7 @@ export class HouseholdRecordPage<T extends HouseholdRecord, P> {
 
   constructor(private readonly source: RecordSource<T, P>) {
     this.destroyRef.onDestroy(() => this.loads++);
+    readAgain(() => void this.load());
     effect(() => {
       this.id();
       untracked(() => {

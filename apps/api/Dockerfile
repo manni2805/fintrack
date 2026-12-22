@@ -2,7 +2,7 @@
 # Build from the repository root: docker build -f apps/api/Dockerfile .
 # The Node.js version matches .nvmrc.
 
-FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
+FROM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS build
 WORKDIR /repo
 # pnpm in the exact version of packageManager (package.json), installed with npm like in CI.
 RUN npm install --global --ignore-scripts pnpm@12.23.0
@@ -27,7 +27,7 @@ RUN pane=/out/node_modules/@manni2805/pane \
   && cp -R LICENSES "$pane/" \
   && cp fonts/Geist-Variable.woff2 "$pane/fonts/"
 
-FROM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
+FROM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392
 ENV NODE_ENV=production
 # Package managers are not needed at runtime; removing them shrinks the attack surface.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \

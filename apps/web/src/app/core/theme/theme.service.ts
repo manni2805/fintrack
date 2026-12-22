@@ -32,6 +32,13 @@ export const DEFAULT_APPEARANCE: Readonly<Appearance> = {
 /** `localStorage` key of the device cache (ADR 0003); not personal data. */
 export const APPEARANCE_STORAGE_KEY = 'fintrack-appearance';
 
+/**
+ * Pane's page background `--bg`, for `<meta name="theme-color">`: a browser paints the bar around the
+ * page with it. Not read from the stylesheet, which may still be loading when the app starts; a test
+ * compares them. The inline script of `index.html` has the same values.
+ */
+const BACKGROUND = { light: '#eef1f4', dark: '#0b0d10' } as const;
+
 const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 const ACCENTS: readonly PnAccent[] = ['petrol', 'blue', 'violet', 'berry'];
 const PALETTES: readonly PnPalette[] = ['standard', 'soft'];
@@ -68,7 +75,7 @@ export const APPEARANCE_STORAGE = new InjectionToken<Storage | undefined>('APPEA
  * Applies theme, accent and chart palette through Pane's attributes on `<html>`: `data-theme`
  * (`light` / `dark`; Pane has no `prefers-color-scheme` rule, so this service resolves `system`),
  * `data-accent` (absent for petrol) and `data-palette` (absent for the standard palette) – the same
- * attributes `pn-appearance-settings` writes.
+ * attributes `pn-appearance-settings` writes. The bar around the page gets the background of the theme.
  *
  * The choice is cached on the device so the first render already uses it (`provideAppearance()`).
  *
@@ -79,7 +86,8 @@ export const APPEARANCE_STORAGE = new InjectionToken<Storage | undefined>('APPEA
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
-  private readonly root = inject(DOCUMENT).documentElement;
+  private readonly document = inject(DOCUMENT);
+  private readonly root = this.document.documentElement;
   private readonly storage = inject(APPEARANCE_STORAGE);
   private readonly colorScheme = inject(COLOR_SCHEME_QUERY);
   private readonly systemDark = signal(this.colorScheme?.matches ?? false);
@@ -153,6 +161,9 @@ export class ThemeService {
   private apply(): void {
     const { accent, palette } = this.state();
     this.root.setAttribute('data-theme', this.theme());
+    this.document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', BACKGROUND[this.theme()]);
     this.setOrRemove('data-accent', accent === 'petrol' ? null : accent);
     this.setOrRemove('data-palette', palette === 'standard' ? null : palette);
   }

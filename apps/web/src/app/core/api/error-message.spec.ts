@@ -67,7 +67,9 @@ describe('error messages (ADR 0017)', () => {
 
   it('tells a request that never reached the server from a server error', () => {
     expect(errorMessage(new ApiError(0, null)).key).toBe('errors.network');
-    expect(errorMessage(new ApiError(502, null)).key).toBe('errors.code.INTERNAL_ERROR');
+    // A proxy in front of a FinTrack that is not running; with a code it is an answer of the API.
+    expect(errorMessage(new ApiError(502, null)).key).toBe('errors.network');
+    expect(errorMessage(new ApiError(500, null)).key).toBe('errors.code.INTERNAL_ERROR');
     expect(errorMessage(new Error('anything')).key).toBe('errors.code.INTERNAL_ERROR');
   });
 

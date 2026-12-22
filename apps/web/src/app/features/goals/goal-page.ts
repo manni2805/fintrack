@@ -24,7 +24,6 @@ import {
   goalProgress,
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnIconButton } from '@manni2805/pane/icon-button';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
@@ -39,6 +38,7 @@ import { BookingRows } from '../../building-blocks/booking-rows/booking-rows';
 import { GoalHeaderCard } from '../../building-blocks/goal/goal-header-card';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { isFocusLost } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
@@ -52,6 +52,7 @@ import { LanguageService } from '../../i18n/language.service';
 import { accountBank } from '../accounts/account-view';
 import { BookingLink } from '../bookings/booking-link';
 import { BookingSheet } from '../bookings/booking-sheet';
+import { NotificationBell } from '../notifications/notification-bell';
 import { RateRows } from '../rates/rate-rows';
 import { RateSheet } from '../rates/rate-sheet';
 import { GoalActions } from './goal-actions';
@@ -79,8 +80,9 @@ interface GoalParts {
     BookingSheet,
     GoalHeaderCard,
     LoadProblem,
+    NotificationBell,
+    OfflineBanner,
     PageHeader,
-    PnBanner,
     PnButton,
     PnIconButton,
     PnIconGroup,
@@ -100,11 +102,13 @@ interface GoalParts {
   template: `
     <ng-container *transloco="let t">
       <ft-page-header [title]="goal()?.name ?? t('nav.goals')" (navigate)="goToList()">
-        @if (menuItems().length > 0) {
-          <pn-icon-group pnTrailing [label]="t('common.moreActions')">
+        <pn-icon-group pnTrailing [label]="t('filter.goal')">
+          <ft-notification-bell />
+          @if (menuItems().length > 0) {
             <pn-tooltip side="start" [label]="t('common.moreActions')">
               <button
                 pnIconButton
+                variant="plain"
                 icon="more"
                 [label]="t('common.moreActions')"
                 [pnMenuTrigger]="menu"
@@ -112,15 +116,13 @@ interface GoalParts {
               <!-- Only with its trigger: without one Pane shows a menu in place. -->
               <pn-menu #menu [label]="goal()?.name ?? t('nav.goals')" [items]="menuItems()" />
             </pn-tooltip>
-          </pn-icon-group>
-        }
+          }
+        </pn-icon-group>
       </ft-page-header>
       <div class="ft-page">
         @if (goal(); as current) {
           @if (!online()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              {{ t('offline.sheetHint') }}
-            </pn-banner>
+            <ft-offline-banner />
           }
           @let repeats = current.repeatRule.type !== 'none';
           <div class="ft-stack">
@@ -427,10 +429,9 @@ export class GoalPage {
     void this.router.navigateByUrl(url);
   }
 
-  /** S02 as the user left it, with its segment; without one the active goals. */
+  /** S18 when a notification led here; otherwise S02 as the user left it, or its active goals. */
   protected goToList(): void {
     const { goalsUrl } = (this.location.getState() ?? {}) as GoalsPageState;
-    if (goalsUrl) this.go(goalsUrl);
-    else this.page.goToList();
+    void this.link.leave(goalsUrl ?? '/goals');
   }
 }

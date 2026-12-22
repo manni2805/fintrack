@@ -1,14 +1,7 @@
 import { MAX_CALENDAR_DATE, MIN_CALENDAR_DATE, isCalendarDate } from '@fintrack/shared';
 import { applyDecorators } from '@nestjs/common';
-import {
-  IsString,
-  Matches,
-  MaxLength,
-  ValidateBy,
-  ValidateIf,
-  isEmail,
-  isUUID,
-} from 'class-validator';
+import { IsString, Matches, MaxLength, ValidateBy, ValidateIf, isUUID } from 'class-validator';
+import { isNewEmail } from '../identity/email.js';
 
 /** Validate only when the field is present; unlike `@IsOptional()` a `null` is still rejected. */
 export const IfPresent = () => ValidateIf((_object: object, value: unknown) => value !== undefined);
@@ -35,10 +28,8 @@ export const MaxCodePoints = (max: number) =>
 export const OneLine = () => Matches(/^\P{Cc}*$/u);
 
 /**
- * An e-mail address that FinTrack stores or sends mail to, at most 254 characters. `isEmail()`
- * accepts control characters in a quoted local part (`"a<TAB>b"@example.org`), but nodemailer
- * replaces them with a space: the mail would go to another address than the stored one. The field
- * error is `IS_EMAIL` for both. Not for the sign-in, where a malformed address is an unknown one.
+ * An e-mail address that FinTrack stores or sends mail to (`isNewEmail()`), at most 254 characters.
+ * The field error is `IS_EMAIL`. Not for the sign-in, where a malformed address is an unknown one.
  */
 export const NewEmail = () =>
   applyDecorators(
@@ -46,8 +37,9 @@ export const NewEmail = () =>
     ValidateBy({
       name: 'isEmail',
       validator: {
-        validate: (value: unknown) => isEmail(value) && !/\p{Cc}/u.test(value as string),
-        defaultMessage: () => '$property must be an e-mail address without control characters',
+        validate: isNewEmail,
+        defaultMessage: () =>
+          '$property must be an e-mail address without spaces, control or invisible characters',
       },
     }),
     MaxLength(254),

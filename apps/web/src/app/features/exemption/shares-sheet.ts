@@ -69,7 +69,7 @@ export interface SharesSheetData {
           <p class="t-body ft-muted">{{ t('exemption.shares.none') }}</p>
         }
       } @else if (loadError(); as error) {
-        <ft-load-problem [error]="error" (retry)="load()" />
+        <ft-load-problem noBack [error]="error" (retry)="load()" />
       } @else {
         <div [attr.aria-busy]="true">
           @if (skeleton()) {

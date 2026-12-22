@@ -77,9 +77,21 @@ export interface OverviewRates {
 }
 
 /**
+ * What the start page has to know whatever the member switched off (B23): which actions are possible,
+ * and whether the household is still empty. `null` is not shared; all three are `null` exactly when
+ * the member can see neither the accounts nor the savings goals.
+ */
+export interface OverviewFacts {
+  accountCount: number | null;
+  goalCount: number | null;
+  /** Whether a savings goal has something saved in its current cycle. */
+  hasSavings: boolean | null;
+}
+
+/**
  * Answer of `GET /api/households/:hid/overview` (S01): everything the start page shows. A part is
  * `null`, never 0, when the household does not share it with the member or when the member switched
- * its section off (B23); `sections` tells which. If every field is `null`, nothing is shared.
+ * its section off (B23); `sections` tells which. If all `facts` are `null`, nothing is shared.
  */
 export interface OverviewResponse {
   /**
@@ -88,6 +100,8 @@ export interface OverviewResponse {
    * so there is nothing to show or hide.
    */
   sections: HomeSection[] | null;
+  /** Always there, also when every section is switched off. */
+  facts: OverviewFacts;
   /** Section `keyFigures`, as the two below. `null` for a member who cannot see the accounts. */
   balance: OverviewBalance | null;
   /** `null` for a member who cannot see the savings goals, as everything below. */

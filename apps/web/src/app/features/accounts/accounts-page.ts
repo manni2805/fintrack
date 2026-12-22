@@ -12,7 +12,6 @@ import { type AccountInfo, BALANCE_CHECK_DAYS } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnAvatar } from '@manni2805/pane/avatar';
 import { PnBadge } from '@manni2805/pane/badge';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnIconButton } from '@manni2805/pane/icon-button';
@@ -28,24 +27,22 @@ import { bankInitials } from '../../building-blocks/bank-logo/bank-logo';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
+import { BanksService } from '../../core/banks/banks.service';
 import { HOME_URL } from '../../core/auth/session.service';
 import { BookingsService } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
 import { BookingLink } from '../bookings/booking-link';
 import { HouseholdActions } from '../household/household-actions';
 import { NotificationBell } from '../notifications/notification-bell';
 import { AccountActions } from './account-actions';
 import { ACCOUNT_ICONS, accountBank } from './account-view';
-
-/** What a page that opens S07 may hand over in the navigation: where Back on S07 leads instead of S06. */
-export interface AccountsPageState {
-  accountsUrl?: string;
-}
 
 /**
  * S06 · Accounts: the accounts of the active household with their total. “Check balance” comes from
@@ -59,10 +56,10 @@ export interface AccountsPageState {
     HouseholdSwitcher,
     LoadProblem,
     NotificationBell,
+    OfflineBanner,
     PageHeader,
     PnAvatar,
     PnBadge,
-    PnBanner,
     PnButton,
     PnEmptyState,
     PnIconButton,
@@ -108,9 +105,7 @@ export interface AccountsPageState {
       <div class="ft-page">
         @if (accounts.list(); as list) {
           @if (!online()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              {{ t('offline.sheetHint') }}
-            </pn-banner>
+            <ft-offline-banner />
           } @else if (accounts.error(); as error) {
             <ft-load-problem [error]="error" (retry)="load()" />
           }
@@ -170,7 +165,12 @@ export interface AccountsPageState {
                   (click)="go('/accounts/' + account.id)"
                 >
                   @if (bank) {
-                    <pn-avatar pnIcon shape="square" [initials]="initials(bank)" />
+                    <pn-avatar
+                      pnIcon
+                      shape="square"
+                      [initials]="initials(bank)"
+                      [src]="logos.logoOf(account.bankKey)"
+                    />
                   }
                   <span pnSubtitle>
                     {{ bank ?? t('account.type.' + account.type) }}
@@ -223,6 +223,7 @@ export class AccountsPage {
   protected readonly icons = ACCOUNT_ICONS;
   protected readonly bankOf = accountBank;
   protected readonly initials = bankInitials;
+  protected readonly logos = inject(BanksService);
 
   /** Without the right to create accounts the action is missing (ADR 0011). */
   protected readonly mayAdd = computed(
@@ -261,6 +262,11 @@ export class AccountsPage {
   );
 
   constructor() {
+    readAgain(() => {
+      this.load();
+      const householdId = this.households.activeId();
+      if (householdId && this.goals.allowed()) void this.findBookings(householdId);
+    });
     effect(() => {
       if (this.households.activeId()) untracked(() => this.load());
     });

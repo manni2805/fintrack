@@ -20,7 +20,33 @@
     "paidIn": "Paid in",
     "inGoals": "{n, plural, one {In # savings goal} other {In # savings goals}}",
     "since": "Since {date}",
-    "goalsDue": "Goals coming due"
+    "goalsDue": "Goals coming due",
+    "noData": "No data yet",
+    "depositsPerMonth": "Deposits per month",
+    "months": {
+      "deposits": "Deposits",
+      "depositsChart": "Deposits of the last {n} months",
+      "depositsNone": "No deposits in the last {n} months",
+      "withdrawals": "Withdrawals",
+      "withdrawalsChart": "Withdrawals of the last {n} months",
+      "withdrawalsNone": "No withdrawals in the last {n} months"
+    },
+    "savedOverTime": "Saved over time",
+    "savedChart": "Saved at the end of the last {n} months",
+    "chartFailed": "The chart could not be loaded. Reload the page.",
+    "ratesPerMonth": "Savings rates per month",
+    "ratesTotal": "Together",
+    "ratesHint": "Converted to one month",
+    "view": {
+      "title": "View",
+      "about": "Choose what appears on the overview. The selection applies only to you and the household “{name}”.",
+      "keyFigures": "Balance, savings and deposits",
+      "goalsDue": "Next goals with progress",
+      "recentBookings": "The five newest transactions",
+      "depositsPerMonth": "The last six months compared",
+      "savedOverTime": "The last twelve months as a line",
+      "ratesPerMonth": "What the savings rates put aside in a month"
+    }
   },
   "common": {
     "back": "Back",
@@ -199,6 +225,7 @@
     "viewOnly": "View only",
     "invitationsTitle": "Invitations",
     "noInvitations": "No open invitations.",
+    "invitationsOffline": "Invitations are not available offline.",
     "invitation": {
       "byLink": "Invitation by link",
       "validUntil": "Valid until {date}",
@@ -273,6 +300,9 @@
       "byLink": "By link",
       "emailHint": "By email: only this address can accept.",
       "linkHint": "Anyone with the link can accept it once.",
+      "accountNeeded": "The person needs a user account on this FinTrack. If they have none, the administrator has to invite them to FinTrack first.",
+      "accountAdmin": "The person needs a user account on this FinTrack. If they have none, invite them to FinTrack first, with the command “invite” on the server.",
+      "accountClosed": "The person needs a user account on this FinTrack. New ones can’t be created right now.",
       "canEditHint": "Otherwise view only. Applies to savings goals, savings rates, bookings and balances of shared areas.",
       "send": "Send invitation",
       "createLink": "Create link",
@@ -780,6 +810,27 @@
     },
     "notSaved": "The setting couldn’t be saved to your account. It applies on this device."
   },
+  "banks": {
+    "title": "Banks & logos",
+    "ownLogo": "Own logo",
+    "initials": "Initials",
+    "about": "These logos belong to the household “{name}”. All its members see them.",
+    "aboutPrivate": "These logos belong to your private household. Only you see them.",
+    "managersOnly": "Only managers can change them.",
+    "footer": "FinTrack comes without logos of banks. A bank without an own logo shows its initials.",
+    "source": "Source",
+    "trademark": "Logos are trademarks of their owners. Upload only an image you may use.",
+    "formats": "PNG, JPEG or WebP, at most {maxMegabytes} MB. FinTrack makes a small picture of it and doesn’t keep the file.",
+    "upload": "Upload logo",
+    "replace": "Replace logo",
+    "uploaded": "Logo of {bank} uploaded",
+    "remove": {
+      "action": "Remove own logo",
+      "title": "Remove the logo of {bank}?",
+      "text": "The initials are shown again in this household. FinTrack can’t bring the logo back.",
+      "done": "Logo of {bank} removed"
+    }
+  },
   "filter": {
     "toggle": "{count, plural, =0 {Filters} other {Filters · #}}",
     "toggleLabel": "{count, plural, =0 {Filters} other {Filters · # active}}",
@@ -795,7 +846,45 @@
     "sheetHint": "You are offline. You can make changes again once you are online.",
     "notAvailable": {
       "title": "Not available offline",
-      "body": "This page hasn’t been opened yet."
+      "body": "This page hasn’t been opened yet.",
+      "entries": "These entries haven’t been opened yet."
+    },
+    "unreachable": {
+      "title": "FinTrack can’t be reached",
+      "asOf": "As of: {when}. You can make changes again once FinTrack answers.",
+      "hint": "You can make changes again once FinTrack answers."
+    }
+  },
+  "update": {
+    "reload": "Reload",
+    "ready": {
+      "title": "A new version is ready",
+      "body": "Reload to use it now. Otherwise it starts the next time you open FinTrack."
+    },
+    "broken": {
+      "title": "FinTrack is no longer complete on this device",
+      "body": "Some files of the app are missing. Reload to fetch them again."
+    }
+  },
+  "install": {
+    "title": "Install FinTrack",
+    "action": "Install app",
+    "onPhone": "On the home screen",
+    "onComputer": "On this computer",
+    "gotIt": "Got it",
+    "textPhone": "Put FinTrack on your home screen and open it like any other app.",
+    "textComputer": "Install FinTrack on this computer and open it like any other program.",
+    "benefit": {
+      "window": "Opens in a window of its own, without the bars of the browser",
+      "iconPhone": "Has its own icon on the home screen",
+      "iconComputer": "Has its own icon in the start menu, the dock or on the desktop",
+      "offline": "Shows what you opened last, also without a connection"
+    },
+    "steps": {
+      "title": "How to do it",
+      "share": "Tap “Share” in your browser, the square with the arrow pointing up. It may be in the menu with the three dots.",
+      "add": "Choose “Add to Home Screen”. You may have to scroll down for it.",
+      "confirm": "Tap “Add”."
     }
   },
   "error": {
@@ -868,7 +957,12 @@
       "EXEMPTION_BANK_TAKEN": "There’s already an order at this bank for this year.",
       "EXEMPTION_ORDER_EXCEEDED": "The usage can add up to at most {orderCents}. Already used: {usedCents}.",
       "EXEMPTION_ORDER_BELOW_USAGE": "The order can’t go below its usage of {usedCents}.",
-      "EXEMPTION_ORDER_HAS_USAGES": "This order has usages. Delete them first."
+      "EXEMPTION_ORDER_HAS_USAGES": "This order has usages. Delete them first.",
+      "IMAGE_TOO_LARGE": "The image is too large. Choose one of at most {maxMegabytes} MB.",
+      "IMAGE_TYPE_UNSUPPORTED": "This image can’t be used. Choose a PNG, JPEG or WebP without animation.",
+      "IMAGE_DIMENSIONS_TOO_LARGE": "The image has too many pixels. It can be at most {maxSide} wide and high.",
+      "IMAGE_UNREADABLE": "The image is damaged. Choose another one.",
+      "IMAGE_BUSY": "Another image is being processed. Try again in a moment."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",
@@ -981,6 +1075,10 @@
     "overview": {
       "title": "Welcome to FinTrack",
       "body": "Add an account to see your total balance, and create your first savings goal."
+    },
+    "overviewView": {
+      "title": "Nothing selected",
+      "body": "Choose under “View” what appears here."
     },
     "nothingShared": {
       "title": "Nothing shared with you yet",

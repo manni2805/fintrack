@@ -4,7 +4,7 @@
 
 - **Overview:** [README.md](README.md).
 - **Contributing and development:** [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/development.md](docs/development.md).
-- **Using and self-hosting FinTrack:** guides for users and self-hosters (Docker Compose install, configuration, backup and restore, update) are planned in `docs/` and will be linked here.
+- **Using and self-hosting FinTrack:** the [how-to guides](docs/how-to/README.md), for example [install](docs/how-to/self-hosting/install.md), [configuration](docs/how-to/self-hosting/configuration.md), [backup and restore](docs/how-to/self-hosting/backup-and-restore.md) and [update](docs/how-to/self-hosting/update.md).
 - **Changes and update notes:** [CHANGELOG.md](CHANGELOG.md) – every release starts with notes for self-hosters.
 
 ## Where to ask

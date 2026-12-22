@@ -253,15 +253,47 @@ describe('S18 notifications', () => {
     expect(document.activeElement?.closest('[data-id]')?.getAttribute('data-id')).toBe('a');
   });
 
-  it('leads Back to the page that opened it', async () => {
-    const { root, refresh } = await openSignedIn('/settings', null, me({}, 'en'));
+  it('leads Back to the page that opened it, also after the way to a target and back', async () => {
+    const page = await openSignedIn('/settings', null, me({}, 'en'));
+    const { root, refresh } = page;
     const router = TestBed.inject(Router);
-    await router.navigateByUrl('/notifications', { state: { from: '/settings' } });
+    const list = notificationList([{ ...yesterday, target: { goalId: GOAL_ID } }]);
+    // The bell of that page reads them first.
+    http().expectOne(LIST).flush(list);
     await refresh();
-    http().expectOne(LIST).flush(notificationList([]));
+    const back = async () => {
+      root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
+      await refresh();
+    };
+    root.querySelector<HTMLButtonElement>('ft-notification-bell button')?.click();
     await refresh();
+    http().expectOne(LIST).flush(list);
+    await refresh();
+    root.querySelector<HTMLButtonElement>('ft-notifications-page button.pn-row')?.click();
+    await answerCsrf();
+    http()
+      .match({ method: 'PATCH' })
+      .forEach((request) => request.flush(yesterday));
+    await refresh();
+    expect(router.url).toBe(`/goals/${GOAL_ID}`);
+    // What the goal reads is not part of this test.
+    http().match(() => true);
+    await back();
+    expect(router.url).toBe('/notifications');
+    http()
+      .match(LIST)
+      .forEach((request) => request.flush(list));
+    await refresh();
+    await back();
+    expect(router.url).toBe('/settings');
+    http().match(() => true);
+  });
+
+  it('leads Back to the start page when it was opened by its address', async () => {
+    const { root, refresh } = await open(notificationList([]));
     root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
     await refresh();
-    expect(router.url).toBe('/settings');
+    expect(TestBed.inject(Router).url).toBe('/');
+    http().match(() => true);
   });
 });

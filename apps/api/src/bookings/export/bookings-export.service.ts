@@ -24,7 +24,7 @@ import type { BookingExportQueryDto } from '../dto/booking-export.dto.js';
 import { bookingsCsv } from './csv.js';
 import { exportFileName } from './export-format.js';
 import type { ExportDocument, ExportRow } from './export-table.js';
-import type { ExclusiveSlot } from './exclusive-slot.js';
+import type { ExclusiveSlot } from '../../common/exclusive-slot.js';
 import { bookingsPdf } from './pdf.js';
 import { PDF_RENDER_SLOT, inPdfSlot } from './pdf-slot.js';
 

@@ -1,0 +1,10 @@
+<!-- FinTrack's app icon: the logo of the app (building-blocks/app-mark) as a full square without
+     rounding, as Pane's brand book asks. The colours are Pane's accent and on-accent (light, petrol).
+     The piggy bank is derived from Lucide (https://lucide.dev), ISC License; see NOTICE.
+     After a change run: node tools/app-icons.mjs -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#0b6b70"/>
+  <g transform="translate(224 224) scale(24)" fill="none" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1zM16 10h.01M2 8v1a2 2 0 0 0 2 2h1"/>
+  </g>
+</svg>

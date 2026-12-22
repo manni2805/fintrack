@@ -34,6 +34,7 @@ test('the main pages have no accessibility problem axe can find', async ({
     { path: '/household', shows: t('household.you', { name: owner.name }) },
     { path: '/profile', shows: t('profile.thisDevice') },
     { path: '/settings', shows: t('settings.about.version') },
+    { path: '/settings/banks', shows: t('banks.footer') },
   ]) {
     await page.goto(path);
     await expect(page.getByText(shows).first()).toBeVisible();

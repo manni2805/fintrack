@@ -9,7 +9,7 @@ Source: [`docs/diagrams/deployment.d2`](../diagrams/deployment.d2)
 | Reverse proxy    | Run by the self-hoster (not part of FinTrack): TLS termination, forwards to `web` with `X-Forwarded-For`. Must not strip the security headers. Its addresses go into `TRUSTED_PROXIES`.                                                          |
 | `web`            | Serves the PWA, sets CSP and security headers ([ADR 0013](../adr/0013-csp-and-security-headers.md)), proxies `/api` to `api` (one origin). Derives the client IP with nginx `real_ip` from `TRUSTED_PROXIES` and passes exactly that address on. |
 | `migrate`        | One-shot service with the `api` image: applies the database migrations after `postgres` is healthy, then exits; `api` starts only after it succeeded ([ADR 0022](../adr/0022-container-images-and-migrations.md)).                               |
-| `api`            | NestJS API, jobs and CLI; refuses to start while migrations are pending; needs `APP_URL`, database settings, the pepper variables, optional SMTP; trusts only `web` as a proxy hop.                                                              |
+| `api`            | NestJS API, jobs and CLI; refuses to start while migrations are pending or if the database is newer than itself; needs `APP_URL`, database settings, the pepper variables, optional SMTP; trusts only `web` as a proxy hop.                      |
 | `postgres`       | PostgreSQL (15 or newer; the stack pins a newer version by digest) with a volume; the port is not published.                                                                                                                                     |
 | `mailpit`        | Development only (`compose.dev.yaml`): catches mails, web UI for tests.                                                                                                                                                                          |
 
@@ -30,4 +30,4 @@ Source: [`docs/diagrams/deployment.d2`](../diagrams/deployment.d2)
 
 The client IP matters for rate limits and the audit log: the API trusts exactly one hop (`web`), and `web` trusts only the addresses in `TRUSTED_PROXIES`.
 
-- [Install](../how-to/self-hosting/install.md) and [configuration](../how-to/self-hosting/configuration.md) (environment variables, secrets, reverse proxy, SMTP) are self-hosting how-to guides; backup and restore and update follow ([how-to](../how-to/README.md)). Compose files: `compose.yaml` (self-hosting), `compose.dev.yaml` (development).
+- [Install](../how-to/self-hosting/install.md), [configuration](../how-to/self-hosting/configuration.md) (environment variables, secrets, reverse proxy, SMTP), [backup and restore](../how-to/self-hosting/backup-and-restore.md) and [update](../how-to/self-hosting/update.md) are self-hosting how-to guides. Compose files: `compose.yaml` (self-hosting), `compose.dev.yaml` (development).

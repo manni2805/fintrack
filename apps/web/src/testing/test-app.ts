@@ -14,6 +14,7 @@ import { Router, type Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type {
   AccountInfo,
+  BankInfo,
   ConfigResponse,
   ErrorCode,
   FieldError,
@@ -29,7 +30,9 @@ import { of } from 'rxjs';
 import de from '../../public/i18n/de.json';
 import en from '../../public/i18n/en.json';
 import { apiInterceptor } from '../app/core/api/api.interceptor';
+import { offlineInterceptor } from '../app/core/offline/offline.interceptor';
 import { SessionService } from '../app/core/auth/session.service';
+import { WIDE_LAYOUT_QUERY } from '../app/core/layout/wide-layout';
 import { APPEARANCE_STORAGE, COLOR_SCHEME_QUERY } from '../app/core/theme/theme.service';
 import { provideIcuTranspiler } from '../app/i18n/icu-transpiler';
 import { DEVICE_LANGUAGE, LANGUAGE_STORAGE, LanguageService } from '../app/i18n/language.service';
@@ -70,6 +73,11 @@ export interface TestAppOptions {
    */
   accounts?: AccountInfo[] | 'backend';
   /**
+   * What the API answers for the banks of a household, which the pages with banks read for the own
+   * logos (none by default). With `backend` the spec answers the request itself.
+   */
+  banks?: BankInfo[] | 'backend';
+  /**
    * What the API answers for the years with bookings, which S06 reads for its row “All transactions”
    * (none by default). With `backend` the spec answers the request itself.
    */
@@ -93,6 +101,7 @@ export interface TestAppOptions {
 }
 
 const ACCOUNTS_URL = /^\/api\/households\/[^/]+\/accounts$/;
+const BANKS_URL = /^\/api\/households\/[^/]+\/banks$/;
 const YEARS_URL = /^\/api\/households\/[^/]+\/bookings\/years$/;
 const RATES_URL = /^\/api\/households\/[^/]+\/rates$/;
 const OVERVIEW_URL = /^\/api\/households\/[^/]+\/overview$/;
@@ -115,7 +124,9 @@ export function provideTestApp(options: TestAppOptions = {}): (Provider | Enviro
     provideHttpClient(
       withInterceptors([
         apiInterceptor,
+        offlineInterceptor,
         ...answering(ACCOUNTS_URL, options.accounts ?? []),
+        ...answering(BANKS_URL, options.banks ?? []),
         ...answering(YEARS_URL, options.years ?? []),
         ...answering(RATES_URL, options.rates ?? []),
         ...answering(OVERVIEW_URL, options.overview ?? nothingShared),
@@ -133,6 +144,8 @@ export function provideTestApp(options: TestAppOptions = {}): (Provider | Enviro
     { provide: LANGUAGE_STORAGE, useValue: options.languageStorage ?? new MemoryStorage() },
     { provide: APPEARANCE_STORAGE, useValue: options.appearanceStorage ?? new MemoryStorage() },
     { provide: COLOR_SCHEME_QUERY, useValue: undefined },
+    // The phone layout, however wide the test environment says its window is; provide it after this.
+    { provide: WIDE_LAYOUT_QUERY, useValue: undefined },
   ];
 }
 
