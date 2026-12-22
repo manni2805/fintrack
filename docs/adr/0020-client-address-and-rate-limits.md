@@ -27,6 +27,20 @@ Chosen option 2, as ADR 0012 requires.
 - **Per-route and per-account limits** (authentication slice, 2026-12-08): new pre-sessions, sign-in (per address, per account and address in two tiers, and per account) and setup count in PostgreSQL (`rate_limit_counter`), keyed by the SHA-256 of limiter name and subject, in fixed windows; an IPv6 address counts as its /64 prefix, because one client usually owns a whole /64 (an IPv4-mapped address counts as the IPv4 address); expired windows are deleted hourly. They answer the same `429 RATE_LIMITED` with `Retry-After` as the global limit and come on top of it. Values and reasons: [ADR 0012](0012-passwords-and-sessions.md#implementation-authentication-api-part-1-2026-12-08), table in the [API reference](../reference/api.md#rate-limits). The client address is also recorded in the audit log (`meta.ip`), never in log lines.
 - **Account deletion** (2026-12-14) has no counters of its own: `POST /api/auth/account/deletion` shares those of the current password (20 per 15 minutes per address, 5 per 15 minutes per account) with the password change and the changes of the second factor, and those of the codes with the latter. Separate counters would let a stolen session guess twice as often.
 
+### The check in the administration
+
+Added on 2026-12-22 with the status of the administration ([ADR 0030](0030-instance-administration.md#the-status)). A forgotten `TRUSTED_PROXIES` breaks nothing that anybody sees, but every user then shares one address and its limits. The API cannot read the variable, because only `web` has it. It can see the result:
+
+- **The gateway** of the container is where a reverse proxy on the same host comes from. The API reads it from its own routes, `/proc/net/route` and `/proc/net/ipv6_route`: the gateway of the default route. The `api` container is in two networks, but `backend` is internal and has none. So it also works for a changed `frontend` network, and there is no variable that could be wrong as well.
+- If the client address of the administrator's own request is that gateway, the status says so (`clientAddressIsGateway`). It is read with every request.
+- Outside Linux, without a default route or with a file it does not understand, it says `false` and logs nothing: it does not know.
+
+What it does not find or gets wrong:
+
+- **A reverse proxy on another machine** that is missing in `TRUSTED_PROXIES`: its address is not the gateway. The status shows the address, so the administrator can compare it.
+- **Somebody who opens FinTrack on the server itself,** without the proxy, comes from the gateway as well. That is a false alarm.
+- A container engine that forwards ports in another way than Docker, for example Podman without root, may show another address than the gateway. That is not tested yet.
+
 ### Consequences
 
 - Good: a client cannot choose its address; the self-hoster configures one list in one place.
