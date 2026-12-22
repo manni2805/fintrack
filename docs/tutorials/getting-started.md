@@ -38,7 +38,7 @@ You see “Account added”. The overview now shows a total balance of €2,500.
 
 ## 3. Create the savings goal
 
-1. Open **Savings goals**. It says “No savings goals yet”.
+1. Open **Savings goals** (on a phone the tab **Goals**). It says “No savings goals yet”.
 2. Choose **Create savings goal**.
 3. **Name**: type `Holiday Portugal`.
 4. **Icon**: choose the **Plane**.

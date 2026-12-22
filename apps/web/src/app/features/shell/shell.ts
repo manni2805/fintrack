@@ -124,7 +124,11 @@ export class Shell {
   protected readonly sections = computed<PnNavSection[]>(() => {
     this.language.lang();
     const t = (key: string) => this.transloco.translate(key);
-    const goals: PnNavItem = { value: 'goals', label: t('nav.goals'), icon: 'target' };
+    // The tab bar has no room for “Savings goals” on a small phone, so its entry has a short name.
+    const goals: PnNavItem[] = [
+      { value: 'goals', label: t('nav.goalsTab'), icon: 'target', desktop: false },
+      { value: 'goals', label: t('nav.goals'), icon: 'target', mobile: false },
+    ];
     const accounts: PnNavItem = {
       value: 'accounts',
       label: t('nav.accounts'),
@@ -141,7 +145,7 @@ export class Shell {
     const overview: PnNavItem = { value: OVERVIEW, label: t('nav.overview'), icon: 'grid' };
     const areas = [
       overview,
-      ...(this.goals.visible() ? [goals] : []),
+      ...(this.goals.visible() ? goals : []),
       ...(this.accounts.visible() ? [accounts] : []),
       ...(this.households.can('exemption.read') ? [exemption] : []),
     ];
