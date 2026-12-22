@@ -23,6 +23,7 @@ Find a user account of this instance and see its state at a glance.
 ## Actions
 
 - Row → [S32](S32-user.md)
+- “+” in the header, “Invite person” → [B35](B35-create-invitation.md) over this page; not in the registration mode “Closed”
 
 ## Rules
 
@@ -42,7 +43,6 @@ Find a user account of this instance and see its state at a glance.
 ## Implementation status
 
 - Built in `features/admin/users-page.ts`; order and search are in `features/admin/user-list.ts`.
-- “Invite person” comes with the sign-up and invitations of the administration.
 
 ## States
 
@@ -50,6 +50,6 @@ Loading, error, no access and offline as in [`states.md`](states.md).
 
 ## Pane components
 
-Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-icon-group`, `pn-search-field`, `pn-list` / `pn-list-row`, `pn-avatar size="sm"` (decorative, in `[pnIcon]`), `pn-badge`, `pn-empty-state`.
+Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-icon-group`, `button[pnIconButton]` with `pn-tooltip`, `pn-search-field`, `pn-list` / `pn-list-row`, `pn-avatar size="sm"` (decorative, in `[pnIcon]`), `pn-badge`, `pn-empty-state`.
 
 Pane candidate: a row for a person. The icon tile of `pn-list-row` is a rounded square of 30 px with a ground of its own, so FinTrack makes it transparent and the round avatar fills it; and the subtitle is cut after two lines, so the third line needs an exception (as on [S18](S18-notifications.md)).

@@ -295,6 +295,7 @@ describe('S33 sign-up', () => {
       const { root } = await open({ registrationMode });
       expect(textOf(page(root)).includes('No open invitations')).toBe(says);
       expect(textOf(page(root)).includes('Invitations')).toBe(says);
+      expect(button(root, 'Create invitation') !== undefined).toBe(says);
     });
 
     it('in German, and with a long note that wraps', async () => {
@@ -356,6 +357,7 @@ describe('S33 sign-up', () => {
       expect(textOf(page(root))).toContain('FinTrack can’t be reached');
       expect(radios(root).every(({ disabled }) => disabled)).toBe(true);
       expect(toggle(root)?.disabled).toBe(true);
+      expect(button(root, 'Create invitation')?.disabled).toBe(true);
       const hint = root.querySelector('pn-radio-group')?.getAttribute('aria-describedby');
       expect(root.querySelector(`#${hint}`)).not.toBeNull();
     });

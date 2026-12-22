@@ -44,7 +44,7 @@ Each variant: the text, “Current password” with “Show password”, and wit
 
 ## Implementation status
 
-- Built in `features/admin/account-action-sheet.ts` and `link-step.ts`; password and code are `features/mfa/proof-step.ts`, as in B26, B29 and B30.
+- Built in `features/admin/account-action-sheet.ts` and `link-step.ts` (the finished link, also in [B35](B35-create-invitation.md)); password and code are `features/mfa/proof-step.ts`, as in B26, B29 and B30.
 - An error at no field stands above the button without the title “Not saved” and without “Retry”, as in the other sheets with this step: the button right below it does the same.
 
 ## Pane components

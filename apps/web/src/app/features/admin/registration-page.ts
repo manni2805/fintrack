@@ -17,6 +17,7 @@ import type {
 import { ErrorCode } from '@fintrack/shared/error-code';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
 import { PnCard } from '@manni2805/pane/card';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
@@ -44,6 +45,7 @@ import { LanguageService } from '../../i18n/language.service';
 import { NotificationBell } from '../notifications/notification-bell';
 import { AdminRead } from './admin-read';
 import { AdminState } from './admin-state';
+import { CreateInvitationSheet } from './create-invitation-sheet';
 import { OpenInvitationSheet } from './open-invitation-sheet';
 
 const MODES: readonly RegistrationMode[] = ['open', 'invite', 'closed'];
@@ -66,10 +68,12 @@ interface SignUp {
   selector: 'ft-registration-page',
   imports: [
     AdminState,
+    CreateInvitationSheet,
     NotificationBell,
     OpenInvitationSheet,
     PageHeader,
     PnBanner,
+    PnButton,
     PnCard,
     PnEmptyState,
     PnIconGroup,
@@ -149,6 +153,22 @@ interface SignUp {
                     {{ t('admin.invitations.none.body') }}
                   </pn-empty-state>
                 }
+                @if (!closed) {
+                  <button
+                    pnButton
+                    variant="tinted"
+                    size="lg"
+                    block
+                    icon="plus"
+                    type="button"
+                    aria-haspopup="dialog"
+                    [disabled]="!online()"
+                    [attr.aria-describedby]="online() ? null : 'ft-registration-offline'"
+                    (click)="creating.set(true)"
+                  >
+                    {{ t('admin.invite.title') }}
+                  </button>
+                }
               </section>
             }
             @if (settings.registrationMode !== 'open') {
@@ -170,6 +190,7 @@ interface SignUp {
                 </pn-list-row>
               </pn-list>
             }
+            <ft-create-invitation-sheet [(open)]="creating" (changed)="read.load()" />
             <ft-open-invitation-sheet
               [invitation]="selected()"
               [(open)]="selectedOpen"
@@ -203,6 +224,8 @@ export class RegistrationPage {
     return { settings, invitations };
   });
   protected readonly invitations = computed(() => this.read.data()?.invitations ?? []);
+  /** B35. */
+  protected readonly creating = signal(false);
   /** The invitation B36 shows. */
   protected readonly selected = signal<AdminInvitation | null>(null);
   protected readonly selectedOpen = signal(false);

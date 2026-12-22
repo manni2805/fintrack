@@ -58,12 +58,19 @@ describe('AdminService', () => {
     expect(await changed).toEqual(registration({ registrationMode: 'closed' }));
   });
 
-  it('reads the open invitations and withdraws one', async () => {
+  it('reads the open invitations, creates and withdraws one', async () => {
     const open = service().invitations();
     http().expectOne({ method: 'GET', url: INVITATIONS_URL }).flush([invitation()]);
     expect(await open).toEqual([invitation()]);
-    const withdrawn = service().withdrawInvitation('an id');
+    const created = service().createInvitation({ note: 'Tim' });
     await answerCsrf();
+    const answer = { id: 'an id', link: 'https://x.test/', expiresAt: '2026-12-27T08:30:00.000Z' };
+    const request = http().expectOne({ method: 'POST', url: INVITATIONS_URL });
+    expect(request.request.body).toEqual({ note: 'Tim' });
+    request.flush(answer);
+    expect(await created).toEqual(answer);
+    const withdrawn = service().withdrawInvitation('an id');
+    await settle();
     http()
       .expectOne({ method: 'DELETE', url: `${INVITATIONS_URL}/an%20id` })
       .flush(null, { status: 204, statusText: 'No Content' });

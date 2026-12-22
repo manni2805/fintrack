@@ -2,11 +2,13 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   AdminInvitation,
+  AdminInvitationCreateRequest,
   AdminPasswordLink,
   AdminRegistration,
   AdminRegistrationUpdateRequest,
   AdminUserInfo,
   AdminUserSummary,
+  CreatedAdminInvitation,
   IdentityProofRequest,
 } from '@fintrack/shared';
 import { ErrorCode } from '@fintrack/shared/error-code';
@@ -23,7 +25,7 @@ const INVITATIONS = '/api/admin/invitations';
 const once = () => ({ context: new HttpContext().set(NO_REPLAY, true) });
 
 /**
- * The administration of the instance (ADR 0030, S31–S33, B34, B36). Nothing is kept here or on the
+ * The administration of the instance (ADR 0030, S31–S33, B34–B36). Nothing is kept here or on the
  * device: names, addresses and a password link go straight to the page or sheet that shows them.
  *
  * - A `403 FORBIDDEN` means that the role has gone to somebody else, or that it was the own account:
@@ -87,6 +89,11 @@ export class AdminService {
   /** S33: the open invitations to this FinTrack, without their links. */
   invitations(): Promise<AdminInvitation[]> {
     return this.ask(this.http.get<AdminInvitation[]>(INVITATIONS));
+  }
+
+  /** B35: its link is only in this answer. */
+  createInvitation(invitation: AdminInvitationCreateRequest): Promise<CreatedAdminInvitation> {
+    return this.ask(this.http.post<CreatedAdminInvitation>(INVITATIONS, invitation, once()));
   }
 
   /** B36. */

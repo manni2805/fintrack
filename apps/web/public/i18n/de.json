@@ -1335,6 +1335,21 @@
         "confirm": "Zurückziehen",
         "done": "Einladung zurückgezogen"
       }
+    },
+    "invite": {
+      "title": "Einladung erstellen",
+      "person": "Person einladen",
+      "note": "Notiz (freiwillig)",
+      "notePlaceholder": "z. B. Lena",
+      "noteHint": "Nur für dich, damit du Einladungen wiedererkennst.",
+      "email": "E-Mail (freiwillig)",
+      "emailHint": "Dann kann nur diese Adresse den Link nutzen.",
+      "household": "Die Person bekommt einen eigenen privaten Haushalt. Zu einem geteilten Haushalt lädst du auf der Haushaltsseite ein.",
+      "submit": "Link erstellen",
+      "ready": "Einladungslink",
+      "give": "Schick den Link der Person, die du einladen willst. Sie erstellt damit ihr eigenes Benutzerkonto.",
+      "once": "Gilt 7 Tage und für ein Benutzerkonto. FinTrack zeigt den Link nur jetzt.",
+      "lost": "Keine Antwort von FinTrack. Vielleicht gibt es schon eine Einladung, aber ihr Link lässt sich nicht mehr zeigen. Zieh sie zurück und erstelle eine neue."
     }
   },
   "mfa": {

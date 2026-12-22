@@ -1335,6 +1335,21 @@
         "confirm": "Withdraw",
         "done": "Invitation withdrawn"
       }
+    },
+    "invite": {
+      "title": "Create invitation",
+      "person": "Invite person",
+      "note": "Note (optional)",
+      "notePlaceholder": "e.g. Lena",
+      "noteHint": "Only for you, so you recognise your invitations.",
+      "email": "Email (optional)",
+      "emailHint": "Then only this address can use the link.",
+      "household": "The person gets their own private household. You invite people to a shared household on the household page.",
+      "submit": "Create link",
+      "ready": "Invitation link",
+      "give": "Send the link to the person you want to invite. They create their own user account with it.",
+      "once": "Valid for 7 days and one user account. FinTrack shows the link only now.",
+      "lost": "No answer from FinTrack. There may already be an invitation, but its link can’t be shown any more. Withdraw it and create a new one."
     }
   },
   "mfa": {

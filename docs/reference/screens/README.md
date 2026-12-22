@@ -75,6 +75,7 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | B32     | Add person                | [B32-add-person.md](B32-add-person.md)                               |
 | B33     | Show in households        | [B33-show-in-households.md](B33-show-in-households.md)               |
 | B34     | Account action            | [B34-account-action.md](B34-account-action.md)                       |
+| B35     | Create invitation         | [B35-create-invitation.md](B35-create-invitation.md)                 |
 | B36     | Open invitation           | [B36-open-invitation.md](B36-open-invitation.md)                     |
 | D01     | Dialog: sign out          | [D01-dialog-sign-out.md](D01-dialog-sign-out.md)                     |
 | D02     | Dialog: sign in again     | [D02-dialog-sign-in-again.md](D02-dialog-sign-in-again.md)           |

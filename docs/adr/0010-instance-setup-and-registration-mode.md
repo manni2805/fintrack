@@ -78,6 +78,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 - `GET /api/admin/invitations` lists the open ones, those of the CLI too, without a link: only its hash is stored.
 - `DELETE /api/admin/invitations/:invitationId` withdraws an open one, in every mode. Withdrawing and signing up are conditional updates of the same row, so at the same moment exactly one of them succeeds. If the sign-up wins, the administrator gets `404`.
 - An address that has an account already is not reported at the creation. The sign-up says so to the person.
+- Screens: [S33](../reference/screens/S33-sign-up.md) (settings and open invitations), [B35](../reference/screens/B35-create-invitation.md) and [B36](../reference/screens/B36-open-invitation.md).
 
 ### Addition: changing the settings (2026-12-22)
 

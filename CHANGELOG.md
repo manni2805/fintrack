@@ -54,6 +54,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 ### Added
 
 - “Sign-up” in the administration (ADR 0010, S33): the administrator chooses in the app who may create an account – everybody, only with an invitation, or nobody – and whether an invitation to a household is enough. It is saved at once. No migration, no new environment variables.
+- Invite people to FinTrack in the app (ADR 0010, B35): the administrator creates a link for one person, with a note and, if wanted, for one address only. FinTrack shows it once. The command `invite` stays.
 - Open invitations in the app (ADR 0010, S33, B36): the administrator sees the open invitations to FinTrack, also those made with the command `invite`, and can withdraw one.
 - Invitations to FinTrack, API (ADR 0010, S33, B35): the administrator can create an invitation link without the command line, with a note to recognise it and, if wanted, for one address only, sees the open ones and can withdraw them.
 - Sign-up settings, API (ADR 0010, S33): the administrator can change who may create an account – everybody, only with an invitation, or nobody – and whether an invitation to a household is enough. It works at once and is recorded. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` still count only at the first start.

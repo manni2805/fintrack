@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { type AdminUserSummary, ErrorCode } from '@fintrack/shared';
+import { type AdminUserSummary, type ConfigResponse, ErrorCode } from '@fintrack/shared';
 import {
   USERS_URL,
   adminMe,
@@ -71,8 +71,12 @@ describe('S31 users', () => {
   const lines = (row: HTMLElement | undefined) =>
     [...(row?.querySelectorAll('.ft-user-line') ?? [])].map(textOf);
 
-  async function open(users: AdminUserSummary[] = USERS, language: 'de' | 'en' = 'en') {
-    const opened = await openAdmin('/admin/users', adminMe(language));
+  async function open(
+    users: AdminUserSummary[] = USERS,
+    language: 'de' | 'en' = 'en',
+    config: Partial<ConfigResponse> = {},
+  ) {
+    const opened = await openAdmin('/admin/users', adminMe(language), config);
     http().expectOne(USERS_URL).flush(users);
     await opened.refresh();
     const search = async (text: string) => {
@@ -102,6 +106,35 @@ describe('S31 users', () => {
     // The initials say nothing that the name does not.
     expect(oemer?.querySelector('pn-avatar')?.getAttribute('role')).toBeNull();
     expect(textOf(oemer?.querySelector('pn-avatar'))).toBe('ÖM');
+  });
+
+  describe('“Invite person”', () => {
+    const plus = (root: HTMLElement, label = 'Invite person') =>
+      root.querySelector<HTMLButtonElement>(`ft-page-header button[aria-label="${label}"]`);
+    const sheet = () => document.body.querySelector('.pn-sheet');
+
+    it.each([
+      ['open', true],
+      ['invite', true],
+      ['closed', false],
+    ] as const)('in the mode %s: %s', async (registrationMode, offered) => {
+      const { root } = await open(USERS, 'en', { registrationMode });
+      expect(plus(root) !== null).toBe(offered);
+    });
+
+    it('creates an invitation over the list', async () => {
+      const { root, refresh } = await open(USERS, 'de');
+      plus(root, 'Person einladen')!.click();
+      await refresh();
+      expect(textOf(sheet()?.querySelector('.pn-sheet-title'))).toBe('Einladung erstellen');
+      expect(TestBed.inject(Router).url).toBe('/admin/users');
+      sheet()?.remove();
+    });
+
+    it('is not there for somebody else', async () => {
+      const { root } = await openAdmin('/admin/users', me({}, 'en'));
+      expect(plus(root)).toBeNull();
+    });
   });
 
   it('speaks German', async () => {
