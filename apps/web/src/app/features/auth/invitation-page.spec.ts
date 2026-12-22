@@ -29,12 +29,15 @@ import {
   typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
+import { LanguageService } from '../../i18n/language.service';
 
 const TOKEN = 'A'.repeat(43);
 
 describe('A05 accept an invitation', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
   afterEach(() => http().verify());
+
+  const state = (root: HTMLElement) => textOf(root.querySelector('pn-empty-state'));
 
   describe('app invitations', () => {
     const preview = (signupAllowed = true) =>
@@ -108,19 +111,52 @@ describe('A05 accept an invitation', () => {
       await answerCsrf();
       failWith('/api/invitations/preview', 404, ErrorCode.INVITATION_INVALID);
       await refresh();
-      expect(textOf(root.querySelector('pn-empty-state'))).toContain(
-        'This invitation is no longer valid',
+      expect(state(root)).toContain('This invitation isn’t valid');
+      expect(state(root)).toContain(
+        'It has expired, was already used or was withdrawn. Ask for a new one.',
       );
       expect(root.querySelector('input')).toBeNull();
+      TestBed.inject(LanguageService).use('de');
+      await refresh();
+      expect(state(root)).toContain('Diese Einladung gilt nicht');
+      expect(state(root)).toContain(
+        'Sie ist abgelaufen, wurde schon benutzt oder zurückgezogen. Bitte um eine neue.',
+      );
+      click(root, 'Anmelden');
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/login');
     });
 
-    it('offers no form when sign-up is not allowed', async () => {
+    it('leads a signed-in user from an invalid invitation into FinTrack', async () => {
+      const { root, refresh } = await openSignedIn(
+        `/invitation#token=${TOKEN}`,
+        null,
+        me({}, 'en'),
+      );
+      await answerCsrf();
+      failWith('/api/invitations/preview', 404, ErrorCode.INVITATION_INVALID);
+      await refresh();
+      expect(button(root, 'Sign in')).toBeUndefined();
+      click(root, 'Open FinTrack');
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('says that there are no new accounts when sign-up is not allowed', async () => {
       const { root, refresh } = await openPage(`/invitation#token=${TOKEN}`);
       await answerCsrf();
       preview(false);
       await refresh();
       expect(root.querySelector('input')).toBeNull();
-      expect(textOf(root)).toContain('Signing up isn’t possible on this FinTrack right now.');
+      expect(textOf(root)).not.toContain('You are invited');
+      expect(state(root)).toContain('No new accounts');
+      expect(state(root)).toContain('You can’t create a user account on this FinTrack.');
+      TestBed.inject(LanguageService).use('de');
+      await refresh();
+      expect(state(root)).toContain('Keine neuen Konten');
+      click(root, 'Anmelden');
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/login');
     });
   });
 
@@ -228,9 +264,7 @@ describe('A05 accept an invitation', () => {
       await settle();
       failWith('/api/invitations/accept', 404, ErrorCode.INVITATION_INVALID);
       await refresh();
-      expect(textOf(root.querySelector('pn-empty-state'))).toContain(
-        'This invitation is no longer valid',
-      );
+      expect(state(root)).toContain('This invitation isn’t valid');
     });
 
     it('signed out without sign-up: only "Sign in", and says that the invitation waits', async () => {
@@ -239,10 +273,17 @@ describe('A05 accept an invitation', () => {
       preview(false, null);
       await refresh();
       expect(textOf(root)).toContain('You are invited to the household “Wir zwei”.');
-      expect(textOf(root)).toContain('Sign in to accept this invitation.');
+      expect(textOf(root)).toContain(
+        'Sign in to join. On this FinTrack you need an existing user account for that.',
+      );
       expect(textOf(root)).toContain('After signing in you come back to this invitation.');
       expect(button(root, 'Sign in')).toBeDefined();
       expect(root.querySelector('input')).toBeNull();
+      TestBed.inject(LanguageService).use('de');
+      await refresh();
+      expect(textOf(root)).toContain(
+        'Melde dich an, um beizutreten. In diesem FinTrack brauchst du dafür ein bestehendes Benutzerkonto.',
+      );
     });
 
     it('signed out with sign-up: the account form and "I already have an account"', async () => {
@@ -384,7 +425,7 @@ describe('A05 accept an invitation', () => {
         await harness.navigateByUrl('/invitation');
         await refresh();
         http().expectNone('/api/invitations/preview');
-        expect(textOf(harness.routeNativeElement)).toContain('This invitation is no longer valid');
+        expect(textOf(harness.routeNativeElement)).toContain('This invitation isn’t valid');
       });
 
       it('signing up accepts the invitation itself; the set-up then leads to the start page', async () => {

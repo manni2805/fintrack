@@ -174,9 +174,8 @@
       "title": "Einladung",
       "app": "Du bist eingeladen, dieses FinTrack zu nutzen.",
       "validUntil": "Gültig bis {date}",
-      "invalidTitle": "Diese Einladung ist nicht mehr gültig",
-      "invalidBody": "Bitte um eine neue Einladung.",
-      "signupClosed": "Registrieren ist in diesem FinTrack gerade nicht möglich. Frag die Person, die es verwaltet.",
+      "invalidTitle": "Diese Einladung gilt nicht",
+      "invalidBody": "Sie ist abgelaufen, wurde schon benutzt oder zurückgezogen. Bitte um eine neue.",
       "signedIn": "Du bist bereits angemeldet. Diese Einladung ist zum Anlegen eines neuen Kontos.",
       "openApp": "FinTrack öffnen",
       "offline": "Du bist offline. Zum Annehmen der Einladung brauchst du eine Internetverbindung.",
@@ -188,7 +187,7 @@
       "alreadyMember": "Du bist bereits Mitglied von „{name}“.",
       "openHousehold": "Haushalt öffnen",
       "haveAccount": "Ich habe schon ein Konto",
-      "signInToAccept": "Melde dich an, um diese Einladung anzunehmen. Du brauchst ein bestehendes Konto.",
+      "signInToAccept": "Melde dich an, um beizutreten. In diesem FinTrack brauchst du dafür ein bestehendes Benutzerkonto.",
       "comeBack": "Nach der Anmeldung geht es hier mit der Einladung weiter."
     },
     "unavailable": {

@@ -174,9 +174,8 @@
       "title": "Invitation",
       "app": "You are invited to use this FinTrack.",
       "validUntil": "Valid until {date}",
-      "invalidTitle": "This invitation is no longer valid",
-      "invalidBody": "Ask for a new invitation.",
-      "signupClosed": "Signing up isn’t possible on this FinTrack right now. Ask the administrator.",
+      "invalidTitle": "This invitation isn’t valid",
+      "invalidBody": "It has expired, was already used or was withdrawn. Ask for a new one.",
       "signedIn": "You are already signed in. This invitation is for creating a new account.",
       "openApp": "Open FinTrack",
       "offline": "You are offline. You need an internet connection to accept the invitation.",
@@ -188,7 +187,7 @@
       "alreadyMember": "You are already a member of “{name}”.",
       "openHousehold": "Open household",
       "haveAccount": "I already have an account",
-      "signInToAccept": "Sign in to accept this invitation. You need an existing account.",
+      "signInToAccept": "Sign in to join. On this FinTrack you need an existing user account for that.",
       "comeBack": "After signing in you come back to this invitation."
     },
     "unavailable": {
