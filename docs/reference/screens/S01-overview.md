@@ -48,13 +48,13 @@ State of the active household at a glance and a quick way into deposit/withdraw.
 - “Oldest balance from …” is formatted like the balance dates on S06; “Since 1 …” comes from `paidIn.month`. A goal row opens S03, a transaction S05 (“Back” returns to the row); “Show all” opens S02 or S08 (screen-reader labels “Show all savings goals”, “Show all transactions”). A section without entries is left out.
 - Loading: `pn-skeleton` after the loading delay; a failed first read shows the load problem with “Retry”; offline the last answer stays with the offline banner. Its timestamp is missing because the offline cache does not exist yet.
 - The bell (`ft-notification-bell` in `features/notifications/`) is the first icon of the header’s `pn-icon-group`; every button of the group is `variant="plain"`, as Pane’s IconGroup asks. Its badge is the unread count (“9+” from ten), its name says it (“Notifications, 3 unread”), and it opens [S18](S18-notifications.md), whose Back returns here with the focus on the bell.
-- Not built yet: “View” and “Layout” (B23, B24) and the further sections.
-- Not built yet in the API: the data of the further sections (B23) and the preferences for view and layout (B23, B24).
+- Not built yet: “View” and “Layout” (B23, B24) and the further sections “Deposits per month”, “Saved over time” and “Savings rates per month”. The API has their data and stores the choice (`pageViews`).
+- Not built yet in the API: the preferences for the layout (B24). “Forecast” is open: what it shows is not decided, so neither the API nor the list of sections has it.
 
 ## Data
 
-- `GET /api/households/:hid/overview` (key figures, goals coming due, recent bookings in one call). “Since 1 …” comes from `paidIn.month`, the month in Europe/Berlin, not from the clock of the device. A part that is `null` is not shared with the user: its card or section is missing.
-- `GET /api/me/preferences` (view/layout)
+- `GET /api/households/:hid/overview` (the key figures and every section that is switched on, in one call; `sections` says which those are). “Since 1 …” comes from `paidIn.month`, the month in Europe/Berlin, not from the clock of the device. A part that is `null` is not shared with the user or switched off: its card or section is missing.
+- `GET /api/me/preferences` (`pageViews`; the layout follows)
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 
