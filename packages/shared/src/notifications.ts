@@ -175,7 +175,7 @@ export function canSeeNotification(
  *   booked more than one deposit of the rate (a catch-up) also `count` and `totalCents`
  * - `goalDue`: `goalName`, `date` (the due date), `missingCents` (target minus saved)
  * - `goalReached`: `goalName`, `amountCents` (the target)
- * - `accountAttention`: `accountName`, `date` (the day the balance was last set, Europe/Berlin)
+ * - `accountAttention`: `accountName`, `date` (the day the balance was last set, in the household)
  * - `householdActivity`: `change`, `memberName` (the member it is about; missing once their
  *   account is deleted, “Deleted user”), and the new value: `role` for `role`, `canEdit` for
  *   `canEdit`
