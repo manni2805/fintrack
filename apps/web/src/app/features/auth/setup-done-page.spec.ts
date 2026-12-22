@@ -103,7 +103,7 @@ describe('A08 you are the administrator', () => {
     expect(document.activeElement).toBe(root().querySelector('h1'));
     expect(textOf(root())).toContain('You created the first user account of this FinTrack.');
     expect(
-      [...root().querySelectorAll('pn-list-row')].map((row) => [
+      [...root().querySelector('pn-list')!.querySelectorAll('pn-list-row')].map((row) => [
         textOf(row.querySelector('.pn-row-title')),
         textOf(row.querySelector('.pn-row-sub')),
       ]),
@@ -118,7 +118,7 @@ describe('A08 you are the administrator', () => {
     expect(root().querySelector('[role="radiogroup"]')?.getAttribute('aria-label')).toBe(
       'Who can create a user account?',
     );
-    expect([...root().querySelectorAll('pn-radio-group label')].map(textOf)).toEqual([
+    expect([...root().querySelectorAll('ft-choice-list label')].map(textOf)).toEqual([
       'Open',
       'Invite only',
       'Closed',
@@ -293,7 +293,7 @@ describe('A08 you are the administrator', () => {
       TestBed.inject(Connectivity).lost();
       await refresh();
       expect(radio('open').disabled).toBe(true);
-      const hint = root().querySelector('pn-radio-group')?.getAttribute('aria-describedby');
+      const hint = root().querySelector('[role="radiogroup"]')?.getAttribute('aria-describedby');
       expect(textOf(root().querySelector(`#${hint}`))).toContain('You can make changes again');
       click(root(), 'Continue');
       await refresh();

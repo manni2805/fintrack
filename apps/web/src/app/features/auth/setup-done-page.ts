@@ -12,13 +12,11 @@ import { ErrorCode } from '@fintrack/shared/error-code';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
-import { PnCard } from '@manni2805/pane/card';
 import { PnIcon } from '@manni2805/pane/icon';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
-import { PnRadioGroup } from '@manni2805/pane/radio-group';
-import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnToast } from '@manni2805/pane/toast';
+import { ChoiceList } from '../../building-blocks/choice-list/choice-list';
 import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
@@ -54,15 +52,13 @@ const POINTS = [
 @Component({
   selector: 'ft-setup-done-page',
   imports: [
+    ChoiceList,
     OfflineBanner,
     PnBanner,
     PnButton,
-    PnCard,
     PnIcon,
     PnList,
     PnListRow,
-    PnRadioGroup,
-    PnSectionHeader,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,17 +90,14 @@ const POINTS = [
         </pn-banner>
       }
       <section>
-        <pn-section-header [title]="t('admin.registration.who')" />
-        <pn-card>
-          <pn-radio-group
-            [label]="t('admin.registration.who')"
-            [options]="modes()"
-            [value]="shown()"
-            [disabled]="saving() !== null || !online()"
-            [attr.aria-describedby]="online() ? null : 'ft-setup-done-offline'"
-            (valueChange)="choose($event)"
-          />
-        </pn-card>
+        <ft-choice-list
+          [label]="t('admin.registration.who')"
+          [options]="modes()"
+          [value]="shown()"
+          [disabled]="saving() !== null || !online()"
+          [describedBy]="online() ? null : 'ft-setup-done-offline'"
+          (valueChange)="save($event)"
+        />
         <p class="ft-section-hint t-footnote">{{ t('auth.setupDone.later') }}</p>
       </section>
       <button pnButton variant="filled" size="lg" block type="button" (click)="continue()">
@@ -150,17 +143,12 @@ export class SetupDonePage {
     void this.flow.next();
   }
 
-  protected choose(value: string | undefined): void {
-    const mode = MODES.find((one) => one === value);
-    if (mode) void this.save(mode);
-  }
-
   protected readonly retry = (): void => {
     const failed = this.failure();
     if (failed) void this.save(failed.mode);
   };
 
-  private async save(mode: RegistrationMode): Promise<void> {
+  protected async save(mode: RegistrationMode): Promise<void> {
     if (this.saving() !== null || !this.online() || mode === this.mode()) return;
     const pressed = this.document.activeElement;
     this.saving.set(mode);
