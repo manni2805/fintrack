@@ -18,7 +18,8 @@ const PARTS = {
   recentBookings: ['recentBookings'],
   depositsPerMonth: ['depositsPerMonth'],
   savedOverTime: ['savedOverTime'],
-} satisfies Partial<Record<HomeSection, (keyof OverviewResponse)[]>>;
+  ratesPerMonth: ['ratesPerMonth'],
+} satisfies Record<HomeSection, (keyof OverviewResponse)[]>;
 
 /** The overview follows what the user chose in “View” (B23). */
 describe('the sections of the overview', () => {

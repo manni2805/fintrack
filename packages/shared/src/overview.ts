@@ -58,6 +58,24 @@ export interface OverviewSavedMonth {
   totalCents: number;
 }
 
+/** What the active savings rates of one goal put aside in a month. */
+export interface OverviewGoalRates {
+  goalId: string;
+  goalName: string;
+  monthlyCents: number;
+}
+
+/**
+ * What the active savings rates put aside in an average month, whatever their rhythm: a year has 52
+ * weeks or 365 days, a month is a twelfth of it.
+ */
+export interface OverviewRates {
+  /** Rounded once from all rates, so it can differ by some cents from the sum of the goals. */
+  totalCents: number;
+  /** Only goals with an active rate, in the order of the list of goals. */
+  goals: OverviewGoalRates[];
+}
+
 /**
  * Answer of `GET /api/households/:hid/overview` (S01): everything the start page shows. A part is
  * `null`, never 0, when the household does not share it with the member or when the member switched
@@ -83,4 +101,6 @@ export interface OverviewResponse {
   depositsPerMonth: OverviewDepositMonth[] | null;
   /** The current month and the eleven before, the oldest first. */
   savedOverTime: OverviewSavedMonth[] | null;
+  /** `null` also for a member who can see the savings goals but not their rates. */
+  ratesPerMonth: OverviewRates | null;
 }

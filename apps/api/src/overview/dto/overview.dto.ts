@@ -9,7 +9,9 @@ import {
   type OverviewBalance,
   type OverviewBooking,
   type OverviewDepositMonth,
+  type OverviewGoalRates,
   type OverviewPaidIn,
+  type OverviewRates,
   type OverviewResponse,
   type OverviewSaved,
   type OverviewSavedMonth,
@@ -95,6 +97,34 @@ export class OverviewSavedMonthDto implements OverviewSavedMonth {
   totalCents!: number;
 }
 
+export class OverviewGoalRatesDto implements OverviewGoalRates {
+  @ApiProperty({ format: 'uuid' })
+  goalId!: string;
+
+  @ApiProperty({ maxLength: GOAL_NAME_MAX_LENGTH })
+  goalName!: string;
+
+  @ApiProperty({ type: 'integer', minimum: 0 })
+  monthlyCents!: number;
+}
+
+export class OverviewRatesDto implements OverviewRates {
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    description:
+      'Rounded once from all rates, so it can differ by some cents from the sum of the goals.',
+  })
+  totalCents!: number;
+
+  @ApiProperty({
+    type: [OverviewGoalRatesDto],
+    maxItems: GOALS_PER_HOUSEHOLD,
+    description: 'Only goals with an active savings rate, in the order of the list of goals.',
+  })
+  goals!: OverviewGoalRatesDto[];
+}
+
 export class OverviewResponseDto implements OverviewResponse {
   @ApiProperty({
     enum: HOME_SECTIONS,
@@ -163,4 +193,12 @@ export class OverviewResponseDto implements OverviewResponse {
       'The month of today in Europe/Berlin and the eleven before, the oldest first. `null` for a member who cannot see the savings goals.',
   })
   savedOverTime!: OverviewSavedMonthDto[] | null;
+
+  @ApiProperty({
+    type: OverviewRatesDto,
+    nullable: true,
+    description:
+      'What the active savings rates put aside in an average month: a year has 52 weeks or 365 days, a month is a twelfth of it. `null` for a member who cannot see the savings goals and their rates.',
+  })
+  ratesPerMonth!: OverviewRatesDto | null;
 }

@@ -5125,7 +5125,7 @@
     },
     "/api/households/{hid}/overview": {
       "get": {
-        "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals. So is what the member has switched off (`pageViews` in the preferences); `sections` tells which.",
+        "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals, the savings rates per month also without access to the rates. So is what the member has switched off (`pageViews` in the preferences); `sections` tells which.",
         "operationId": "getOverview",
         "parameters": [
           {
@@ -10007,6 +10007,50 @@
           "totalCents"
         ]
       },
+      "OverviewGoalRatesDto": {
+        "type": "object",
+        "properties": {
+          "goalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goalName": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "monthlyCents": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "goalId",
+          "goalName",
+          "monthlyCents"
+        ]
+      },
+      "OverviewRatesDto": {
+        "type": "object",
+        "properties": {
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Rounded once from all rates, so it can differ by some cents from the sum of the goals."
+          },
+          "goals": {
+            "maxItems": 100,
+            "description": "Only goals with an active savings rate, in the order of the list of goals.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewGoalRatesDto"
+            }
+          }
+        },
+        "required": [
+          "totalCents",
+          "goals"
+        ]
+      },
       "OverviewResponseDto": {
         "type": "object",
         "properties": {
@@ -10093,6 +10137,16 @@
             "items": {
               "$ref": "#/components/schemas/OverviewSavedMonthDto"
             }
+          },
+          "ratesPerMonth": {
+            "nullable": true,
+            "description": "What the active savings rates put aside in an average month: a year has 52 weeks or 365 days, a month is a twelfth of it. `null` for a member who cannot see the savings goals and their rates.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewRatesDto"
+              }
+            ]
           }
         },
         "required": [
@@ -10103,7 +10157,8 @@
           "goalsDue",
           "recentBookings",
           "depositsPerMonth",
-          "savedOverTime"
+          "savedOverTime",
+          "ratesPerMonth"
         ]
       },
       "PersonDto": {

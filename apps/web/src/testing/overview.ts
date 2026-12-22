@@ -13,6 +13,7 @@ export const overviewInfo = (overrides: Partial<OverviewResponse> = {}): Overvie
   recentBookings: [{ ...bookingInfo(), goalName: 'Urlaub Portugal' }],
   depositsPerMonth: null,
   savedOverTime: null,
+  ratesPerMonth: null,
   ...overrides,
 });
 
@@ -26,4 +27,5 @@ export const nothingShared: OverviewResponse = {
   recentBookings: null,
   depositsPerMonth: null,
   savedOverTime: null,
+  ratesPerMonth: null,
 };

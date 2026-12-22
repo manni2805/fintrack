@@ -74,6 +74,7 @@ describe('GET /api/households/:hid/overview', () => {
         recentBookings: [],
         depositsPerMonth: null,
         savedOverTime: null,
+        ratesPerMonth: null,
       });
     }
   });
@@ -152,6 +153,7 @@ describe('GET /api/households/:hid/overview', () => {
             recentBookings: sees('goals') ? [recentBooking] : null,
             depositsPerMonth: null,
             savedOverTime: null,
+            ratesPerMonth: null,
           });
         }
       },

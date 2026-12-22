@@ -19,11 +19,13 @@ import { CLOCK, type Clock } from '../common/clock.js';
 import { centsTransformer } from '../database/cents.transformer.js';
 import { goalDto } from '../goals/goals.service.js';
 import { type SavedGoal, readSavedGoals } from '../goals/saved-goals.js';
+import { readMonthlyRates } from '../rates/monthly-rates.js';
 import type { HouseholdContext } from '../households/access/household-access.js';
 import type {
   OverviewBalanceDto,
   OverviewBookingDto,
   OverviewPaidInDto,
+  OverviewRatesDto,
   OverviewResponseDto,
 } from './dto/overview.dto.js';
 import { depositsPerMonth, readMonthSums, savedOverTime } from './month-sums.js';
@@ -98,6 +100,22 @@ async function readRecentBookings(
   });
 }
 
+/** What the active savings rates of these goals, which are all of the household, put aside a month. */
+async function readRatesPerMonth(
+  manager: EntityManager,
+  householdId: string,
+  goals: readonly SavedGoal[],
+): Promise<OverviewRatesDto> {
+  const { totalCents, byGoal } = await readMonthlyRates(manager, householdId);
+  return {
+    totalCents,
+    goals: goals.flatMap(({ goal: { id, name } }) => {
+      const monthlyCents = byGoal.get(id);
+      return monthlyCents === undefined ? [] : [{ goalId: id, goalName: name, monthlyCents }];
+    }),
+  };
+}
+
 /** What is saved in the current cycles of these goals. */
 const savedInAll = (goals: readonly SavedGoal[]) =>
   goals.reduce((total, { savedCents }) => total + savedCents, 0);
@@ -146,6 +164,7 @@ export class OverviewService {
       recentBookings: null,
       depositsPerMonth: null,
       savedOverTime: null,
+      ratesPerMonth: null,
     };
     const seesAccounts = canPerform(membership, 'accounts.read');
     const seesGoals = canPerform(membership, 'goals.read');
@@ -159,9 +178,9 @@ export class OverviewService {
     }
     if (!seesGoals) return answer;
 
-    const goals = shows('keyFigures', 'goalsDue', 'recentBookings', 'savedOverTime')
-      ? await readSavedGoals(manager, householdId)
-      : [];
+    const showsRates = shows('ratesPerMonth') && canPerform(membership, 'rates.read');
+    const showsGoals = shows('keyFigures', 'goalsDue', 'recentBookings', 'savedOverTime');
+    const goals = showsGoals || showsRates ? await readSavedGoals(manager, householdId) : [];
     // The month of today in Europe/Berlin (ADR 0025).
     const month = rateToday(this.clock.now()).slice(0, 7);
     if (shows('keyFigures')) {
@@ -184,6 +203,7 @@ export class OverviewService {
         answer.savedOverTime = savedOverTime(sums, months, savedInAll(goals));
       }
     }
+    if (showsRates) answer.ratesPerMonth = await readRatesPerMonth(manager, householdId, goals);
     return answer;
   }
 }
