@@ -30,4 +30,4 @@ Source: [`docs/diagrams/deployment.d2`](../diagrams/deployment.d2)
 
 The client IP matters for rate limits and the audit log: the API trusts exactly one hop (`web`), and `web` trusts only the addresses in `TRUSTED_PROXIES`.
 
-- [Install](../how-to/self-hosting/install.md) and [configuration](../how-to/self-hosting/configuration.md) (environment variables, secrets, reverse proxy, SMTP) are self-hosting how-to guides; backup and restore and update follow ([how-to](../how-to/README.md)). Compose files: `compose.yaml` (self-hosting), `compose.dev.yaml` (development).
+- [Install](../how-to/self-hosting/install.md), [configuration](../how-to/self-hosting/configuration.md) (environment variables, secrets, reverse proxy, SMTP), [backup and restore](../how-to/self-hosting/backup-and-restore.md) and [update](../how-to/self-hosting/update.md) are self-hosting how-to guides. Compose files: `compose.yaml` (self-hosting), `compose.dev.yaml` (development).
