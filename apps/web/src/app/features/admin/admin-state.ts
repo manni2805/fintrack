@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { PnButton } from '@manni2805/pane/button';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
@@ -15,7 +16,7 @@ import type { AdminRead } from './admin-read';
  */
 @Component({
   selector: 'ft-admin-state',
-  imports: [LoadProblem, OfflineBanner, PnEmptyState, PnSkeleton, TranslocoDirective],
+  imports: [LoadProblem, OfflineBanner, PnButton, PnEmptyState, PnSkeleton, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
@@ -30,6 +31,13 @@ import type { AdminRead } from './admin-read';
           <ft-load-problem [error]="error" (retry)="read().retry()" (back)="back.emit()" />
         }
         <ng-content />
+      } @else if (notFound() && read().error()?.status === 404) {
+        <pn-empty-state icon="user" [title]="t(notFound() + '.title')">
+          {{ t(notFound() + '.body') }}
+          <button pnButton pnAction variant="tinted" type="button" (click)="back.emit()">
+            {{ t('common.back') }}
+          </button>
+        </pn-empty-state>
       } @else if (read().error(); as error) {
         <ft-load-problem
           offlineText="admin.offline"
@@ -53,6 +61,8 @@ export class AdminState {
   readonly height = input('240');
   /** For the disabled controls of the page, which the offline line explains (`aria-describedby`). */
   readonly hintId = input<string>();
+  /** Key of `title` and `body` for something that does not exist any more, instead of “Not found”. */
+  readonly notFound = input<string>();
   readonly back = output();
 
   protected readonly online = inject(Connectivity).online;

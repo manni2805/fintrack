@@ -20,6 +20,10 @@ Find a user account of this instance and see its state at a glance.
   - the badges “Administrator” (`accent`) and “Deactivated” (`warning`), if one applies.
 - No result: `pn-empty-state` (`users`) “Nobody found” – “No user account matches your search.”
 
+## Actions
+
+- Row → [S32](S32-user.md)
+
 ## Rules
 
 - Only for the administrator; for everybody else “No access”, as on S30.

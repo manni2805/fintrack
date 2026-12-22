@@ -1220,6 +1220,48 @@
         "title": "Nobody found",
         "body": "No user account matches your search."
       }
+    },
+    "user": {
+      "account": "User account",
+      "created": "Created",
+      "lastSignIn": "Last sign-in",
+      "never": "Never",
+      "signInMethod": "Sign-in method",
+      "password": "Password",
+      "withoutPassword": "Without password",
+      "mfa": "Two-factor sign-in",
+      "devices": "Signed-in devices",
+      "households": "Households",
+      "noFinancialData": "You don’t see this person’s financial data.",
+      "access": "Access",
+      "signedInAgain": "You’re signed in again, but nothing has been changed yet.",
+      "you": {
+        "title": "This is you",
+        "body": "You manage your password, second factor and user account in your profile."
+      },
+      "notFound": {
+        "title": "User account not found",
+        "body": "The user account has been deleted."
+      },
+      "signOut": {
+        "action": "Sign out everywhere",
+        "none": "Not signed in anywhere right now",
+        "title": "Sign out everywhere?",
+        "text": "{name} has to sign in again on all devices.",
+        "confirm": "Sign out",
+        "done": "Signed out on all devices"
+      },
+      "deactivate": {
+        "action": "Deactivate user account",
+        "title": "Deactivate user account?",
+        "text": "{name} will be signed out everywhere and can’t sign in any more. The data is kept.",
+        "confirm": "Deactivate",
+        "done": "User account deactivated"
+      },
+      "activate": {
+        "action": "Activate user account",
+        "done": "User account activated"
+      }
     }
   },
   "mfa": {

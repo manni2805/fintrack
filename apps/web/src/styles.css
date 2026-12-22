@@ -808,6 +808,7 @@ ft-admin-state {
   gap: var(--space-4);
 }
 
+.ft-member-head h2,
 .ft-member-head p {
   margin: 0;
   overflow-wrap: anywhere;

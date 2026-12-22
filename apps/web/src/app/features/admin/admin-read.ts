@@ -60,7 +60,11 @@ export class AdminRead<T> {
       const data = await this.read();
       if (read === this.reads) this.dataState.set(data);
     } catch (error) {
-      if (read === this.reads) this.errorState.set(toApiError(error));
+      if (read !== this.reads) return;
+      const failure = toApiError(error);
+      // Nothing of somebody who has been deleted meanwhile stays on the page.
+      if (failure.status === 404) this.gone(failure);
+      else this.errorState.set(failure);
     }
   }
 
@@ -70,7 +74,7 @@ export class AdminRead<T> {
     this.focus.keep();
   }
 
-  /** It does not exist any more, as the answer to an action said. */
+  /** It does not exist any more, as an answer said. */
   gone(error: ApiError): void {
     this.reads++;
     this.dataState.set(null);

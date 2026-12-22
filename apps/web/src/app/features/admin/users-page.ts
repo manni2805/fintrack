@@ -65,7 +65,7 @@ import { findUsers, sortUsers } from './user-list';
             @if (found().length > 0) {
               <pn-list>
                 @for (user of found(); track user.id) {
-                  <pn-list-row class="ft-user-row">
+                  <pn-list-row class="ft-user-row" chevron (click)="go('/admin/users/' + user.id)">
                     <pn-avatar pnIcon size="sm" [initials]="initials(user.name)" />
                     <span pnTitle class="ft-row-title-wrap ft-long-name">{{
                       user.name

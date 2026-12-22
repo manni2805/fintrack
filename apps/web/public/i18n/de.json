@@ -1220,6 +1220,48 @@
         "title": "Niemand gefunden",
         "body": "Kein Benutzerkonto passt zu deiner Suche."
       }
+    },
+    "user": {
+      "account": "Benutzerkonto",
+      "created": "Erstellt",
+      "lastSignIn": "Letzte Anmeldung",
+      "never": "Nie",
+      "signInMethod": "Anmeldeart",
+      "password": "Passwort",
+      "withoutPassword": "Ohne Passwort",
+      "mfa": "Zwei-Faktor-Anmeldung",
+      "devices": "Angemeldete Geräte",
+      "households": "Haushalte",
+      "noFinancialData": "Finanzdaten dieser Person siehst du nicht.",
+      "access": "Zugang",
+      "signedInAgain": "Du bist wieder angemeldet, aber es wurde noch nichts geändert.",
+      "you": {
+        "title": "Das bist du",
+        "body": "Passwort, zweiten Faktor und Benutzerkonto verwaltest du in deinem Profil."
+      },
+      "notFound": {
+        "title": "Benutzerkonto nicht gefunden",
+        "body": "Das Benutzerkonto wurde gelöscht."
+      },
+      "signOut": {
+        "action": "Überall abmelden",
+        "none": "Zurzeit nirgends angemeldet",
+        "title": "Überall abmelden?",
+        "text": "{name} muss sich auf allen Geräten neu anmelden.",
+        "confirm": "Abmelden",
+        "done": "Auf allen Geräten abgemeldet"
+      },
+      "deactivate": {
+        "action": "Benutzerkonto deaktivieren",
+        "title": "Benutzerkonto deaktivieren?",
+        "text": "{name} wird überall abgemeldet und kann sich nicht mehr anmelden. Die Daten bleiben erhalten.",
+        "confirm": "Deaktivieren",
+        "done": "Benutzerkonto deaktiviert"
+      },
+      "activate": {
+        "action": "Benutzerkonto aktivieren",
+        "done": "Benutzerkonto aktiviert"
+      }
     }
   },
   "mfa": {

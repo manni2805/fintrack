@@ -1,8 +1,9 @@
 // Fixtures and helpers for the administration of the instance (ADR 0030). Used by specs only.
 import { TestBed } from '@angular/core/testing';
 import type { AdminUserInfo, AdminUserSummary, MeResponse } from '@fintrack/shared';
+import { ReloginService } from '../app/core/auth/relogin.service';
 import { Connectivity } from '../app/core/network/connectivity';
-import { failWith, http, me, openSignedIn } from './test-app';
+import { answerCsrf, failWith, http, me, openSignedIn, settle } from './test-app';
 
 export const USERS_URL = '/api/admin/users';
 export const MIA_ID = '66666666-6666-4666-8666-666666666666';
@@ -52,4 +53,24 @@ export function readAgainNow(): void {
   const connectivity = TestBed.inject(Connectivity);
   connectivity.lost();
   connectivity.reached();
+}
+
+/** Lets a change go out, with a new token if the app has none. */
+export async function sendChange(): Promise<void> {
+  await settle();
+  const [csrf] = http().match('/api/auth/csrf');
+  csrf?.flush({ csrfToken: 'csrf-1' });
+  await settle();
+}
+
+/** Signs the same user in again in D02, which the request before has opened. */
+export async function signInAgain(user = adminMe()): Promise<void> {
+  await settle();
+  const signedIn = TestBed.inject(ReloginService).signIn('my password 123');
+  await settle();
+  http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
+  await answerCsrf('new');
+  http().expectOne('/api/auth/me').flush(user);
+  await signedIn;
+  await settle();
 }
