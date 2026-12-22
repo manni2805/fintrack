@@ -16,7 +16,10 @@ import { CLOCK, type Clock } from '../common/clock.js';
 import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
 import { insertAccount, isEmailTaken } from '../identity/new-account.js';
-import { InstanceSettingsService } from '../instance/instance-settings.service.js';
+import {
+  InstanceSettingsService,
+  householdInviteAllowsSignup,
+} from '../instance/instance-settings.service.js';
 import {
   HouseholdInvitationsService,
   type UsableHouseholdInvitation,
@@ -146,9 +149,11 @@ export class RegistrationService {
   private async grant(dto: RegisterRequestDto): Promise<SignUpGrant> {
     // Before the setup only A00 may create an account: it becomes the instance admin.
     if (await this.settings.setupRequired()) throw registrationClosed();
-    const { registrationMode, householdInviteSignup } = await this.settings.get();
+    const settings = await this.settings.get();
+    const { registrationMode } = settings;
+    const householdSignup = householdInviteAllowsSignup(settings);
     // `closed` without household sign-ups: nobody, and no token is looked at.
-    if (registrationMode === 'closed' && !householdInviteSignup) throw registrationClosed();
+    if (registrationMode === 'closed' && !householdSignup) throw registrationClosed();
     if (dto.invitationToken === undefined) {
       if (registrationMode === 'open') return { via: 'open' };
       throw registrationClosed();
@@ -162,7 +167,7 @@ export class RegistrationService {
     }
     const household = await this.householdInvitations.findUsable(dto.invitationToken, dto.email);
     if (household === null) throw invitationInvalid();
-    if (registrationMode !== 'open' && !householdInviteSignup) throw registrationClosed();
+    if (!householdSignup) throw registrationClosed();
     if (!household.emailMatches) throw emailMismatch();
     return { via: 'householdInvitation', invitation: household };
   }
