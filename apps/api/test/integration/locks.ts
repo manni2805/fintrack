@@ -10,7 +10,7 @@ export const householdLock = (householdId: string): RowLock => [
 ];
 
 /** Waits until `count` requests of the app wait for a lock. */
-async function lockWaitStarted(dataSource: DataSource, count: number): Promise<void> {
+export async function lockWaitStarted(dataSource: DataSource, count: number): Promise<void> {
   for (let attempt = 0; attempt < 400; attempt++) {
     const [row] = (await dataSource.query(
       `SELECT count(*)::int AS waiting FROM pg_stat_activity

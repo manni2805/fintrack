@@ -108,6 +108,19 @@ export async function lockHousehold(manager: EntityManager, householdId: string)
 }
 
 /**
+ * Locks several households in the one order every transaction keeps, by id, so no two wait for each
+ * other. PostgreSQL compares UUIDs by their bytes, as the strings in lower case do.
+ */
+export async function lockHouseholds(
+  manager: EntityManager,
+  householdIds: readonly string[],
+): Promise<void> {
+  for (const id of [...new Set(householdIds.map((value) => value.toLowerCase()))].sort()) {
+    await lockHousehold(manager, id);
+  }
+}
+
+/**
  * Scoped access to households (ADR 0011): the only way to learn the user's membership, always by
  * household id **and** user id. The guard uses it once per request; write services use it again
  * inside their transaction with `lock`, so concurrent changes of memberships (two admins demoting

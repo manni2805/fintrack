@@ -56,7 +56,7 @@ Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 - Empty: “No tax exemption orders yet” with one sentence on what an exemption order is and “Add order” (Z11).
 - Empty year whose previous year has orders: “No orders for 2027 yet”, “Your orders stay valid at the banks until you change them.”, the primary button “Take over orders from 2026” (`filled lg block`), “Add order” (`tinted lg block`) and the banks and amounts that would be taken over.
 - Shared household with nothing shared into it: “No tax exemption is shared here. You can share yours from your private household.” The tab is hidden while the household’s `share_exemption` is off.
-- Shared household: read-only, `pn-banner` (info) “View only. Shared by {name}.” above the sections; no “…”, no “Add order”.
+- Shared household: read-only, `pn-banner` (info) “View only. Shared by {name}.” (`sharedByName` of the holder) above the sections; no “…”, no “Add order”.
 
 ## Pane components
 

@@ -4,6 +4,7 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { assertClientId } from '../common/client-id.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { violatedUniqueConstraint } from '../database/unique-violation.js';
+import { lockSharesOf } from '../households/access/exemption-share-ending.js';
 import {
   HouseholdAccess,
   type HouseholdContext,
@@ -141,6 +142,15 @@ export class PersonsService {
         [householdId, id],
       )) as unknown[];
       if (withYears.length > 0) throw new ApiException(409, ErrorCode.PERSON_HAS_HOLDERS);
+      const holders = (await manager.query(
+        `SELECT id FROM exemption_holder
+          WHERE household_id = $1 AND (person_id = $2 OR partner_person_id = $2)`,
+        [householdId, id],
+      )) as { id: string }[];
+      await lockSharesOf(
+        manager,
+        holders.map((holder) => holder.id),
+      );
       // The years of a holder go with it (ON DELETE CASCADE), so the condition is repeated here.
       await manager.query(
         `DELETE FROM exemption_holder h

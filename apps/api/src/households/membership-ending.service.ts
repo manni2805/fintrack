@@ -4,6 +4,7 @@ import type { EntityManager } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import { ApiException } from '../http/api-exception.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { endSharesOfMember, lockSharesInto } from './access/exemption-share-ending.js';
 import { householdNotFound } from './access/household-access.js';
 import type { HouseholdMemberDto } from './dto/member.dto.js';
 import { InvitationRevocation, type RevocationReason } from './invitation-revocation.service.js';
@@ -12,6 +13,12 @@ type Role = HouseholdMemberDto['role'];
 
 /** 409: the change would leave a household with members but without an admin (S13, B22). */
 export const lastAdmin = () => new ApiException(409, ErrorCode.LAST_ADMIN);
+
+/** Who ended a membership, and why; the shares that end with it are recorded with it. */
+interface EndCause {
+  actorId: string;
+  reason: RevocationReason;
+}
 
 /** `meta.reason` of the household events that the deletion of an account causes. */
 const ACCOUNT_DELETED = 'accountDeleted' satisfies RevocationReason;
@@ -72,7 +79,10 @@ export class MembershipEnding {
     const self = memberId === actorId;
     const reason = self ? 'memberLeft' : 'memberRemoved';
     await this.invitations.revokeOf(manager, householdId, memberId, actorId, reason);
-    const householdDeleted = await this.remove(manager, householdId, memberId, total);
+    const householdDeleted = await this.remove(manager, householdId, memberId, total, {
+      actorId,
+      reason,
+    });
     if (!householdDeleted) {
       await this.notifications.householdActivity(
         manager,
@@ -173,19 +183,25 @@ export class MembershipEnding {
   /**
    * Deletes the household with its last member, otherwise the membership: the member's active
    * household falls back to their private one, their accounts stay in the household without an
-   * owner (ADR 0011), and their savings rates keep running without a creator (ADR 0025). (Their exemption shares into the household are deleted by the exemption slice
-   * once `exemption_share` exists.) Returns whether the household was deleted.
+   * owner (ADR 0011), their savings rates keep running without a creator (ADR 0025), and the tax
+   * exemption they shared into the household is no longer shown there (ADR 0011, exception). Each
+   * share that ends is recorded with the `cause`; without one, the deletion of the account says it.
+   * Returns whether the household was deleted.
    */
   private async remove(
     manager: EntityManager,
     householdId: string,
     memberId: string,
     total: number,
+    cause?: EndCause,
   ): Promise<boolean> {
     if (total === 1) {
+      await lockSharesInto(manager, householdId);
       await manager.query('DELETE FROM household WHERE id = $1', [householdId]);
       return true;
     }
+    const unshared = await endSharesOfMember(manager, householdId, memberId);
+    if (cause !== undefined) await this.recordUnshared(manager, householdId, unshared, cause);
     await manager.query('DELETE FROM household_member WHERE household_id = $1 AND user_id = $2', [
       householdId,
       memberId,
@@ -205,5 +221,26 @@ export class MembershipEnding {
       [memberId, householdId],
     );
     return false;
+  }
+
+  /** Who can read the data changes with every share, so each has its event. */
+  private async recordUnshared(
+    manager: EntityManager,
+    householdId: string,
+    holderIds: string[],
+    { actorId, reason }: EndCause,
+  ): Promise<void> {
+    for (const id of holderIds) {
+      await this.audit.record(
+        {
+          action: 'exemption.unshared',
+          actorUserId: actorId,
+          householdId,
+          target: { type: 'exemption_holder', id },
+          meta: { reason },
+        },
+        manager,
+      );
+    }
   }
 }
