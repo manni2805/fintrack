@@ -126,12 +126,16 @@ export class SessionService {
     return this.start();
   }
 
-  /** A00: creates the instance admin and signs it in; the active language goes to the account. */
-  async setUp(input: AccountInput): Promise<SignInStatus> {
+  /**
+   * A00: creates the instance admin and signs it in; the active language goes to the account.
+   * `created` is called as soon as the account exists, whether or not its session can be read then.
+   */
+  async setUp(input: AccountInput, created: () => void = () => undefined): Promise<SignInStatus> {
     const body: SetupRequest = { ...input, language: this.language.lang() };
     const answer = this.http.post<SignInResponse>('/api/setup', body, noRelogin());
     const { status } = await firstValueFrom(answer);
     this.markSetUp();
+    created();
     return this.startedNewSession(status);
   }
 
