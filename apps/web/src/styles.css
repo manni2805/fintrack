@@ -568,6 +568,16 @@ h1[tabindex='-1']:focus-visible {
     border-color var(--pn-dur-state) var(--pn-ease);
 }
 
+/* The distance to what comes next, also to the message about a new version: the round buttons of the
+   bar and their shadow stay clear of it. On the auth pages the gap of their column does that. */
+.ft-bar:not(.ft-bar-overlay) {
+  margin-bottom: var(--space-4);
+}
+
+.ft-auth > ft-page-header > .ft-bar {
+  margin-bottom: 0;
+}
+
 /* Tab roots: the compact bar lies over the large title and takes no space of its own. */
 .ft-bar-overlay {
   margin-bottom: calc(-1 * (var(--size-navbar) + 1px + env(safe-area-inset-top, 0px)));
