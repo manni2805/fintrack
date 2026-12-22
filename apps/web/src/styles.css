@@ -633,7 +633,7 @@ h1[tabindex='-1']:focus-visible {
   }
 }
 
-/* S30–S32: the content between the states of an admin page stands in the page with the page's gap. */
+/* S30–S35: the content between the states of an admin page stands in the page with the page's gap. */
 ft-admin-state {
   display: contents;
 }
@@ -668,6 +668,19 @@ ft-admin-state {
   flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: var(--space-1);
+}
+
+/* S35: what happened and to whom always wraps, however long the name is. */
+.ft-log-row .pn-row-sub {
+  display: block;
+  overflow: visible;
+}
+/* The digits of the times stand below each other. */
+.ft-log-row .pn-row-value {
+  font-variant-numeric: tabular-nums;
+}
+.ft-log-note {
+  margin: 0;
 }
 
 /* Signed-in pages (features/more, profile, settings): sections below the nav bar. */
