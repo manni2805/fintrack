@@ -233,9 +233,15 @@ describe('A06 enter code', () => {
     expect(textOf(root().querySelector('pn-banner'))).toBe(
       'The sign-in has expired. Sign in again.',
     );
+    const email = () => root().querySelector<HTMLInputElement>('input[name="email"]')?.value;
+    expect(email()).toBe('user@example.com');
+    // In memory only: not on the device, not in the address.
+    expect(await keptByBrowser()).not.toContain('user@example.com');
+    expect(storage.length).toBe(0);
     await harness.navigateByUrl('/forgot-password');
     await harness.navigateByUrl('/login');
     expect(root().querySelector('pn-banner')).toBeNull();
+    expect(email()).toBe('');
   });
 
   it('stays with the error when the new session cannot be read', async () => {
@@ -333,6 +339,7 @@ describe('A06 enter code', () => {
     expect(url()).toBe('/login');
     expect(TestBed.inject(SessionService).pendingStep()).toBeNull();
     expect(root().querySelector('pn-banner')).toBeNull();
+    expect(root().querySelector<HTMLInputElement>('input[name="email"]')?.value).toBe('');
   });
 
   it('opened without a pending sign-in (a reload) it leads to A03', async () => {

@@ -171,6 +171,39 @@ describe('SessionService', () => {
       expect(session().takeSignInNote()).toBe('expired');
     });
 
+    it('hands the address of an expired sign-in to A03, once', async () => {
+      await startSession({}, null);
+      await password('mfaRequired');
+      session().dropPendingSignIn('expired');
+      expect(session().takeSignInEmail()).toBe('user@example.com');
+      expect(session().takeSignInEmail()).toBeNull();
+    });
+
+    it('forgets the address when the user leaves, starts again or signs out', async () => {
+      await startSession({}, null);
+      await password('mfaRequired');
+      session().dropPendingSignIn();
+      expect(session().takeSignInEmail()).toBeNull();
+
+      await password('mfaRequired');
+      session().dropPendingSignIn('expired');
+      session().endLocally();
+      expect(session().takeSignInEmail()).toBeNull();
+    });
+
+    it('forgets the address after the sign-in', async () => {
+      await startSession({}, null);
+      await password('mfaRequired');
+      const verified = session().verifyCode('123456');
+      await answerCsrf('pending');
+      http().expectOne('/api/auth/mfa/verify').flush({ status: 'signedIn' });
+      await answerCsrf('signed-in');
+      http().expectOne('/api/auth/me').flush(me());
+      await verified;
+      session().dropPendingSignIn('expired');
+      expect(session().takeSignInEmail()).toBeNull();
+    });
+
     it('drops the pending step when the user leaves; the next token is a new one', async () => {
       await startSession({}, null);
       await password('mfaRequired');

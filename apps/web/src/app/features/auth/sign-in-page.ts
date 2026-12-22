@@ -37,7 +37,9 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
         @if (note === 'deactivated') {
           <pn-banner tone="warning">{{ t(deactivated) }}</pn-banner>
         } @else {
-          <pn-banner tone="info">{{ t('auth.signInPage.note.' + note) }}</pn-banner>
+          <pn-banner [tone]="note === 'expired' ? 'warning' : 'info'">{{
+            t('auth.signInPage.note.' + note)
+          }}</pn-banner>
         }
       }
       <form class="ft-form" novalidate (submit)="send($event)">
@@ -110,7 +112,8 @@ export class SignInPage {
 
   protected readonly deactivated = `errors.code.${ErrorCode.ACCOUNT_DEACTIVATED}`;
   protected readonly note = signal(this.session.takeSignInNote());
-  protected readonly email = signal('');
+  /** After an expired sign-in the address that was just entered. */
+  protected readonly email = signal(this.session.takeSignInEmail() ?? '');
   protected readonly password = signal('');
   protected readonly showPassword = signal(false);
   private readonly focusError = errorFocus();
