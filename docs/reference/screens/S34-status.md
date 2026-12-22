@@ -27,7 +27,7 @@ Intro: “Change settings that show a variable name in your .env. Then run “do
 |                   | Size of the database        | e.g. 48 MB                          | –                |
 |                   | Savings rates last executed | “Today, 07:22”, or “Never”          | –                |
 
-- With mail, below its rows: “Send me a test mail” (`tinted lg block`, `send`) and “Goes to {address}”, the address of the administrator.
+- With mail, below its rows: “Send me a test mail” (`tinted lg block`, `send`) and “Goes to {address}.”, the address of the administrator.
 - Without mail, instead of its rows: `pn-banner tone="info"` “Mail is not set up” – “FinTrack works without it. You pass on invitations and password links as links.”
 - Every request comes from the gateway: `pn-banner tone="warning"` “IP check has no effect” – “All requests come from the same address. Blocking after failed attempts then hits everyone at once.” above the rows of the network.
 - Footer of the network, always: “If your address is wrong, your reverse proxy is missing in TRUSTED_PROXIES.” The check does not find a proxy on another machine.

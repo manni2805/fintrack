@@ -65,7 +65,7 @@ describe('B37 log entry', () => {
     expect(textOf(sheet().querySelector('.pn-sheet-title'))).toBe('Sign-in failed');
     expect(lines()).toEqual([
       ['Time', 'Yesterday, 12:00'],
-      ['Account', 'Unknown account'],
+      ['User account', 'Unknown user account'],
       ['IP address', '203.0.113.7'],
       ['Identifier', 'auth.signIn.failed'],
     ]);
@@ -77,7 +77,7 @@ describe('B37 log entry', () => {
     await open(logEntry({ action: 'auth.mfa.reset', subject: MIA, actor: ADA, origin: 'admin' }));
     expect(lines()).toEqual([
       ['Time', 'Yesterday, 12:00'],
-      ['Account', 'Mia Kraus'],
+      ['User account', 'Mia Kraus'],
       ['Done by', 'Ada Admin'],
       ['Identifier', 'auth.mfa.reset'],
     ]);
@@ -87,7 +87,7 @@ describe('B37 log entry', () => {
     const gone = { ...MIA, name: null };
     await open(logEntry({ action: 'auth.mfa.reset', subject: gone, origin: 'cli' }));
     expect(lines().slice(1, 3)).toEqual([
-      ['Account', 'Deleted account'],
+      ['User account', 'Deleted user account'],
       ['Done by', 'Command line'],
     ]);
   });
@@ -175,12 +175,12 @@ describe('B37 log entry', () => {
     const { refresh } = await open(logEntry({ subject: MIA }));
     TestBed.inject(Connectivity).lost();
     await refresh();
-    expect(lines()[1]).toEqual(['Account', 'Mia Kraus']);
+    expect(lines()[1]).toEqual(['User account', 'Mia Kraus']);
     TestBed.inject(Connectivity).reached();
     await refresh();
     http().expectOne(LOG_URL).flush(logPage([]));
     await refresh();
-    expect(lines()[1]).toEqual(['Account', 'Mia Kraus']);
+    expect(lines()[1]).toEqual(['User account', 'Mia Kraus']);
   });
 
   it('goes with the page when the role is gone', async () => {

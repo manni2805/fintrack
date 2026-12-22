@@ -16,7 +16,7 @@ Find a user account of this instance and see its state at a glance.
 - Search field, placeholder “Name or email”, accessible name “Search users”.
 - One list. Each row: initials, name, and on lines of their own
   - the e-mail address,
-  - “Signed in {when}” (“Signed in today, 06:57”) or “Never signed in”; with a second factor also “· 2FA on”,
+  - “Signed in {when}” (“Signed in today, 06:57”) or “Never signed in”; with a second factor also “· 2FA on”, which stays in one piece,
   - the badges “Administrator” (`accent`) and “Deactivated” (`warning`), if one applies.
 - No result: `pn-empty-state` (`users`) “Nobody found” – “No user account matches your search.”
 

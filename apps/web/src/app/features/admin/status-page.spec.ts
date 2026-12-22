@@ -96,7 +96,7 @@ describe('S34 status', () => {
     expect(page(root).querySelector('pn-banner')).toBeNull();
     // Only to look at.
     expect(page(root).querySelector('.pn-list button')).toBeNull();
-    expect(textOf(page(root).querySelector('#ft-test-mail-to'))).toBe('Goes to user@example.com');
+    expect(textOf(page(root).querySelector('#ft-test-mail-to'))).toBe('Goes to user@example.com.');
   });
 
   it('speaks German', async () => {

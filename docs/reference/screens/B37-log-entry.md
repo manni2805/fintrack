@@ -15,8 +15,8 @@ Title: the event as on S35, for example “Sign-in failed”. One list:
 | Row                   | Value                                                      | Shown                                  |
 | --------------------- | ---------------------------------------------------------- | -------------------------------------- |
 | Time                  | day and time                                               | always                                 |
-| Account               | name, “Deleted account” or “Unknown account”               | the event is about an account          |
-| Done by               | name, “Command line” or “Deleted account”                  | events of the group “Administration”   |
+| User account          | name, “Deleted user account” or “Unknown user account”     | the event is about an account          |
+| Done by               | name, “Command line” or “Deleted user account”             | events of the group “Administration”   |
 | Before / Now          | “Open”, “Invite only”, “Closed”                            | “Sign-up changed”, if the mode changed |
 | Household invitations | “New accounts allowed” / “No new accounts”                 | “Sign-up changed”, if that changed     |
 | IP address            | the client address                                         | if it was recorded                     |
@@ -24,8 +24,8 @@ Title: the event as on S35, for example “Sign-in failed”. One list:
 
 ## Rules
 
-- Who “Account” is: see [S35](S35-log.md#rules). An event about no account has no such row.
-- “Done by”: the name; an event of the command line (`origin` `cli`) “Command line”; otherwise the account does not exist any more, so “Deleted account”. That is also so when somebody deleted their own account ([B26](B26-delete-account.md)).
+- Who “User account” is: see [S35](S35-log.md#rules). An event about no account has no such row.
+- “Done by”: the name; an event of the command line (`origin` `cli`) “Command line”; otherwise the account does not exist any more, so “Deleted user account”. That is also so when somebody deleted their own account ([B26](B26-delete-account.md)).
 - An action the app does not know has its identifier as the title. “Done by” is there if the API says who it was.
 - The day is in words as on S35: “Yesterday, 07:21”, later “17 December, 07:21”. Day and time are in the time zone and the language of the reader.
 - Address and identifier can be selected, wrap wherever they have to, and are never translated by the browser (`translate="no"`).
