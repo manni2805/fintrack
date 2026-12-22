@@ -10,6 +10,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Time zone of a household, database migration `HouseholdTimeZone1797450000000`:** a column of `household`, `Europe/Berlin` for every household there is, so nothing changes until an admin chooses another one. Fast on any instance. Reverting it drops the choice and changes no transaction. The savings rates and reminders of a household now come when it is 06:00 there; for that the API looks at every quarter of an hour, with one short query. No new environment variables. The time zone of the server and of the containers still does not matter.
 - **Runs of the savings rates, database migration `JobRun1797400000000`:** the table `job_run` with the time of the last run in which nothing failed. Fast on any instance: the table is new and empty, and the next start of the API fills it. Reverting it deletes only this time. No new environment variables.
 - **Note of an invitation, database migration `AppInvitationNote1797390000000`:** a column of `app_invitation`, empty for every invitation there is. Fast on any instance. Reverting it deletes the notes and keeps the invitations. No new environment variables.
 - **Administration of users, database migration `UserAdministration1797370000000`:** two columns of `app_user`, since when an account is deactivated and when somebody signed in last. The last sign-in of existing people comes from the audit log, which goes back 180 days; whoever has not signed in since counts as never signed in until the next time. Fast on any instance. Reverting it activates every deactivated account. No new environment variables.
@@ -54,6 +55,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- API, time zone of a household (ADR 0031): `timeZone` in the households, changed by admins with `PATCH /api/households/:hid`, also in the private household. It decides which day is today there: due dates and the start of savings rates, reminders, the months of the overview and the time on an export. The daily run comes to each household when it is 06:00 there. What is booked stays, and no date is booked twice or left out when the time zone changes. The tax exemption stays on the German calendar. The page to choose it follows.
 - “You are the administrator” after the setup (ADR 0010, A08): whoever has created the first user account learns once what the role means, and can choose at once who may create an account. No migration, no new environment variables; `REGISTRATION_MODE` is still the first value.
 - Numbers and notes on the start page of the administration (ADR 0030, S30): how many user accounts there are and how many are deactivated, whether the status has a note, and a warning if the reverse proxy is missing in `TRUSTED_PROXIES`.
 - “Send me a test mail” in the status (ADR 0030, S34): the administrator learns in the app whether the mail server takes a mail.

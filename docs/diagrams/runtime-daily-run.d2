@@ -1,17 +1,17 @@
-# arc42 section 6 - the daily run: savings rates, then the reminders (ADR 0025, ADR 0026).
+# arc42 section 6 - the daily run: savings rates, then the reminders (ADR 0025, ADR 0026, ADR 0031).
 ...@_style
 
 shape: sequence_diagram
 
-timer: Daily timer\n06:00 Europe/Berlin {class: actor}
+timer: Timer\nevery quarter of an hour {class: actor}
 rates: RatesRun {class: block}
 notify: NotificationsRun {class: focus}
 db: PostgreSQL {class: block}
 
-timer -> rates: start of the API, then every morning
+timer -> rates: start of the API: every household\nthen those where it became 06:00
 rates -> db: pg_try_advisory_lock(rates run) {class: flow}
 rates -> db: per due rate, one transaction under the household lock:\nbook the dates, one rateExecuted, goalReached {class: flow}
-rates -> db: no rate failed: job_run.succeeded_at {class: flow}
+rates -> db: nothing left over in any time zone: job_run.succeeded_at {class: flow}
 rates -> notify: then the reminders {class: flow}
 notify -> db: pg_try_advisory_lock(notifications run) {class: flow}
 db -> notify: taken by another process: skip {class: later}

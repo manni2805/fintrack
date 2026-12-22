@@ -1,6 +1,6 @@
 # 0026 – Notifications in the app
 
-- Status: accepted
+- Status: accepted; the days amended by [ADR 0031](0031-time-zone-per-household.md): “today” and the time of the run are those of the household, except for `exemption80` and for the dedupe date of `accountAttention`, which stay in Europe/Berlin
 - Date: 2026-12-18
 - Deciders: the owner (brief of the notifications API; prune, deletion, the window of “Check balance”, the catch-up and `householdActivity` on PR 57; the brief of `householdActivity`); written down by Claude Code, with the details of the implementation
 

@@ -1,6 +1,6 @@
 # 0025 – Savings rates: the daily run in the API process, today in Europe/Berlin
 
-- Status: accepted
+- Status: accepted; today and the time of the run amended by [ADR 0031](0031-time-zone-per-household.md) (a time zone per household)
 - Date: 2026-12-15
 - Deciders: the owner (brief of the savings rates API); written down by Claude Code
 

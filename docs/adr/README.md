@@ -36,6 +36,7 @@ Security decisions are taken by Claude Code to the best of current knowledge (de
 | [0028](0028-offline-cache-in-the-app.md)                 | The app itself keeps the answers for offline reading, in IndexedDB        | accepted |
 | [0029](0029-uploaded-images.md)                          | Uploaded images are drawn anew with sharp, within fixed limits            | accepted |
 | [0030](0030-instance-administration.md)                  | Exactly one administrator, what the role may see and do, and how it moves | accepted |
+| [0031](0031-time-zone-per-household.md)                  | A time zone per household: which day is today, and when the run comes     | accepted |
 
 ## Writing a new ADR
 
