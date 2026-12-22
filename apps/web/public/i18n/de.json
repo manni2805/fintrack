@@ -1199,6 +1199,16 @@
       "title": "Kein Zugriff",
       "body": "Nur der Administrator dieser Instanz kann diese Seite sehen."
     },
+    "overview": {
+      "deactivated": "{n} deaktiviert",
+      "fine": "Alles in Ordnung",
+      "notes": "{n, plural, one {# Hinweis} other {# Hinweise}}",
+      "withInvitations": "{mode} · {n, plural, one {# offene Einladung} other {# offene Einladungen}}",
+      "gateway": {
+        "body": "Alle Anfragen kommen von derselben Adresse. Trage deinen Reverse Proxy in TRUSTED_PROXIES ein.",
+        "action": "Ansehen"
+      }
+    },
     "status": {
       "title": "Status",
       "entry": "Status und Konfiguration",
@@ -1341,6 +1351,13 @@
         "done": "Benutzerkonto gelöscht",
         "notYet": "Keine Antwort von FinTrack. Das Benutzerkonto ist noch nicht gelöscht. Versuche es noch einmal.",
         "unanswered": "Keine Antwort von FinTrack. Das Benutzerkonto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal."
+      }
+    },
+    "registration": {
+      "mode": {
+        "open": "Offen",
+        "invite": "Nur mit Einladung",
+        "closed": "Geschlossen"
       }
     }
   },

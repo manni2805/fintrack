@@ -30,7 +30,8 @@ test('a deactivated person cannot sign in and learns why, until the account is a
   const admin = await openAs(await ensureUser(ADMIN, ''), { keepPreferences: true });
   await admin.goto('/admin');
   const { t: tAdmin } = await textsOf(admin);
-  await admin.getByRole('button', { name: tAdmin('admin.users.title'), exact: true }).click();
+  // The name of the row ends with the number of users.
+  await admin.getByRole('button', { name: new RegExp(`^${tAdmin('admin.users.title')}`) }).click();
   await admin.getByRole('searchbox').fill(person.email.toUpperCase());
   await admin.getByRole('button', { name: person.email }).click();
   await admin.getByRole('button', { name: tAdmin('admin.user.deactivate.action') }).click();

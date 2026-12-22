@@ -54,6 +54,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- Numbers and notes on the start page of the administration (ADR 0030, S30): how many user accounts there are and how many are deactivated, whether the status has a note, and a warning if the reverse proxy is missing in `TRUSTED_PROXIES`.
 - “Send me a test mail” in the status (ADR 0030, S34): the administrator learns in the app whether the mail server takes a mail.
 - “Status and configuration” in the administration (ADR 0030, ADR 0020, S34): the administrator sees whether FinTrack is set up correctly – second factor, mail server and sender, address of FinTrack, the own address as FinTrack sees it, size of the database, last run of the savings rates – and which variable changes a value. It warns if the reverse proxy is missing in `TRUSTED_PROXIES`. No migration, no new environment variables.
 - Overview of the administration, API (ADR 0030, S30): number of accounts and open invitations, the sign-up mode, and whether the status has a note, in one request.

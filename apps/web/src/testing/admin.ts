@@ -1,6 +1,12 @@
 // Fixtures and helpers for the administration of the instance (ADR 0030). Used by specs only.
 import { TestBed } from '@angular/core/testing';
-import type { AdminStatus, AdminUserInfo, AdminUserSummary, MeResponse } from '@fintrack/shared';
+import type {
+  AdminOverview,
+  AdminStatus,
+  AdminUserInfo,
+  AdminUserSummary,
+  MeResponse,
+} from '@fintrack/shared';
 import { ReloginService } from '../app/core/auth/relogin.service';
 import { Connectivity } from '../app/core/network/connectivity';
 import { answerCsrf, failWith, http, me, openSignedIn, settle } from './test-app';
@@ -8,6 +14,17 @@ import { answerCsrf, failWith, http, me, openSignedIn, settle } from './test-app
 export const USERS_URL = '/api/admin/users';
 export const MIA_ID = '66666666-6666-4666-8666-666666666666';
 export const MIA_URL = `${USERS_URL}/${MIA_ID}`;
+
+export const OVERVIEW_URL = '/api/admin/overview';
+
+/** One user, and nothing to note. */
+export const adminOverview = (overrides: Partial<AdminOverview> = {}): AdminOverview => ({
+  users: { total: 1, deactivated: 0 },
+  registrationMode: 'invite',
+  openInvitations: 0,
+  notes: { clientAddress: false, mailDisabled: false },
+  ...overrides,
+});
 
 export const STATUS_URL = '/api/admin/status';
 export const TEST_MAIL_URL = '/api/admin/test-mail';

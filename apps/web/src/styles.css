@@ -677,7 +677,8 @@ ft-admin-state {
   width: 100%;
   height: 100%;
 }
-.ft-user-row .pn-row-sub {
+.ft-user-row .pn-row-sub,
+.ft-row-sub-wrap .pn-row-sub {
   display: block;
   overflow: visible;
 }

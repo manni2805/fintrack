@@ -3,10 +3,12 @@ import { ErrorCode } from '@fintrack/shared';
 import {
   MIA_ID,
   MIA_URL,
+  OVERVIEW_URL,
   STATUS_URL,
   TEST_MAIL_URL,
   USERS_URL,
   adminMe,
+  adminOverview,
   adminStatus,
   userInfo,
   userSummary,
@@ -43,6 +45,12 @@ describe('AdminService', () => {
     const user = service().user(MIA_ID);
     http().expectOne({ method: 'GET', url: MIA_URL }).flush(userInfo());
     expect(await user).toEqual(userInfo());
+  });
+
+  it('reads the numbers of the start page', async () => {
+    const overview = service().overview();
+    http().expectOne({ method: 'GET', url: OVERVIEW_URL }).flush(adminOverview());
+    expect(await overview).toEqual(adminOverview());
   });
 
   it('reads the status', async () => {

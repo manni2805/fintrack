@@ -1199,6 +1199,16 @@
       "title": "No access",
       "body": "Only the administrator of this instance can see this page."
     },
+    "overview": {
+      "deactivated": "{n} deactivated",
+      "fine": "Everything is fine",
+      "notes": "{n, plural, one {# note} other {# notes}}",
+      "withInvitations": "{mode} · {n, plural, one {# open invitation} other {# open invitations}}",
+      "gateway": {
+        "body": "All requests come from the same address. Add your reverse proxy to TRUSTED_PROXIES.",
+        "action": "View"
+      }
+    },
     "status": {
       "title": "Status",
       "entry": "Status and configuration",
@@ -1341,6 +1351,13 @@
         "done": "User account deleted",
         "notYet": "No answer from FinTrack. The user account isn’t deleted yet. Try again.",
         "unanswered": "No answer from FinTrack. The user account may already be deleted. Check your connection and try again."
+      }
+    },
+    "registration": {
+      "mode": {
+        "open": "Open",
+        "invite": "Invite only",
+        "closed": "Closed"
       }
     }
   },
