@@ -930,7 +930,7 @@
   "notificationSettings": {
     "rates": "Savings rates",
     "goals": "Savings goals",
-    "household": "Household",
+    "household": "Tax exemption and household",
     "accounts": "Accounts",
     "rateReminder": "Before the deposit",
     "rateExecuted": "Paid in",
@@ -941,7 +941,8 @@
     "remind": "Remind",
     "label": "{section}: {title}",
     "lead": "{n, plural, one {# day before} other {# days before}}",
-    "notSaved": "Not saved: {why}"
+    "notSaved": "Not saved: {why}",
+    "exemption80": "Tax exemption 80% used"
   },
   "empty": {
     "exemption": {
