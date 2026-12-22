@@ -9,6 +9,7 @@ import { DataSource } from 'typeorm';
 import { inject, vi } from 'vitest';
 import { Account } from '../../src/accounts/account.entity.js';
 import { AppModule } from '../../src/app.module.js';
+import { PUSH_REQUEST, type PushRequest } from '../../src/push/push-sender.service.js';
 import {
   COMMON_PASSWORDS,
   type CommonPasswordCheck,
@@ -107,12 +108,18 @@ export class TestClock implements Clock {
   }
 }
 
+const noPushService: PushRequest = () => {
+  throw new Error('This test has no push service');
+};
+
 /** Providers the tests replace. */
 export interface TestOverrides {
   /** Default: the fixture list, so the tests do not depend on the bundled list. */
   commonPasswords?: CommonPasswordCheck;
   /** Default: the system clock. */
   clock?: Clock;
+  /** Default: none, so that no test can reach a real push service. */
+  pushRequest?: PushRequest;
 }
 
 /**
@@ -137,6 +144,8 @@ export async function createTestApp(
     .useValue(overrides.commonPasswords ?? testCommonPasswords())
     .overrideProvider(CLOCK)
     .useValue(overrides.clock ?? { now: () => new Date() })
+    .overrideProvider(PUSH_REQUEST)
+    .useValue(overrides.pushRequest ?? noPushService)
     .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     logger: createLogger(config.logLevel),

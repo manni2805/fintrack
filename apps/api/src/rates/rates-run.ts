@@ -12,6 +12,7 @@ import { lockHousehold } from '../households/access/household-access.js';
 import { describeError } from '../http/problem-details.filter.js';
 import { NotificationsRun } from '../notifications/notifications-run.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { asOnePushBatch } from '../push/push-outbox.js';
 import { DailyTimer } from './daily-timer.js';
 import { bookDueDates } from './rate-booking.js';
 import { Rate } from './rate.entity.js';
@@ -73,11 +74,14 @@ export class RatesRun implements OnApplicationBootstrap, OnApplicationShutdown {
 
   /**
    * What the timer runs: the savings rates, then the reminders (ADR 0026), which need the rates as
-   * they are after the run. Neither throws.
+   * they are after the run. Neither throws. For Web Push both are one batch, so a user gets a few
+   * messages of a day at most.
    */
   async daily(): Promise<void> {
-    await this.run();
-    await this.reminders.run();
+    await asOnePushBatch(async () => {
+      await this.run();
+      await this.reminders.run();
+    });
   }
 
   /** One run; failures are logged and retried by the next run. */
