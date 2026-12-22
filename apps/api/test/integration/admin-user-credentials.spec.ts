@@ -3,7 +3,7 @@ import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { PasswordResetLinks } from '../../src/auth/password/password-reset-links.js';
-import { sha256 } from '../../src/auth/session/tokens.js';
+
 import { BackgroundTasks } from '../../src/common/background-tasks.js';
 import { AdminTestApp } from './admin-support.js';
 import { mailpitSmtp, mailsTo, waitForMail } from './mailpit.js';
@@ -41,10 +41,7 @@ describe('the password link and the second factor of a user', () => {
 
   const settled = () => t.app.get(BackgroundTasks).drain();
   const links = () =>
-    t.dataSource.query(
-      'SELECT origin, created_by, expires_at, token_hash FROM password_reset_token WHERE user_id = $1',
-      [person.id],
-    );
+    t.dataSource.query('SELECT origin FROM password_reset_token WHERE user_id = $1', [person.id]);
   const hasSecondFactor = async () =>
     (
       (await t.dataSource.query('SELECT 1 FROM user_totp WHERE user_id = $1', [
@@ -93,12 +90,20 @@ describe('the password link and the second factor of a user', () => {
       });
       const token = LINK.exec((response.body as { link: string }).link)![1]!;
       expect(logs).not.toContain(token);
-      expect(await links()).toContainEqual({
-        origin: 'admin',
-        created_by: t.admin.id,
-        expires_at: expiresAt,
-        token_hash: sha256(token),
-      });
+      expect(
+        await t.dataSource.query(
+          `SELECT user_id, origin, created_by, expires_at FROM password_reset_token
+            WHERE token_hash = sha256($1)`,
+          [Buffer.from(token)],
+        ),
+      ).toEqual([
+        {
+          user_id: person.id,
+          origin: 'admin',
+          created_by: t.admin.id,
+          expires_at: expiresAt,
+        },
+      ]);
       // It replaces the older one of the administrator, not the one the person asked for.
       expect(await links()).toHaveLength(2);
       expect(await auditEvents(t.app, 'auth.password.resetLinkCreated')).toEqual([
