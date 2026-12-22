@@ -5,7 +5,6 @@ import {
   computed,
   effect,
   inject,
-  signal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -27,7 +26,6 @@ import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
-import { type ApiError, toApiError } from '../../core/api/api-error';
 import { HOME_URL } from '../../core/auth/session.service';
 import { CLOCK } from '../../core/clock';
 import { ExemptionService } from '../../core/exemption/exemption.service';
@@ -239,11 +237,9 @@ export class ExemptionPage {
     const id = this.yearId();
     return id === null ? null : this.exemption.year(id);
   });
-  /** Why a year could not be read; only the one that is shown counts. */
-  private readonly failed = signal<{ id: string; error: ApiError } | null>(null);
   protected readonly yearError = computed(() => {
-    const failed = this.failed();
-    return failed && failed.id === this.yearId() ? failed.error : null;
+    const id = this.yearId();
+    return id === null ? null : this.exemption.yearError(id);
   });
   /** Why what the page shows may not be up to date. */
   protected readonly outdated = computed(
@@ -286,7 +282,7 @@ export class ExemptionPage {
     });
     effect(() => {
       const id = this.yearId();
-      if (id !== null) untracked(() => void this.readYear(id));
+      if (id !== null) untracked(() => void this.exemption.loadYear(id));
     });
   }
 
@@ -295,25 +291,9 @@ export class ExemptionPage {
     return year && year.orderCount > 0 ? year : null;
   }
 
-  private async readYear(id: string): Promise<void> {
-    if (this.failed()?.id === id) this.failed.set(null);
-    try {
-      await this.exemption.loadYear(id);
-      const listed = this.exemption.years()?.find((year) => year.id === id);
-      const read = this.exemption.year(id);
-      // Changed meanwhile, e.g. on another device: whether the year is empty depends on the list.
-      if (listed && read && listed.orderCount !== read.orderCount) await this.exemption.load();
-    } catch (thrown) {
-      const error = toApiError(thrown);
-      this.failed.set({ id, error });
-      // Deleted meanwhile, e.g. on another device: the list no longer has it.
-      if (error.status === 404) await this.exemption.load();
-    }
-  }
-
   protected async retry(): Promise<void> {
     const id = this.yearId();
-    await Promise.all([this.exemption.load(), id === null ? undefined : this.readYear(id)]);
+    await Promise.all([this.exemption.load(), id === null ? null : this.exemption.loadYear(id)]);
     // “Retry” had the focus and is gone.
     this.focus.keep();
   }

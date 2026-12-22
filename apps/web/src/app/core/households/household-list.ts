@@ -100,6 +100,12 @@ export class HouseholdList<T extends HouseholdRecord> {
     return done;
   }
 
+  /** The same after a change that is not in the list: a read that has begun before starts over. */
+  reload(): Promise<void> {
+    this.changes++;
+    return this.load();
+  }
+
   private async read(householdId: string): Promise<void> {
     const ends = this.ends;
     try {

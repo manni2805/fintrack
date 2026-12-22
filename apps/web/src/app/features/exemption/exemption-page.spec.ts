@@ -456,16 +456,13 @@ describe('S09 tax exemption', () => {
     });
   });
 
-  it('reads the years again when a year has more or fewer orders than they say', async () => {
+  it('follows a year that has more or fewer orders than the list says', async () => {
     const year = withOrders(yearInfo(2026), [orderInfo()]);
     const { root, refresh } = await open([alex], [summaryOf(year)]);
     http()
       .expectOne(yearUrl(year.id))
       .flush(withOrders(yearInfo(2026), []));
     await refresh();
-    answer([alex], [yearInfo(2026)]);
-    await refresh();
-    http().match(ALLOWANCES_URL);
     expect(textOf(root.querySelector('pn-empty-state'))).toContain('No tax exemption orders yet');
   });
 
