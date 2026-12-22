@@ -398,13 +398,12 @@ describe('S09 tax exemption', () => {
       orderInfo({ bankName: 'Bank am Platz', amountCents: 40_000 }),
     ]);
 
-    it('explains an exemption order, with the allowance, and has no button', async () => {
+    it('explains an exemption order, with the allowance', async () => {
       const { root, refresh } = await open([alex], []);
       http().expectOne(ALLOWANCES_URL).flush(ALLOWANCES);
       await refresh();
       expect(textOf(empty(root))).toContain('No tax exemption orders yet');
       expect(textOf(empty(root))).toContain('€1,000.00');
-      expect(empty(root)?.querySelector('button')).toBeNull();
     });
 
     it('names the allowance of a couple in the year shown', async () => {
@@ -443,6 +442,7 @@ describe('S09 tax exemption', () => {
         ['Bank am Platz', '€400.00'],
       ]);
       expect(root.querySelector('.ft-page')?.querySelector('pn-list-row button')).toBeNull();
+      expect(button(root, 'Add order')).toBeDefined();
     });
 
     it('does not list those of an older year', async () => {
@@ -453,6 +453,62 @@ describe('S09 tax exemption', () => {
       expect(textOf(empty(root))).toContain('No orders for 2026 yet');
       expect(textOf(empty(root))).not.toContain('stay valid');
       expect(root.querySelector('pn-list-row')).toBeNull();
+    });
+  });
+
+  describe('the orders', () => {
+    const sheet = () => document.body.querySelector<HTMLElement>('.pn-sheet') as HTMLElement;
+    const BANKS_URL = `/api/households/${PRIVATE_ID}/exemption-banks`;
+    const year = withOrders(yearInfo(2026), [orderInfo()]);
+    afterEach(() => document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove()));
+
+    it('adds the first one from the empty page, which then shows it and keeps the focus', async () => {
+      const { root, refresh } = await open([alex], []);
+      button(root, 'Add order')?.focus();
+      click(root, 'Add order');
+      await refresh();
+      http().expectOne(BANKS_URL).flush({ bankKeys: [] });
+      choose(sheet(), 'Bank', 'ING');
+      typeInto(sheet(), 'amount', '500');
+      await refresh();
+      click(sheet(), 'Add order');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'POST', url: YEARS_URL })
+        .flush(withOrders(yearInfo(2026), []));
+      await settle();
+      http()
+        .expectOne({ method: 'POST', url: `${yearUrl(year.id)}/orders` })
+        .flush(year.orders[0] ?? null);
+      await settle();
+      http().expectOne(yearUrl(year.id)).flush(year);
+      await refresh();
+      // The page reads what it shows now.
+      http().match(yearUrl(year.id))[0]?.flush(year);
+      await refresh();
+      expect(textOf(root.querySelector('ft-exemption-year'))).toContain('€0.00 of €500.00');
+      await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    });
+
+    it('opens one to edit it', async () => {
+      const { root, refresh } = await open([alex], [summaryOf(year)]);
+      http().expectOne(yearUrl(year.id)).flush(year);
+      await refresh();
+      root.querySelector<HTMLElement>('ft-exemption-year pn-list-row button')?.click();
+      await refresh();
+      http().expectOne(BANKS_URL).flush({ bankKeys: [] });
+      http().expectOne(yearUrl(year.id)).flush(year);
+      await refresh();
+      expect(textOf(sheet())).toContain('Edit order');
+      expect(button(sheet(), 'Delete order')).toBeDefined();
+    });
+
+    it('cannot be added offline', async () => {
+      const { root, refresh } = await open([alex], []);
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      window.dispatchEvent(new Event('offline'));
+      await refresh();
+      expect(button(root, 'Add order')?.disabled).toBe(true);
     });
   });
 

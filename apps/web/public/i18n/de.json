@@ -665,7 +665,8 @@
         "text": "Der Auftrag wird endgültig gelöscht. Das lässt sich nicht rückgängig machen. Bei der Bank bleibt er gültig, bis du ihn dort änderst.",
         "blocked": "Dieser Auftrag hat Nutzungen und kann nicht gelöscht werden.",
         "done": "Auftrag gelöscht"
-      }
+      },
+      "edit": "Auftrag bearbeiten"
     }
   },
   "settings": {

@@ -665,7 +665,8 @@
         "text": "The order will be permanently deleted. This can’t be undone. At the bank it stays valid until you change it there.",
         "blocked": "This order has usages and can’t be deleted.",
         "done": "Order deleted"
-      }
+      },
+      "edit": "Edit order"
     }
   },
   "settings": {

@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { ExemptionYearInfo, PersonInfo } from '@fintrack/shared';
+import type { ExemptionOrderInfo, ExemptionYearInfo, PersonInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnFieldGroup } from '@manni2805/pane/field-group';
@@ -155,19 +155,25 @@ const ADD_PERSON = 'add-person';
               </pn-field-group>
             }
           </div>
-          @if (holder(); as shown) {
+          @let shown = holder();
+          @if (shown) {
             @if (!current()) {
               <ft-exemption-empty
                 [holder]="shown"
                 [taxYear]="taxYear()"
                 [before]="before()"
                 [previous]="detail()"
+                (addOrder)="openOrder(shown)"
               />
             }
           }
           @if (detail(); as year) {
-            @if (current()) {
-              <ft-exemption-year [year]="year" />
+            @if (shown && current()) {
+              <ft-exemption-year
+                [year]="year"
+                (addOrder)="openOrder(shown)"
+                (openOrder)="openOrder(shown, $event)"
+              />
             }
           } @else if (yearError(); as error) {
             <ft-load-problem [error]="error" (retry)="retry()" (back)="go(homeUrl)" />
@@ -323,6 +329,11 @@ export class ExemptionPage {
     // Without the person the page shows the user; the menu is gone with them.
     this.show(undefined, this.taxYear());
     this.focus.keep();
+  }
+
+  /** B12, to add an order or to edit one. */
+  protected openOrder({ persons }: HolderChoice, order?: ExemptionOrderInfo): void {
+    void this.persons.openOrder({ persons, taxYear: this.taxYear(), order });
   }
 
   protected showYear(year: string | undefined): void {
