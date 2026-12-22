@@ -26,6 +26,8 @@ Chosen option 4: a layer at the HTTP client (`core/offline/`), directly on Index
 - `GET /api/auth/me` and `GET /api/config` are kept as the **owner** of the data. They are written only when the server has confirmed the session.
 - The key of an answer is its address with sorted parameters. Limits, oldest first out: **10** pages or filters per list, **200** answers, **5 million** characters of JSON together; an answer of more than 1 million is not kept.
 
+Web Push keeps one entry of its own, `fintrack-push` in `localStorage`, without personal data in clear text. It goes with the sign-out, too, but stays after an expired session ([ADR 0031](0031-web-push.md#in-the-web-app)).
+
 ### Whose it is, and when it goes
 
 - **Epoch.** A random value in `localStorage`, and a copy with the owner in the database. Data whose epoch is another one does not exist for the app. Emptying replaces the value in `localStorage` first, synchronously, and deletes the database content afterwards. So closing the app in between, or a database that fails, leaves nothing that could be shown; the next start deletes the rest. If the content cannot be deleted, the database is.

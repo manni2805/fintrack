@@ -13,7 +13,7 @@ Which notifications arrive and when.
 
 ## Layout
 
-- Hint when the device does not allow notifications.
+- “Notifications on this device” with a switch, and a hint when the device does not allow them. Only if this FinTrack has Web Push.
 - Groups “Savings rates”, “Savings goals”, “Tax exemption and household”, “Accounts”: one switch per kind, some with a lead time (“1 day before”, “7 days before”).
 - “Lock screen”: Full / Without amounts (default) / Only “New notification” (`pn-radio-group` with a `label`).
 - “Send test notification”.
@@ -49,7 +49,27 @@ Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-list` / `pn-list-row`, `pn-switch` (
 - The settings are read with `GET /api/me/preferences` each time the page opens. Every switch and lead time is saved at once with `PATCH /api/me/preferences`, only its key (a reminder with its lead time as a whole). A failed save turns it back and says why in a toast; the focus stays on the switch.
 - Offline the switches and selects are disabled and the offline banner says why (instead of the toast on a tap that the rules above name: a disabled control cannot be tapped).
 - States: skeleton after the loading delay, load problem with “Retry”.
-- Not built yet: the device permission hint, “Lock screen” and “Send test notification”. The API has them ([ADR 0031](../../adr/0031-web-push.md)).
+
+### Web Push ([ADR 0031](../../adr/0031-web-push.md))
+
+All of this is there only while `pushEnabled` is true in `GET /api/config`; otherwise the page is as above.
+
+- **“Notifications on this device”** (`ft-device-notifications`) is the first list of the page. The browser asks for the permission after a tap on the switch, never before. The switch shows the wish at once; if it does not work, it goes back and a toast says “Not turned on: …” or “Not turned off: …”.
+- At most one banner below it says what is wrong. Offline only the offline banner is there, and the switch is disabled.
+
+| State                                                          | Row               | Banner                                                                           |
+| -------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------- |
+| On, off                                                        | switch            | –                                                                                |
+| The browser or the device forbids it                           | “Blocked”         | “Notifications are blocked”: allow them in the settings                          |
+| iPhone or iPad outside the installed app                       | “In the app only” | “Add FinTrack to your Home Screen first”, “Show how” → [B28](B28-install-app.md) |
+| The browser cannot do it, or FinTrack is not open over `https` | “Not possible”    | “Notifications are not possible here”                                            |
+| Its push service is none of those FinTrack sends to            | switch, off       | “This browser is not supported”                                                  |
+| On, but FinTrack could not register the device again           | switch, on        | “Notifications may not arrive” with the reason, “Try again”                      |
+
+- The page looks again when it comes back to the foreground or the permission changes, so a permission given in the settings of the browser brings the switch back. If the switch gives way to a hint, the title gets the focus.
+- **“Lock screen”**: a `pn-radio-group` with everything, without amounts (default) and only “New notification”, each option saying what it shows. Saved at once like the switches, for all devices.
+- **“Send test notification”** (`pnButton` tinted) sends to all devices of the user. A toast says what came of it: sent, some devices not reached, none reached, no device has notifications turned on, or how long to wait after too many. “Reached” means that the push service took the message.
+- A tap on a notification opens S18, on the test S19.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

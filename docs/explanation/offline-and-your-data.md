@@ -16,6 +16,7 @@ Changing the language or the appearance does work. It stays on this device.
 ## What is kept
 
 - Only what you have opened in FinTrack on this device, for the household that is active. Only the newest answers of the server are kept; older ones make room.
+- If you turned on notifications for this device: a random-looking value with which FinTrack recognises you after the next sign-in. It does not contain your name or your address ([ADR 0031](../adr/0031-web-push.md#in-the-web-app)).
 - Never kept: your password, codes, recovery codes, invitations, exports, and the list of your devices.
 
 The copy lies in the storage of the browser and is not encrypted. FinTrack would have to keep the key right next to it, which would protect nothing. What protects the copy is the lock and the encryption of the device ([ADR 0028](../adr/0028-offline-cache-in-the-app.md)).
@@ -27,6 +28,8 @@ The copy lies in the storage of the browser and is not encrypted. FinTrack would
 - when somebody else signs in on this device;
 - when you switch the household, or your rights in it change;
 - after 30 days: no entry is shown longer than that, and nothing at all if the server has not confirmed you for 30 days.
+
+Signing out also ends the notifications on this device. When your session is only over, they come again after you have signed in; if somebody else signs in, they stay off. Notifications that are already on the lock screen stay there until you remove them.
 
 So on a device that is not yours, sign out when you are done. Without a connection signing out deletes the copy too, but the server does not hear of it: end that session from another device, as below.
 

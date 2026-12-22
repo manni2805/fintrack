@@ -10,7 +10,7 @@ FinTrack tells its users things in the app ([ADR 0026](0026-notifications-in-the
 
 How are messages sent, who gets them, what leaves the server, and what happens when it fails?
 
-This ADR covers the API. The switch in the app follows in a pull request of its own.
+The API came first; [in the web app](#in-the-web-app) was added on 2026-12-23.
 
 ## Considered options
 
@@ -98,12 +98,25 @@ The address must be written exactly as a URL parser writes it. It is checked whe
 - The log has one line for each batch with counts and error classes such as `HTTP_403`. It never has an address, a key, a user or a text ([ADR 0019](0019-structured-logging-without-personal-data.md)).
 - The test notification goes to the own devices only, five times in 15 minutes. The request waits, so the app can say how many devices were reached. It is not listed in the app.
 
+### In the web app
+
+- **The browser asks only after a tap** on “Notifications on this device” (S19). Every device has its own switch; what the lock screen shows is one setting for all of them.
+- **The switch shows what the browser has.** The app cannot ask the API whether it knows a device, and it need not: a push service takes nothing for a subscription that the browser has ended. So turning off ends it in the browser first and then tells the server. After a lost answer while turning on, the app ends the new subscription again. Either way “off” is true, whatever the server still knows.
+- **Registering again.** The app registers the subscription at every start and after every sign-in, also in D02, because it ended with the session. If that fails, the switch stays on and S19 says that notifications may not arrive, with “Try again”. With another public key, or if the browser has lost its subscription, the app subscribes anew.
+- **Nothing waits for it.** The start, the sign-in and the sign-out go on while the browser or its push service is silent.
+- **What stays on the device:** one entry in `localStorage`, `fintrack-push`: a random salt and the SHA-256 of the salt and the user id. The app needs it to know after a sign-in whether this is the person who turned notifications on. It names nobody; only somebody who already has the id of a user could check whether it is theirs.
+- **Shared browser.** Signing out and deleting the account remove the entry at once and end the subscription. After an expired session both stay, so that the same person gets messages again after the sign-in. If somebody else signs in, the app ends the subscription and removes the entry; nothing is registered for them, and the first person has to turn it on again.
+- If the browser takes the permission away, the app forgets the entry as well. A permission that comes back does not turn notifications on by itself.
+- **The service worker is still the one of Angular**, unchanged ([ADR 0028](0028-offline-cache-in-the-app.md)). It shows the message and opens its path. An open app that shows the bell reads the notifications again for every message, whatever it says.
+- After a tap the normal guards decide. If nobody is signed in, the sign-in leads to `/notifications` or `/settings/notifications` afterwards. Only these two addresses are remembered, in memory.
+
 ### Consequences
 
 - Good: without keys nothing changes, and no request leaves the server.
 - Good: whoever loses the right to see something also stops getting it on the lock screen.
 - Bad: FinTrack depends on four companies for this feature, and on hosts that they may change.
 - Bad: a device that is rarely used stops getting messages.
+- Bad: a tap on a notification loads an open app again, because Angular's service worker navigates its window. What was typed in an open form is lost then.
 - Bad: on an iPhone Web Push works only when FinTrack is installed on the Home Screen. That is a rule of iOS.
 
 ## Links

@@ -53,6 +53,8 @@ The service worker (`ngsw-config.json`) has the files of the app, including the 
 
 `InstallPrompt` (`core/install/`) keeps the browser's offer to install FinTrack from the start of the app, because it may come before the sign-in and is not repeated. `Install` says whether and how this browser can install it, and the shell offers it once with [B28](../reference/screens/B28-install-app.md).
 
+`PushDevice` (`core/push/`) turns Web Push on and off for this browser and registers it again whenever a session begins (`SessionService.begun`); `PushBrowser` below it knows the browser only, so that signing out can end the messages without waiting for anything ([ADR 0031](../adr/0031-web-push.md#in-the-web-app)). Angular's service worker shows the messages; FinTrack adds no code to it.
+
 ## Error handling
 
 The API answers `application/problem+json` with a code from `@fintrack/shared` and parameters; the client shows field errors at the field, "Not saved" banners in sheets and toasts for actions outside sheets ([states](../reference/screens/states.md)). A 401 during input opens the re-login dialog (E5).
