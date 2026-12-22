@@ -690,7 +690,15 @@
       "ordersStay": "Die Aufträge bleiben bei {name}.",
       "partnerHasYear": "{name} hat für {year} schon eigene Aufträge. Lösche sie zuerst oder wähle die Zusammenveranlagung ab {next}.",
       "tooMuch": "Die Aufträge ergeben zusammen {distributedCents}, bei Einzelveranlagung sind höchstens {allowanceCents} möglich. Senke oder lösche zuerst Aufträge um {excessCents}.",
-      "replaces": "Die Zusammenveranlagung von {names} für {year} hat keine Aufträge und wird dabei gelöscht."
+      "replaces": "Die Zusammenveranlagung von {names} für {year} hat keine Aufträge und wird dabei gelöscht.",
+      "notShared": {
+        "joint": "Die gemeinsame Freistellung ist noch in keinem Haushalt geteilt. Das änderst du mit … → In Haushalten zeigen.",
+        "single": "Die Freistellung von {name} ist noch in keinem Haushalt geteilt. Das änderst du mit … → In Haushalten zeigen."
+      },
+      "shared": {
+        "joint": "Die gemeinsame Freistellung ist geteilt in: {households}.",
+        "single": "Die Freistellung von {name} ist geteilt in: {households}."
+      }
     },
     "usageForm": {
       "add": "Nutzung hinzufügen",

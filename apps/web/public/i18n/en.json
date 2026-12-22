@@ -690,7 +690,15 @@
       "ordersStay": "The orders stay with {name}.",
       "partnerHasYear": "{name} already has own orders for {year}. Delete them first, or choose joint assessment from {next}.",
       "tooMuch": "The orders add up to {distributedCents}, but single assessment allows at most {allowanceCents}. Lower or delete orders by {excessCents} first.",
-      "replaces": "The joint assessment of {names} for {year} has no orders and is deleted when you save."
+      "replaces": "The joint assessment of {names} for {year} has no orders and is deleted when you save.",
+      "notShared": {
+        "joint": "The joint tax exemption is not shared in any household yet. You can change that with … → Show in households.",
+        "single": "The tax exemption of {name} is not shared in any household yet. You can change that with … → Show in households."
+      },
+      "shared": {
+        "joint": "The joint tax exemption is shared in: {households}.",
+        "single": "The tax exemption of {name} is shared in: {households}."
+      }
     },
     "usageForm": {
       "add": "Add usage",
