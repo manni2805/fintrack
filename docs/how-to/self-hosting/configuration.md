@@ -24,6 +24,7 @@ FinTrack does not terminate TLS. Your reverse proxy does, and forwards to `web` 
 - **Pass:** `Host`, and `X-Forwarded-For` with the client address.
 - **Do not remove** the headers FinTrack sends: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Cache-Control`.
 - **Do not cache** responses below `/api/`.
+- **Allow request bodies of at least 2.1 MB**, for uploaded bank logos. Caddy and Traefik have no limit by default; nginx has 1 MB: set `client_max_body_size 3m;`. FinTrack itself refuses larger ones.
 - `WEB_BIND_ADDRESS` stays `127.0.0.1` when the proxy runs on the same host. Set it to an address of the host only if the proxy runs elsewhere, and then firewall the port so that only the proxy reaches it.
 
 **Client address.** Rate limits and the audit log need the real client address. `web` takes it from `X-Forwarded-For` **only** when the request comes from an address in `TRUSTED_PROXIES`; from any other peer the header is ignored, so nobody can fake an address by sending the header. `web` then passes exactly that one address to the API, which trusts only `web` ([ADR 0020](../../adr/0020-client-address-and-rate-limits.md)).

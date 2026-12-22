@@ -9,7 +9,7 @@ Source: screen catalogue → S17 and prototype “FinTrack – Referenz v1” (b
 
 ## Purpose
 
-Sources and licences of the bank logos; upload your own logos.
+The banks of the catalogue and the household’s own logos; admins upload them.
 
 ## Layout
 
@@ -25,7 +25,7 @@ Sources and licences of the bank logos; upload your own logos.
 
 ## Data
 
-- `GET /api/households/:hid/banks`
+- `GET /api/households/:hid/banks`: `logoVersion` is null for “Initials”; the image is `GET …/bank-logos/:bankKey?v=<logoVersion>` ([API](../api.md#banks-and-their-logos))
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 
