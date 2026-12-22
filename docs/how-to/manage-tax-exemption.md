@@ -17,7 +17,7 @@ You are already there. Add a child or a partner who does not have an account in 
 
 With **For** you choose whose orders the page shows. To correct a name or delete a person, choose the person and then **More actions** → **Edit** with their name.
 
-**More actions** → **View** chooses which sections the page shows, only for you. If **Orders** is missing or you cannot find **Add order**, turn **Orders** on there.
+**More actions** → **View** chooses which sections the page shows, only for you. If **Orders** is missing, turn it on there. **Add order** is always in **More actions**, too.
 
 ## Set up a couple
 

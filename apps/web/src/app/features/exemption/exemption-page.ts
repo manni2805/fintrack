@@ -328,6 +328,13 @@ export class ExemptionPage {
     if (!holder || !this.canChange()) return [];
     const year = this.current() && this.detail();
     return [
+      // The page has the action too, but “View” can hide it together with the orders.
+      {
+        label: this.text('exemption.orderForm.add'),
+        icon: 'plus',
+        disabled: !this.online(),
+        onSelect: () => this.openOrder(holder),
+      },
       ...(year && usageDays(year.taxYear, this.now())
         ? [
             {

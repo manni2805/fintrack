@@ -14,7 +14,7 @@ An instance that requires a second factor: an account without one sets it up bef
 ## Layout
 
 - Title “Two-factor sign-in” (“Zwei-Faktor-Anmeldung”, which fits at 320 px), text “This FinTrack requires a second factor. Set it up now to finish signing in.”
-- The steps of [B29](B29-set-up-two-factor-sign-in.md) without the password, which was entered a moment ago: authenticator app, then recovery codes. The same components (`features/mfa/`).
+- The steps of [B29](B29-set-up-two-factor-sign-in.md) without the password, which was entered a moment ago: authenticator app (below 840 px the key first and the QR code on demand, from 840 px the QR code first), then recovery codes. The same components (`features/mfa/`).
 
 ## Actions
 
@@ -39,7 +39,7 @@ Endpoints and fields: [API](../api.md).
 
 ## States
 
-Loading (skeleton of the QR code), offline and error as in `states.md`.
+Loading (a skeleton in the place of key and QR code), offline and error as in `states.md`.
 
 ## Pane components
 

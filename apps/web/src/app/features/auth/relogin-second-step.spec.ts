@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { App } from '../../app';
 import { routes } from '../../app.routes';
 import { SessionService } from '../../core/auth/session.service';
+import { expectLabelsToWrap } from '../../../testing/mfa';
 import {
   answerCsrf,
   button,
@@ -77,6 +78,11 @@ describe('D02 with a second factor', () => {
     // Nothing is sent again before the right code.
     http().expectNone('/api/me');
     http().expectNone('/api/auth/me');
+  });
+
+  it('wraps the label of a button instead of cutting it', async () => {
+    const { dialog } = await expireAndSignIn('mfaRequired');
+    expectLabelsToWrap(dialog());
   });
 
   it('sends the waiting request again after the right code', async () => {

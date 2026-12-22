@@ -10,15 +10,15 @@ Look after the second factor: new recovery codes, another authenticator app, or 
 
 ## Content
 
-- “On since {date}” and “{n} recovery codes left” (`pn-list-row`).
-- 2 or fewer codes left: `pn-banner tone="warning"` “Only {n} recovery codes left. Create new ones before you need them.”
+- Two rows (`pn-list-row`): “On since” with the date as the value (icon `shield`; with the year unless it is the current one) and “{n} recovery codes left” (icon `key`).
+- 2 or fewer codes left: the row of the codes itself warns, there is no banner. Its subtitle is “Create new ones before you need them.” in `warning`, its icon tile has `iconColor="warning"`. Without any code the title is “No recovery codes left”.
 - Policy `required`: one line “This FinTrack requires two-factor sign-in, so you cannot turn it off.” instead of “Turn off”.
 
 ## Actions
 
 - New recovery codes (`tinted`) → password and code → the new codes as in B29, step 3
-- Replace authenticator (`tinted`) → password and code → QR code and key as in B29, step 2 → toast “Authenticator app replaced.”
-- Turn off (`destructive`) → password and code → confirmation “Turn off two-factor sign-in?” (`PnDialog.confirm()`, `kind: 'destructive'`) → toast “Two-factor sign-in is off.”
+- Replace authenticator (`tinted`) → password and code → key and QR code as in B29, step 2 → toast “Authenticator app replaced.”
+- Turn off (`destructive`) → password and code, sent with a `destructive` button too → confirmation “Turn off two-factor sign-in?” (`PnDialog.confirm()`, `kind: 'destructive'`) → toast “Two-factor sign-in is off.”
 
 ## Rules
 
@@ -42,6 +42,8 @@ Endpoints and fields: [API](../api.md).
 ## Pane components
 
 Pane 0.3.0: as [B29](B29-set-up-two-factor-sign-in.md), plus `pn-list` / `pn-list-row`.
+
+**Pane candidates:** the icons `shield` (two-factor sign-in) and `key` (recovery codes), which FinTrack registers itself (`core/icons/fintrack-icons.ts`).
 
 ## Implementation status (two-factor sign-in, 2026-12-14)
 

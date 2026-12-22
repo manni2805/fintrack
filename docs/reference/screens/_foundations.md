@@ -5,7 +5,7 @@ Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (pro
 ## Navigation
 
 - Shell: `pn-app-shell` with `PnNavItem`s – tab bar below 840 px, narrow rail 840–1199 px, expanded sidebar from 1200 px. “More” is `desktop: false`; Household and Settings are `mobile: false`.
-- Phone (< 840 px): tab bar with Overview, Savings goals, Accounts, Tax exemption, More. Badge on “Accounts” = accounts with “Check balance”.
+- Phone (< 840 px): tab bar with Overview, Savings goals, Accounts, Tax exemption, More. Badge on “Accounts” = accounts with “Check balance”. So that all five tabs stand inside the bar, their least side padding is `space-1` below 420 px and 1 px below 380 px (Pane: `space-2`); the type stays 11 px.
 - 840–1199 px: narrow sidebar (icons only, hover label); switching household as on the phone, below the page title.
 - Sidebar head (`[pnHeader]`): the app mark first, then the name “FinTrack”; the narrow rail shows only the first element, the mark. The logo (`ft-app-mark`) is the piggy bank icon in `on-accent` on a 32 px `accent` tile with `radius-xs`, as in the reference prototype; it follows the chosen accent and dark mode. The household switcher follows from 1200 px.
 - From 1200 px: sidebar with the household switcher at the top (`[pnHeader]`), groups “Manage” (Household) and “App” (Settings), profile at the bottom (`[pnFooter]`).

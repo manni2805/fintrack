@@ -31,6 +31,32 @@ import { HouseholdsService } from '../../core/households/households.service';
 import { OfflineCache } from '../../core/offline/offline-cache';
 import { routes } from '../../app.routes';
 
+describe('the tab bar on a phone', () => {
+  /** jsdom lays out no phone, so this reads the rules; widths are measured in the browser. */
+  it('takes side padding away in two steps, the narrowest last', () => {
+    const stepsOf = (sheet: CSSStyleSheet) => {
+      const steps: string[][] = [];
+      for (const rule of sheet.cssRules) {
+        if (!(rule instanceof CSSMediaRule)) continue;
+        for (const inner of rule.cssRules) {
+          if (!(inner instanceof CSSStyleRule)) continue;
+          if (inner.selectorText !== '.pn-shell-tabs .pn-tab') continue;
+          steps.push([rule.conditionText, inner.style.getPropertyValue('padding-inline')]);
+          // Pane's smallest type stays: 11 px (caption).
+          expect(inner.style.fontSize).toBe('');
+        }
+      }
+      return steps;
+    };
+    // In a run of all specs the document holds the same style sheet more than once.
+    const steps = [...document.styleSheets].map(stepsOf).find(({ length }) => length > 0);
+    expect(steps).toEqual([
+      ['(max-width: 419.98px)', 'var(--space-1)'],
+      ['(max-width: 379.98px)', '1px'],
+    ]);
+  });
+});
+
 describe('shell, S14 More and the start page', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
   afterEach(() => http().verify());

@@ -51,6 +51,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 ### Added
 
 - Foundation of the instance administration, API (ADR 0030): exactly one administrator, a guard for the coming endpoints below `/api/admin`, one shared proof for sensitive actions and `make-admin` in the CLI. Deleting the account of the administrator now says that the role has to go to another person first.
+- “Add order” in “More actions” of the tax exemption (S09), so that an order can be added while “View” hides the section “Orders”.
 - “View” for the account pages and the tax exemption (B23, S07, S09): “More actions” → “View” chooses which sections these pages show, as on the overview – only for the user and the household, for all of its accounts, and for every year and holder. A member who may only view can choose too, and so can everybody in a shared household. `pageViews` in `GET`/`PATCH /api/me/preferences` has the pages `account` and `exemption`; everything is on by default.
 - “Invite person” says when an invitation to a household is not enough (ADR 0010, B20, B21): with the default settings a person without an account needs an invitation to FinTrack itself first. The sentence stands in the sheet before the invitation is made and next to the finished link; the administrator reads how to do it. `GET /api/households/:hid/invitations` has the new field `signupAllowed` for it, only for managers.
 - Own bank logos, API (ADR 0011, ADR 0029, S17, B27): admins of a household can upload a logo for each bank of the catalogue and remove it, and every member can see it. PNG, JPEG and WebP of at most 2 MB and 4096 × 4096 pixels, recognised by their content; the API draws them anew as a PNG of 128 × 128 pixels without metadata and does not keep the file.
@@ -149,6 +150,11 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- Two-factor sign-in on a phone (B29, B30, A07): the key with “Copy key” comes first, because a phone cannot scan its own screen; “Show QR code” opens the QR code. On a wide screen the QR code stays on top.
+- The recovery codes stand on a card in two columns, on a small phone in one, and a code never breaks inside (B29, B30, A07).
+- “Two-factor sign-in” (B30) shows since when it is on as a value and warns about few recovery codes in their row instead of a banner. “Turn off” is red in the step with the password too.
+- The profile (S15) says “Only 2 codes left” in the row of the two-factor sign-in instead of a banner below it. The row has a shield as its icon.
+- The tab bar keeps “More” inside the bar on more phones, in English too: its tabs need less room at the sides below 420 px.
 - The API writes the messages of its start to the log only after it has checked the database schema. If the schema does not fit, the log has one line with the reason for each attempt; if the database does not answer, the messages appear when the API gives up.
 - After a change of the page – tab bar, sidebar, links, Back and Forward – the title of the new page gets the focus, so screen readers say where the user is and Tab goes on from the top of the page; a focus the page sets itself, an open sheet or dialog, and changes of filters only are left alone.
 - Expected `503` answers – the PDF export is busy (`EXPORT_BUSY`) or an invitation mail could not be sent (`MAIL_DELIVERY_FAILED`, whose cause the mail service logs itself) – are logged as a warning `Answered with an expected server error` with status and code, no longer as `Unexpected error` with a stack trace. Alerts on `"level":"error"` now fire only for real faults.

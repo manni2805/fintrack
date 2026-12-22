@@ -1,5 +1,5 @@
 // Fixtures and helpers for the second factor (ADR 0024). Used by specs only.
-import { type Type, signal } from '@angular/core';
+import { type EnvironmentProviders, type Provider, type Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { MfaEnrolmentResponse, MfaStatusResponse } from '@fintrack/shared';
 import { NEVER } from 'rxjs';
@@ -45,8 +45,19 @@ export async function keptByBrowser(): Promise<string> {
   ]);
 }
 
+/**
+ * Pane cuts the label of a button with "…" unless the button is a `block`, whose label wraps: at
+ * 320 px long German words need the second line.
+ */
+export function expectLabelsToWrap(root: ParentNode): void {
+  const buttons = [...root.querySelectorAll('.pn-btn')];
+  expect(buttons.length).toBeGreaterThan(0);
+  const cut = buttons.filter((button) => !button.classList.contains('pn-btn-block'));
+  expect(cut.map((button) => button.textContent.trim())).toEqual([]);
+}
+
 /** For the specs of the steps: English texts, a switchable connection, clipboard and toasts. */
-export function setUpStepTest() {
+export function setUpStepTest(providers: (Provider | EnvironmentProviders)[] = []) {
   const online = signal(true);
   const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
   vi.stubGlobal('navigator', { clipboard: { writeText } });
@@ -61,7 +72,7 @@ export function setUpStepTest() {
     reached: () => undefined,
   };
   TestBed.configureTestingModule({
-    providers: [provideTestApp(), { provide: Connectivity, useValue: connectivity }],
+    providers: [provideTestApp(), { provide: Connectivity, useValue: connectivity }, ...providers],
   });
   TestBed.inject(LanguageService).use('en');
   return { online, writeText, toast: vi.spyOn(TestBed.inject(PnToast), 'show') };

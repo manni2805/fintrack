@@ -110,7 +110,7 @@ export class MfaProofStep {
   readonly submitLabel = input.required<string>();
   /** Whether a code is asked for too. */
   readonly askCode = input(false, { transform: booleanAttribute });
-  /** The step deletes something for good. */
+  /** The step deletes something for good or turns the protection off. */
   readonly destructive = input(false, { transform: booleanAttribute });
   /** Off if there is something to read before the first field. */
   readonly focusFirst = input(true, { transform: booleanAttribute });
