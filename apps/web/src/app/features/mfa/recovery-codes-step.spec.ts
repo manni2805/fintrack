@@ -26,6 +26,16 @@ describe('the recovery codes', () => {
     expect(textOf(document.activeElement)).toBe('Save your recovery codes');
   });
 
+  it('shows them as one list on a card; a code never breaks inside', async () => {
+    const { root } = await renderStep(RecoveryCodesHost);
+    const lists = root.querySelectorAll('ul');
+    expect(lists).toHaveLength(1);
+    expect(lists[0]!.closest('pn-card')).not.toBeNull();
+    for (const code of root.querySelectorAll('li')) {
+      expect(getComputedStyle(code).whiteSpace).toBe('nowrap');
+    }
+  });
+
   it('copies them one per line', async () => {
     const { root, refresh } = await renderStep(RecoveryCodesHost);
     click(root, 'Copy');

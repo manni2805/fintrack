@@ -11,6 +11,7 @@ import {
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
+import { PnCard } from '@manni2805/pane/card';
 import { CopyText } from './copy-text';
 import { focusStep } from './focus-step';
 
@@ -18,14 +19,14 @@ const FILE_NAME = 'fintrack-recovery-codes.txt';
 const REVOKE_AFTER_MS = 10_000;
 
 /**
- * The recovery codes, shown once (A07, B29, B30): the list, "Copy", "Download" (a text file made in
+ * The recovery codes, shown once (A07, B29, B30): the list on a card, "Copy", "Download" (a text file made in
  * the browser) and the note where to keep them. Only "I have saved the codes" ends the step; the
  * parent asks with `LeaveCodes` when the user leaves another way, and reloading or closing the tab
  * shows the browser's own question. The codes are only an input of this step and gone with it.
  */
 @Component({
   selector: 'ft-mfa-recovery-codes-step',
-  imports: [PnBanner, PnButton, TranslocoDirective],
+  imports: [PnBanner, PnButton, PnCard, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': '$event.preventDefault()' },
   template: `
@@ -40,11 +41,13 @@ const REVOKE_AFTER_MS = 10_000;
         {{ t('mfa.recovery.title') }}
       </p>
       <pn-banner tone="warning">{{ t('mfa.recovery.keep') }}</pn-banner>
-      <ul class="ft-mfa-codes">
-        @for (code of codes(); track code) {
-          <li>{{ code }}</li>
-        }
-      </ul>
+      <pn-card>
+        <ul class="t-footnote ft-mfa-codes">
+          @for (code of codes(); track code) {
+            <li>{{ code }}</li>
+          }
+        </ul>
+      </pn-card>
       <p class="t-footnote ft-muted">{{ t('mfa.recovery.once') }}</p>
       <div class="ft-mfa-codes-actions">
         <button pnButton variant="tinted" icon="copy" type="button" (click)="copy()">

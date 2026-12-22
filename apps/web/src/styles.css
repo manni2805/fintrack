@@ -836,6 +836,9 @@ h1[tabindex='-1']:focus-visible {
 .ft-mfa-key,
 .ft-mfa-codes {
   font-family: var(--font-mono);
+}
+
+.ft-mfa-key {
   overflow-wrap: anywhere;
 }
 
@@ -856,13 +859,24 @@ h1[tabindex='-1']:focus-visible {
   display: inline-block;
 }
 
-.ft-form > .ft-mfa-codes {
+/* Two columns, read row by row; one where two codes do not fit side by side. A code has 19
+   characters, so a column is never narrower than 19ch; the other part of max() keeps a third column
+   out of a wide sheet. */
+.ft-mfa-codes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(19ch, 100% / 2 - var(--space-4))), 1fr)
+  );
   gap: var(--space-2) var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Copied from the screen by hand: a code stays in one piece. */
+.ft-mfa-codes > li {
+  white-space: nowrap;
 }
 
 .ft-mfa-codes-actions {
