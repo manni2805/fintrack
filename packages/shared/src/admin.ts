@@ -1,3 +1,5 @@
+import type { RegistrationMode } from './auth.js';
+
 /** A user in the administration of the instance (S31, ADR 0030). Nothing about their money. */
 export interface AdminUserSummary {
   id: string;
@@ -30,3 +32,13 @@ export interface AdminUserInfo extends AdminUserSummary {
   /** With the private one. */
   householdCount: number;
 }
+
+/** Who can create an account (S33, ADR 0010); `GET` and `PATCH /api/admin/registration`. */
+export interface AdminRegistration {
+  registrationMode: RegistrationMode;
+  /** Whether an invitation to a household may create an account in `invite` and `closed` mode. */
+  householdInviteSignup: boolean;
+}
+
+/** Only what changes, at least one of them. */
+export type AdminRegistrationUpdateRequest = Partial<AdminRegistration>;
