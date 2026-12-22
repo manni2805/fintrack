@@ -13,6 +13,7 @@ Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../a
 
 ## Layout
 
+- Back, title “Sign in”, “Good to see you.” (“Schön, dass du da bist.”).
 - Fields E-mail (icon `mail`), Password (`lock`), “Show password”. Every password, e-mail and name field of the sign-in pages, D02, B25, B26, B29, B30 and S15 has its icon (`lock`, `mail`, `user`).
 - Primary action “Sign in” (`filled`); below it “Forgot password?” and “Create new account” (`plain`), all three `lg block` and stacked.
 

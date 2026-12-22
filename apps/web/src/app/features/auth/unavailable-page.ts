@@ -12,7 +12,7 @@ import { SessionService } from '../../core/auth/session.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <h1 class="t-large-title">{{ t('app.name') }}</h1>
+      <h1 class="t-title-1">{{ t('app.name') }}</h1>
       <pn-empty-state icon="wifi-off" [title]="t('auth.unavailable.title')">
         {{ t('auth.unavailable.body') }}
         <button pnButton pnAction variant="tinted" [loading]="busy()" (click)="retry()">

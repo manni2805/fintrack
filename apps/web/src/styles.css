@@ -504,18 +504,69 @@ ft-choice-list {
 }
 
 /* Pages before sign-in (features/auth): one centred column at the width of a sheet. */
+/* The pages before the sign-in: A00 to A08, forgot and reset password, unavailable. */
 .ft-auth {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   max-width: var(--size-sheet-max);
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4) var(--space-8);
+  padding: calc(var(--space-6) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-8);
 }
 
 .ft-auth > h1,
-.ft-auth > p {
+.ft-auth > p,
+.ft-auth-header > h1,
+.ft-auth-header > p {
   margin: 0;
+}
+
+/* The first sentence belongs to the title. */
+.ft-auth-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ft-auth > h1 + p {
+  margin-top: calc(var(--space-2) - var(--space-5));
+}
+
+.ft-auth-bar {
+  min-height: 44px;
+  margin-bottom: var(--space-2);
+}
+
+/* From 840 px the page is a card in the middle of a tinted background. The host of the page fills the
+   window; the background is behind the card, but in front of the one of the body. */
+@media (min-width: 840px) {
+  :has(> .ft-auth) {
+    box-sizing: border-box;
+    display: grid;
+    align-content: center;
+    min-height: 100dvh;
+    padding: var(--space-8) 0;
+    isolation: isolate;
+  }
+
+  .ft-auth {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 480px;
+    padding: var(--space-8);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
+
+  .ft-auth::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse 60% 75% at 50% 0, var(--accent-soft), transparent), var(--scrim);
+  }
 }
 
 /* A01: below 840 px the actions and the language stand at the lower end of the screen and the benefits
@@ -620,13 +671,9 @@ h1[tabindex='-1']:focus-visible {
 }
 
 /* The distance to what comes next, also to the message about a new version: the round buttons of the
-   bar and their shadow stay clear of it. On the auth pages the gap of their column does that. */
+   bar and their shadow stay clear of it. */
 .ft-bar:not(.ft-bar-overlay) {
   margin-bottom: var(--space-4);
-}
-
-.ft-auth > ft-page-header > .ft-bar {
-  margin-bottom: 0;
 }
 
 /* Tab roots: the compact bar lies over the large title and takes no space of its own. */
@@ -675,11 +722,6 @@ h1[tabindex='-1']:focus-visible {
   display: block;
   max-width: var(--size-content-max);
   margin-bottom: var(--space-6);
-}
-
-/* The auth pages have their own column with space-4 at the sides. */
-.ft-auth {
-  --ft-pad: var(--space-4);
 }
 
 /* From 840 px Pane draws the compact bar as a capsule over the content column. */

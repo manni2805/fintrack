@@ -167,6 +167,7 @@
       "haveAccount": "Ich habe schon ein Konto"
     },
     "signInPage": {
+      "intro": "Schön, dass du da bist.",
       "forgot": "Passwort vergessen?",
       "createNew": "Neues Konto erstellen",
       "note": {

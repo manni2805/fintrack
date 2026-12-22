@@ -14,7 +14,7 @@ import { type Message, errorMessage, fieldMessages } from '../../core/api/error-
 import { SessionService } from '../../core/auth/session.service';
 import { SignInFlow } from '../../core/auth/sign-in-flow';
 import { Connectivity } from '../../core/network/connectivity';
-import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { AuthHeader } from './auth-header';
 
 /**
  * A03 · Sign in with e-mail and password. Wrong credentials get one message that does not say
@@ -25,11 +25,13 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
  */
 @Component({
   selector: 'ft-sign-in-page',
-  imports: [PageHeader, PnBanner, PnButton, PnCheckbox, PnTextField, TranslocoDirective],
+  imports: [AuthHeader, PnBanner, PnButton, PnCheckbox, PnTextField, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <ft-page-header [title]="t('auth.signIn')" (navigate)="flow.back()" />
+      <ft-auth-header [title]="t('auth.signIn')" (navigate)="flow.back()">
+        <p class="t-body ft-muted">{{ t('auth.signInPage.intro') }}</p>
+      </ft-auth-header>
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
       }
