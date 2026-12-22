@@ -40,7 +40,7 @@ Title: the event as on S35, for example “Sign-in failed”. One list:
 ## Implementation status
 
 - Built in `features/admin/log-entry-sheet.ts`.
-- Address and identifier may take 65 % of their row instead of Pane's 45 %, so that an IPv4 address stays on one line at 320 px.
+- A value that does not fit next to its label stands below it (`ft-long-value-row`), instead of breaking at Pane's 45 % of the row. The identifier is in `footnote` and breaks after its dots first.
 
 ## Pane components
 

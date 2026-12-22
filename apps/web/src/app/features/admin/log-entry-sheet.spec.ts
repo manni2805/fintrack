@@ -142,11 +142,18 @@ describe('B37 log entry', () => {
 
   it('has an address and an identifier that can be read whole and stay as they are', async () => {
     await open(logEntry({ subject: MIA, ip: IPV6 }));
-    const [ip, identifier] = [...sheet().querySelectorAll('.ft-log-code-row .pn-row-value > span')];
+    const [ip, identifier] = [...sheet().querySelectorAll('.pn-row-value > [translate]')];
     expect(textOf(ip)).toBe(IPV6);
     expect(ip?.getAttribute('translate')).toBe('no');
     expect(identifier?.getAttribute('translate')).toBe('no');
     expect(identifier?.classList).toContain('ft-log-identifier');
+    // It breaks after its dots, and a copy of it is still the identifier.
+    const breaks = [...identifier!.querySelectorAll('wbr')];
+    expect(breaks.map((each) => each.previousElementSibling?.textContent)).toEqual([
+      'auth.',
+      'signIn.',
+    ]);
+    expect(identifier?.textContent).toBe('auth.signIn.succeeded');
     // Text of a row that is no button can be selected.
     expect(sheet().querySelector('button.pn-row')).toBeNull();
   });

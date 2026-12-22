@@ -116,11 +116,11 @@ const REACHED: Record<UserAction, (user: AdminUserInfo) => boolean> = {
               [header]="t('admin.user.account')"
               [footer]="isSelf() ? undefined : t('admin.user.noFinancialData')"
             >
-              <pn-list-row>
+              <pn-list-row class="ft-long-value-row">
                 <span pnTitle class="ft-row-title-wrap">{{ t('admin.user.created') }}</span>
                 <span pnValue>{{ format.date(user.createdAt) }}</span>
               </pn-list-row>
-              <pn-list-row>
+              <pn-list-row class="ft-long-value-row">
                 <span pnTitle class="ft-row-title-wrap">{{ t('admin.user.lastSignIn') }}</span>
                 <span pnValue>{{
                   user.lastSignInAt

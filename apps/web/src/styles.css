@@ -679,17 +679,18 @@ ft-admin-state {
   white-space: nowrap;
 }
 
-/* S34: an address stands below its title if both do not fit side by side. Without this Pane gives it
-   45 % of the row and breaks it in the middle of a word; now only one longer than the row breaks. */
-.ft-address-row > .pn-row {
+/* S32, S34, B36, B37: a longer value (an address, a date with a time, a name) stands below its title
+   if both do not fit side by side. Without this Pane gives it 45 % of the row and breaks it although
+   there is room; now only one longer than the row breaks. */
+.ft-long-value-row > .pn-row {
   flex-wrap: wrap;
   row-gap: 0;
 }
-.ft-address-row .pn-row-text {
+.ft-long-value-row .pn-row-text {
   flex: 1 1 auto;
   max-width: 100%;
 }
-.ft-address-row .pn-row-value {
+.ft-long-value-row .pn-row-value {
   max-width: 100%;
   margin-inline-start: auto;
 }
@@ -764,10 +765,7 @@ ft-admin-state {
   margin: 0;
 }
 
-/* B37: an address and the identifier of the action get more of the row than Pane's 45 %. */
-.ft-log-code-row .pn-row-value {
-  max-width: 65%;
-}
+/* B37: the identifier of the action. */
 .ft-log-identifier {
   font-family: var(--font-mono);
 }
