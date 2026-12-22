@@ -26,10 +26,10 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 
 ## Actions
 
-- … → Add usage (B13), Assessment (B15), Show in households (B33), Edit {name} (B32, one entry per person without an account), all of them in the private household only; View (B23) in every household
+- … → Add order (B12), Add usage (B13), Assessment (B15), Show in households (B33), Edit {name} (B32, one entry per person without an account), all of them in the private household only; View (B23) in every household
 - For → Add person … → B32
 - Take over orders from {year} → `rollover` of the previous year, then the filled year
-- Add order → B12
+- Add order, in the section “Orders”, on an empty year and in “…” → B12
 - Order → S10
 - Show all → S12
 - Annual report → S11
@@ -58,7 +58,7 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 - “…” has “Show in households” ([B33](B33-show-in-households.md)) for a holder with a year. A person without one is no holder yet and has nothing to show.
 - In a shared household `ExemptionService.canChange` is off, and nothing on S09, S10 and S12 leads to a change. “For” and the years come from the holders shared there only. A year of a person with a holder who is not shared does not show, and the page does not hint at it. When two options of “For” read the same, they add who shares them (“Alex · single · from Kim”).
 - The user’s own tax exemption is read-only in a shared household too: “View only. Shared by you. You can change it in your private household.” The API leaves out `sharedByName` for them.
-- “View” opens [B23](B23-view-overview.md) with “Distribution”, “Usage” and “Orders”. It is in “…” in a shared household too, where it is the only entry, as it changes only what the user sees; there it is chosen apart from the private household. The choice applies to every year and holder. Until it is known (`PageViewsService`) the page shows only its loading state; if it cannot be read, all sections. Without “Orders” there is no “Add order” for a year with orders, and without “Usage” no “Show all”.
+- “View” opens [B23](B23-view-overview.md) with “Distribution”, “Usage” and “Orders”. It is in “…” in a shared household too, where it is the only entry, as it changes only what the user sees; there it is chosen apart from the private household. The choice applies to every year and holder. Until it is known (`PageViewsService`) the page shows only its loading state; if it cannot be read, all sections. Without “Orders” the page has no “Add order” for a year with orders, so “…” offers it too, always and as its first entry; without “Usage” there is no “Show all”.
 - Not built yet: the row “Annual review”, “Hide previous years” and “Layout” (B24).
 - When the household switches the area off while one of the three pages is open, the page is left for the start page with “The tax exemption is no longer shown in this household.”
 

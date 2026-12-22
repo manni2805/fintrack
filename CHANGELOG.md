@@ -48,6 +48,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- “Add order” in “More actions” of the tax exemption (S09), so that an order can be added while “View” hides the section “Orders”.
 - “View” for the account pages and the tax exemption (B23, S07, S09): “More actions” → “View” chooses which sections these pages show, as on the overview – only for the user and the household, for all of its accounts, and for every year and holder. A member who may only view can choose too, and so can everybody in a shared household. `pageViews` in `GET`/`PATCH /api/me/preferences` has the pages `account` and `exemption`; everything is on by default.
 - “Invite person” says when an invitation to a household is not enough (ADR 0010, B20, B21): with the default settings a person without an account needs an invitation to FinTrack itself first. The sentence stands in the sheet before the invitation is made and next to the finished link; the administrator reads how to do it. `GET /api/households/:hid/invitations` has the new field `signupAllowed` for it, only for managers.
 - Own bank logos, API (ADR 0011, ADR 0029, S17, B27): admins of a household can upload a logo for each bank of the catalogue and remove it, and every member can see it. PNG, JPEG and WebP of at most 2 MB and 4096 × 4096 pixels, recognised by their content; the API draws them anew as a PNG of 128 × 128 pixels without metadata and does not keep the file.
