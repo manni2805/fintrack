@@ -307,6 +307,16 @@ export class ExemptionPage {
         icon: 'user',
         onSelect: () => void this.openAssessment(holder),
       },
+      // A person without a year is no holder yet, and has nothing to show.
+      ...(holder.years.length > 0
+        ? [
+            {
+              label: this.text('exemption.shares.title'),
+              icon: 'home' as const,
+              onSelect: () => void this.persons.openShares(holder),
+            },
+          ]
+        : []),
       ...holder.persons
         // The name of the user is that of their account.
         .filter(({ hasAccount }) => !hasAccount)

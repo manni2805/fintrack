@@ -15,7 +15,9 @@ import { HouseholdsService } from '../../core/households/households.service';
 import { HouseholdFeedback, isGone, sheetError } from '../household/household-feedback';
 import { AssessmentSheet, type AssessmentSheetData } from './assessment-sheet';
 import { OrderSheet, type OrderSheetData, type OrderSheetResult } from './order-sheet';
+import type { HolderChoice } from './exemption-choice';
 import { PersonSheet, type PersonSheetData, type PersonSheetResult } from './person-sheet';
+import { SharesSheet, type SharesSheetData } from './shares-sheet';
 import { UsageSheet, type UsageSheetData } from './usage-sheet';
 
 /** Why the orders were not taken over, and what to do next. */
@@ -109,6 +111,17 @@ export class ExemptionActions {
     ).closed;
     this.focus.keep();
     return year;
+  }
+
+  /** B33 for a holder, who exists once they have a year; every switch saves itself. */
+  async openShares({ id, persons }: HolderChoice): Promise<void> {
+    const householdId = this.households.activeId();
+    if (householdId === null) return;
+    const name = persons.map((person) => person.name).join(' & ');
+    const data: SharesSheetData = { householdId, holderId: id, name };
+    const title = this.transloco.translate<string>('exemption.shares.title');
+    await this.sheet.open(SharesSheet, data, { title }).closed;
+    this.focus.keep();
   }
 
   /**
