@@ -13,7 +13,7 @@ export const runName = (prefix: string, runId: string): string =>
 
 /** Runs `action` on a connection of the superuser, by default to the database `postgres`. */
 export async function onServer<T>(
-  server: PostgresServer & { database?: string },
+  server: PostgresServer & { database?: string; connectTimeoutMS?: number },
   action: (postgres: DataSource) => Promise<T>,
 ): Promise<T> {
   const postgres = new DataSource({
@@ -23,7 +23,7 @@ export async function onServer<T>(
     username: server.user,
     password: server.password,
     database: server.database ?? 'postgres',
-    connectTimeoutMS: 10_000,
+    connectTimeoutMS: server.connectTimeoutMS,
   });
   await postgres.initialize();
   try {
