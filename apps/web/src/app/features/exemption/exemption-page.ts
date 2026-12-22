@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import type { ExemptionYearInfo, PersonInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
+import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnFieldGroup } from '@manni2805/pane/field-group';
 import { PnIconButton } from '@manni2805/pane/icon-button';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
@@ -48,16 +49,21 @@ import {
 import { ExemptionEmpty } from './exemption-empty';
 import { ExemptionLink } from './exemption-link';
 import { ExemptionYear } from './exemption-year';
+import { leaveWhenHidden } from './leave-when-hidden';
+import { NothingShared } from './nothing-shared';
+import { SharedBanner } from './shared-banner';
 import { usageDays } from './usage-days';
 
 /** The value of the last option of “For”, which opens B32; no id looks like it. */
 const ADD_PERSON = 'add-person';
 
 /**
- * S09 · Tax exemption: the exemption orders of a person or a couple in one tax year, in the private
- * household of the user. Whom and which year it shows lives in the address (`holder`, `year`); what
- * does not exist there falls back to the user and the current year. Looking at somebody without a year
- * creates nothing.
+ * S09 · Tax exemption: the exemption orders of a person or a couple in one tax year. Whom and which
+ * year it shows lives in the address (`holder`, `year`); what does not exist there falls back to the
+ * user and the current year. Looking at somebody without a year creates nothing.
+ *
+ * In a shared household it shows the holders shared into it, only to look at: `ExemptionService` says
+ * whether anything can be changed (`canChange`), and without that no way to a change is there.
  */
 @Component({
   selector: 'ft-exemption-page',
@@ -66,9 +72,11 @@ const ADD_PERSON = 'add-person';
     ExemptionYear,
     HouseholdSwitcher,
     LoadProblem,
+    NothingShared,
     NotificationBell,
     PageHeader,
     PnBanner,
+    PnEmptyState,
     PnFieldGroup,
     PnIconButton,
     PnIconGroup,
@@ -78,6 +86,7 @@ const ADD_PERSON = 'add-person';
     PnSelect,
     PnSkeleton,
     PnTooltip,
+    SharedBanner,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -128,37 +137,51 @@ const ADD_PERSON = 'add-person';
           } @else if (outdated(); as error) {
             <ft-load-problem [error]="error" (retry)="retry()" />
           }
-          <div class="ft-exemption-pickers">
-            <pn-select
-              #holderSelect
-              name="holder"
-              [label]="t('exemption.for')"
-              [options]="holderOptions()"
-              [value]="holder()?.id"
-              (valueChange)="showHolder($event)"
-            />
-            @if (yearOptions().length > maxSegments) {
-              <pn-select
-                name="year"
-                [label]="t('filter.year')"
-                [options]="yearOptions()"
-                [value]="'' + taxYear()"
-                (valueChange)="showYear($event)"
-              />
-            } @else if (yearOptions().length > 1) {
-              <pn-field-group [label]="t('filter.year')">
-                <pn-segmented
+          @if (holderOptions().length > 1 || yearOptions().length > 1) {
+            <div class="ft-exemption-pickers">
+              @if (holderOptions().length > 1) {
+                <pn-select
+                  #holderSelect
+                  name="holder"
+                  [label]="t('exemption.for')"
+                  [options]="holderOptions()"
+                  [value]="holder()?.id"
+                  (valueChange)="showHolder($event)"
+                />
+              }
+              @if (yearOptions().length > maxSegments) {
+                <pn-select
+                  name="year"
                   [label]="t('filter.year')"
                   [options]="yearOptions()"
                   [value]="'' + taxYear()"
                   (valueChange)="showYear($event)"
                 />
-              </pn-field-group>
-            }
-          </div>
+              } @else if (yearOptions().length > 1) {
+                <pn-field-group [label]="t('filter.year')">
+                  <pn-segmented
+                    [label]="t('filter.year')"
+                    [options]="yearOptions()"
+                    [value]="'' + taxYear()"
+                    (valueChange)="showYear($event)"
+                  />
+                </pn-field-group>
+              }
+            </div>
+          }
           @let shown = holder();
-          @if (shown) {
-            @if (!current()) {
+          @if (!shown) {
+            <ft-nothing-shared />
+          } @else if (!canChange()) {
+            <ft-shared-banner [holder]="shown" />
+          }
+          @if (shown && !current()) {
+            @if (!canChange()) {
+              <pn-empty-state
+                icon="percent"
+                [title]="t('empty.exemption.yearTitle', { year: taxYear() })"
+              />
+            } @else {
               <ft-exemption-empty
                 [holder]="shown"
                 [taxYear]="taxYear()"
@@ -172,6 +195,7 @@ const ADD_PERSON = 'add-person';
             @if (shown && current()) {
               <ft-exemption-year
                 [year]="year"
+                [readOnly]="!canChange()"
                 (addOrder)="openOrder(shown)"
                 (openOrder)="link.openOrder($event.id)"
                 (openUsages)="link.openUsages(year)"
@@ -215,12 +239,13 @@ export class ExemptionPage {
   private readonly language = inject(LanguageService);
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
 
+  protected readonly canChange = this.exemption.canChange;
   protected readonly homeUrl = HOME_URL;
   protected readonly maxSegments = MAX_YEAR_SEGMENTS;
 
   /** Whom the page can show; `null` until the persons and the years are known. */
   protected readonly choices = computed(() => {
-    const persons = this.exemption.persons();
+    const persons = this.canChange() ? this.exemption.persons() : [];
     const years = this.exemption.years();
     return persons && years ? holderChoices(persons, years) : null;
   });
@@ -229,16 +254,14 @@ export class ExemptionPage {
     const year = readYear(query.get('year')) ?? currentTaxYear(this.now());
     return chooseHolder(this.choices() ?? [], query.get('holder'), year);
   });
-  private readonly years = computed(() =>
-    yearChoices(this.holder(), this.exemption.years() ?? [], this.now()),
-  );
+  private readonly years = computed(() => this.yearsOf(this.holder()));
   protected readonly taxYear = computed(() =>
     chooseYear(this.years(), this.query().get('year'), this.now()),
   );
   /** The chosen year if it has orders, and else the year before if that one has. */
   protected readonly current = computed(() => this.withOrders(this.taxYear()));
   protected readonly before = computed(() =>
-    this.current() ? null : this.withOrders(this.taxYear() - 1),
+    this.current() || !this.canChange() ? null : this.withOrders(this.taxYear() - 1),
   );
   /** The year whose orders the page shows; `null` when there are none. */
   protected readonly yearId = computed(() => (this.current() ?? this.before())?.id ?? null);
@@ -258,16 +281,15 @@ export class ExemptionPage {
     computed(() => this.yearId() !== null && !this.detail() && !this.yearError()),
   );
   protected readonly holderOptions = computed(() => [
-    ...(this.choices() ?? []).map((choice) => ({
-      value: choice.id,
-      label: this.text(`exemption.option.${choice.assessment}`, { name: this.names(choice) }),
-    })),
-    { value: ADD_PERSON, label: this.text('exemption.person.addOption') },
+    ...(this.choices() ?? []).map((choice) => ({ value: choice.id, label: this.label(choice) })),
+    ...(this.canChange()
+      ? [{ value: ADD_PERSON, label: this.text('exemption.person.addOption') }]
+      : []),
   ]);
   /** Everything that can be done with the holder; without an entry there is no menu. */
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
     const holder = this.holder();
-    if (!holder) return [];
+    if (!holder || !this.canChange()) return [];
     const year = this.current() && this.detail();
     return [
       ...(year && usageDays(year.taxYear, this.now())
@@ -304,6 +326,7 @@ export class ExemptionPage {
   );
 
   constructor() {
+    leaveWhenHidden();
     effect(() => {
       if (this.households.activeId() && this.exemption.available()) {
         untracked(() => void this.exemption.load());
@@ -313,6 +336,16 @@ export class ExemptionPage {
       const id = this.yearId();
       if (id !== null) untracked(() => void this.exemption.loadYear(id));
     });
+  }
+
+  /**
+   * In a shared household only the years shared: a person can have another one with a holder who is
+   * not shared, and an empty year would say that there is none.
+   */
+  private yearsOf(holder: HolderChoice | null): number[] {
+    return this.canChange()
+      ? yearChoices(holder, this.exemption.years() ?? [], this.now())
+      : (holder?.years ?? []).map(({ taxYear }) => taxYear);
   }
 
   private withOrders(taxYear: number): ExemptionYearInfo | null {
@@ -328,16 +361,30 @@ export class ExemptionPage {
   }
 
   /** “Alex”, or “Alex & Sam”. */
-  protected names({ persons }: HolderChoice): string {
+  protected names({ persons }: Pick<HolderChoice, 'persons'>): string {
     return persons.map(({ name }) => name).join(' & ');
+  }
+
+  /** The option of “For”. Two members can share persons of the same name: then also who shares them. */
+  private label(choice: HolderChoice): string {
+    const option = ({ assessment, persons }: HolderChoice) =>
+      this.text(`exemption.option.${assessment}`, { name: this.names({ persons }) });
+    const own = option(choice);
+    if (this.canChange() || this.choices()?.every((o) => o === choice || option(o) !== own)) {
+      return own;
+    }
+    const { sharedByName: name } = choice;
+    return this.text(`exemption.option.${name ? 'sharedBy' : 'sharedByYou'}`, {
+      option: own,
+      name,
+    });
   }
 
   protected showHolder(id: string | undefined): void {
     if (id === ADD_PERSON) return void this.addPerson();
     const holder = this.choices()?.find((choice) => choice.id === id);
     if (!holder || holder.id === this.holder()?.id) return;
-    const years = yearChoices(holder, this.exemption.years() ?? [], this.now());
-    this.show(holder.id, chooseYear(years, `${this.taxYear()}`, this.now()));
+    this.show(holder.id, chooseYear(this.yearsOf(holder), `${this.taxYear()}`, this.now()));
   }
 
   /** “Add person …” is no choice: the select goes back at once to whom the page shows. */

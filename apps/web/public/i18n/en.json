@@ -604,7 +604,9 @@
     "for": "For",
     "option": {
       "single": "{name} · single",
-      "joint": "{name} · joint"
+      "joint": "{name} · joint",
+      "sharedBy": "{option} · from {name}",
+      "sharedByYou": "{option} · from you"
     },
     "distribution": "Distribution",
     "distributionOf": "Distribution of the allowance {year}",
@@ -728,7 +730,12 @@
     "usageLine": "{date} · {bank}",
     "allUsages": "All usages",
     "allUsagesHint": "With filters by order and month",
-    "usages": "usages"
+    "usages": "usages",
+    "shared": {
+      "by": "View only. Shared by {name}.",
+      "byYou": "View only. Shared by you. You can change it in your private household.",
+      "hidden": "The tax exemption is no longer shown in this household."
+    }
   },
   "settings": {
     "appearance": {
@@ -988,6 +995,10 @@
       "title": "No usage yet",
       "body": "Enter the interest and dividends the bank has offset against the order. You find them on your account statement, for example.",
       "notStarted": "You can enter usages from {date}."
+    },
+    "exemptionShared": {
+      "title": "No tax exemption is shared here",
+      "body": "You can share yours from your private household."
     }
   },
   "profile": {

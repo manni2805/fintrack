@@ -1,6 +1,7 @@
 import {
   EXEMPTION_TIME_ZONE,
   type ExemptionAssessment,
+  type ExemptionHolderInfo,
   type ExemptionYearInfo,
   type PersonInfo,
   assessmentOf,
@@ -12,13 +13,13 @@ import {
 export const MAX_YEAR_SEGMENTS = 3;
 
 /** For whom S09 shows a year: a holder, or a person who has no year yet and so no holder. */
-export interface HolderChoice {
+export interface HolderChoice extends Pick<ExemptionHolderInfo, 'sharedByName'> {
   /** The id of the holder, or of the person without one. */
   id: string;
   assessment: ExemptionAssessment;
   /** One person, or the two of a couple. */
   persons: PersonInfo[];
-  /** The user is one of the persons. */
+  /** The user is one of the persons; never in a shared household, where the persons are unknown. */
   own: boolean;
   /** By tax year; empty for a person without a year. */
   years: ExemptionYearInfo[];
@@ -36,7 +37,8 @@ export function readYear(asked: string | null): number | null {
 
 /**
  * The options of “For”: the holders with years, and the persons who are in none of them. First those
- * with the user, then in the order of the persons, somebody alone before their couple.
+ * with the user, then in the order of the persons, somebody alone before their couple. In a shared
+ * household there are only the holders shared into it, and `persons` is empty.
  */
 export function holderChoices(
   persons: readonly PersonInfo[],
@@ -52,17 +54,18 @@ export function holderChoices(
     years: [],
   });
   for (const year of [...years].sort((a, b) => a.taxYear - b.taxYear)) {
-    const { id, persons: members, householdId } = year.holder;
-    const holder =
-      holders.get(id) ??
-      choice(
+    const { id, persons: members, householdId, sharedByName } = year.holder;
+    const holder = holders.get(id) ?? {
+      ...choice(
         id,
         // The list of persons has the newest names; it can be a moment older than the years.
         members.map(
           (member) =>
             known.get(member.id) ?? { ...member, householdId, hasAccount: false, createdAt: '' },
         ),
-      );
+      ),
+      sharedByName,
+    };
     holder.years.push(year);
     holders.set(id, holder);
   }
@@ -79,7 +82,8 @@ export function holderChoices(
 
 /**
  * The holder of the address, by the id of the holder or of a person alone. Anything else is the
- * user's own: the one with `taxYear`, else with the newest year.
+ * user's own: the one with `taxYear`, else with the newest year. In a shared household it is the first
+ * one with `taxYear`.
  */
 export function chooseHolder(
   choices: readonly HolderChoice[],
@@ -92,10 +96,12 @@ export function chooseHolder(
   );
   if (named) return named;
   const own = choices.filter((choice) => choice.own);
+  const inYear = ({ years }: HolderChoice) => years.some((year) => year.taxYear === taxYear);
   const newest = (choice: HolderChoice) => choice.years.at(-1)?.taxYear ?? 0;
   return (
-    own.find(({ years }) => years.some((year) => year.taxYear === taxYear)) ??
+    own.find(inYear) ??
     own.sort((a, b) => newest(b) - newest(a))[0] ??
+    choices.find(inYear) ??
     choices[0] ??
     null
   );

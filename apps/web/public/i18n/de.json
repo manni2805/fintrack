@@ -605,7 +605,9 @@
     "for": "Für",
     "option": {
       "single": "{name} · einzeln",
-      "joint": "{name} · gemeinsam"
+      "joint": "{name} · gemeinsam",
+      "sharedBy": "{option} · von {name}",
+      "sharedByYou": "{option} · von dir"
     },
     "distribution": "Verteilung",
     "distributionOf": "Verteilung des Pauschbetrags {year}",
@@ -728,7 +730,12 @@
     "usageLine": "{date} · {bank}",
     "allUsages": "Alle Nutzungen",
     "allUsagesHint": "Mit Filtern nach Auftrag und Monat",
-    "usages": "Nutzungen"
+    "usages": "Nutzungen",
+    "shared": {
+      "by": "Nur ansehen. Geteilt von {name}.",
+      "byYou": "Nur ansehen. Geteilt von dir. Ändern kannst du sie in deinem privaten Haushalt.",
+      "hidden": "Die Freistellung wird in diesem Haushalt nicht mehr gezeigt."
+    }
   },
   "settings": {
     "appearance": {
@@ -988,6 +995,10 @@
       "title": "Noch keine Nutzung",
       "body": "Trage ein, welche Zinsen und Dividenden die Bank auf den Auftrag angerechnet hat. Das steht zum Beispiel auf dem Kontoauszug.",
       "notStarted": "Nutzungen kannst du ab {date} eintragen."
+    },
+    "exemptionShared": {
+      "title": "Hier ist keine Freistellung geteilt",
+      "body": "Deine kannst du aus deinem privaten Haushalt teilen."
     }
   },
   "profile": {

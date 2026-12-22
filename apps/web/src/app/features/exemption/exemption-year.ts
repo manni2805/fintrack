@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import {
   type ExemptionOrderInfo,
   type ExemptionYearDetail,
@@ -87,18 +95,20 @@ import { orderBadge } from './order-badge';
       </section>
       <section>
         <pn-section-header [title]="t('exemption.orders')">
-          <button
-            pnButton
-            pnAction
-            variant="tinted"
-            size="sm"
-            type="button"
-            aria-haspopup="dialog"
-            [disabled]="!online()"
-            (click)="addOrder.emit()"
-          >
-            {{ t('exemption.orderForm.add') }}
-          </button>
+          @if (!readOnly()) {
+            <button
+              pnButton
+              pnAction
+              variant="tinted"
+              size="sm"
+              type="button"
+              aria-haspopup="dialog"
+              [disabled]="!online()"
+              (click)="addOrder.emit()"
+            >
+              {{ t('exemption.orderForm.add') }}
+            </button>
+          }
         </pn-section-header>
         <pn-list>
           @for (order of shown.orders; track order.id) {
@@ -125,6 +135,8 @@ import { orderBadge } from './order-badge';
 })
 export class ExemptionYear {
   readonly year = input.required<ExemptionYearDetail>();
+  /** Without “Add order”: the year is shown in a shared household. */
+  readonly readOnly = input(false, { transform: booleanAttribute });
   readonly addOrder = output();
   readonly openOrder = output<ExemptionOrderInfo>();
   readonly openUsages = output();
