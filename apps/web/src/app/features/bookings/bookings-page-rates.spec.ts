@@ -87,6 +87,19 @@ describe('S08 the savings rate filter', () => {
     expect(button(root, 'Filters · 1')).toBeDefined();
   });
 
+  it('adds the first deposit only to rates that would look the same', async () => {
+    const twin = rateInfo({ id: OLD, startDate: '2026-06-15' });
+    provide([rateInfo({ startDate: '2026-01-28' }), twin, rates[1]!]);
+    const { root, refresh } = await openList('', '', someBookings(1), { goals });
+    trigger(root).click();
+    await refresh();
+    expect(options(root).map(textOf)).toEqual([
+      'Urlaub Portugal · €45.00 monthly · from 28 January',
+      'Urlaub Portugal · €45.00 monthly · from 15 June',
+      'Auto · €10.00 weekly',
+    ]);
+  });
+
   it('takes several from the address and drops an unknown one', async () => {
     provide(rates);
     const { root } = await openList(

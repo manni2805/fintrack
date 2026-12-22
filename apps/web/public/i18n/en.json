@@ -531,6 +531,7 @@
   },
   "rate": {
     "name": "Savings rate",
+    "from": "from {date}",
     "amount": {
       "weekly": "{amount} weekly",
       "monthly": "{amount} monthly",

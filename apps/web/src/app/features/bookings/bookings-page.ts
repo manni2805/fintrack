@@ -232,10 +232,13 @@ export class BookingsPage {
   /** The savings rates of the chosen goals; without a choice those of the goals to choose from. */
   protected readonly rateOptions = computed(() => {
     const goals = chosenGoals(this.goalChoices(), this.filter()?.goalId);
-    return ratesOf(this.rateChoices() ?? [], goals).map((rate) => ({
-      value: rate.id,
-      label: this.rateName(rate),
-    }));
+    const rates = ratesOf(this.rateChoices() ?? [], goals);
+    const names = rates.map((rate) => this.rateName(rate));
+    return rates.map((rate) => {
+      const name = this.rateName(rate);
+      const twin = names.filter((other) => other === name).length > 1;
+      return { value: rate.id, label: twin ? this.rateName(rate, true) : name };
+    });
   });
   protected readonly yearOptions = computed(() =>
     texts(this.knownYears() ?? []).map((value) => ({ value, label: value })),
@@ -315,12 +318,19 @@ export class BookingsPage {
     });
   }
 
-  /** “Urlaub · €45.00 monthly”, and that the rate has ended. */
-  private rateName(rate: RateInfo): string {
+  /** “Urlaub · €45.00 monthly”, if asked its first deposit, and that the rate has ended. */
+  private rateName(rate: RateInfo, withStart = false): string {
     this.language.lang();
     return [
       this.goalNames().get(rate.goalId),
       this.format.rate(rate),
+      ...(withStart
+        ? [
+            this.transloco.translate<string>('rate.from', {
+              date: this.format.date(rate.startDate),
+            }),
+          ]
+        : []),
       ...(rate.status === 'ended' ? [this.transloco.translate<string>('rate.ended')] : []),
     ].join(' · ');
   }
