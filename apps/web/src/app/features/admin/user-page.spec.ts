@@ -138,6 +138,17 @@ describe('S32 user', () => {
     expect(button(root, 'Benutzerkonto deaktivieren')).toBeDefined();
   });
 
+  it('lets every label wrap on a small phone instead of cutting it', async () => {
+    const { root } = await open(userInfo({ mfaEnabled: true }), 'de');
+    const titles = [...root.querySelectorAll('pn-list-row .pn-row-title')];
+    expect(titles.length).toBeGreaterThan(6);
+    for (const title of titles) {
+      const label = title.querySelector('.ft-row-title-wrap');
+      expect(textOf(label)).toBe(textOf(title));
+      expect(getComputedStyle(label!).whiteSpace).toBe('normal');
+    }
+  });
+
   it('sends the administrator to the profile for the own account', async () => {
     const opened = await openAdmin(`/admin/users/${USER_ID}`);
     http()

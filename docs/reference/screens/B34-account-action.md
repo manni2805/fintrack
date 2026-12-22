@@ -18,7 +18,7 @@ Each variant: the text, “Current password” with “Show password”, and wit
 | Second factor | Reset second factor          | “First make sure the request really comes from {name}. After that the password is enough to sign in, and all devices are signed out.” With `AUTH_LOCAL_MFA=required` instead of the second sentence: “The person sets it up again at the next sign-in. All devices are signed out.” | “Reset” (`destructive`)              |
 | Delete        | Delete user account and data | “The private household of {name} is deleted with all its data. Shared households stay for the others. This can’t be undone.”                                                                                                                                                        | “Delete permanently” (`destructive`) |
 
-**The password link, once it was created:** title “Password link”; “Give the link only to {name}, ideally in person or through a secure messenger.”; the link in full (monospace), “Copy link” (`tinted block`, `copy`) → toast “Link copied”; “Valid for 24 hours and only once. FinTrack shows it only now.”; primary action “Done”. The focus goes to “Copy link”.
+**The password link, once it was created:** title “Password link”; “Give the link only to {name}, ideally in person or through a secure messenger.”; the link in full (monospace, from the left), “Copy link” (`tinted block`, `copy`) → toast “Link copied”; “Valid for 24 hours and only once. FinTrack shows it only now.”; primary action “Done”. The focus goes to “Copy link”.
 
 ## Results
 

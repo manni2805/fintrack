@@ -9,8 +9,17 @@ import { MailModule } from '../mail/mail.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { AdminInvitationsController } from './invitations/admin-invitations.controller.js';
 import { AdminInvitationsService } from './invitations/admin-invitations.service.js';
+import { AdminLogController } from './log/admin-log.controller.js';
+import { AdminLogService } from './log/admin-log.service.js';
 import { AdminRegistrationController } from './registration/admin-registration.controller.js';
 import { AdminRegistrationService } from './registration/admin-registration.service.js';
+import { AdminOverviewController } from './status/admin-overview.controller.js';
+import { AdminOverviewService } from './status/admin-overview.service.js';
+import { AdminStatusController } from './status/admin-status.controller.js';
+import { AdminStatusService } from './status/admin-status.service.js';
+import { AdminTestMailController } from './status/admin-test-mail.controller.js';
+import { AdminTestMailService } from './status/admin-test-mail.service.js';
+import { GatewayCheck } from './status/container-gateways.js';
 import { AdminNotices } from './users/admin-notices.service.js';
 import { AdminUserAccessService } from './users/admin-user-access.service.js';
 import { AdminUserCredentialsService } from './users/admin-user-credentials.service.js';
@@ -31,16 +40,29 @@ import { AdminUsersService } from './users/admin-users.service.js';
     MailModule,
     NotificationsModule,
   ],
-  controllers: [AdminRegistrationController, AdminInvitationsController, AdminUsersController],
+  controllers: [
+    AdminRegistrationController,
+    AdminInvitationsController,
+    AdminOverviewController,
+    AdminStatusController,
+    AdminTestMailController,
+    AdminUsersController,
+    AdminLogController,
+  ],
   providers: [
     AdminRegistrationService,
     AdminInvitationsService,
+    AdminOverviewService,
+    AdminStatusService,
+    AdminTestMailService,
+    GatewayCheck,
     AdminUsersService,
     AdminUserAccessService,
     AdminUserCredentialsService,
     AdminUserDeletionService,
     AdministratorProof,
     AdminNotices,
+    AdminLogService,
   ],
 })
 export class AdminModule {}

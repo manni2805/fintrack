@@ -48,6 +48,7 @@ See the state of one user account and help its owner with access, without seeing
 ## Implementation status
 
 - Built in `features/admin/user-page.ts`.
+- The labels of the rows wrap on a small phone instead of being cut.
 - Dates follow the formats of the app: “Created” has a year only if it is not this one.
 
 ## States

@@ -948,6 +948,7 @@
       "LAST_INSTANCE_ADMIN": "You’re the administrator of this FinTrack. Transfer the role to another person first.",
       "ALREADY_MEMBER": "You’re already a member of this household.",
       "MAIL_DELIVERY_FAILED": "The email couldn’t be sent. Nothing was changed – try again later or invite by link.",
+      "MAIL_DISABLED": "No mail server is set up for this FinTrack.",
       "MFA_SIGN_IN_EXPIRED": "The sign-in has expired. Sign in again.",
       "MFA_ALREADY_ENABLED": "The second factor is already set up.",
       "MFA_NOT_ENABLED": "No second factor is set up.",

@@ -15,13 +15,24 @@ export type {
   AccountType,
   AccountUpdateRequest,
 } from './accounts.js';
-export { APP_INVITATION_NOTE_MAX_LENGTH } from './admin.js';
+export { ADMIN_LOG_GROUPS, APP_INVITATION_NOTE_MAX_LENGTH } from './admin.js';
 export type {
   AdminInvitation,
   AdminInvitationCreateRequest,
+  AdminLogAction,
+  AdminLogChanges,
+  AdminLogEntry,
+  AdminLogGroup,
+  AdminLogPage,
+  AdminLogPerson,
+  AdminMailServer,
+  AdminOverview,
+  AdminOverviewNotes,
   AdminPasswordLink,
   AdminRegistration,
   AdminRegistrationUpdateRequest,
+  AdminStatus,
+  AdminUserCounts,
   AdminUserInfo,
   AdminUserSummary,
   CreatedAdminInvitation,
@@ -305,6 +316,7 @@ export {
   renderAdminNoticeMail,
   renderHouseholdInvitationMail,
   renderPasswordResetMail,
+  renderTestMail,
 } from './mail.js';
 export type {
   AdminNoticeMailParams,

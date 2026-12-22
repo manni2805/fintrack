@@ -159,7 +159,9 @@ describe('B34 account action', () => {
     it('shows the link once, to be copied', async () => {
       const { refresh, toast, row } = await created();
       expect(sheetTitle()).toBe('Password link');
-      expect(textOf(sheet().querySelector('.ft-mfa-key'))).toBe(LINK);
+      const link = sheet().querySelector('.ft-mfa-key')!;
+      expect(textOf(link)).toBe(LINK);
+      expect(getComputedStyle(link).textAlign).toBe('start');
       expect(textOf(sheet())).toContain('Give the link only to Mia Kraus');
       expect(textOf(sheet())).toContain('Valid for 24 hours and only once.');
       await vi.waitFor(() => expect(focused()).toBe('Copy link'));

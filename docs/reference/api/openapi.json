@@ -7771,6 +7771,157 @@
         ]
       }
     },
+    "/api/admin/overview": {
+      "get": {
+        "operationId": "get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The numbers of the administration, in one request",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/status": {
+      "get": {
+        "description": "Only to look at: the values come from environment variables and the database. Never a secret, nor whether one is set.",
+        "operationId": "get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether FinTrack is set up correctly",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/test-mail": {
+      "post": {
+        "description": "No body: the mail goes to the stored address of the administrator, with a fixed text in their language. The answer waits for the mail server.",
+        "operationId": "send",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The mail server accepted the mail."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MAIL_DISABLED: no mail server is set.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After: 5 per hour, failed ones too.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "MAIL_DELIVERY_FAILED: the mail server did not take it. The log of the API has the cause.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send a test mail to the own address",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/users": {
       "get": {
         "description": "The active ones first, then in the order they were created. All of them at once: the app searches and sorts, so no name gets into an access log.",
@@ -8327,6 +8478,94 @@
           }
         },
         "summary": "Delete the account of somebody else for good",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/audit-events": {
+      "get": {
+        "description": "30 per page; new events do not move the pages. Only the actions in `action`; events of households, shared data and exports are never listed. Events are kept for 180 days. Reading is not recorded.",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "group",
+            "required": false,
+            "in": "query",
+            "description": "Only the events of this group. Without it all of them.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "signIn",
+                "failed",
+                "signUp",
+                "administration"
+              ]
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "description": "Only events that this user did or that are about them. An unknown id has an empty list.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`nextCursor` of the page before, with the same filters. Without it the newest entries.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLogPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The events of sign-in, accounts and administration, newest first, one page",
         "tags": [
           "admin"
         ]
@@ -12347,6 +12586,147 @@
           "expiresAt"
         ]
       },
+      "AdminUserCountsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Every account, the deactivated ones too."
+          },
+          "deactivated": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "deactivated"
+        ]
+      },
+      "AdminOverviewNotesDto": {
+        "type": "object",
+        "properties": {
+          "clientAddress": {
+            "type": "boolean",
+            "description": "`clientAddressIsGateway` of `GET /api/admin/status`."
+          },
+          "mailDisabled": {
+            "type": "boolean",
+            "description": "No mail server is set."
+          }
+        },
+        "required": [
+          "clientAddress",
+          "mailDisabled"
+        ]
+      },
+      "AdminOverviewDto": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "$ref": "#/components/schemas/AdminUserCountsDto"
+          },
+          "registrationMode": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite",
+              "closed"
+            ]
+          },
+          "openInvitations": {
+            "type": "integer",
+            "description": "Not used, withdrawn or expired; in every registration mode."
+          },
+          "notes": {
+            "description": "What the status has a note about.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminOverviewNotesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "users",
+          "registrationMode",
+          "openInvitations",
+          "notes"
+        ]
+      },
+      "AdminMailServerDto": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string",
+            "example": "smtp.example.org:587",
+            "description": "`SMTP_HOST` and `SMTP_PORT`."
+          },
+          "sender": {
+            "type": "string",
+            "example": "fintrack@example.org",
+            "description": "The address of `SMTP_FROM`, without a name."
+          }
+        },
+        "required": [
+          "server",
+          "sender"
+        ]
+      },
+      "AdminStatusDto": {
+        "type": "object",
+        "properties": {
+          "localMfa": {
+            "type": "string",
+            "enum": [
+              "optional",
+              "required"
+            ],
+            "description": "`AUTH_LOCAL_MFA`: whether every account with a password needs a second factor."
+          },
+          "mail": {
+            "nullable": true,
+            "description": "`null` without `SMTP_HOST`: FinTrack sends no mail.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminMailServerDto"
+              }
+            ]
+          },
+          "appUrl": {
+            "type": "string",
+            "example": "https://fintrack.example.org",
+            "description": "The origin of `APP_URL`."
+          },
+          "clientAddress": {
+            "type": "string",
+            "description": "The client address of this request, as FinTrack sees it."
+          },
+          "clientAddressIsGateway": {
+            "type": "boolean",
+            "description": "Whether that is the gateway of the container: then the reverse proxy on the same host is missing in `TRUSTED_PROXIES`. `false` also if the gateway is unknown."
+          },
+          "databaseSizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastRatesRunAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The end of the last run of the savings rates in which none failed; `null` before the first."
+          }
+        },
+        "required": [
+          "localMfa",
+          "mail",
+          "appUrl",
+          "clientAddress",
+          "clientAddressIsGateway",
+          "databaseSizeBytes",
+          "lastRatesRunAt"
+        ]
+      },
       "AdminUserSummaryDto": {
         "type": "object",
         "properties": {
@@ -12498,6 +12878,183 @@
           "expiresAt"
         ]
       },
+      "AdminLogPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "`null` for an account that no longer exists."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AdminLogModeChangeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite",
+              "closed"
+            ]
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite",
+              "closed"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "AdminLogSwitchChangeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "boolean"
+          },
+          "to": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "AdminLogChangesDto": {
+        "type": "object",
+        "properties": {
+          "registrationMode": {
+            "$ref": "#/components/schemas/AdminLogModeChangeDto"
+          },
+          "householdInviteSignup": {
+            "$ref": "#/components/schemas/AdminLogSwitchChangeDto"
+          }
+        }
+      },
+      "AdminLogEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "auth.signIn.succeeded",
+              "auth.signIn.failed",
+              "auth.mfa.failed",
+              "auth.signUp",
+              "setup.completed",
+              "auth.account.deleted",
+              "admin.user.deactivated",
+              "admin.user.activated",
+              "auth.password.resetLinkCreated",
+              "auth.mfa.reset",
+              "auth.session.ended",
+              "admin.registration.updated",
+              "invitation.app.created",
+              "invitation.app.revoked",
+              "admin.role.transferred",
+              "admin.mail.tested"
+            ]
+          },
+          "subject": {
+            "nullable": true,
+            "description": "The account the event is about. `null` if it is about none, for a failed sign-in without an account, and if only the actor was recorded and is deleted.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminLogPersonDto"
+              }
+            ]
+          },
+          "actor": {
+            "nullable": true,
+            "description": "Who did it. `null` for the command line, for a failed attempt, and for an account that is deleted.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminLogPersonDto"
+              }
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "cli",
+              "admin"
+            ],
+            "nullable": true,
+            "description": "The command line or the administrator, if that was recorded."
+          },
+          "ip": {
+            "type": "string",
+            "nullable": true,
+            "description": "The client address, if it was recorded."
+          },
+          "changes": {
+            "nullable": true,
+            "description": "Only for `admin.registration.updated`: the settings that changed.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminLogChangesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "action",
+          "subject",
+          "actor",
+          "origin",
+          "ip",
+          "changes"
+        ]
+      },
+      "AdminLogPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLogEntryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "`cursor` of the next page; `null` at the end."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
       "ProblemDetails": {
         "type": "object",
         "required": [
@@ -12544,6 +13101,7 @@
               "LAST_INSTANCE_ADMIN",
               "ALREADY_MEMBER",
               "MAIL_DELIVERY_FAILED",
+              "MAIL_DISABLED",
               "MFA_SIGN_IN_EXPIRED",
               "MFA_ALREADY_ENABLED",
               "MFA_NOT_ENABLED",

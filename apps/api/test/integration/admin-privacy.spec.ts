@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AuditService } from '../../src/audit/audit.service.js';
 import { controllerRoutes } from './routes.js';
 import {
   type BrowserSession,
@@ -39,8 +40,46 @@ const USER_FIELDS = [
  * only if it is in that section: nothing about the money of a person, and no name of a household.
  */
 const ALLOWED_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  'GET /api/admin/audit-events': [
+    'items',
+    'nextCursor',
+    'id',
+    'occurredAt',
+    'action',
+    'subject',
+    'actor',
+    'name',
+    'origin',
+    'ip',
+    'changes',
+    'registrationMode',
+    'householdInviteSignup',
+    'from',
+    'to',
+  ],
   'GET /api/admin/invitations': ['id', 'note', 'email', 'createdAt', 'expiresAt'],
+  'GET /api/admin/overview': [
+    'users',
+    'total',
+    'deactivated',
+    'registrationMode',
+    'openInvitations',
+    'notes',
+    'clientAddress',
+    'mailDisabled',
+  ],
   'GET /api/admin/registration': ['registrationMode', 'householdInviteSignup'],
+  'GET /api/admin/status': [
+    'localMfa',
+    'mail',
+    'server',
+    'sender',
+    'appUrl',
+    'clientAddress',
+    'clientAddressIsGateway',
+    'databaseSizeBytes',
+    'lastRatesRunAt',
+  ],
   'GET /api/admin/users': USER_FIELDS,
   'GET /api/admin/users/:userId': [
     ...USER_FIELDS,
@@ -54,7 +93,9 @@ const INVITED = 'invited@example.org';
 /** What an answer that is not about the person has at least. */
 const CONTENT: Readonly<Record<string, string>> = {
   'GET /api/admin/invitations': INVITED,
+  'GET /api/admin/overview': 'openInvitations',
   'GET /api/admin/registration': 'registrationMode',
+  'GET /api/admin/status': 'databaseSizeBytes',
 };
 
 /** What the person has in FinTrack; none of it may be in an answer. */
@@ -94,6 +135,8 @@ describe('what the administrator sees of other people (ADR 0030)', () => {
     await makeAdministrator(dataSource, admin.id);
     session = await signIn(server, admin);
     await createAppInvitation(app, INVITED);
+    // In the log, next to the events of the households below.
+    await signIn(server, person);
 
     const household = await seedHousehold(app, {
       name: SECRETS.household,
@@ -147,6 +190,19 @@ describe('what the administrator sees of other people (ADR 0030)', () => {
       );
     });
     ids.push(...([self, child, holder, year, order] as string[]));
+    const audit = app.get(AuditService);
+    await audit.record({
+      action: 'household.updated',
+      actorUserId: person.id,
+      householdId: household,
+      target: { type: 'household', id: household },
+    });
+    await audit.record({
+      action: 'exemption.shared',
+      actorUserId: person.id,
+      householdId: household,
+      target: { type: 'exemption_holder', id: holder! },
+    });
   });
 
   afterAll(async () => {

@@ -68,6 +68,7 @@ Deactivating, activating, signing somebody out, invitations and the settings of 
 
 - About a person the administrator sees the name, the e-mail address, when the account was created, the last sign-in, the way of signing in, whether a second factor is on, the number of sessions and the number of households. Ids and states the screens need come with it (administrator, deactivated). Nothing else.
 - About an open invitation to the instance the administrator sees the note, the address it is bound to, when it was created and until when it is valid. Never the link. The note is personal data that the administrator wrote about somebody: it is in no log and not in the preview, and it goes with the invitation 30 days after that ended.
+- In the log the administrator sees when somebody signed in and from which client address, also for failed attempts ([The log](#the-log)).
 - No answer of the administration has amounts, accounts, savings goals or names of households. A test guards it (`admin-privacy.spec.ts`): it walks every `GET` below `/api/admin` and fails for a field that is not on its list.
 - Answers of the administration are never kept on the device: `no-store`, and not in the offline cache ([ADR 0028](0028-offline-cache-in-the-app.md)).
 
@@ -110,15 +111,24 @@ An account without a password gets no link (`409 USER_HAS_NO_PASSWORD`): the lin
 
 ### The log
 
-**Follows.** The source is `audit_event`, which is kept for 180 days. The API has a list of the actions it shows; everything else stays hidden, above all what tells who shares a household or uses which area. An entry has no device and no user agent. A deleted account appears without a name. Pages go on from the last entry (cursor), because new entries would move numbered pages.
+**Built.** The source is `audit_event`, which is kept for 180 days; what is older is not shown, even before it is deleted. Nothing more is recorded for the log, and reading it is not recorded.
+
+- One list in the API (`logged-actions.ts`) has the actions that are shown. Everything else stays hidden, above all what tells who shares a household or uses which area. A test fails for a new action that nobody decided about.
+- An action that is recorded in more cases than its label says has a condition: a wrong code but not a wrong password, a reset link of the administrator or the command line but not one that somebody asked for by mail, a sign-out by the administrator but not a session that people end themselves.
+- An entry has the time, the action, the account it is about, who did it, the client address, and for the sign-up settings what changed. No device, no user agent, no reason of a failed sign-in, and nothing else of `meta`. A deleted account appears without a name.
+- The log can be filtered by the group of the action and by person, who did it or whom it is about. The filters only narrow the list: a person brings no hidden event with them.
+- Pages go on from the last entry (cursor), because new entries would move numbered pages. The cursor holds the time and the id of that entry, nothing else, and is not signed: with a made-up one the administrator only starts at another place of the same log.
+- Failed proofs of the administrator (`admin.proof.failed`) and exceeded limits are recorded but not shown, because the design has no label for them.
 
 ### The status
 
-**Follows**
+**Built** (`GET /api/admin/status`, `GET /api/admin/overview`, `POST /api/admin/test-mail`)
 
-- Values that come from environment variables are only shown, never changed ([ADR 0018](0018-configuration-from-the-environment.md)). That includes `AUTH_LOCAL_MFA`. Secrets are never shown, not even shortened or as “set”.
-- The test mail goes only to the administrator's own address, at most 5 per hour.
-- The check of the client address ([ADR 0020](0020-client-address-and-rate-limits.md)) compares it with the gateway of the container's own network, because a self-hoster can change that network. If it cannot find the gateway, it says nothing.
+- Values that come from environment variables are only shown, never changed ([ADR 0018](0018-configuration-from-the-environment.md)). That includes `AUTH_LOCAL_MFA`. Secrets are never shown, not even shortened or as “set”, and `SMTP_USER` is not shown either. The answer is written out field by field and never copies a part of the configuration; a test starts FinTrack with telling secrets and looks for them.
+- The check of the client address ([ADR 0020](0020-client-address-and-rate-limits.md#the-check-in-the-administration)) compares it with the gateway of the container's own network, because a self-hoster can change that network. If it cannot find the gateway, it says nothing.
+- The time of the last run of the savings rates without a failure ([ADR 0025](0025-savings-rates-run-in-the-api-process.md)).
+- The start page gets its numbers and notes in one request. There is no update check and no field for it.
+- The test mail goes only to the administrator's own stored address, with a fixed text without a link, at most 5 per hour; a failed one counts. The role is read again before it is sent. `admin.mail.tested` is recorded only after the mail server accepted it, without the address. A failure is not told in detail: the cause is in the log of the API.
 
 ### Not in version 1
 

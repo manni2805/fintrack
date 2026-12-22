@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NotificationsService } from '../../src/notifications/notifications.service.js';
 import { RATES_RUN_LOCK, RatesRun, type RatesRunResult } from '../../src/rates/rates-run.js';
 import type { Rate } from '../../src/rates/rate.entity.js';
 import { householdLock, whileLocked } from './locks.js';
@@ -194,5 +195,72 @@ describe('the daily run of the savings rates', () => {
     });
     expect(logs).toContain('Savings rates run');
     expect(logs).not.toMatch(new RegExp(`7654321|${hid}|${goal}`));
+  });
+
+  /** What the status of the administration shows (S34). */
+  describe('remembers when it last went well', () => {
+    const lastRun = async () =>
+      (
+        (await t.dataSource.query('SELECT job, succeeded_at FROM job_run')) as {
+          job: string;
+          succeeded_at: Date;
+        }[]
+      ).map((row) => [row.job, row.succeeded_at]);
+
+    it('after a run with bookings and after one with nothing to do', async () => {
+      await seed(hid, goal, { startDate: '2026-12-14' });
+      t.clock.advance(HOUR);
+      const first = t.clock.now();
+      expect(await run.run()).toMatchObject({ booked: 1, failed: 0 });
+      expect(await lastRun()).toEqual([['rates.run', first]]);
+      t.clock.advance(HOUR);
+      expect(await run.run()).toMatchObject({ rates: 0 });
+      expect(await lastRun()).toEqual([['rates.run', t.clock.now()]]);
+      t.clock.advance(-2 * HOUR);
+    });
+
+    it('but not after a run in which a rate failed, or that was skipped', async () => {
+      await run.run();
+      const before = await lastRun();
+      await seed(hid, goal, { startDate: '2026-12-14' });
+      t.clock.advance(HOUR);
+      const failing = vi
+        .spyOn(t.app.get(NotificationsService), 'rateExecuted')
+        .mockRejectedValueOnce(new Error('refused by the test'));
+      try {
+        expect(await run.run()).toMatchObject({ booked: 0, failed: 1 });
+      } finally {
+        failing.mockRestore();
+      }
+      expect(await lastRun()).toEqual(before);
+
+      const runner = t.dataSource.createQueryRunner();
+      await runner.connect();
+      try {
+        await runner.query('SELECT pg_advisory_lock($1)', [RATES_RUN_LOCK]);
+        expect(await run.run()).toMatchObject({ skipped: true });
+        await runner.query('SELECT pg_advisory_unlock($1)', [RATES_RUN_LOCK]);
+      } finally {
+        await runner.release();
+      }
+      expect(await lastRun()).toEqual(before);
+      t.clock.advance(-HOUR);
+    });
+
+    it('and keeps the bookings if it cannot write that down', async () => {
+      await seed(hid, goal, { startDate: '2026-12-14' });
+      await t.dataSource.query('ALTER TABLE job_run RENAME TO job_run_away');
+      let result: RatesRunResult | undefined;
+      try {
+        const logs = await captureLogs(async () => {
+          result = await run.run();
+        });
+        expect(logs).toContain('Recording the savings rates run failed');
+      } finally {
+        await t.dataSource.query('ALTER TABLE job_run_away RENAME TO job_run');
+      }
+      expect(result).toEqual({ skipped: false, rates: 1, booked: 1, ended: 0, failed: 0 });
+      expect(await dates()).toEqual(['2026-12-14']);
+    });
   });
 });
