@@ -427,8 +427,9 @@ body {
   display: block;
 }
 
-/* S04: the savings goal the entries belong to. */
-.ft-goal-name {
+/* S04: the savings goal the entries belong to. S17: the household the logos belong to. */
+.ft-goal-name,
+.ft-banks-about {
   margin: 0;
 }
 

@@ -807,6 +807,15 @@
     },
     "notSaved": "The setting couldn’t be saved to your account. It applies on this device."
   },
+  "banks": {
+    "title": "Banks & logos",
+    "ownLogo": "Own logo",
+    "initials": "Initials",
+    "about": "These logos belong to the household “{name}”. All its members see them.",
+    "aboutPrivate": "These logos belong to your private household. Only you see them.",
+    "managersOnly": "Only managers can change them.",
+    "footer": "FinTrack comes without logos of banks. A bank without an own logo shows its initials."
+  },
   "filter": {
     "toggle": "{count, plural, =0 {Filters} other {Filters · #}}",
     "toggleLabel": "{count, plural, =0 {Filters} other {Filters · # active}}",

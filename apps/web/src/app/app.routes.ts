@@ -152,6 +152,10 @@ export const routes: Routes = [
             (m) => m.NotificationSettingsPage,
           ),
       },
+      {
+        path: 'settings/banks',
+        loadComponent: () => import('./features/banks/banks-page').then((m) => m.BanksPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

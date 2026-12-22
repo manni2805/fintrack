@@ -807,6 +807,15 @@
     },
     "notSaved": "Die Einstellung konnte nicht im Konto gespeichert werden. Sie gilt auf diesem Gerät."
   },
+  "banks": {
+    "title": "Banken & Logos",
+    "ownLogo": "Eigenes Logo",
+    "initials": "Initialen",
+    "about": "Diese Logos gehören zum Haushalt „{name}“. Alle Mitglieder sehen sie.",
+    "aboutPrivate": "Diese Logos gehören zu deinem privaten Haushalt. Nur du siehst sie.",
+    "managersOnly": "Nur Verwalter können sie ändern.",
+    "footer": "FinTrack bringt keine Logos von Banken mit. Eine Bank ohne eigenes Logo zeigt ihre Initialen."
+  },
   "filter": {
     "toggle": "{count, plural, =0 {Filter} other {Filter · #}}",
     "toggleLabel": "{count, plural, =0 {Filter} other {Filter · # aktiv}}",
