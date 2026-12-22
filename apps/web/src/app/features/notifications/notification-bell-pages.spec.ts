@@ -18,6 +18,7 @@ import { FakeWideQuery } from '../../../testing/wide-layout';
 import { routes } from '../../app.routes';
 import { CLOCK } from '../../core/clock';
 import { WIDE_LAYOUT_QUERY } from '../../core/layout/wide-layout';
+import { BookingLink } from '../bookings/booking-link';
 
 /** The bell in the headers of the pages that got it after S01, S02, S06 and S08. */
 describe('Notification bell of the pages', () => {
@@ -110,6 +111,59 @@ describe('Notification bell of the pages', () => {
       expect(TestBed.inject(Router).url).toBe(url);
       expect(bell(root)).not.toBeUndefined();
       expect(document.activeElement).toBe(bell(root));
+    });
+  });
+
+  describe('Back on the page after the way over S18', () => {
+    const REACHED = '/goals?show=reached';
+    const back = (root: ParentNode) =>
+      root.querySelector<HTMLButtonElement>('ft-page-header button[aria-label="Back"]')?.click();
+    const answerGoal = async () => {
+      http().expectOne(`/api/goals/${goalInfo().id}`).flush(goalInfo());
+      await settle();
+      answerGoalParts(goalInfo());
+    };
+    // What the lists read is not part of these tests.
+    afterEach(() => http().match(() => true));
+
+    it('leads from S03 to the segment of S02 it was opened from', async () => {
+      const { root, refresh } = await openSignedIn('/household');
+      http().match(() => true);
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl(`/goals/${goalInfo().id}`, { state: { goalsUrl: REACHED } });
+      await refresh();
+      await answerGoal();
+      await refresh();
+      bell(root)?.click();
+      await refresh();
+      back(root);
+      await refresh();
+      await answerGoal();
+      await refresh();
+      back(root);
+      await refresh();
+      expect(router.url).toBe(REACHED);
+    });
+
+    it('leads from S05 to the list it was opened from', async () => {
+      const { root, refresh } = await openSignedIn('/household');
+      http().match(() => true);
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/transactions?kind=deposit');
+      TestBed.inject(BookingLink).open(bookingInfo().id);
+      await settle();
+      http().match((request) => !request.url.includes(`/bookings/${bookingInfo().id}`));
+      await answerBooking(bookingInfo());
+      await refresh();
+      bell(root)?.click();
+      await refresh();
+      back(root);
+      await refresh();
+      await answerBooking(bookingInfo());
+      await refresh();
+      back(root);
+      await refresh();
+      expect(router.url).toBe('/transactions?kind=deposit');
     });
   });
 

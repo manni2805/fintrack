@@ -9,14 +9,10 @@ import { SessionOverError } from '../../core/api/api-error';
 import { HOME_URL } from '../../core/auth/session.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
-import {
-  NOTIFICATIONS_URL,
-  NotificationsService,
-} from '../../core/notifications/notifications.service';
-import type { AccountsPageState } from '../accounts/accounts-page';
+import { NotificationsService } from '../../core/notifications/notifications.service';
 import { ExemptionLink } from '../exemption/exemption-link';
-import type { GoalsPageState } from '../goals/goals-page';
 import { HouseholdActions } from '../household/household-actions';
+import { NotificationHistory } from './notification-history';
 
 /** The notification that was opened from S18, and how far the list was scrolled then. */
 interface Opened {
@@ -45,13 +41,12 @@ export class NotificationLink {
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
   private readonly exemption = inject(ExemptionLink);
+  private readonly history = inject(NotificationHistory);
   private readonly focus = inject(PageFocus);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private opened: Opened | null = null;
-  /** Where Back on S18 leads: the page that opened it last, the start page at first. */
-  returnTo = HOME_URL;
   private opening = false;
 
   /** Opens the target of a notification; a second tap while the first is on its way does nothing. */
@@ -87,9 +82,12 @@ export class NotificationLink {
     );
   }
 
-  /** Back from S18 to the page it was opened from; the bell there gets the focus again. */
+  /**
+   * Back from S18 to the page it was opened from, or to the start page after a direct visit; the bell
+   * there gets the focus again.
+   */
   async leave(): Promise<void> {
-    if (!(await this.router.navigateByUrl(this.returnTo))) return;
+    await this.history.leave(HOME_URL);
     afterNextRender(
       () => {
         if (!isFocusLost(this.document)) return;
@@ -129,13 +127,9 @@ export class NotificationLink {
   private async navigate({ id, target }: NotificationInfo): Promise<void> {
     this.opened = { id, scrollY: this.document.defaultView?.scrollY ?? 0 };
     if (target.goalId) {
-      const state: GoalsPageState = { goalsUrl: NOTIFICATIONS_URL };
-      await this.router.navigateByUrl(`/goals/${encodeURIComponent(target.goalId)}`, { state });
+      await this.history.openGoal(target.goalId);
     } else if (target.accountId) {
-      const state: AccountsPageState = { accountsUrl: NOTIFICATIONS_URL };
-      await this.router.navigateByUrl(`/accounts/${encodeURIComponent(target.accountId)}`, {
-        state,
-      });
+      await this.history.openAccount(target.accountId);
     } else if (target.orderId) {
       await this.exemption.openOrder(target.orderId);
     } else {

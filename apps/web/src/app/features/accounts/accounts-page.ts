@@ -44,11 +44,6 @@ import { NotificationBell } from '../notifications/notification-bell';
 import { AccountActions } from './account-actions';
 import { ACCOUNT_ICONS, accountBank } from './account-view';
 
-/** What a page that opens S07 may hand over in the navigation: where Back on S07 leads instead of S06. */
-export interface AccountsPageState {
-  accountsUrl?: string;
-}
-
 /**
  * S06 · Accounts: the accounts of the active household with their total. “Check balance” comes from
  * the shared `needsBalanceCheck()`. The page reads the list whenever it opens or the household

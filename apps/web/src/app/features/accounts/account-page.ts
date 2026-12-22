@@ -1,4 +1,3 @@
-import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -38,7 +37,6 @@ import { LanguageService } from '../../i18n/language.service';
 import { BookingLink } from '../bookings/booking-link';
 import { NotificationBell } from '../notifications/notification-bell';
 import { AccountActions, type AccountInUse } from './account-actions';
-import type { AccountsPageState } from './accounts-page';
 import { ACCOUNT_ICONS, accountBank } from './account-view';
 
 /** What belongs to the savings goals of an account; `null` for a member who cannot see the goals. */
@@ -230,7 +228,6 @@ export class AccountPage {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
-  private readonly location = inject(Location);
   protected readonly link = inject(BookingLink);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
@@ -332,10 +329,8 @@ export class AccountPage {
   protected readonly ignore = (): Promise<void> =>
     this.page.run((account) => this.actions.ignoreCheck(account));
 
-  /** S06, or the page that handed its address over (S18). */
+  /** S18 when a notification led here, otherwise S06. */
   protected goToList(): void {
-    const { accountsUrl } = (this.location.getState() ?? {}) as AccountsPageState;
-    if (accountsUrl) void this.router.navigateByUrl(accountsUrl);
-    else this.page.goToList();
+    void this.link.leave('/accounts');
   }
 }
