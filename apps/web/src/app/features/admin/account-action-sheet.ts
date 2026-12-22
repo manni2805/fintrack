@@ -28,7 +28,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { MfaProofStep } from '../mfa/proof-step';
 import { StepFailure } from '../mfa/step-errors';
 import { StepSheet } from '../mfa/step-sheet';
-import { PasswordLinkStep } from './password-link-step';
+import { LinkStep } from './link-step';
 
 /** An action on somebody else's account that needs the proof that the administrator sits here. */
 export type AccountAction = 'link' | 'reset' | 'delete';
@@ -57,7 +57,7 @@ const failure = (key: string): StepFailure =>
  */
 @Component({
   selector: 'ft-account-action-sheet',
-  imports: [MfaProofStep, PasswordLinkStep, PnSheetComponent, TranslocoDirective],
+  imports: [MfaProofStep, LinkStep, PnSheetComponent, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
@@ -70,9 +70,10 @@ const failure = (key: string): StepFailure =>
       >
         @if (steps.rendered()) {
           @if (state.kind === 'link') {
-            <ft-password-link-step
-              [name]="user().name"
+            <ft-link-step
+              [text]="t('admin.action.link.give', { name: user().name })"
               [link]="state.link"
+              [validity]="t('admin.action.link.once')"
               (done)="open.set(false)"
             />
           } @else {

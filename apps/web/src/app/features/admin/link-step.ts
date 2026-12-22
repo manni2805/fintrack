@@ -13,15 +13,18 @@ import { PnCard } from '@manni2805/pane/card';
 import { CopyText } from '../mfa/copy-text';
 import { focusStep } from '../mfa/focus-step';
 
-/** B34 after the password link was created: the link in full, to be copied now or never. */
+/**
+ * A link that exists only now, after it was created (B34, B35): what to do with it, the link in full,
+ * “Copy link”, which has the focus, and how long it is valid. Whoever shows it forgets it afterwards.
+ */
 @Component({
-  selector: 'ft-password-link-step',
+  selector: 'ft-link-step',
   imports: [PnButton, PnCard, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ft-form" *transloco="let t">
-      <p class="t-body ft-long-name">{{ t('admin.action.link.give', { name: name() }) }}</p>
-      <pn-card class="ft-mfa-key-card">
+      <p class="t-body ft-long-name">{{ text() }}</p>
+      <pn-card class="ft-mfa-key-card ft-link-card">
         <p class="t-body ft-mfa-key">{{ link() }}</p>
         <button
           #copyButton
@@ -35,7 +38,7 @@ import { focusStep } from '../mfa/focus-step';
           {{ t('admin.action.link.copy') }}
         </button>
       </pn-card>
-      <p class="t-footnote ft-muted">{{ t('admin.action.link.once') }}</p>
+      <p class="t-footnote ft-muted">{{ validity() }}</p>
       <div class="pn-sheet-actions">
         <button pnButton variant="filled" size="lg" block type="button" (click)="done.emit()">
           {{ t('common.done') }}
@@ -44,9 +47,12 @@ import { focusStep } from '../mfa/focus-step';
     </div>
   `,
 })
-export class PasswordLinkStep {
-  readonly name = input.required<string>();
+export class LinkStep {
+  /** Whom to give it to. */
+  readonly text = input.required<string>();
   readonly link = input.required<string>();
+  /** How long and how often it works. */
+  readonly validity = input.required<string>();
   readonly done = output();
 
   private readonly copyText = inject(CopyText);
