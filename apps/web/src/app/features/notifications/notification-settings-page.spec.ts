@@ -49,7 +49,10 @@ describe('S19 notification settings', () => {
     expect(sections(root)).toEqual([
       { title: 'Savings rates', rows: ['Before the deposit', 'Remind', 'Paid in'] },
       { title: 'Savings goals', rows: ['Coming due', 'Remind', 'Reached'] },
-      { title: 'Household', rows: ['Members and rights'] },
+      {
+        title: 'Tax exemption and household',
+        rows: ['Tax exemption 80% used', 'Members and rights'],
+      },
       { title: 'Accounts', rows: ['Check balance'] },
     ]);
     expect(switchOf(root, 'Savings rates: Before the deposit')?.getAttribute('aria-checked')).toBe(
@@ -70,7 +73,7 @@ describe('S19 notification settings', () => {
     expect(sections(root).map(({ title }) => title)).toEqual([
       'Sparraten',
       'Sparziele',
-      'Haushalt',
+      'Freistellung und Haushalt',
       'Konten',
     ]);
     expect(switchOf(root, 'Sparziele: Erreicht')).not.toBeNull();
@@ -95,18 +98,34 @@ describe('S19 notification settings', () => {
     expect(switchOf(root, 'Savings goals: Reached')?.getAttribute('aria-checked')).toBe('false');
   });
 
+  it('saves the notice about a tax exemption order like the other switches', async () => {
+    const { root, refresh } = await open();
+    const control = () => switchOf(root, 'Tax exemption and household: Tax exemption 80% used');
+    expect(control()?.getAttribute('aria-checked')).toBe('true');
+    control()?.click();
+    await refresh();
+    await answerCsrf();
+    const patch = http().expectOne({ method: 'PATCH', url: URL });
+    expect(patch.request.body).toEqual({ notifications: { exemption80: false } });
+    patch.flush(preferencesWith({ exemption80: false }));
+    await refresh();
+    expect(control()?.getAttribute('aria-checked')).toBe('false');
+  });
+
   it('saves the household activity like the other switches', async () => {
     const { root, refresh } = await open();
-    switchOf(root, 'Household: Members and rights')?.click();
+    switchOf(root, 'Tax exemption and household: Members and rights')?.click();
     await refresh();
     await answerCsrf();
     const patch = http().expectOne({ method: 'PATCH', url: URL });
     expect(patch.request.body).toEqual({ notifications: { householdActivity: false } });
     patch.flush(preferencesWith({ householdActivity: false }));
     await refresh();
-    expect(switchOf(root, 'Household: Members and rights')?.getAttribute('aria-checked')).toBe(
-      'false',
-    );
+    expect(
+      switchOf(root, 'Tax exemption and household: Members and rights')?.getAttribute(
+        'aria-checked',
+      ),
+    ).toBe('false');
   });
 
   it('sends a reminder whole, with its lead time', async () => {

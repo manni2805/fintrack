@@ -689,7 +689,46 @@
       "partnerHasYear": "{name} already has own orders for {year}. Delete them first, or choose joint assessment from {next}.",
       "tooMuch": "The orders add up to {distributedCents}, but single assessment allows at most {allowanceCents}. Lower or delete orders by {excessCents} first.",
       "replaces": "The joint assessment of {names} for {year} has no orders and is deleted when you save."
-    }
+    },
+    "usageForm": {
+      "add": "Add usage",
+      "added": "Usage added",
+      "edit": "Edit usage",
+      "updated": "Usage saved",
+      "gone": "This usage no longer exists.",
+      "about": "{bank} · {usedCents} of {amountCents} used so far",
+      "order": "Order",
+      "orderPlaceholder": "Choose order",
+      "amount": "Amount",
+      "amountHint": "Interest or dividends offset against the order.",
+      "free": "Interest or dividends offset against the order. Still free: {freeCents}.",
+      "freeAfter": "Still free afterwards: {freeCents}.",
+      "tooMuch": "At most {freeCents} of this order is still free.",
+      "nothingFree": "This order is used up. Raise it first if the bank has a higher one.",
+      "date": "Date",
+      "note": "Note (optional)",
+      "notePlaceholder": "e.g. interest Q4",
+      "noteHint": "At most {max} characters.",
+      "restored": "Usage restored",
+      "delete": {
+        "action": "Delete usage",
+        "title": "Delete the usage of {amountCents}?",
+        "text": "The order then has more left again. You can undo deleting for a short time afterwards.",
+        "done": "Usage deleted",
+        "final": "This can’t be undone anymore because the order has changed."
+      }
+    },
+    "usedIn": "Used {year}",
+    "ofOrder": "of the {amountCents} order",
+    "orderAmount": "Order",
+    "usedShare": "Used in %",
+    "usedLabel": "Used of the order at {bank}",
+    "usageCount": "{n, plural, one {# usage} other {# usages}} · {sumCents}",
+    "usageOne": "Usage",
+    "usageLine": "{date} · {bank}",
+    "allUsages": "All usages",
+    "allUsagesHint": "With filters by order and month",
+    "usages": "usages"
   },
   "settings": {
     "appearance": {
@@ -796,11 +835,11 @@
       "EXPORT_BUSY": "A PDF is being created right now. Try again in a moment.",
       "PERSONS_LIMIT_REACHED": "You can keep the tax exemption of at most {limit} people.",
       "PERSON_IS_ACCOUNT_OWNER": "This is you. Your name comes from your user account and can be changed in your profile.",
-      "PERSON_HAS_HOLDERS": "This person has a tax exemption for a year and can’t be deleted. Delete the year first.",
+      "PERSON_HAS_HOLDERS": "This person has exemption orders and can’t be deleted. Delete the orders first.",
       "EXEMPTION_TAX_YEAR_OUT_OF_RANGE": "This tax year can’t be chosen. The next year can be chosen from 1 October.",
       "EXEMPTION_YEAR_EXISTS": "There’s already a tax exemption for this year.",
       "EXEMPTION_PARTNER_HAS_YEAR": "The other person already has own orders for this year. Delete them first, or choose joint assessment from next year.",
-      "EXEMPTION_ALLOWANCE_EXCEEDED": "The orders may add up to at most {allowanceCents}. Already distributed: {distributedCents}.",
+      "EXEMPTION_ALLOWANCE_EXCEEDED": "The orders would add up to {distributedCents}, but at most {allowanceCents} is possible.",
       "EXEMPTION_YEAR_HAS_ORDERS": "This year already has orders.",
       "EXEMPTION_BANK_TAKEN": "There’s already an order at this bank for this year.",
       "EXEMPTION_ORDER_EXCEEDED": "The usage can add up to at most {orderCents}. Already used: {usedCents}.",
@@ -890,7 +929,7 @@
   "notificationSettings": {
     "rates": "Savings rates",
     "goals": "Savings goals",
-    "household": "Household",
+    "household": "Tax exemption and household",
     "accounts": "Accounts",
     "rateReminder": "Before the deposit",
     "rateExecuted": "Paid in",
@@ -901,7 +940,8 @@
     "remind": "Remind",
     "label": "{section}: {title}",
     "lead": "{n, plural, one {# day before} other {# days before}}",
-    "notSaved": "Not saved: {why}"
+    "notSaved": "Not saved: {why}",
+    "exemption80": "Tax exemption 80% used"
   },
   "empty": {
     "exemption": {
@@ -943,6 +983,11 @@
     "filter": {
       "title": "No results",
       "action": "Reset filters"
+    },
+    "usage": {
+      "title": "No usage yet",
+      "body": "Enter the interest and dividends the bank has offset against the order. You find them on your account statement, for example.",
+      "notStarted": "You can enter usages from {date}."
     }
   },
   "profile": {

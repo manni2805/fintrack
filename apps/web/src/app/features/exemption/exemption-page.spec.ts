@@ -21,6 +21,7 @@ import {
   orderInfo,
   sam,
   summaryOf,
+  usageInfo,
   withOrders,
   yearInfo,
   yearUrl,
@@ -290,7 +291,9 @@ describe('S09 tax exemption', () => {
       await page.refresh();
       page.root.querySelector<HTMLElement>('button[aria-label="More actions"]')?.click();
       await page.refresh();
-      document.querySelector<HTMLElement>('[role="menuitem"]')?.click();
+      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+        .find((item) => textOf(item) === 'Assessment')
+        ?.click();
       await page.refresh();
       http().match(ALLOWANCES_URL)[0]?.flush(ALLOWANCES);
       [...sheet().querySelectorAll('input')].at(-1)?.click();
@@ -650,17 +653,83 @@ describe('S09 tax exemption', () => {
       await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
     });
 
-    it('opens one to edit it', async () => {
+    it('opens the page of one', async () => {
       const { root, refresh } = await open([alex], [summaryOf(year)]);
       http().expectOne(yearUrl(year.id)).flush(year);
       await refresh();
       root.querySelector<HTMLElement>('ft-exemption-year pn-list-row button')?.click();
       await refresh();
-      http().expectOne(BANKS_URL).flush({ bankKeys: [] });
-      http().expectOne(yearUrl(year.id)).flush(year);
-      await refresh();
-      expect(textOf(sheet())).toContain('Edit order');
-      expect(button(sheet(), 'Delete order')).toBeDefined();
+      expect(url()).toBe('/exemption/orders/order-ing');
+      // S10 reads the order and everything again.
+      http().match(() => true);
+    });
+
+    describe('and their usages', () => {
+      const used = withOrders(yearInfo(2026), [orderInfo({ usedCents: 1_000 })]);
+      const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+      async function show(detail = used, query = '') {
+        const page = await open([alex], [summaryOf(detail)], { query });
+        http().expectOne(yearUrl(detail.id)).flush(detail);
+        await page.refresh();
+        return page;
+      }
+      const openMenu = async (root: HTMLElement, refresh: () => Promise<void>) => {
+        root.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')?.click();
+        await refresh();
+      };
+
+      it('“Show all” leads to those of the year and the holder', async () => {
+        const { root, refresh } = await show();
+        root.querySelector<HTMLElement>('button[aria-label="Show all usages"]')?.click();
+        await refresh();
+        expect(url()).toBe('/exemption/usage?year=2026&holder=holder-alex');
+        // S12 reads everything again.
+        http().match(() => true);
+      });
+
+      it('has no “Show all” without a usage', async () => {
+        const { root } = await show(year);
+        expect(root.querySelector('button[aria-label^="Show all"]')).toBeNull();
+      });
+
+      it('“Add usage” opens B13, and the sums follow', async () => {
+        const { root, refresh } = await show();
+        await openMenu(root, refresh);
+        items()
+          .find((item) => textOf(item) === 'Add usage')
+          ?.click();
+        await refresh();
+        http().expectOne(yearUrl(used.id)).flush(used);
+        await refresh();
+        expect(textOf(sheet().querySelector('select'))).toContain('ING');
+        typeInto(sheet(), 'amount', '20');
+        await refresh();
+        click(sheet(), 'Add usage');
+        await answerCsrf();
+        http()
+          .expectOne({ method: 'POST', url: '/api/exemption-orders/order-ing/usages' })
+          .flush(usageInfo());
+        await settle();
+        http()
+          .expectOne(yearUrl(used.id))
+          .flush(withOrders(yearInfo(2026), [orderInfo({ usedCents: 3_000 })]));
+        await refresh();
+        expect(textOf(root.querySelector('ft-exemption-year'))).toContain('€30.00 of €500.00');
+      });
+
+      it('has no “Add usage” without an order', async () => {
+        const empty = await open([alex], []);
+        await openMenu(empty.root, empty.refresh);
+        expect(items().map(textOf)).toEqual(['Assessment']);
+      });
+
+      it('has no “Add usage” before the year has started', async () => {
+        now = AUTUMN;
+        const next = withOrders(yearInfo(2027), [orderInfo()]);
+        const { root, refresh } = await show(next, '?year=2027');
+        await openMenu(root, refresh);
+        expect(items().map(textOf)).toEqual(['Assessment']);
+      });
     });
 
     it('cannot be added offline', async () => {

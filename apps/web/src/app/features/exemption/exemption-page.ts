@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { ExemptionOrderInfo, ExemptionYearInfo, PersonInfo } from '@fintrack/shared';
+import type { ExemptionYearInfo, PersonInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnFieldGroup } from '@manni2805/pane/field-group';
@@ -37,6 +37,7 @@ import { NotificationBell } from '../notifications/notification-bell';
 import { ExemptionActions } from './exemption-actions';
 import {
   type HolderChoice,
+  MAX_YEAR_SEGMENTS,
   chooseHolder,
   chooseYear,
   currentTaxYear,
@@ -45,10 +46,10 @@ import {
   yearChoices,
 } from './exemption-choice';
 import { ExemptionEmpty } from './exemption-empty';
+import { ExemptionLink } from './exemption-link';
 import { ExemptionYear } from './exemption-year';
+import { usageDays } from './usage-days';
 
-/** Up to this many years are segments; more are a select. */
-const MAX_SEGMENTS = 3;
 /** The value of the last option of “For”, which opens B32; no id looks like it. */
 const ADD_PERSON = 'add-person';
 
@@ -172,7 +173,8 @@ const ADD_PERSON = 'add-person';
               <ft-exemption-year
                 [year]="year"
                 (addOrder)="openOrder(shown)"
-                (openOrder)="openOrder(shown, $event)"
+                (openOrder)="link.openOrder($event.id)"
+                (openUsages)="link.openUsages(year)"
               />
             }
           } @else if (yearError(); as error) {
@@ -203,6 +205,7 @@ export class ExemptionPage {
   protected readonly actions = inject(HouseholdActions);
   protected readonly online = inject(Connectivity).online;
   private readonly persons = inject(ExemptionActions);
+  protected readonly link = inject(ExemptionLink);
   private readonly destroyRef = inject(DestroyRef);
   private readonly focus = inject(PageFocus);
   private readonly now = inject(CLOCK);
@@ -213,7 +216,7 @@ export class ExemptionPage {
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
 
   protected readonly homeUrl = HOME_URL;
-  protected readonly maxSegments = MAX_SEGMENTS;
+  protected readonly maxSegments = MAX_YEAR_SEGMENTS;
 
   /** Whom the page can show; `null` until the persons and the years are known. */
   protected readonly choices = computed(() => {
@@ -265,7 +268,18 @@ export class ExemptionPage {
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
     const holder = this.holder();
     if (!holder) return [];
+    const year = this.current() && this.detail();
     return [
+      ...(year && usageDays(year.taxYear, this.now())
+        ? [
+            {
+              label: this.text('exemption.usageForm.add'),
+              icon: 'plus' as const,
+              disabled: !this.online(),
+              onSelect: () => void this.persons.openUsage({ year }),
+            },
+          ]
+        : []),
       {
         label: this.text('exemption.assessment.title'),
         icon: 'user',
@@ -340,9 +354,9 @@ export class ExemptionPage {
     this.focus.keep();
   }
 
-  /** B12, to add an order or to edit one. */
-  protected openOrder({ persons }: HolderChoice, order?: ExemptionOrderInfo): void {
-    void this.persons.openOrder({ persons, taxYear: this.taxYear(), order });
+  /** B12, to add an order. */
+  protected openOrder({ persons }: HolderChoice): void {
+    void this.persons.openOrder({ persons, taxYear: this.taxYear() });
   }
 
   /** B15; afterwards the page shows the holder the year has moved to. */

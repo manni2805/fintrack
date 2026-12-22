@@ -689,7 +689,46 @@
       "partnerHasYear": "{name} hat für {year} schon eigene Aufträge. Lösche sie zuerst oder wähle die Zusammenveranlagung ab {next}.",
       "tooMuch": "Die Aufträge ergeben zusammen {distributedCents}, bei Einzelveranlagung sind höchstens {allowanceCents} möglich. Senke oder lösche zuerst Aufträge um {excessCents}.",
       "replaces": "Die Zusammenveranlagung von {names} für {year} hat keine Aufträge und wird dabei gelöscht."
-    }
+    },
+    "usageForm": {
+      "add": "Nutzung hinzufügen",
+      "added": "Nutzung hinzugefügt",
+      "edit": "Nutzung bearbeiten",
+      "updated": "Nutzung gespeichert",
+      "gone": "Diese Nutzung gibt es nicht mehr.",
+      "about": "{bank} · {usedCents} von {amountCents} bisher genutzt",
+      "order": "Auftrag",
+      "orderPlaceholder": "Auftrag wählen",
+      "amount": "Betrag",
+      "amountHint": "Zinsen oder Dividenden, die auf den Auftrag angerechnet wurden.",
+      "free": "Zinsen oder Dividenden, die auf den Auftrag angerechnet wurden. Noch frei: {freeCents}.",
+      "freeAfter": "Danach noch frei: {freeCents}.",
+      "tooMuch": "Von diesem Auftrag sind höchstens {freeCents} noch frei.",
+      "nothingFree": "Dieser Auftrag ist ausgeschöpft. Erhöhe ihn zuerst, wenn er bei der Bank höher ist.",
+      "date": "Datum",
+      "note": "Notiz (optional)",
+      "notePlaceholder": "z. B. Zinsen Q4",
+      "noteHint": "Höchstens {max} Zeichen.",
+      "restored": "Nutzung wiederhergestellt",
+      "delete": {
+        "action": "Nutzung löschen",
+        "title": "Nutzung über {amountCents} löschen?",
+        "text": "Der Auftrag hat danach wieder mehr frei. Du kannst das Löschen kurz danach rückgängig machen.",
+        "done": "Nutzung gelöscht",
+        "final": "Das lässt sich nicht mehr rückgängig machen, weil sich der Auftrag geändert hat."
+      }
+    },
+    "usedIn": "Genutzt {year}",
+    "ofOrder": "vom Auftrag über {amountCents}",
+    "orderAmount": "Auftrag",
+    "usedShare": "Genutzt in %",
+    "usedLabel": "Vom Auftrag bei {bank} genutzt",
+    "usageCount": "{n, plural, one {# Nutzung} other {# Nutzungen}} · {sumCents}",
+    "usageOne": "Nutzung",
+    "usageLine": "{date} · {bank}",
+    "allUsages": "Alle Nutzungen",
+    "allUsagesHint": "Mit Filtern nach Auftrag und Monat",
+    "usages": "Nutzungen"
   },
   "settings": {
     "appearance": {
@@ -796,11 +835,11 @@
       "EXPORT_BUSY": "Gerade wird schon ein PDF erstellt. Versuch es gleich noch einmal.",
       "PERSONS_LIMIT_REACHED": "Du kannst die Freistellung von höchstens {limit} Personen führen.",
       "PERSON_IS_ACCOUNT_OWNER": "Das bist du. Dein Name kommt aus deinem Benutzerkonto und lässt sich im Profil ändern.",
-      "PERSON_HAS_HOLDERS": "Diese Person hat eine Freistellung für ein Jahr und kann nicht gelöscht werden. Lösche zuerst das Jahr.",
+      "PERSON_HAS_HOLDERS": "Diese Person hat Freistellungsaufträge und kann nicht gelöscht werden. Lösche zuerst ihre Aufträge.",
       "EXEMPTION_TAX_YEAR_OUT_OF_RANGE": "Dieses Steuerjahr lässt sich nicht wählen. Das nächste Jahr kannst du ab 1. Oktober wählen.",
       "EXEMPTION_YEAR_EXISTS": "Für dieses Jahr gibt es schon eine Freistellung.",
       "EXEMPTION_PARTNER_HAS_YEAR": "Die andere Person hat für dieses Jahr schon eigene Aufträge. Lösche sie zuerst oder wähle die Zusammenveranlagung ab dem nächsten Jahr.",
-      "EXEMPTION_ALLOWANCE_EXCEEDED": "Die Aufträge dürfen zusammen höchstens {allowanceCents} betragen. Schon verteilt: {distributedCents}.",
+      "EXEMPTION_ALLOWANCE_EXCEEDED": "Die Aufträge ergäben zusammen {distributedCents}, möglich sind höchstens {allowanceCents}.",
       "EXEMPTION_YEAR_HAS_ORDERS": "Dieses Jahr hat schon Aufträge.",
       "EXEMPTION_BANK_TAKEN": "Bei dieser Bank gibt es für dieses Jahr schon einen Auftrag.",
       "EXEMPTION_ORDER_EXCEEDED": "Die Nutzung darf höchstens {orderCents} erreichen. Schon genutzt: {usedCents}.",
@@ -890,7 +929,7 @@
   "notificationSettings": {
     "rates": "Sparraten",
     "goals": "Sparziele",
-    "household": "Haushalt",
+    "household": "Freistellung und Haushalt",
     "accounts": "Konten",
     "rateReminder": "Vor der Einzahlung",
     "rateExecuted": "Eingezahlt",
@@ -901,7 +940,8 @@
     "remind": "Erinnern",
     "label": "{section}: {title}",
     "lead": "{n, plural, one {# Tag vorher} other {# Tage vorher}}",
-    "notSaved": "Nicht gespeichert: {why}"
+    "notSaved": "Nicht gespeichert: {why}",
+    "exemption80": "Freistellung ab 80 %"
   },
   "empty": {
     "exemption": {
@@ -943,6 +983,11 @@
     "filter": {
       "title": "Keine Treffer",
       "action": "Filter zurücksetzen"
+    },
+    "usage": {
+      "title": "Noch keine Nutzung",
+      "body": "Trage ein, welche Zinsen und Dividenden die Bank auf den Auftrag angerechnet hat. Das steht zum Beispiel auf dem Kontoauszug.",
+      "notStarted": "Nutzungen kannst du ab {date} eintragen."
     }
   },
   "profile": {

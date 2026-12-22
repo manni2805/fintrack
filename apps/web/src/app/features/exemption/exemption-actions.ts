@@ -14,8 +14,9 @@ import { ExemptionService } from '../../core/exemption/exemption.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { HouseholdFeedback, isGone, sheetError } from '../household/household-feedback';
 import { AssessmentSheet, type AssessmentSheetData } from './assessment-sheet';
-import { OrderSheet, type OrderSheetData } from './order-sheet';
+import { OrderSheet, type OrderSheetData, type OrderSheetResult } from './order-sheet';
 import { PersonSheet, type PersonSheetData, type PersonSheetResult } from './person-sheet';
+import { UsageSheet, type UsageSheetData } from './usage-sheet';
 
 /** Why the orders were not taken over, and what to do next. */
 function takeOverMessage(error: ApiError, { taxYear }: ExemptionYearInfo): Message {
@@ -29,7 +30,7 @@ function takeOverMessage(error: ApiError, { taxYear }: ExemptionYearInfo): Messa
   return sheetError(error);
 }
 
-/** What S09 does with persons and orders: opens the sheets, and a toast says how it ended. */
+/** What S09 and S10 do with persons, orders and usages: opens the sheets, and a toast says how it ended. */
 @Injectable({ providedIn: 'root' })
 export class ExemptionActions {
   private readonly exemption = inject(ExemptionService);
@@ -66,14 +67,32 @@ export class ExemptionActions {
   }
 
   /** B12, to add an order or to edit one; the sheet says itself how it ended. */
-  async openOrder(data: Omit<OrderSheetData, 'householdId'>): Promise<void> {
+  async openOrder(
+    data: Omit<OrderSheetData, 'householdId'>,
+  ): Promise<OrderSheetResult | undefined> {
     const householdId = this.households.activeId();
-    if (householdId === null) return;
+    if (householdId === null) return undefined;
     const title = this.transloco.translate<string>(
       data.order ? 'exemption.orderForm.edit' : 'exemption.orderForm.add',
     );
-    await this.sheet.open(OrderSheet, { ...data, householdId }, { title }).closed;
+    const result = await this.sheet.open<OrderSheetResult>(
+      OrderSheet,
+      { ...data, householdId },
+      { title },
+    ).closed;
     // The button or the row that opened it may be gone.
+    this.focus.keep();
+    return result;
+  }
+
+  /** B13, or B14 with a usage; the sheet says itself how it ended. */
+  async openUsage(data: Omit<UsageSheetData, 'householdId'>): Promise<void> {
+    const householdId = this.households.activeId();
+    if (householdId === null) return;
+    const title = this.transloco.translate<string>(
+      data.usage ? 'exemption.usageForm.edit' : 'exemption.usageForm.add',
+    );
+    await this.sheet.open(UsageSheet, { ...data, householdId }, { title }).closed;
     this.focus.keep();
   }
 

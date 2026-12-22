@@ -31,7 +31,8 @@ const PREFERENCES_URL = '/api/me/preferences';
 
 /** The settings S19 shows, and what they are called in the translations. */
 type LeadKey = 'rateReminder' | 'goalDue';
-type SwitchKey = 'rateExecuted' | 'goalReached' | 'householdActivity' | 'accountAttention';
+type SwitchKey =
+  'rateExecuted' | 'goalReached' | 'exemption80' | 'householdActivity' | 'accountAttention';
 type Key = LeadKey | SwitchKey;
 
 /** A switch of S19: its setting and, for a reminder, the row with its lead time below it. */
@@ -53,7 +54,13 @@ const GROUPS: readonly { title: string; rows: readonly SettingRow[] }[] = [
       { key: 'goalReached', lead: false },
     ],
   },
-  { title: 'household', rows: [{ key: 'householdActivity', lead: false }] },
+  {
+    title: 'household',
+    rows: [
+      { key: 'exemption80', lead: false },
+      { key: 'householdActivity', lead: false },
+    ],
+  },
   { title: 'accounts', rows: [{ key: 'accountAttention', lead: false }] },
 ];
 
@@ -68,8 +75,8 @@ const isOn = (preferences: NotificationPreferences, key: Key): boolean => {
  * `GET /api/me/preferences`; every switch and lead time is saved at once with `PATCH`, only its key
  * (a lead setting whole, ADR 0026). A failed save turns the switch back and says why; offline the
  * controls are disabled and the banner says why (ADR 0014). The lock screen, the test notification
- * and the device permission hint belong to Web Push, “Tax exemption 80 %” to E2; they come later.
- * “Household” has the household activity: members joining, leaving, removed, roles and “Can edit”.
+ * and the device permission hint belong to Web Push and come later. The household activity is members
+ * joining, leaving, removed, roles and “Can edit”.
  */
 @Component({
   selector: 'ft-notification-settings-page',

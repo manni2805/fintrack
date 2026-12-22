@@ -3,6 +3,8 @@ import type {
   ExemptionAllowanceInfo,
   ExemptionHolderInfo,
   ExemptionOrderInfo,
+  ExemptionUsageInfo,
+  ExemptionUsagePage,
   ExemptionYearDetail,
   ExemptionYearInfo,
   PersonInfo,
@@ -107,3 +109,33 @@ export const ALLOWANCES: ExemptionAllowanceInfo[] = [
   { taxYear: 2009, singleCents: 80_100, jointCents: 160_200 },
   { taxYear: 2023, singleCents: 100_000, jointCents: 200_000 },
 ];
+
+export const orderUrl = (id: string) => `/api/exemption-orders/${id}`;
+export const usagesUrl = (yearId: string) => `${yearUrl(yearId)}/usages`;
+export const usageUrl = (id: string) => `/api/exemption-usages/${id}`;
+
+/** A usage of the order of `orderInfo()`. */
+export const usageInfo = (overrides: Partial<ExemptionUsageInfo> = {}): ExemptionUsageInfo => ({
+  id: '0193c000-0000-7000-8000-0000000000e1',
+  householdId: PRIVATE_ID,
+  orderId: 'order-ing',
+  amountCents: 9_640,
+  usageDate: '2026-03-31',
+  note: 'Interest Q1',
+  accountId: null,
+  createdAt: '2026-04-01T08:00:00.000Z',
+  ...overrides,
+});
+
+/** The answer of the API with `items`, if not told otherwise everything there is. */
+export const usagePage = (
+  items: ExemptionUsageInfo[],
+  overrides: Partial<ExemptionUsagePage> = {},
+): ExemptionUsagePage => ({
+  items,
+  total: items.length,
+  page: 1,
+  pageSize: 10,
+  sumCents: items.reduce((sum, { amountCents }) => sum + amountCents, 0),
+  ...overrides,
+});

@@ -2,10 +2,10 @@
 
 Source: screen catalogue → S10 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
 
-|                  |                                |
-| ---------------- | ------------------------------ |
-| Route (proposal) | `/exemption/orders/:id`        |
-| Navigation       | Sub-page of S09; title = bank. |
+|            |                                |
+| ---------- | ------------------------------ |
+| Route      | `/exemption/orders/:id`        |
+| Navigation | Sub-page of S09; title = bank. |
 
 > **E2: approved on 2026-12-18, first version** ([ADR 0027](../../adr/0027-tax-exemption-screens-and-first-scope.md)). The tax exemption belongs to a person or a couple, not to the household ([ADR 0002](../../adr/0002-tax-exemption-per-person.md)).
 
@@ -28,6 +28,14 @@ One exemption order with its usages.
 
 - The usages of an order never exceed it: B13 and B14 refuse more (`422 EXEMPTION_ORDER_EXCEEDED`), and B12 refuses an amount below them (`422 EXEMPTION_ORDER_BELOW_USAGE`). There is no overrun to show.
 - Header shows the holder (person or couple) of the order’s exemption year.
+
+## Implementation status
+
+- Built in `features/exemption/order-page.ts`, on `HouseholdRecordPage` like [S03](S03-savings-goal-detail.md): an order of another household makes that household active first (the notification “Tax exemption 80% used” does so), and an order that does not exist shows “Not found” with a way back. Back leads to where the user came from; after a direct visit to S09 with the year and the holder of the order.
+- The order and its sums are those of its year in `ExemptionService`, so the page follows every change in a sheet. The usages are `ft-usage-list`, shared with [S12](S12-usage.md).
+- “Used (%)” is rounded down: 100 % means that the whole order is used. The badges are those of S09 (“Almost used up”, “Used up”).
+- “All usages” (row and menu entry) shows once the order has a usage, and “Add usage” once its tax year has started. An order for the next year says from which day on.
+- After “Delete order” in B12 the page goes back to where it was opened.
 
 ## Data
 
