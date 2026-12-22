@@ -58,6 +58,7 @@ import type { GoalsPageState } from '../goals/goals-page';
 import { HouseholdActions } from '../household/household-actions';
 import { HouseholdFeedback } from '../household/household-feedback';
 import { NotificationBell } from '../notifications/notification-bell';
+import { NothingSelected } from '../view/nothing-selected';
 import { ViewActions } from '../view/view-actions';
 import { DepositsSection } from './deposits-section';
 import { RatesSection } from './rates-section';
@@ -102,6 +103,7 @@ const showsNothing = (overview: OverviewResponse): boolean =>
     GoalList,
     HouseholdSwitcher,
     LoadProblem,
+    NothingSelected,
     NotificationBell,
     OfflineBanner,
     PageHeader,
@@ -181,19 +183,7 @@ const showsNothing = (overview: OverviewResponse): boolean =>
               }
             </pn-empty-state>
           } @else if (nothingChosen()) {
-            <pn-empty-state icon="eye" [title]="t('empty.view.title')">
-              {{ t('empty.view.body') }}
-              <button
-                pnButton
-                pnAction
-                variant="tinted"
-                type="button"
-                aria-haspopup="dialog"
-                (click)="chooseSections()"
-              >
-                {{ t('view.title') }}
-              </button>
-            </pn-empty-state>
+            <ft-nothing-selected (choose)="chooseSections()" />
           } @else {
             @if (shown.balance || shown.saved) {
               <section>
@@ -460,13 +450,15 @@ export class OverviewPage {
   protected async chooseSections(): Promise<void> {
     const overview = this.overview();
     if (!overview) return;
-    const saved = await this.view.open({
-      page: 'home',
-      offered: this.sharedSections(overview),
-      visible: overview.sections ?? [],
-      update: () => this.service.load(),
-    });
-    if (saved) this.focusMore();
+    await this.view.open(
+      {
+        page: 'home',
+        offered: this.sharedSections(overview),
+        visible: overview.sections ?? [],
+        update: () => this.service.load(),
+      },
+      this.more,
+    );
   }
 
   /** The sections that the household shares with the user, whether they are switched on or not. */
@@ -476,16 +468,6 @@ export class OverviewPage {
       if (section === 'keyFigures') return goals || facts.accountCount !== null;
       return goals && (section !== 'ratesPerMonth' || this.households.can('rates.read'));
     });
-  }
-
-  /** The sheet gives the focus back to what opened it, unless that went with the change. */
-  private focusMore(): void {
-    afterNextRender(
-      () => {
-        if (isFocusLost(this.document)) this.more()?.nativeElement.focus();
-      },
-      { injector: this.injector },
-    );
   }
 
   /** S03; its Back leads here again. */
