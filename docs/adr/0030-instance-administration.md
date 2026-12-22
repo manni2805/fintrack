@@ -88,10 +88,6 @@ Deactivating, activating, signing somebody out, invitations and the settings of 
 - The guard ran before a password that takes a while. So every change reads the role again in its transaction, under a lock of `instance_settings`, and answers `403` if it has moved.
 - The rows of the administrator and of the person are locked by id, before anything is checked again.
 
-### Sign-up
-
-**Built:** the administrator changes who can create an account, without a password. The rules are in [ADR 0010](0010-instance-setup-and-registration-mode.md#addition-changing-the-settings-2026-12-22). The change locks `instance_settings` and reads the role again there, like every change of the administrator.
-
 ### The limit of the role
 
 An administrator who creates a reset link for somebody and removes their second factor can sign in as that person. FinTrack does not prevent it, because whoever runs the server has the database anyway. It is recorded and told:

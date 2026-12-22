@@ -38,7 +38,7 @@ Every setting of FinTrack is an environment variable. This page is the single so
 
 The CLI (`docker compose exec api node dist/cli.js …`) runs with the environment of the `api` container and reads only `APP_URL` (for its links) and the `DATABASE_*` variables; it does not need the pepper and reports invalid values like the API does, by name only.
 
-Only these variables configure FinTrack; the API ignores others. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` are stored in the database at the first start; after that the administrator changes them in FinTrack, not here ([guide](../how-to/self-hosting/configuration.md#registration)).
+Only these variables configure FinTrack; the API ignores others. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` are stored in the database at the first start.
 
 ## `web` container
 

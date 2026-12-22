@@ -38,7 +38,6 @@ const USER_FIELDS = [
  * only if it is in that section: nothing about the money of a person, and no name of a household.
  */
 const ALLOWED_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  'GET /api/admin/registration': ['registrationMode', 'householdInviteSignup'],
   'GET /api/admin/users': USER_FIELDS,
   'GET /api/admin/users/:userId': [
     ...USER_FIELDS,
@@ -159,7 +158,7 @@ describe('what the administrator sees of other people (ADR 0030)', () => {
     const response = await request(server).get(path).set('Cookie', cookieHeader(session.token));
     expect(response.status).toBe(200);
     // Otherwise an empty answer would pass.
-    expect(response.text).toContain(route.includes('/users') ? person.id : 'registrationMode');
+    expect(response.text).toContain(person.id);
     const allowed = ALLOWED_FIELDS[route]!;
     expect(fieldsOf(response.body).filter((field) => !allowed.includes(field))).toEqual([]);
     for (const secret of [...Object.values(SECRETS), ...ids]) {

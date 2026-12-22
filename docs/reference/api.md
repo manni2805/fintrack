@@ -114,11 +114,11 @@ An IPv6 client address counts as its /64 prefix. A refused request answers `429 
 
 The invitations below `/api/admin` do not exist yet. The accounts are under [administration of the instance](#administration-of-the-instance).
 
-The administrator changes the registration mode and `household_invite_signup` with `PATCH /api/admin/registration` ([ADR 0010](../adr/0010-instance-setup-and-registration-mode.md)); the variables count only at the first start.
+The registration mode and `household_invite_signup` are changed in the admin screens (later) or in the database; there is no endpoint for them yet ([ADR 0010](../adr/0010-instance-setup-and-registration-mode.md)).
 
 **Who may accept a household invitation without an account**
 
-| `registration_mode` | `household_invite_signup` | Signed-out visitor with a household invitation    |
+| `REGISTRATION_MODE` | `household_invite_signup` | Signed-out visitor with a household invitation    |
 | ------------------- | ------------------------- | ------------------------------------------------- |
 | `open`              | any                       | may sign up (anyone may), then joins              |
 | `invite`, `closed`  | `false` (default)         | must sign in with an existing account; no sign-up |
@@ -442,15 +442,6 @@ For the administrator only ([ADR 0030](../adr/0030-instance-administration.md)):
 `currentPassword` and `code` are those of the administrator, checked as for the [deletion of the own account](#deleting-the-account): `400` with `currentPassword: CURRENT_PASSWORD_INCORRECT`, `code: IS_STRING` (missing, with a second factor) or `code: MFA_CODE_INVALID`, and the same counters. The `403`, `404` and `409` come first, without counting an attempt. The person is told about a password link and a removed second factor in the app (kind `admin`) and, with SMTP, by mail.
 
 Changes: the own account answers `403 FORBIDDEN` before anything is counted, and so does every change if the role moved while the request waited.
-
-**Sign-up**
-
-| Method | Path                      | Purpose                                                                                                                                                                                             | Screen |
-| ------ | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| GET    | `/api/admin/registration` | `{ registrationMode, householdInviteSignup }`                                                                                                                                                       | S33    |
-| PATCH  | `/api/admin/registration` | either or both of them → `200` with both. `400 VALIDATION_FAILED` without any field. Works at once, also for a sign-up that has begun; ends no invitation. The same values write and record nothing | S33    |
-
-These need no password. A change answers `403 FORBIDDEN` if the role moved while the request waited.
 
 No answer has amounts, accounts, savings goals or names of households; `admin-privacy.spec.ts` has the list of the allowed fields.
 

@@ -30,7 +30,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 
 **Registration mode**
 
-- `instance_settings.registration_mode` is `open`, `invite` or `closed`, stored in the database. On the first start it is taken from `REGISTRATION_MODE` (default `invite`); afterwards the administrator changes it (`PATCH /api/admin/registration`), the variable then has no effect.
+- `instance_settings.registration_mode` is `open`, `invite` or `closed`, stored in the database. On the first start it is taken from `REGISTRATION_MODE` (default `invite`); later changes happen in the database (admin screens come later), the variable then has no effect.
 - `open`: anyone can sign up (A02).
 - `invite`: sign-up only with an **app invitation** created by the instance admin, or with a household invitation while `household_invite_signup` is on (below). The invitation link opens A05.
 - `closed`: no sign-up, except with a household invitation while `household_invite_signup` is on.
@@ -47,7 +47,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 
 **New accounts through household invitations**
 
-- `instance_settings.household_invite_signup` (boolean) is taken on the first start from `HOUSEHOLD_INVITE_SIGNUP` (`true` / `false`, default `false`), stored in the database like the registration mode and later switched by the administrator in the same way; the variable then has no effect.
+- `instance_settings.household_invite_signup` (boolean) is taken on the first start from `HOUSEHOLD_INVITE_SIGNUP` (`true` / `false`, default `false`), stored in the database like the registration mode and later switched in the admin screens; the variable then has no effect.
 - It matters only in `invite` and `closed` mode (in `open` mode anyone can sign up anyway):
   - `false`: a household invitation can only be accepted by an existing account. A05 asks a signed-out visitor to sign in and offers no sign-up.
   - `true`: the invitation also allows creating a new account during acceptance; the account joins the household right away.
@@ -72,18 +72,15 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 - Only this yes/no is given, not the two settings, and only to household admins. It stays out of the public `GET /api/config`: there a signed-out visitor sees the registration mode but not `household_invite_signup`, and would learn that a household link is a way in. For household admins it is nothing new, because they can preview a link of their own.
 - The web app shows a hint in B20 and next to a finished link when the value is `false`. A missing value shows no hint and never blocks the invitation; the server decides at the sign-up.
 
-### Addition: changing the settings (2026-12-22)
+### Addition: changing the settings while somebody signs up (2026-12-22)
 
-- `GET` and `PATCH /api/admin/registration` read and change the mode and `household_invite_signup`, for the administrator only and without a password ([ADR 0030](0030-instance-administration.md)). `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` count only at the first start.
-- Changing the mode ends no invitation. In `closed` an app invitation gives no account; if it is still valid when the mode changes back, it works again.
-- Every change is recorded with the old and the new value (`admin.registration.updated`).
 - The checks of a sign-up come before the password is hashed, which takes a while. Its transaction therefore reads the mode and the switch again, under the lock of `instance_settings` it takes anyway. A sign-up that was let in does not finish after the way was closed (`403 REGISTRATION_CLOSED`), and its invitation stays usable.
 
 ### Consequences
 
 - Good: zero-friction setup in a home lab; the default `invite` keeps an instance reachable from the internet closed to strangers.
 - Bad: the setup race above; mitigated only by documentation (and by the default that a fresh instance is usually reachable only from the LAN).
-- Bad: the variables look as if they could be changed later. The configuration guide says that they cannot.
+- Bad: changing the mode or `household_invite_signup` needs an admin screen or SQL until the admin screens exist.
 - Bad: an invitation link that is not bound to an e-mail works for whoever gets it; it is single use and expires after 7 days.
 
 ## More information
