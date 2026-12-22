@@ -12,6 +12,8 @@ import {
   sendChange,
   signInAgain,
 } from '../../../testing/admin';
+import { loadPages } from '../../../testing/load-pages';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   LEVEL_1,
   button,
@@ -33,6 +35,9 @@ const WITHDRAW = { method: 'DELETE', url: `${INVITATIONS_URL}/${TIM.id}` };
 const READ = { method: 'GET', url: INVITATIONS_URL };
 
 describe('B36 open invitation', () => {
+  loadPages(routes, 'admin/registration');
+  withoutLoadingStates();
+
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [
