@@ -1294,6 +1294,28 @@
         "notYet": "Keine Antwort von FinTrack. Das Benutzerkonto ist noch nicht gelöscht. Versuche es noch einmal.",
         "unanswered": "Keine Antwort von FinTrack. Das Benutzerkonto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal."
       }
+    },
+    "registration": {
+      "title": "Registrierung",
+      "who": "Wer darf ein Benutzerkonto erstellen?",
+      "choice": "{mode} – {text}",
+      "mode": {
+        "open": "Offen",
+        "invite": "Nur mit Einladung",
+        "closed": "Geschlossen"
+      },
+      "text": {
+        "open": "Jede Person mit der Adresse dieses FinTrack kann ein Benutzerkonto erstellen.",
+        "invite": "Neue Konten gibt es mit einem Einladungslink.",
+        "closed": "Auch mit einem Einladungslink entsteht kein neues Konto.",
+        "closedHousehold": "Neue Konten gibt es nur über Haushalts-Einladungen."
+      },
+      "household": {
+        "title": "Haushalts-Einladungen",
+        "allow": "Neue Konten erlauben",
+        "footer": "Eingeschaltet kann jedes Haushaltsmitglied mit Einladungsrecht neue Personen in dieses FinTrack holen."
+      },
+      "saved": "Gespeichert"
     }
   },
   "mfa": {

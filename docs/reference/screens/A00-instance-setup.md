@@ -30,7 +30,7 @@ Create the instance admin of a fresh FinTrack: the first account, with its priva
 - No one-time code (owner decision). The risk and the advice to finish the setup first are in the self-hosting guide and [arc42 §11](../../architecture/11-risks.md).
 - Password: 12 to 128 characters, not a common password, no composition rules ([ADR 0012](../../adr/0012-passwords-and-sessions.md)).
 - The account becomes the one administrator (`instance_settings.admin_user_id`, [ADR 0030](../../adr/0030-instance-administration.md)) and gets a private household and its person (E2); the language chosen on this page is saved to `user_preferences.language_code`.
-- The registration mode starts with the value of `REGISTRATION_MODE` (default `invite`); the page shows it as a short note (“New accounts: only with an invitation.”). Changing it needs the admin screens (later).
+- The registration mode starts with the value of `REGISTRATION_MODE` (default `invite`); the page shows it as a short note (“New accounts: only with an invitation.”). The administrator changes it on [S33](S33-sign-up.md).
 - Offline: banner “You are offline. You need an internet connection to set up FinTrack.”; the button is disabled.
 
 ## Data

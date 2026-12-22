@@ -47,7 +47,7 @@ If your proxy is behind another proxy (e.g. a CDN), list both; `web` takes the r
 
 ## Registration
 
-`REGISTRATION_MODE` (`open`, `invite`, `closed`; default `invite`) and `HOUSEHOLD_INVITE_SIGNUP` (`true`/`false`; default `false`) are **initial values** ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)): FinTrack stores them in the database on the first start. **Changing the variables later has no effect.** From then on the administrator changes both values in FinTrack; the page for it follows, the API has it already (`PATCH /api/admin/registration`). A change works at once, without a restart, and is recorded in the audit log.
+`REGISTRATION_MODE` (`open`, `invite`, `closed`; default `invite`) and `HOUSEHOLD_INVITE_SIGNUP` (`true`/`false`; default `false`) are **initial values** ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)): FinTrack stores them in the database on the first start. **Changing the variables later has no effect.** From then on the administrator changes both values in FinTrack: **Administration** → **Sign-up**. A change works at once, without a restart, and is recorded in the audit log.
 
 - `open`: anyone who can reach FinTrack can create an account.
 - `invite` (recommended): new accounts only with an invitation from the instance admin; create one with `docker compose exec api node dist/cli.js invite` ([how-to](password-reset-without-mail.md#invite-a-new-user)).

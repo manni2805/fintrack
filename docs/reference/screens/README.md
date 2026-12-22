@@ -41,6 +41,7 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | S30     | Administration            | [S30-administration.md](S30-administration.md)                       |
 | S31     | Users                     | [S31-users.md](S31-users.md)                                         |
 | S32     | User                      | [S32-user.md](S32-user.md)                                           |
+| S33     | Sign-up                   | [S33-sign-up.md](S33-sign-up.md)                                     |
 | B01     | Create savings goal       | [B01-create-savings-goal.md](B01-create-savings-goal.md)             |
 | B02     | Edit savings goal         | [B02-edit-savings-goal.md](B02-edit-savings-goal.md)                 |
 | B03     | Deposit (choose goal)     | [B03-deposit-choose-goal.md](B03-deposit-choose-goal.md)             |

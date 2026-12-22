@@ -1294,6 +1294,28 @@
         "notYet": "No answer from FinTrack. The user account isn’t deleted yet. Try again.",
         "unanswered": "No answer from FinTrack. The user account may already be deleted. Check your connection and try again."
       }
+    },
+    "registration": {
+      "title": "Sign-up",
+      "who": "Who can create a user account?",
+      "choice": "{mode} – {text}",
+      "mode": {
+        "open": "Open",
+        "invite": "Invite only",
+        "closed": "Closed"
+      },
+      "text": {
+        "open": "Anyone with the address of this FinTrack can create a user account.",
+        "invite": "New accounts can be created with an invitation link.",
+        "closed": "Even an invitation link doesn’t create a new account.",
+        "closedHousehold": "New accounts are only possible with a household invitation."
+      },
+      "household": {
+        "title": "Household invitations",
+        "allow": "Allow new accounts",
+        "footer": "When on, every household member who may invite can bring new people onto this FinTrack."
+      },
+      "saved": "Saved"
     }
   },
   "mfa": {
