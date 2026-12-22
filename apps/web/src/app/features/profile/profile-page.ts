@@ -22,11 +22,13 @@ import { PnToast } from '@manni2805/pane/toast';
 import { firstValueFrom } from 'rxjs';
 import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { SessionOverError } from '../../core/api/api-error';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
 import type { AsksBeforeLeaving } from '../../core/routing/may-leave.guard';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { type DeleteAccountData, DeleteAccountSheet } from './delete-account-sheet';
@@ -50,6 +52,7 @@ interface SessionRow {
 @Component({
   selector: 'ft-profile-page',
   imports: [
+    OfflineBanner,
     PageHeader,
     PnBanner,
     PnButton,
@@ -66,7 +69,7 @@ interface SessionRow {
       <ft-page-header inSidebar [title]="t('nav.profile')" (navigate)="go('/more')" />
       <div class="ft-page">
         @if (!online()) {
-          <pn-banner tone="warning">{{ t('offline.sheetHint') }}</pn-banner>
+          <ft-offline-banner />
         }
         <form class="ft-form" novalidate (submit)="saveName($event)">
           @let nameError = errors()['name'];
@@ -225,6 +228,7 @@ export class ProfilePage implements AsksBeforeLeaving {
   protected readonly hasOthers = computed(() => (this.sessions() ?? []).some((s) => !s.current));
 
   constructor() {
+    readAgain(() => this.refreshSessions());
     void this.load();
   }
 

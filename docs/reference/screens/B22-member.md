@@ -21,7 +21,7 @@ No primary action.
 
 ## Rules
 
-- “Make manager” adds an admin, it does not hand over; “Remove member” with `PnDialog.confirm()`.
+- “Make manager” adds an admin, it does not hand over; “Remove member” with `PnDialog.confirm()`, which also says that a tax exemption they share here is no longer shown.
 - The last admin cannot be demoted or removed.
 - Accounts of a removed member stay in the household without an owner; admins look after them.
 - Open invitations of a manager who is removed or becomes a member end at once.

@@ -13,6 +13,7 @@ import { routes } from './app.routes';
 import { provideRouteFocus } from './building-blocks/page-focus/route-focus';
 import { apiInterceptor } from './core/api/api.interceptor';
 import { provideFinTrackIcons } from './core/icons/fintrack-icons';
+import { offlineInterceptor } from './core/offline/offline.interceptor';
 import { provideAppearance } from './core/theme/theme.service';
 import { provideIcuTranspiler } from './i18n/icu-transpiler';
 import { LanguageService } from './i18n/language.service';
@@ -28,8 +29,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     // After a change of the page its title gets the focus (WCAG 2.4.3).
     provideRouteFocus(),
-    // One interceptor for /api: credentials, CSRF token, problem+json errors, re-login (E5).
-    provideHttpClient(withFetch(), withInterceptors([apiInterceptor])),
+    // For /api: credentials, CSRF token, problem+json errors, re-login (E5); then what the device
+    // keeps for reading without a connection (ADR 0028).
+    provideHttpClient(withFetch(), withInterceptors([apiInterceptor, offlineInterceptor])),
     provideTransloco({
       config: { ...translocoConfig, prodMode: !isDevMode() },
       loader: TranslocoHttpLoader,

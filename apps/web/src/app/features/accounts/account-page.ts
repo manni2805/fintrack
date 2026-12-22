@@ -24,6 +24,7 @@ import { PnTooltip } from '@manni2805/pane/tooltip';
 import { BookingRows } from '../../building-blocks/booking-rows/booking-rows';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { BookingsService } from '../../core/bookings/bookings.service';
@@ -51,6 +52,7 @@ interface AccountGoals {
   imports: [
     BookingRows,
     LoadProblem,
+    OfflineBanner,
     PageHeader,
     PnBanner,
     PnButton,
@@ -106,9 +108,7 @@ interface AccountGoals {
       <div class="ft-page">
         @if (account(); as current) {
           @if (!online()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              {{ t('offline.sheetHint') }}
-            </pn-banner>
+            <ft-offline-banner />
           }
           @if (accounts.needsCheck(current)) {
             <pn-banner

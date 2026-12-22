@@ -138,5 +138,10 @@ export interface GoalCycleInfo {
   paidOutCents: number;
   /** The date of the payout that completed it. */
   endedOn: string;
+  /**
+   * That payout. Deleting it reopens the cycle, if it is the last completed one and the current cycle
+   * has no bookings; no other booking of a completed cycle can be deleted.
+   */
+  payoutBookingId: string;
   bookingCount: number;
 }

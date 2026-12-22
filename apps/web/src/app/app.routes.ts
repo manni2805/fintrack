@@ -109,6 +109,19 @@ export const routes: Routes = [
         loadComponent: () => import('./features/accounts/account-page').then((m) => m.AccountPage),
       },
       {
+        path: 'exemption',
+        loadComponent: () =>
+          import('./features/exemption/exemption-page').then((m) => m.ExemptionPage),
+      },
+      {
+        path: 'exemption/orders/:id',
+        loadComponent: () => import('./features/exemption/order-page').then((m) => m.OrderPage),
+      },
+      {
+        path: 'exemption/usage',
+        loadComponent: () => import('./features/exemption/usage-page').then((m) => m.UsagePage),
+      },
+      {
         path: 'more',
         loadComponent: () => import('./features/more/more-page').then((m) => m.MorePage),
       },

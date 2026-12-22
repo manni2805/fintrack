@@ -4608,6 +4608,61 @@
         ]
       }
     },
+    "/api/households/{hid}/rates": {
+      "get": {
+        "description": "Each group by when the rate was made. Not paged: a filter needs all of them at once, and a household has at most 100 savings goals with 10 active rates each. Ended rates have no limit; they go with their goal.",
+        "operationId": "listHouseholdRates",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RateDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or its goals or savings rates are not shared with them (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The savings rates of all goals: the active ones first, then the ended ones",
+        "tags": [
+          "rates"
+        ]
+      }
+    },
     "/api/goals/{id}/rates": {
       "get": {
         "description": "Each group by when the rate was made. Not paged: a goal has few rates.",
@@ -5070,7 +5125,7 @@
     },
     "/api/households/{hid}/overview": {
       "get": {
-        "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals.",
+        "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals, the savings rates per month also without access to the rates. So is what the member has switched off (`pageViews` in the preferences); `sections` tells which, and `facts` are there in any case.",
         "operationId": "getOverview",
         "parameters": [
           {
@@ -8097,6 +8152,54 @@
           "name"
         ]
       },
+      "HomeViewDto": {
+        "type": "object",
+        "properties": {
+          "keyFigures": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "goalsDue": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "recentBookings": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "depositsPerMonth": {
+            "type": "boolean",
+            "description": "Default `false`."
+          },
+          "savedOverTime": {
+            "type": "boolean",
+            "description": "Default `false`."
+          },
+          "ratesPerMonth": {
+            "type": "boolean",
+            "description": "Default `false`."
+          }
+        },
+        "required": [
+          "keyFigures",
+          "goalsDue",
+          "recentBookings",
+          "depositsPerMonth",
+          "savedOverTime",
+          "ratesPerMonth"
+        ]
+      },
+      "PageViewsDto": {
+        "type": "object",
+        "properties": {
+          "home": {
+            "$ref": "#/components/schemas/HomeViewDto"
+          }
+        },
+        "required": [
+          "home"
+        ]
+      },
       "LeadSettingDto": {
         "type": "object",
         "properties": {
@@ -8222,6 +8325,13 @@
           },
           "notifications": {
             "$ref": "#/components/schemas/NotificationPreferencesDto"
+          },
+          "pageViews": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PageViewsDto"
+            },
+            "description": "The visible sections by household id: every household of the user, with the defaults filled in."
           }
         },
         "required": [
@@ -8230,8 +8340,47 @@
           "accent",
           "palette",
           "language",
-          "notifications"
+          "notifications",
+          "pageViews"
         ]
+      },
+      "HomeViewUpdateDto": {
+        "type": "object",
+        "properties": {
+          "keyFigures": {
+            "type": "boolean"
+          },
+          "goalsDue": {
+            "type": "boolean"
+          },
+          "recentBookings": {
+            "type": "boolean"
+          },
+          "depositsPerMonth": {
+            "type": "boolean"
+          },
+          "savedOverTime": {
+            "type": "boolean"
+          },
+          "ratesPerMonth": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageViewsUpdateDto": {
+        "type": "object",
+        "properties": {
+          "home": {
+            "nullable": true,
+            "description": "`null` puts the page back to its defaults.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HomeViewUpdateDto"
+              }
+            ]
+          }
+        }
       },
       "NotificationPreferencesUpdateDto": {
         "type": "object",
@@ -8313,6 +8462,13 @@
                 "$ref": "#/components/schemas/NotificationPreferencesUpdateDto"
               }
             ]
+          },
+          "pageViews": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PageViewsUpdateDto"
+            },
+            "description": "By household id, only what changes. A household the user is not a member of: 404 NOT_FOUND. Unknown pages and sections are refused (UNKNOWN_FIELD)."
           }
         }
       },
@@ -9183,6 +9339,11 @@
             "format": "date",
             "description": "The booking date of the payout that completed it."
           },
+          "payoutBookingId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "That payout. Deleting it reopens the cycle, if it is the last completed one and the current cycle has no bookings; no other booking of a completed cycle can be deleted."
+          },
           "bookingCount": {
             "type": "integer",
             "minimum": 1,
@@ -9194,6 +9355,7 @@
           "dueDate",
           "paidOutCents",
           "endedOn",
+          "payoutBookingId",
           "bookingCount"
         ]
       },
@@ -9307,6 +9469,12 @@
             "minimum": 0,
             "description": "How many dates were booked."
           },
+          "lastRunOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The last due date the server booked, `null` before the first one. It stays when that booking is moved, edited or deleted, and when the rate ends; no date up to it is booked again."
+          },
           "bookedCents": {
             "type": "integer",
             "minimum": 0,
@@ -9333,6 +9501,7 @@
           "status",
           "endedAt",
           "executedCount",
+          "lastRunOn",
           "bookedCents",
           "nextDate",
           "createdAt"
@@ -9637,6 +9806,35 @@
           "read"
         ]
       },
+      "OverviewFactsDto": {
+        "type": "object",
+        "properties": {
+          "accountCount": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "`null` for a member who cannot see the accounts."
+          },
+          "goalCount": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "`null` for a member who cannot see the savings goals."
+          },
+          "hasSavings": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether a savings goal has something saved in its current cycle; `null` for a member who cannot see the savings goals."
+          }
+        },
+        "required": [
+          "accountCount",
+          "goalCount",
+          "hasSavings"
+        ]
+      },
       "OverviewBalanceDto": {
         "type": "object",
         "properties": {
@@ -9794,9 +9992,121 @@
           "goalName"
         ]
       },
+      "OverviewDepositMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$",
+            "example": "2026-12",
+            "description": "By the booking date."
+          },
+          "depositCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The deposits, in every cycle."
+          },
+          "withdrawalCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The withdrawals, in every cycle."
+          }
+        },
+        "required": [
+          "month",
+          "depositCents",
+          "withdrawalCents"
+        ]
+      },
+      "OverviewSavedMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$",
+            "example": "2026-12"
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "Saved in all savings goals at the end of the month by booking date; in the current month now, the same as `saved.totalCents`. Below 0 only if withdrawals are dated before their deposits."
+          }
+        },
+        "required": [
+          "month",
+          "totalCents"
+        ]
+      },
+      "OverviewGoalRatesDto": {
+        "type": "object",
+        "properties": {
+          "goalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goalName": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "monthlyCents": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "goalId",
+          "goalName",
+          "monthlyCents"
+        ]
+      },
+      "OverviewRatesDto": {
+        "type": "object",
+        "properties": {
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Rounded once from all rates, so it can differ by some cents from the sum of the goals."
+          },
+          "goals": {
+            "maxItems": 100,
+            "description": "Only goals with an active savings rate, in the order of the list of goals.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewGoalRatesDto"
+            }
+          }
+        },
+        "required": [
+          "totalCents",
+          "goals"
+        ]
+      },
       "OverviewResponseDto": {
         "type": "object",
         "properties": {
+          "sections": {
+            "type": "array",
+            "nullable": true,
+            "description": "The sections the member has switched on, in the order of the page. A part of one of them that is `null` is not shared; the parts of the others are `null` because they are switched off. `null` for a member who can see neither the accounts nor the savings goals.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "keyFigures",
+                "goalsDue",
+                "recentBookings",
+                "depositsPerMonth",
+                "savedOverTime",
+                "ratesPerMonth"
+              ]
+            }
+          },
+          "facts": {
+            "description": "Always there, also when every section is switched off.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewFactsDto"
+              }
+            ]
+          },
           "balance": {
             "nullable": true,
             "description": "The total balance; `null` for a member who cannot see the accounts.",
@@ -9844,14 +10154,49 @@
             "items": {
               "$ref": "#/components/schemas/OverviewBookingDto"
             }
+          },
+          "depositsPerMonth": {
+            "nullable": true,
+            "minItems": 6,
+            "maxItems": 6,
+            "description": "The month of today in Europe/Berlin and the five before, the oldest first. `null` for a member who cannot see the savings goals.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewDepositMonthDto"
+            }
+          },
+          "savedOverTime": {
+            "nullable": true,
+            "minItems": 12,
+            "maxItems": 12,
+            "description": "The month of today in Europe/Berlin and the eleven before, the oldest first. `null` for a member who cannot see the savings goals.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewSavedMonthDto"
+            }
+          },
+          "ratesPerMonth": {
+            "nullable": true,
+            "description": "What the active savings rates put aside in an average month: a year has 52 weeks or 365 days, a month is a twelfth of it. `null` for a member who cannot see the savings goals and their rates.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewRatesDto"
+              }
+            ]
           }
         },
         "required": [
+          "sections",
+          "facts",
           "balance",
           "saved",
           "paidIn",
           "goalsDue",
-          "recentBookings"
+          "recentBookings",
+          "depositsPerMonth",
+          "savedOverTime",
+          "ratesPerMonth"
         ]
       },
       "PersonDto": {

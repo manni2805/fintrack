@@ -15,6 +15,7 @@ export const rateInfo = (overrides: Partial<RateInfo> = {}): RateInfo => ({
   status: 'active',
   endedAt: null,
   executedCount: 11,
+  lastRunOn: '2026-11-28',
   bookedCents: 49_500,
   nextDate: '2026-12-28',
   createdAt: '2026-01-20T08:00:00.000Z',
@@ -27,6 +28,7 @@ export const cycleInfo = (overrides: Partial<GoalCycleInfo> = {}): GoalCycleInfo
   dueDate: '2026-01-01',
   paidOutCents: 52_000,
   endedOn: '2026-01-02',
+  payoutBookingId: '0193c000-0000-7000-8000-0000000000d1',
   bookingCount: 13,
   ...overrides,
 });

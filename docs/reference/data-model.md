@@ -183,11 +183,11 @@ One row per user (`user_id` PK → `app_user`, `ON DELETE CASCADE`). JSON column
 | palette             | text                  | `standard` (default) / `soft` (softer chart colours); Pane's `PnPalette` names                                                                                                                  |
 | language_code       | text null             | `de` / `en`; null until chosen (the device language applies); set on sign-up from the language used before                                                                                      |
 | notifications       | jsonb                 | `rateReminder {on, lead}`, `rateExecuted`, `goalDue {on, lead}`, `goalReached`, `exemption80`, `householdActivity`, `accountAttention`, `lockScreen` (`full` / `noAmounts` default / `minimal`) |
-| page_views          | jsonb                 | per household and page (`home`, `account`, `exemption`): visible sections                                                                                                                       |
+| page_views          | jsonb                 | by household id and page (`home`; later `account`, `exemption`): `{ <section>: true / false }`, only what the user chose                                                                        |
 | page_layouts        | jsonb                 | per household and page: order of the sections                                                                                                                                                   |
 | updated_at          | timestamptz           |                                                                                                                                                                                                 |
 
-`PATCH /api/me/preferences` merges `page_views` and `page_layouts` per household and page key instead of replacing the whole object. `notifications` stores only the keys a user chose and is merged per key; reading fills the others with the defaults of `DEFAULT_NOTIFICATION_PREFERENCES` in `packages/shared` (`rateReminder {on: true, lead: 1}`, `goalDue {on: true, lead: 7}`, every switch on, `lockScreen: noAmounts`); `lead` is 1, 3 or 7 ([ADR 0026](../adr/0026-notifications-in-the-app.md)).
+`PATCH /api/me/preferences` merges `page_views` per household, page and section under a lock of the row (`page_layouts` will follow per household and page). Reading fills the other sections with `DEFAULT_PAGE_VIEWS` in `packages/shared` and drops keys it does not know; `pageViews()` does both. Ending a membership does not touch the column: reading looks up only the households the user is a member of, and the next change of a view removes the entries of all others. `notifications` stores only the keys a user chose and is merged per key; reading fills the others with the defaults of `DEFAULT_NOTIFICATION_PREFERENCES` in `packages/shared` (`rateReminder {on: true, lead: 1}`, `goalDue {on: true, lead: 7}`, every switch on, `lockScreen: noAmounts`); `lead` is 1, 3 or 7 ([ADR 0026](../adr/0026-notifications-in-the-app.md)).
 
 ### notification
 
@@ -609,6 +609,9 @@ Two tests guard this (`account-removal.spec.ts`): one looks for the id, the name
 | Total balance                  | sum of `balance_cents` of the household's accounts                                              |
 | Oldest balance                 | smallest `balance_updated_at` of the accounts                                                   |
 | Paid in (S01)                  | sum `in` of the bookings (not deleted, every cycle) dated in the month of today (Europe/Berlin) |
+| Deposits per month (S01)       | sum `in` and sum `out` per month of the booking date, like “Paid in”                            |
+| Saved over time (S01)          | saved amount of all goals now, minus what was booked after the end of the month                 |
+| Savings rates per month (S01)  | sum of the active rates × deposits a year / 12 (52 weeks, 365 days), rounded once at the end    |
 | Next date of a savings rate    | from `start_date`, `rhythm`, `last_run_on`; month ends clamp to the last day (31st → 30th/28th) |
 | Booked sum of a savings rate   | sum of the bookings with its `rate_id` that are not deleted, in every cycle                     |
 | Rates of a goal (S02)          | number of active rates, and amount and rhythm of the only one                                   |

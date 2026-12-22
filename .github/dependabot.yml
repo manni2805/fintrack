@@ -2,7 +2,7 @@
 # rule 4). Commit messages follow commitlint: `build(deps): …` and `ci(deps): …`.
 version: 2
 updates:
-  # pnpm workspace: the root covers apps/*, packages/* and pnpm-lock.yaml.
+  # pnpm workspace: the root covers apps/*, packages/*, e2e and pnpm-lock.yaml.
   - package-ecosystem: npm
     directory: /
     target-branch: develop
@@ -37,6 +37,8 @@ updates:
           - '@types/supertest'
           - 'unplugin-swc'
           - '@swc/*'
+          - '@playwright/*'
+          - '@axe-core/*'
       git-hooks:
         patterns: ['@commitlint/*', 'lefthook']
 

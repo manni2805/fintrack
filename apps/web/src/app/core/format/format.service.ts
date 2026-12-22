@@ -136,6 +136,18 @@ export class FormatService {
     );
   }
 
+  /**
+   * A month (`YYYY-MM`) in a row of months that ends with `latest`, e.g. below a chart: `Dez` / `Dec`,
+   * with the year when it is another one than that of `latest`: `Dez ’26` / `Dec ’26`. Four digits
+   * would be cut below the bars on a small phone.
+   */
+  shortMonth(month: string, latest: string): string {
+    const name = new Intl.DateTimeFormat(this.pane.locale(), { month: 'short' }).format(
+      toDate(`${month}-01`),
+    );
+    return month.slice(0, 4) === latest.slice(0, 4) ? name : `${name} ’${month.slice(2, 4)}`;
+  }
+
   /** A point in time, e.g. when a booking was made: `28. November, 09:07 Uhr`. */
   moment(value: DateInput): string {
     return `${this.date(value)}, ${this.time(value)}`;
@@ -145,6 +157,16 @@ export class FormatService {
   relativeDay(value: DateInput): string {
     const key = RELATIVE_DAYS.get(daysBetween(this.now(), toDate(value)));
     return key ? this.text(key) : this.date(value);
+  }
+
+  /**
+   * The time of the data in the offline line, inside a sentence: `heute, 00:29 Uhr` / `today, 00:29`,
+   * later `28. November, 09:07 Uhr`.
+   */
+  asOf(value: DateInput): string {
+    const key = RELATIVE_DAYS.get(daysBetween(this.now(), toDate(value)));
+    const day = key ? this.text(key).toLocaleLowerCase(this.pane.locale()) : this.date(value);
+    return `${day}, ${this.time(value)}`;
   }
 
   /** How often a savings goal repeats: `Jährlich` / `Yearly`, `Alle 2 Wochen` / `Every 2 weeks`. */

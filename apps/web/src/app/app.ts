@@ -3,6 +3,7 @@ import { RouterOutlet } from '@angular/router';
 import { PnToaster } from '@manni2805/pane/toaster';
 import { ToastAnnouncer } from './building-blocks/toast-announcer/toast-announcer';
 import { ForegroundRefresh } from './core/auth/foreground-refresh';
+import { Reconnect } from './core/auth/reconnect';
 import { ReloginService } from './core/auth/relogin.service';
 import { SessionService } from './core/auth/session.service';
 import { WideLayout } from './core/layout/wide-layout';
@@ -37,6 +38,8 @@ export class App {
   constructor() {
     // Listens for the app coming back to the foreground.
     inject(ForegroundRefresh);
+    // Asks for FinTrack again after it could not be reached.
+    inject(Reconnect);
   }
 
   protected readonly toasterBottom = computed(() =>

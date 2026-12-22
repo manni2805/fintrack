@@ -14,6 +14,7 @@ import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PnSheet } from '@manni2805/pane/sheet';
 import { PnToast } from '@manni2805/pane/toast';
+import { readAgain } from '../../core/network/read-again';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { MfaService } from '../../core/auth/mfa.service';
 import { MfaManageSheet } from '../mfa/manage-sheet';
@@ -92,6 +93,7 @@ export class SecuritySection {
   protected readonly manageOpen = signal(false);
 
   constructor() {
+    readAgain(() => void this.loadMfa());
     void this.loadMfa();
   }
 

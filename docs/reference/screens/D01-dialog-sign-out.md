@@ -18,8 +18,8 @@ Cancel / Sign out
 
 ## Data
 
-`POST /api/auth/logout` (the response carries `Clear-Site-Data: "cache"`); then clear the offline cache of this user ([ADR 0014](../../adr/0014-offline-read-only.md)); keep only the language and appearance cache; toast “You are signed out” (`PnToast.show()`).
+`POST /api/auth/logout` (the response carries `Clear-Site-Data: "cache"`); the offline cache of this user is cleared before the request ([ADR 0014](../../adr/0014-offline-read-only.md), [ADR 0028](../../adr/0028-offline-cache-in-the-app.md)); keep only the language and appearance cache; toast “You are signed out” (`PnToast.show()`).
 
 ## Implementation status (first slice, auth UI)
 
-- Built with `PnDialog.confirm()` (`kind: destructive`) in S15. After `POST /api/auth/logout` the session state is cleared (CSRF token, user, offline cache hook `OfflineCache.clear()`), the device language and appearance stay, a toast says "You are signed out" and A01 opens. Offline the session ends on this device only.
+- Built with `PnDialog.confirm()` (`kind: destructive`) in S15. After `POST /api/auth/logout` the session state is cleared (CSRF token, user, `OfflineCache.clear()`), the device language and appearance stay, a toast says "You are signed out" and A01 opens. Without an answer from FinTrack the session ends on this device only.

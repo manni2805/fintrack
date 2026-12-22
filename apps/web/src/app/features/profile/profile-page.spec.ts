@@ -174,7 +174,7 @@ describe('S15 Profile', () => {
     window.dispatchEvent(new Event('offline'));
     typeInto(root, 'name', 'New Name');
     await refresh();
-    expect(textOf(root.querySelector('.pn-banner-warning'))).toContain('You are offline.');
+    expect(textOf(root.querySelector('.pn-banner-warning'))).toContain('You are offline');
     expect(button(root, 'Save changes')?.disabled).toBe(true);
     expect(button(root, 'Sign out everywhere else')?.disabled).toBe(true);
     expect(root.querySelector<HTMLButtonElement>('.ft-sessions pn-list-row button')?.disabled).toBe(

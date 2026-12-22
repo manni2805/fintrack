@@ -5,7 +5,13 @@ import type { HouseholdSharing, MeResponse, OverviewResponse } from '@fintrack/s
 import { PnToast } from '@manni2805/pane/toast';
 import { NOW, accountInfo, bookingInfo, goalInfo, outdatedCash } from '../../../testing/accounts';
 import { PRIVATE_ID, SHARED_ID, sharedSummary, withHouseholds } from '../../../testing/households';
-import { nothingShared, overviewInfo } from '../../../testing/overview';
+import {
+  emptyOverview,
+  everythingOff,
+  nothingShared,
+  overviewInfo,
+  ratesPerMonth,
+} from '../../../testing/overview';
 import {
   answerCsrf,
   button,
@@ -34,13 +40,7 @@ const urlOf = (householdId: string) => `/api/households/${householdId}/overview`
 const URL = urlOf(PRIVATE_ID);
 const portugal = goalInfo();
 
-/** A household without accounts: S01 welcomes the user. */
-const empty = overviewInfo({
-  balance: { totalCents: 0, accountCount: 0, oldestUpdatedAt: null },
-  saved: { totalCents: 0, goalCount: 0 },
-  goalsDue: [],
-  recentBookings: [],
-});
+const facts = overviewInfo().facts;
 const member = (canEdit: boolean, sharing: Partial<HouseholdSharing> = {}): MeResponse =>
   withHouseholds(me({}, 'en'), [sharedSummary({ role: 'member', canEdit })], SHARED_ID, sharing);
 
@@ -88,31 +88,44 @@ describe('S01 overview: actions', () => {
         'everything to an admin',
         overviewInfo(),
         me({}, 'en'),
-        ['Deposit', 'Withdraw', 'Create savings goal', 'Add account'],
+        ['Deposit', 'Withdraw', 'Create savings goal', 'Add account', 'View'],
       ],
       [
         'no withdrawal while nothing is saved',
-        overviewInfo({ saved: { totalCents: 0, goalCount: 1 } }),
+        overviewInfo({ facts: { ...facts, hasSavings: false } }),
         me({}, 'en'),
-        ['Deposit', 'Create savings goal', 'Add account'],
+        ['Deposit', 'Create savings goal', 'Add account', 'View'],
       ],
       [
         'no booking without a goal',
-        overviewInfo({ saved: { totalCents: 0, goalCount: 0 } }),
+        overviewInfo({ facts: { ...facts, goalCount: 0, hasSavings: false } }),
         me({}, 'en'),
-        ['Create savings goal', 'Add account'],
+        ['Create savings goal', 'Add account', 'View'],
       ],
       [
         'booking only, where the accounts are not shared',
-        overviewInfo({ balance: null }),
+        overviewInfo({ facts: { ...facts, accountCount: null }, balance: null }),
         member(true, { shareBalances: false }),
-        ['Deposit', 'Withdraw'],
+        ['Deposit', 'Withdraw', 'View'],
       ],
       [
         'accounts only, where the goals are not shared',
-        overviewInfo({ saved: null, paidIn: null, goalsDue: null, recentBookings: null }),
+        overviewInfo({
+          facts: { accountCount: 2, goalCount: null, hasSavings: null },
+          saved: null,
+          paidIn: null,
+          goalsDue: null,
+          recentBookings: null,
+        }),
         member(true, { shareGoals: false }),
-        ['Add account'],
+        ['Add account', 'View'],
+      ],
+      ['“View” to a member who may change nothing', overviewInfo(), member(false), ['View']],
+      [
+        'the same to a user who switched the key figures off',
+        everythingOff(),
+        me({}, 'en'),
+        ['Deposit', 'Withdraw', 'Create savings goal', 'Add account', 'View'],
       ],
     ])('offers %s', async (_, overview, user, items) => {
       const { root, refresh } = await open(overview, user);
@@ -131,16 +144,12 @@ describe('S01 overview: actions', () => {
     });
 
     it.each<[string, OverviewResponse]>([
-      ['the welcome', empty],
+      ['the welcome', emptyOverview()],
+      ['the welcome with every section off', { ...everythingOff(), facts: emptyOverview().facts }],
       ['“nothing shared”', nothingShared],
     ])('is missing beside %s, which says what to do', async (_, overview) => {
       const { root } = await open(overview);
       expect(root.querySelector('pn-empty-state')).not.toBeNull();
-      expect(more(root)).toBeNull();
-    });
-
-    it('is missing when it would be empty', async () => {
-      const { root } = await open(overviewInfo(), member(false));
       expect(more(root)).toBeNull();
     });
 
@@ -219,6 +228,94 @@ describe('S01 overview: actions', () => {
     });
   });
 
+  describe('“View” (B23)', () => {
+    const switches = () => [...(sheet()?.querySelectorAll('[role="switch"]') ?? [])];
+    const labels = () => switches().map((one) => one.getAttribute('aria-label'));
+    const toggle = (label: string) =>
+      switches()
+        .find((one) => one.getAttribute('aria-label') === label)
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const save = async (refresh: () => Promise<void>, overview: OverviewResponse) => {
+      click(sheet()!, 'Done');
+      await answerCsrf();
+      http().expectOne({ method: 'PATCH', url: '/api/me/preferences' }).flush({});
+      await refresh();
+      http().expectOne(URL).flush(overview);
+      await refresh();
+    };
+
+    it('shows the new sections without a reload, and “…” has the focus again', async () => {
+      const { root, refresh } = await open();
+      more(root)?.focus();
+      await choice(root, refresh, 'View');
+      expect(textOf(sheet()?.querySelector('h2'))).toBe('View');
+      expect(textOf(sheet())).toContain('the household “Private”');
+      expect(labels()).toHaveLength(6);
+      toggle('Savings rates per month');
+      await refresh();
+      await save(refresh, overviewInfo({ ratesPerMonth: ratesPerMonth() }));
+      expect([...root.querySelectorAll('h2')].map(textOf)).toContain('Savings rates per month');
+      expect(document.activeElement).toBe(more(root));
+    });
+
+    it('names the household it is about', async () => {
+      const { root, refresh } = await open(overviewInfo(), member(true));
+      await choice(root, refresh, 'View');
+      expect(textOf(sheet())).toContain('the household “Wir zwei”');
+    });
+
+    it.each<[string, OverviewResponse, Partial<HouseholdSharing>, string[]]>([
+      [
+        'only the key figures without the goals',
+        overviewInfo({ facts: { accountCount: 2, goalCount: null, hasSavings: null } }),
+        { shareGoals: false },
+        ['Key figures'],
+      ],
+      [
+        'no savings rates where they are not shared',
+        overviewInfo(),
+        { shareRates: false },
+        [
+          'Key figures',
+          'Goals coming due',
+          'Recent transactions',
+          'Deposits per month',
+          'Saved over time',
+        ],
+      ],
+    ])('offers %s', async (_, overview, sharing, offered) => {
+      const { root, refresh } = await open(overview, member(true, sharing));
+      await choice(root, refresh, 'View');
+      expect(labels()).toEqual(offered);
+    });
+
+    it('is the way back when everything is switched off', async () => {
+      const { root, refresh } = await open(everythingOff());
+      expect(textOf(root.querySelector('pn-empty-state'))).toBe(
+        'Nothing selected Choose under “View” what appears here. View',
+      );
+      const view = button(root.querySelector('pn-empty-state')!, 'View');
+      expect(view?.getAttribute('aria-haspopup')).toBe('dialog');
+      view?.focus();
+      view?.click();
+      await refresh();
+      toggle('Key figures');
+      await refresh();
+      await save(refresh, overviewInfo({ goalsDue: null, recentBookings: null }));
+      expect(root.querySelector('pn-empty-state')).toBeNull();
+      // The button that opened the sheet is gone.
+      expect(document.activeElement).toBe(more(root));
+    });
+
+    it('is also there when only sections are on that are not shared', async () => {
+      const { root } = await open(
+        { ...everythingOff(), sections: ['goalsDue'], facts: { ...facts, goalCount: null } },
+        member(false, { shareGoals: false }),
+      );
+      expect(textOf(root.querySelector('pn-empty-state'))).toContain('Nothing selected');
+    });
+  });
+
   async function addAccount(refresh: () => Promise<void>): Promise<void> {
     typeInto(sheet()!, 'name', 'Spardose');
     click(sheet()!, 'Add account');
@@ -231,7 +328,7 @@ describe('S01 overview: actions', () => {
 
   describe('the welcome of an empty household', () => {
     it('adds the first account, and the overview follows', async () => {
-      const { root, refresh } = await open(empty);
+      const { root, refresh } = await open(emptyOverview());
       const action = button(root.querySelector('pn-empty-state')!, 'Add account');
       expect(action?.getAttribute('aria-haspopup')).toBe('dialog');
       action?.click();
@@ -243,7 +340,7 @@ describe('S01 overview: actions', () => {
     });
 
     it('has no action for a member who may not add accounts', async () => {
-      const { root } = await open(empty, member(false));
+      const { root } = await open(emptyOverview(), member(false));
       expect(textOf(root.querySelector('pn-empty-state'))).toContain('Welcome to FinTrack');
       expect(root.querySelector('pn-empty-state button')).toBeNull();
     });

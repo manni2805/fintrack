@@ -1,6 +1,7 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+  - 'e2e'
 
 # Pinned versions (CLAUDE.md rule 4). The same values are in .npmrc.
 saveExact: true
