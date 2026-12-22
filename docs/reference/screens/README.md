@@ -60,7 +60,7 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | B20     | Invite person             | [B20-invite-person.md](B20-invite-person.md)                         |
 | B21     | Invitation                | [B21-invitation.md](B21-invitation.md)                               |
 | B22     | Member                    | [B22-member.md](B22-member.md)                                       |
-| B23     | View (overview)           | [B23-view-overview.md](B23-view-overview.md)                         |
+| B23     | View (S01, S07, S09)      | [B23-view-overview.md](B23-view-overview.md)                         |
 | B24     | Layout (overview)         | [B24-layout-overview.md](B24-layout-overview.md)                     |
 | B25     | Change password           | [B25-change-password.md](B25-change-password.md)                     |
 | B26     | Delete user account       | [B26-delete-account.md](B26-delete-account.md)                       |

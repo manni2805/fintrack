@@ -369,30 +369,30 @@ describe('S07 account', () => {
         'an admin',
         { ownedByMe: false },
         me({}, 'en'),
-        ['Edit account', 'Change balance', 'Delete account'],
+        ['Edit account', 'Change balance', 'View', 'Delete account'],
       ],
       [
         'the owner',
         { householdId: SHARED_ID },
         member(false),
-        ['Edit account', 'Change balance', 'Delete account'],
+        ['Edit account', 'Change balance', 'View', 'Delete account'],
       ],
       [
         'a member who may edit',
         { householdId: SHARED_ID, ownedByMe: false },
         member(true),
-        ['Change balance'],
+        ['Change balance', 'View'],
+      ],
+      [
+        // It changes only what they see themselves (B23).
+        'a member who may only view',
+        { householdId: SHARED_ID, ownedByMe: false },
+        member(false),
+        ['View'],
       ],
     ])('offers %s what they may do', async (_, account, user, labels) => {
       const { root, refresh } = await openAccount(accountInfo(account), { user });
       expect((await menu(root, refresh)).map(textOf)).toEqual(labels);
-    });
-
-    it('is missing for a member who may only view', async () => {
-      const account = accountInfo({ householdId: SHARED_ID, ownedByMe: false });
-      const { root } = await openAccount(account, { user: member(false) });
-      expect(more(root)).toBeNull();
-      expect(menuInPlace(root)).toBeNull();
     });
 
     describe('Delete account', () => {

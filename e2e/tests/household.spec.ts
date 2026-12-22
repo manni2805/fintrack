@@ -54,12 +54,12 @@ test('a member invited to view reads everything and is offered no change', async
   });
 
   const pages = [
-    // Everyone chooses for themselves what the overview shows (B23).
+    // Everyone chooses for themselves what the overview and the account pages show (B23).
     { path: '/', shows: money(150_000), menu: [t('view.title')] },
     { path: '/goals', shows: goal.name },
     { path: `/goals/${goal.id}`, shows: money(25_000) },
     { path: '/accounts', shows: account.name },
-    { path: `/accounts/${account.id}`, shows: money(150_000) },
+    { path: `/accounts/${account.id}`, shows: money(150_000), menu: [t('view.title')] },
     { path: `/transactions/${booking}`, shows: goal.name },
   ];
   for (const { path, shows, menu = [] } of pages) {

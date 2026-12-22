@@ -41,7 +41,8 @@
   "view": {
     "title": "Ansicht",
     "about": {
-      "home": "Wähle, was in der Übersicht erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“."
+      "home": "Wähle, was in der Übersicht erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“.",
+      "account": "Wähle, was auf den Kontoseiten erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“."
     },
     "home": {
       "keyFigures": "Saldo, Angespartes und Einzahlungen",
@@ -50,6 +51,12 @@
       "depositsPerMonth": "Die letzten sechs Monate im Vergleich",
       "savedOverTime": "Die letzten zwölf Monate als Linie",
       "ratesPerMonth": "Was die Sparraten im Monat zurücklegen"
+    },
+    "account": {
+      "balance": "Aktueller Stand und letzte Änderung",
+      "details": "Kontoart und Bank",
+      "goals": "Zugeordnete Sparziele",
+      "recentBookings": "Die fünf neuesten Transaktionen dieses Kontos"
     }
   },
   "common": {

@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { MeResponse, NotificationListResponse } from '@fintrack/shared';
-import { GOAL_ID, accountInfo, goalInfo } from '../../../testing/accounts';
+import { type MeResponse, type NotificationListResponse, pageViews } from '@fintrack/shared';
+import { GOAL_ID, SAVINGS_ID, accountInfo, goalInfo } from '../../../testing/accounts';
 import {
   SHARED_ID,
   detailOf,
@@ -43,6 +43,10 @@ const ANSWERS: Record<string, object> = {
   [`${HOUSEHOLD}/invitations?page=1&pageSize=100`]: { items: [invitationInfo()] },
   [`${HOUSEHOLD}/accounts`]: [accountInfo({ name: 'Rainy day' })],
   [`${HOUSEHOLD}/goals`]: [goalInfo({ name: 'Portugal' })],
+  [`/api/accounts/${SAVINGS_ID}`]: accountInfo({ name: 'Rainy day', householdId: SHARED_ID }),
+  [`/api/accounts/${SAVINGS_ID}/goals`]: [goalInfo({ name: 'Portugal' })],
+  [`${HOUSEHOLD}/bookings?accountId=${SAVINGS_ID}&pageSize=5`]: { items: [], total: 0 },
+  '/api/me/preferences': { pageViews: { [SHARED_ID]: pageViews({ account: { details: false } }) } },
 };
 
 describe('pages without a connection', { timeout: 20_000 }, () => {
@@ -115,6 +119,17 @@ describe('pages without a connection', { timeout: 20_000 }, () => {
     expect(root().querySelector('[aria-label*="3"]')).not.toBeNull();
     const add = root().querySelector<HTMLButtonElement>('[aria-label="New account"]');
     expect(add === null || add.disabled || add.getAttribute('aria-disabled') === 'true').toBe(true);
+    http().match(() => true);
+  });
+
+  it('S07 leaves out the sections that the user switched off (B23)', async () => {
+    await openedBefore(`/accounts/${SAVINGS_ID}`);
+    await open(`/accounts/${SAVINGS_ID}`);
+    await until(refresh, () => root().querySelector('section') !== null);
+    expect([...root().querySelectorAll('section h2')].map(textOf)).toEqual([
+      'Savings goals using this account',
+      'Recent transactions',
+    ]);
     http().match(() => true);
   });
 
