@@ -33,18 +33,19 @@ Filter and export all bookings of the household.
 ## Implementation status
 
 - Built in `features/bookings/bookings-page.ts`; the entries are `ft-booking-list` in the same folder, shared with [S04](S04-savings-goal-transactions.md), and the rows `ft-booking-rows`, shared with [S03](S03-savings-goal-detail.md) and [S07](S07-account-detail.md).
-- The filters and the page are in the address with the names of the API (`/transactions?year=2026&month=12&type=out&page=2`): numbers and ids, no names and no amounts. What is not a possible value, not in the household or not visible for the user is left out instead of sent. Changing a filter replaces the entry of the history, so “Back” leaves the page at once; a switch of the household drops the filters.
-- A goal that is not on one of the chosen accounts is dropped. The account filter is missing for a member who cannot see the accounts ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)); a member who cannot see the goals finds a page that does not exist.
+- The filters and the page are in the address with the names of the API, only the savings rate as `rate` instead of `rateId` (`/transactions?year=2026&month=12&rate=…&type=out&page=2`): numbers and ids, no names and no amounts. What is not a possible value, not in the household or not visible for the user is left out instead of sent. Changing a filter replaces the entry of the history, so “Back” leaves the page at once; a switch of the household drops the filters.
+- An option of the savings rate filter names the goal, the amount and the rhythm (“Car insurance · €45.00 monthly”), ended rates also “Ended”; the active ones come first, each group by when it was made. Rates that would look the same also say when the first deposit is (“from 28 January”). The filter offers the rates of the chosen goals, or of the goals on the chosen accounts; it is disabled while those have none, and left out for a member who cannot see the rates and in a household without rates.
+- A goal that is not on one of the chosen accounts is dropped, and so is a savings rate that is not of one of the chosen goals. The account filter is missing for a member who cannot see the accounts ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md)); a member who cannot see the goals finds a page that does not exist.
 - While a filter loads, the old entries stay, marked as busy, with a spinner next to the number after one second. An answer for an older filter is ignored. After a change of the filter the number is announced; the focus stays where it is.
 - `page` means that page from 840 px, and everything up to it below (at most 1,000 entries at once). After “Load more” the first new entry has the focus. “Back” from [S05](S05-transaction.md) shows as many entries as before, scrolled to the same place, with the focus on the booking that was opened; the list is read again, so an edit, a delete and “Undo” are right.
 - Without any transaction the filters are left out.
 - The tab is fixed and does not depend on where the page was opened from; a booking opened here has the tab of its savings goal.
 - The bell (`ft-notification-bell` in `features/notifications/`) sits in a `pn-icon-group` of the header, `variant="plain"` as Pane’s IconGroup asks, followed by “Export” (`ft-export-button`), which opens [B11](B11-export-transactions.md) with the filters of the page. Its badge is the unread count (“9+” from ten), its name says it (“Notifications, 3 unread”), and it opens [S18](S18-notifications.md), whose Back returns here with the focus on the bell.
-- Not built yet: the savings rate filter (the API lists the rates of one goal, not of the household).
 
 ## Data
 
-- `GET /api/households/:hid/bookings?year=&month=&accountId=&goalId=&type=&page=&pageSize=10` (`rateId` with the savings rates); `GET /api/households/:hid/bookings/years`
+- `GET /api/households/:hid/bookings?year=&month=&accountId=&goalId=&rateId=&type=&page=&pageSize=10`; `GET /api/households/:hid/bookings/years`
+- `GET /api/households/:hid/goals`, `GET /api/households/:hid/accounts`, `GET /api/households/:hid/rates` for the filters, each only with the right to see them
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 
@@ -61,6 +62,7 @@ FinTrack-own: collapsible filter bar (layout only).
 ## Open points / notes
 
 - The collapsible filter bar is FinTrack-own (layout of Pane controls).
+- Pane candidate: in `pn-multi-select` an option of three or more lines runs into the next one once the list scrolls, because its rows shrink to the touch size. It shows with long goal names on a phone, in the filters savings goal and savings rate.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

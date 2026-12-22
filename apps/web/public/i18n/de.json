@@ -531,6 +531,7 @@
   },
   "rate": {
     "name": "Sparrate",
+    "from": "ab {date}",
     "amount": {
       "weekly": "{amount} wöchentlich",
       "monthly": "{amount} monatlich",
@@ -674,7 +675,8 @@
     "year": "Jahr",
     "month": "Monat",
     "account": "Konto",
-    "goal": "Sparziel"
+    "goal": "Sparziel",
+    "rate": "Sparrate"
   },
   "offline": {
     "title": "Du bist offline",

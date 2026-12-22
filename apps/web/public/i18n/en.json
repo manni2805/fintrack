@@ -531,6 +531,7 @@
   },
   "rate": {
     "name": "Savings rate",
+    "from": "from {date}",
     "amount": {
       "weekly": "{amount} weekly",
       "monthly": "{amount} monthly",
@@ -674,7 +675,8 @@
     "year": "Year",
     "month": "Month",
     "account": "Account",
-    "goal": "Savings goal"
+    "goal": "Savings goal",
+    "rate": "Savings rate"
   },
   "offline": {
     "title": "You are offline",

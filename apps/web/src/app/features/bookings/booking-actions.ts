@@ -33,9 +33,8 @@ export class BookingActions {
   private readonly unanswered = new Set<string>();
 
   /**
-   * Whether deleting the booking certainly reopens its cycle (`cycleReopened`): it is the payout that
-   * completed the cycle before the current one, which has no bookings yet. The API does not say which
-   * payout that was, so only the single one of its cycle is certain; what cannot be read is not.
+   * Whether deleting the booking reopens its cycle (`cycleReopened`): it is the payout that completed
+   * the cycle before the current one, which has no bookings yet. What cannot be read is not promised.
    */
   async reopensCycle(booking: BookingInfo, goal: GoalInfo): Promise<boolean> {
     if (booking.type !== 'out' || booking.cycleNo !== goal.cycleNo - 1) return false;
@@ -45,7 +44,7 @@ export class BookingActions {
         this.goals.recentBookings(goal),
       ]);
       const cycle = cycles.find(({ cycleNo }) => cycleNo === booking.cycleNo);
-      return cycle?.paidOutCents === booking.amountCents && current.length === 0;
+      return cycle?.payoutBookingId === booking.id && current.length === 0;
     } catch {
       return false;
     }
