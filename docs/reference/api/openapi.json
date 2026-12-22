@@ -8334,9 +8334,19 @@
     },
     "/api/admin/audit-events": {
       "get": {
-        "description": "At most 30. Only the actions in `action`; events of households, shared data and exports are never listed. Events are kept for 180 days. Reading is not recorded.",
+        "description": "30 per page; new events do not move the pages. Only the actions in `action`; events of households, shared data and exports are never listed. Events are kept for 180 days. Reading is not recorded.",
         "operationId": "list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`nextCursor` of the page before. Without it the newest entries.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -8344,6 +8354,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminLogPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -8369,7 +8389,7 @@
             }
           }
         },
-        "summary": "The newest events of sign-in, accounts and administration",
+        "summary": "The events of sign-in, accounts and administration, newest first, one page",
         "tags": [
           "admin"
         ]
@@ -12706,10 +12726,16 @@
             "items": {
               "$ref": "#/components/schemas/AdminLogEntryDto"
             }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "`cursor` of the next page; `null` at the end."
           }
         },
         "required": [
-          "items"
+          "items",
+          "nextCursor"
         ]
       },
       "ProblemDetails": {

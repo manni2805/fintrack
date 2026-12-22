@@ -123,7 +123,9 @@ export interface AdminLogEntry {
   changes: AdminLogChanges | null;
 }
 
-/** Answer of `GET /api/admin/audit-events`, newest first. */
+/** A page of `GET /api/admin/audit-events`, newest first. */
 export interface AdminLogPage {
   items: AdminLogEntry[];
+  /** The `cursor` of the next page; `null` at the end. */
+  nextCursor: string | null;
 }

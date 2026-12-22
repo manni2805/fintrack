@@ -454,9 +454,9 @@ These need no password. A change answers `403 FORBIDDEN` if the role moved while
 
 **Log**
 
-| Method | Path                      | Purpose                                                                                                        | Screen   |
-| ------ | ------------------------- | -------------------------------------------------------------------------------------------------------------- | -------- |
-| GET    | `/api/admin/audit-events` | the newest 30 events of the [audit log](data-model.md#audit_event) that the administrator sees, as `{ items }` | S35, B37 |
+| Method | Path                              | Purpose                                                                                                                                 | Screen   |
+| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| GET    | `/api/admin/audit-events?cursor=` | 30 events per page, newest first, of the [audit log](data-model.md#audit_event) that the administrator sees, as `{ items, nextCursor }` | S35, B37 |
 
 An entry is `{ id, occurredAt, action, subject, actor, origin, ip, changes }`:
 
@@ -464,6 +464,8 @@ An entry is `{ id, occurredAt, action, subject, actor, origin, ip, changes }`:
 - `subject` is the account the event is about and `actor` who did it, each `{ id, name }` or `null`. `name` is `null` if the account no longer exists. An actor that was deleted is `null`. A failed attempt has no actor, and without an account no subject either.
 - `origin` is `cli`, `admin` or `null` if it was not recorded; `ip` is the client address or `null`.
 - `changes` is only for `admin.registration.updated`: `registrationMode` and `householdInviteSignup`, each `{ from, to }` and only if it changed. Otherwise `null`.
+
+`nextCursor` is the `cursor` of the next page and `null` at the end; there is no total. It is a place in the order, so new events do not move the pages, and a deleted entry does not break it. The app passes it on as it is. Anything else answers `400` with `cursor: MATCHES`.
 
 The reason of a failed sign-in is not in the answer. Events older than 180 days are not listed, even if they are not deleted yet. Reading is not recorded and has no limit.
 

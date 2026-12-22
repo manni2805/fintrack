@@ -8,7 +8,18 @@ import {
   type RegistrationMode,
 } from '@fintrack/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IfPresent } from '../../http/dto-fields.js';
+import { IsLogCursor } from './log-cursor.js';
 import { LOGGED_ACTIONS } from './logged-actions.js';
+
+export class AdminLogQueryDto {
+  @ApiPropertyOptional({
+    description: '`nextCursor` of the page before. Without it the newest entries.',
+  })
+  @IfPresent()
+  @IsLogCursor()
+  cursor?: string;
+}
 
 export class AdminLogPersonDto implements AdminLogPerson {
   @ApiProperty({ format: 'uuid' })
@@ -99,4 +110,11 @@ export class AdminLogEntryDto implements AdminLogEntry {
 export class AdminLogPageDto implements AdminLogPage {
   @ApiProperty({ type: AdminLogEntryDto, isArray: true })
   items!: AdminLogEntryDto[];
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: '`cursor` of the next page; `null` at the end.',
+  })
+  nextCursor!: string | null;
 }

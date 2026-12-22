@@ -8,7 +8,9 @@ import type {
   AdminLogEntryDto,
   AdminLogPageDto,
   AdminLogPersonDto,
+  AdminLogQueryDto,
 } from './admin-log.dto.js';
+import { decodeLogCursor, encodeLogCursor } from './log-cursor.js';
 import { LOGGED_ACTIONS, loggedCondition } from './logged-actions.js';
 
 const PAGE_SIZE = 30;
@@ -17,6 +19,8 @@ const PAGE_SIZE = 30;
 interface EventRow {
   id: string;
   occurred_at: Date;
+  /** `occurred_at` for the cursor: a `Date` has no microseconds. */
+  position: string;
   action: AdminLogAction;
   actor_id: string | null;
   actor_name: string | null;
@@ -79,10 +83,21 @@ export class AdminLogService {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  /** The newest events. What is past the retention is not shown, even before it is deleted. */
-  async list(): Promise<AdminLogPageDto> {
+  /**
+   * One page, newest first. The cursor is a place in that order, not an entry, so it also works when
+   * its entry is gone. What is past the retention is not shown, even before it is deleted.
+   */
+  async list({ cursor }: AdminLogQueryDto): Promise<AdminLogPageDto> {
+    const conditions = ['e.occurred_at >= $1', loggedCondition()];
+    const values: unknown[] = [auditRetentionStart(this.clock.now())];
+    const after = cursor === undefined ? null : decodeLogCursor(cursor);
+    if (after !== null) {
+      values.push(after.at, after.id);
+      conditions.push('(e.occurred_at, e.id) < ($2::timestamptz, $3::uuid)');
+    }
     const rows = (await this.dataSource.query(
       `SELECT e.id, e.occurred_at, e.action,
+              to_char(e.occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS position,
               e.actor_user_id AS actor_id, actor.name AS actor_name,
               CASE WHEN e.target_type = 'app_user' THEN e.target_id END AS target_id,
               target.name AS target_name,
@@ -92,11 +107,16 @@ export class AdminLogService {
          FROM audit_event e
          LEFT JOIN app_user actor ON actor.id = e.actor_user_id
          LEFT JOIN app_user target ON e.target_type = 'app_user' AND target.id = e.target_id
-        WHERE e.occurred_at >= $1 AND ${loggedCondition()}
+        WHERE ${conditions.join(' AND ')}
         ORDER BY e.occurred_at DESC, e.id DESC
-        LIMIT ${PAGE_SIZE}`,
-      [auditRetentionStart(this.clock.now())],
+        LIMIT ${PAGE_SIZE + 1}`,
+      values,
     )) as EventRow[];
-    return { items: rows.map(toDto) };
+    const page = rows.slice(0, PAGE_SIZE);
+    const last = rows.length > PAGE_SIZE ? page.at(-1) : undefined;
+    return {
+      items: page.map(toDto),
+      nextCursor: last === undefined ? null : encodeLogCursor({ at: last.position, id: last.id }),
+    };
   }
 }

@@ -42,6 +42,7 @@ const USER_FIELDS = [
 const ALLOWED_FIELDS: Readonly<Record<string, readonly string[]>> = {
   'GET /api/admin/audit-events': [
     'items',
+    'nextCursor',
     'id',
     'occurredAt',
     'action',
