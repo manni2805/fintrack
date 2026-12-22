@@ -59,6 +59,14 @@ test('the administration has no accessibility problem axe can find', async ({ op
   await page.getByRole('button', { name: guest.email }).click();
   await expect(page.getByRole('heading', { name: guest.name })).toBeVisible();
   expect.soft(await violations(page), 'one user').toEqual([]);
+  // The setup and the sign-ups of this run are in it.
+  await page.goto('/admin/log');
+  const entry = page.locator('.ft-log-row').first();
+  await expect(entry).toBeVisible();
+  expect.soft(await violations(page), '/admin/log').toEqual([]);
+  await entry.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect.soft(await violations(page), 'one entry of the log').toEqual([]);
 });
 
 test.describe('signed out', () => {

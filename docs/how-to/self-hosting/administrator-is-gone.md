@@ -34,7 +34,7 @@ If somebody else used the previous administrator's account, also [reset its pass
 | `This account is the administrator already. Nothing was changed.` | The role is right. The way back into the account is described above. |
 | `This FinTrack is not set up yet: …`                              | Open FinTrack in the browser and [finish the setup](install.md).     |
 
-The other messages are the same as for [the other commands](password-reset-without-mail.md#if-something-goes-wrong). The change is recorded in the audit log (`admin.role.transferred`), without the address.
+The other messages are the same as for [the other commands](password-reset-without-mail.md#if-something-goes-wrong). The change is recorded in the audit log (`admin.role.transferred`), without the address. The new administrator sees it in FinTrack under “Administration” → “Log” as “Administrator changed”, done by “Command line”, and can check there who signed in before.
 
 ## The update stops because nobody is the administrator
 

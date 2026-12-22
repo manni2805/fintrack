@@ -60,7 +60,7 @@ If the administrator is gone for good, [make somebody else the administrator](ad
 | `Failed:` with an error name                           | The database is not reachable; check `docker compose ps` and `docker compose logs postgres`.                                         |
 | The person sees “Link expired” or “Invitation invalid” | The link was used, expired or replaced by a newer one. Create a new one.                                                             |
 
-Every link created is recorded in the audit log (`invitation.app.created`, `auth.password.resetLinkCreated`), and so is every invitation withdrawn (`invitation.app.revoked`), without the token or the address; using a reset link is recorded as `auth.password.reset`.
+Every link created is recorded in the audit log (`invitation.app.created`, `auth.password.resetLinkCreated`), and so is every invitation withdrawn (`invitation.app.revoked`), without the token or the address; using a reset link is recorded as `auth.password.reset`. The administrator sees the first three in FinTrack under “Administration” → “Log”; what was made with a command here is there as done by “Command line”.
 
 ## Related
 

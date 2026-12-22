@@ -56,4 +56,20 @@ test('a deactivated person cannot sign in and learns why, until the account is a
   await signIn();
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('navigation').first()).toBeVisible();
+
+  // The log has it, with the person and who did it.
+  const personId = new URL(admin.url()).pathname.split('/').at(-1)!;
+  await admin.goto('/admin/log');
+  const rows = admin.locator('.ft-log-row');
+  await admin.getByLabel(tAdmin('admin.log.filter.person'), { exact: true }).selectOption(personId);
+  await admin
+    .getByLabel(tAdmin('admin.log.filter.event'), { exact: true })
+    .selectOption('administration');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText(tAdmin('admin.log.event.accountActivated'));
+  await rows.last().click();
+  const entry = admin.getByRole('dialog');
+  await expect(entry).toContainText(tAdmin('admin.log.event.accountDeactivated'));
+  await expect(entry).toContainText('Ada Admin');
+  await expect(entry).toContainText('admin.user.deactivated');
 });
