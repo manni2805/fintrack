@@ -21,7 +21,7 @@ test('a deactivated person cannot sign in and learns why, until the account is a
 }) => {
   problems.allow(/status of 403 .*\/api\/auth\/login\)$/);
   // A person of their own: the account is out of use for a while.
-  const person = await ensureUser(`deactivated-${randomUUID()}`, 'Dora Deactivated');
+  const person = await ensureUser(`deactivated-${randomUUID().slice(0, 8)}`, 'Dora Deactivated');
   const signIn = async () => {
     await page.getByLabel(t('auth.field.password'), { exact: true }).fill(password());
     await page.getByRole('button', { name: t('auth.signIn') }).click();
