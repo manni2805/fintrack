@@ -178,11 +178,11 @@ export class HouseholdsService {
     return created;
   }
 
-  /** B19 and S13: changes the name or sharing switches of a household (admins). */
+  /** B19, B39 and S13: changes the name, time zone or sharing switches of a household (admins). */
   async update(id: string, body: HouseholdUpdateRequest): Promise<HouseholdDetail> {
     const detail = await this.send(this.http.patch<HouseholdDetail>(`/api/households/${id}`, body));
     this.follow(detail);
-    if (body.name !== undefined) await this.refreshQuietly();
+    if (body.name !== undefined || body.timeZone !== undefined) await this.refreshQuietly();
     return detail;
   }
 
@@ -262,11 +262,15 @@ export class HouseholdsService {
     return detail;
   }
 
-  /** The rights of the active household follow what the server said last. */
+  /** The rights and the time zone of the household follow what the server said last. */
   private follow(detail: HouseholdDetail): void {
-    const { id, role, canEdit, shareGoals, shareRates, shareBalances, shareExemption } = detail;
+    const { id, role, canEdit, timeZone, shareGoals, shareRates, shareBalances, shareExemption } =
+      detail;
     const sharing = { shareGoals, shareRates, shareBalances, shareExemption };
     this.session.updateMembership(id, { role, canEdit, ...sharing });
+    this.summaries.update(
+      (list) => list?.map((one) => (one.id === id ? { ...one, timeZone } : one)) ?? null,
+    );
   }
 
   /** S13: the members in the order they joined; e-mail addresses only for admins. */
