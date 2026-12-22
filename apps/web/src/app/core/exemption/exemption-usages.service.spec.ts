@@ -77,6 +77,12 @@ describe('ExemptionUsagesService', () => {
     expect(await reading).toMatchObject({ items: [USAGE], total: 30, sumCents: 99_000 });
   });
 
+  it('reads one usage', async () => {
+    const reading = usages.get(USAGE.id);
+    http().expectOne(usageUrl(USAGE.id)).flush(USAGE);
+    expect(await reading).toEqual(USAGE);
+  });
+
   it('adds a usage and reads the sums again', async () => {
     const body: ExemptionUsageCreateRequest = {
       id: USAGE.id,

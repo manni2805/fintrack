@@ -392,10 +392,10 @@ export function choose(root: ParentNode, label: string, option: string): void {
   select.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-/** The `pn-text-field` around the input named `name`. */
+/** The `pn-text-field` or `pn-date-field` around the input named `name`. */
 export function fieldOf(root: ParentNode, name: string): HTMLElement {
   const input = root.querySelector<HTMLInputElement>(`input[name="${name}"]`);
-  const host = input?.closest<HTMLElement>('pn-text-field');
+  const host = input?.closest<HTMLElement>('pn-text-field, pn-date-field');
   if (!host) throw new Error(`no field named ${name}`);
   return host;
 }

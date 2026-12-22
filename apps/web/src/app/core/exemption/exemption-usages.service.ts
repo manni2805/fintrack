@@ -62,6 +62,11 @@ export class ExemptionUsagesService {
     );
   }
 
+  /** One usage as it is stored now. */
+  get(id: string): Promise<ExemptionUsageInfo> {
+    return this.households.send(this.http.get<ExemptionUsageInfo>(urlOf(id)));
+  }
+
   /** B13. The same body can be sent again after a lost answer (ADR 0017). */
   add(order: UsedOrder, body: ExemptionUsageCreateRequest): Promise<ExemptionUsageInfo> {
     const url = `/api/exemption-orders/${order.id}/usages`;

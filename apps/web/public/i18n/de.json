@@ -689,6 +689,26 @@
       "partnerHasYear": "{name} hat für {year} schon eigene Aufträge. Lösche sie zuerst oder wähle die Zusammenveranlagung ab {next}.",
       "tooMuch": "Die Aufträge ergeben zusammen {distributedCents}, bei Einzelveranlagung sind höchstens {allowanceCents} möglich. Senke oder lösche zuerst Aufträge um {excessCents}.",
       "replaces": "Die Zusammenveranlagung von {names} für {year} hat keine Aufträge und wird dabei gelöscht."
+    },
+    "usageForm": {
+      "add": "Nutzung hinzufügen",
+      "added": "Nutzung hinzugefügt",
+      "edit": "Nutzung bearbeiten",
+      "updated": "Nutzung gespeichert",
+      "gone": "Diese Nutzung gibt es nicht mehr.",
+      "about": "{bank} · {usedCents} von {amountCents} bisher genutzt",
+      "order": "Auftrag",
+      "orderPlaceholder": "Auftrag wählen",
+      "amount": "Betrag",
+      "amountHint": "Zinsen oder Dividenden, die auf den Auftrag angerechnet wurden.",
+      "free": "Zinsen oder Dividenden, die auf den Auftrag angerechnet wurden. Noch frei: {freeCents}.",
+      "freeAfter": "Danach noch frei: {freeCents}.",
+      "tooMuch": "Von diesem Auftrag sind höchstens {freeCents} noch frei.",
+      "nothingFree": "Dieser Auftrag ist ausgeschöpft. Erhöhe ihn zuerst, wenn er bei der Bank höher ist.",
+      "date": "Datum",
+      "note": "Notiz (optional)",
+      "notePlaceholder": "z. B. Zinsen Q4",
+      "noteHint": "Höchstens {max} Zeichen."
     }
   },
   "settings": {

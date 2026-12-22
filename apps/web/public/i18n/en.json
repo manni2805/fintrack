@@ -689,6 +689,26 @@
       "partnerHasYear": "{name} already has own orders for {year}. Delete them first, or choose joint assessment from {next}.",
       "tooMuch": "The orders add up to {distributedCents}, but single assessment allows at most {allowanceCents}. Lower or delete orders by {excessCents} first.",
       "replaces": "The joint assessment of {names} for {year} has no orders and is deleted when you save."
+    },
+    "usageForm": {
+      "add": "Add usage",
+      "added": "Usage added",
+      "edit": "Edit usage",
+      "updated": "Usage saved",
+      "gone": "This usage no longer exists.",
+      "about": "{bank} · {usedCents} of {amountCents} used so far",
+      "order": "Order",
+      "orderPlaceholder": "Choose order",
+      "amount": "Amount",
+      "amountHint": "Interest or dividends offset against the order.",
+      "free": "Interest or dividends offset against the order. Still free: {freeCents}.",
+      "freeAfter": "Still free afterwards: {freeCents}.",
+      "tooMuch": "At most {freeCents} of this order is still free.",
+      "nothingFree": "This order is used up. Raise it first if the bank has a higher one.",
+      "date": "Date",
+      "note": "Note (optional)",
+      "notePlaceholder": "e.g. interest Q4",
+      "noteHint": "At most {max} characters."
     }
   },
   "settings": {
