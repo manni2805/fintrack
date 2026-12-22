@@ -187,7 +187,7 @@ const REACHED: Record<UserAction, (user: AdminUserInfo) => boolean> = {
                   >
                 }
                 @if (user.sessionCount > 0) {
-                  <pn-list-row icon="logout" chevron [disabled]="!online()" (click)="signOut(user)"
+                  <pn-list-row icon="logout" [disabled]="!online()" (click)="signOut(user)"
                     ><span pnTitle class="ft-row-title-wrap">{{
                       t('admin.user.signOut.action')
                     }}</span></pn-list-row
