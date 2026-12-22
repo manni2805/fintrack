@@ -102,6 +102,8 @@ export const RATE_LIMITS = {
   sessionEndAccount: { name: 'sessionEnd.account', limit: 30, windowMs: 15 * MINUTE },
   /** `POST /api/invitations/accept` per account; every attempt counts. */
   invitationAcceptAccount: { name: 'invitationAccept.account', limit: 20, windowMs: 15 * MINUTE },
+  /** `POST /api/admin/invitations` per account (B35), apart from the invitations to households. */
+  adminInvitationAccount: { name: 'adminInvitation.account', limit: 20, windowMs: 15 * MINUTE },
   /** Creating and renewing household invitations per account, together (B20, B21). */
   householdInvitationAccount: {
     name: 'householdInvitation.account',

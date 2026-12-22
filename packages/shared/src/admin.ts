@@ -42,3 +42,22 @@ export interface AdminRegistration {
 
 /** Only what changes, at least one of them. */
 export type AdminRegistrationUpdateRequest = Partial<AdminRegistration>;
+
+/** The longest note of an invitation, in characters (B35). */
+export const APP_INVITATION_NOTE_MAX_LENGTH = 60;
+
+/** Body of `POST /api/admin/invitations` (B35). */
+export interface AdminInvitationCreateRequest {
+  /** One line, trimmed; empty is none. */
+  note?: string;
+  email?: string;
+}
+
+/** Answer of `POST /api/admin/invitations`; the only place with the link. */
+export interface CreatedAdminInvitation {
+  id: string;
+  /** `APP_URL/invitation#token=…`, for one account. */
+  link: string;
+  /** ISO 8601, 7 days from now. */
+  expiresAt: string;
+}

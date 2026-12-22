@@ -56,7 +56,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 ### Implementation (authentication API, part 2, 2026-12-10)
 
 - `POST /api/auth/register` implements `open` and `invite` with app invitations; household invitations have a seam in the sign-up (`SignUpGrant`) and arrive with the households API. In `closed` mode an app invitation does not allow sign-up either (the rule above names only household invitations as the exception); `POST /api/invitations/preview` then reports `signupAllowed: false`. Before the setup no sign-up is possible in any mode (`403 REGISTRATION_CLOSED`, checked again under the lock of `instance_settings` that the setup takes), so the first account is always the instance admin created on A00.
-- App invitations are created with the CLI for now: `docker compose exec api node dist/cli.js invite [--email <address>]`; the admin endpoints and screens come later. The CLI warns when the mode is not `invite`.
+- App invitations are created with the CLI ([in the app since 2026-12-22](#addition-app-invitations-of-the-administrator-2026-12-22)): `docker compose exec api node dist/cli.js invite [--email <address>]`. The CLI warns when the mode is not `invite`.
 - An address bound to an app invitation is compared like the sign-in address (trimmed, NFC, `citext`); a mismatch answers `403 INVITATION_EMAIL_MISMATCH` and leaves the invitation usable. The address is never returned by the preview nor written to the audit log.
 - No CLI command to make further instance admins: neither this ADR nor `CLAUDE.md` asks for one (the data model mentions it); it stays open until admin screens are planned. Answered on 2026-12-22: there is exactly one administrator, and `make-admin <email>` moves the role in an emergency ([ADR 0030](0030-instance-administration.md)).
 
@@ -71,6 +71,11 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 - With the defaults a household invitation does not let a person without an account sign up, and the manager who invites them learned it only when the person was stuck. `GET /api/households/:hid/invitations` therefore carries `signupAllowed`: whether somebody without an account may create one with a household invitation. The sign-up, the preview and this field ask the same function (`householdInviteAllowsSignup`), so they cannot differ.
 - Only this yes/no is given, not the two settings, and only to household admins. It stays out of the public `GET /api/config`: there a signed-out visitor sees the registration mode but not `household_invite_signup`, and would learn that a household link is a way in. For household admins it is nothing new, because they can preview a link of their own.
 - The web app shows a hint in B20 and next to a finished link when the value is `false`. A missing value shows no hint and never blocks the invitation; the server decides at the sign-up.
+
+### Addition: app invitations of the administrator (2026-12-22)
+
+- `POST /api/admin/invitations` creates the same kind of invitation as the CLI: 7 days, single use, optionally bound to an address, the link only in the answer. It works in every mode. The administrator can add a **note** to recognise it, which nobody else ever sees.
+- An address that has an account already is not reported at the creation. The sign-up says so to the person.
 
 ### Addition: changing the settings (2026-12-22)
 

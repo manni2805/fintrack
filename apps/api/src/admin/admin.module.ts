@@ -4,8 +4,11 @@ import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { HouseholdsModule } from '../households/households.module.js';
 import { InstanceModule } from '../instance/instance.module.js';
+import { InvitationsModule } from '../invitations/invitations.module.js';
 import { MailModule } from '../mail/mail.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
+import { AdminInvitationsController } from './invitations/admin-invitations.controller.js';
+import { AdminInvitationsService } from './invitations/admin-invitations.service.js';
 import { AdminRegistrationController } from './registration/admin-registration.controller.js';
 import { AdminRegistrationService } from './registration/admin-registration.service.js';
 import { AdminNotices } from './users/admin-notices.service.js';
@@ -24,12 +27,14 @@ import { AdminUsersService } from './users/admin-users.service.js';
     AuthModule,
     HouseholdsModule,
     InstanceModule,
+    InvitationsModule,
     MailModule,
     NotificationsModule,
   ],
-  controllers: [AdminRegistrationController, AdminUsersController],
+  controllers: [AdminRegistrationController, AdminInvitationsController, AdminUsersController],
   providers: [
     AdminRegistrationService,
+    AdminInvitationsService,
     AdminUsersService,
     AdminUserAccessService,
     AdminUserCredentialsService,

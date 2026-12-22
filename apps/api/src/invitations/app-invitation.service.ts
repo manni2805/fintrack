@@ -11,8 +11,19 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** An app invitation is valid for 7 days (ADR 0012). */
 export const APP_INVITATION_LIFETIME_MS = 7 * DAY_MS;
 
-/** Who created an invitation: the CLI now, the admin screens later. Recorded in the audit log. */
+/** Who created an invitation: the CLI or the administrator in the app. Recorded in the audit log. */
 export type InvitationOrigin = 'cli' | 'admin';
+
+export interface NewInvitation {
+  /** Already normalised; `null` for a link that anybody can use. */
+  email: string | null;
+  /** Trimmed, 1 to 60 characters. */
+  note?: string | null;
+  origin: InvitationOrigin;
+  createdBy?: string | null;
+  /** The client address of a request; the CLI has none. */
+  ip?: string;
+}
 
 export interface CreatedInvitation {
   id: string;
@@ -40,7 +51,7 @@ interface InvitationRow {
 }
 
 /**
- * App invitations (ADR 0010): created by the instance admin (CLI now, admin screens later), used
+ * App invitations (ADR 0010): created by the administrator in the app or with the CLI, used
  * once during sign-up in registration mode `invite`. The token is 256 random bits; only its
  * SHA-256 is stored, the plain token exists only in the link that is shown once.
  */
@@ -53,36 +64,39 @@ export class AppInvitationService {
     private readonly audit: AuditService,
   ) {}
 
+  /** `createIn` in a transaction of its own. */
+  create(input: NewInvitation): Promise<CreatedInvitation> {
+    return this.dataSource.transaction((manager) => this.createIn(input, manager));
+  }
+
   /**
-   * Creates an invitation, optionally bound to an e-mail address (already normalised), and records
-   * it in the audit log – without the address or the token.
+   * Creates an invitation, optionally bound to an e-mail address, and records it in the audit log –
+   * without the address, the note or the token.
    */
-  async create(input: {
-    email: string | null;
-    origin: InvitationOrigin;
-    createdBy?: string | null;
-  }): Promise<CreatedInvitation> {
+  async createIn(input: NewInvitation, manager: EntityManager): Promise<CreatedInvitation> {
     const now = this.clock.now();
     const token = newLinkToken();
     const id = uuidv7(now);
     const expiresAt = new Date(now.getTime() + APP_INVITATION_LIFETIME_MS);
     const createdBy = input.createdBy ?? null;
-    await this.dataSource.transaction(async (manager) => {
-      await manager.query(
-        `INSERT INTO app_invitation (id, email, token_hash, created_by, created_at, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [id, input.email, sha256(token), createdBy, now, expiresAt],
-      );
-      await this.audit.record(
-        {
-          action: 'invitation.app.created',
-          actorUserId: createdBy,
-          target: { type: 'app_invitation', id },
-          meta: { origin: input.origin, boundToEmail: input.email !== null },
+    await manager.query(
+      `INSERT INTO app_invitation (id, email, note, token_hash, created_by, created_at, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [id, input.email, input.note ?? null, sha256(token), createdBy, now, expiresAt],
+    );
+    await this.audit.record(
+      {
+        action: 'invitation.app.created',
+        actorUserId: createdBy,
+        target: { type: 'app_invitation', id },
+        meta: {
+          origin: input.origin,
+          boundToEmail: input.email !== null,
+          ...(input.ip === undefined ? {} : { ip: input.ip }),
         },
-        manager,
-      );
-    });
+      },
+      manager,
+    );
     return { id, token, link: this.link(token), expiresAt };
   }
 

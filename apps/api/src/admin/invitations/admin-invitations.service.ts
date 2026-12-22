@@ -1,0 +1,48 @@
+import type { AdminInvitationCreateRequest } from '@fintrack/shared';
+import { Injectable } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { RateLimiter } from '../../auth/rate-limit/rate-limiter.js';
+import { RATE_LIMITS } from '../../auth/rate-limit/rate-limits.js';
+import type { SignedInSession } from '../../auth/session/auth.guard.js';
+import { AppInvitationService } from '../../invitations/app-invitation.service.js';
+import { requireAdministrator } from '../users/administrator-change.js';
+import type { CreatedAdminInvitationDto } from './admin-invitation.dto.js';
+
+/**
+ * The invitations to this instance (S33, B35, ADR 0010), in every registration mode. None of the
+ * changes needs a proof beyond the session (ADR 0030).
+ */
+@Injectable()
+export class AdminInvitationsService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly invitations: AppInvitationService,
+    private readonly limiter: RateLimiter,
+  ) {}
+
+  /** Only the answer has the link; it is never stored or logged. */
+  async create(
+    { note, email }: AdminInvitationCreateRequest,
+    admin: SignedInSession,
+    ip: string,
+  ): Promise<CreatedAdminInvitationDto> {
+    await this.limiter.consume(
+      [{ limit: RATE_LIMITS.adminInvitationAccount, subject: admin.userId }],
+      ip,
+    );
+    const created = await this.dataSource.transaction(async (manager) => {
+      await requireAdministrator(admin, manager);
+      return this.invitations.createIn(
+        {
+          email: email ?? null,
+          note: note === undefined || note === '' ? null : note,
+          origin: 'admin',
+          createdBy: admin.userId,
+          ip,
+        },
+        manager,
+      );
+    });
+    return { id: created.id, link: created.link, expiresAt: created.expiresAt.toISOString() };
+  }
+}
