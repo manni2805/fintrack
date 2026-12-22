@@ -115,6 +115,14 @@ Register every new migration in `apps/api/src/database/migrations/index.ts` and 
 - **End-to-end tests** (`pnpm test:e2e`, `e2e/`): Playwright against the production images, see [below](#end-to-end-tests).
 - New behaviour is written test-first; the failing run is shown in the report, not committed.
 
+### Web specs on a busy computer
+
+The spec files of one worker share the page and the TestBed. `apps/web/src/test-setup.ts` resets both after every test, also after a failed one, so a failure stays the only one. The rest is up to the spec:
+
+- **Pages are lazy.** The first test that opens a page would load its files within its own time limit. Name the pages in the `describe`: `loadPages(routes, 'profile', 'admin/users')` (`src/testing/load-pages.ts`) loads them before the first test.
+- **A button that waits longer than 300 ms shows its loading state** and stays disabled for at least another 500 ms. A test that clicks it again or expects the focus on it calls `withoutLoadingStates()` (`src/testing/loading-states.ts`), but not a test of the loading state itself.
+- **Wait for a result, not for a time:** `await vi.waitFor(() => expect(…))`. A longer time limit is the last resort and says why.
+
 ### Shared PostgreSQL server for the integration tests
 
 Every run of `pnpm test:integration` starts its own PostgreSQL container. If you test several worktrees at the same time, start one server for all of them with `pnpm test:db:start`. Every run in every worktree then finds it by the name of its container (`fintrack-test-postgres`) and says that it uses it; there is nothing to configure. The databases and roles of a run carry the id of the run, and the run removes only its own at the end. Mailpit still runs once per run.
