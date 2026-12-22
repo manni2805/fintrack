@@ -9362,6 +9362,12 @@
             "minimum": 0,
             "description": "How many dates were booked."
           },
+          "lastRunOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The last due date the server booked, `null` before the first one. It stays when that booking is moved, edited or deleted, and when the rate ends; no date up to it is booked again."
+          },
           "bookedCents": {
             "type": "integer",
             "minimum": 0,
@@ -9388,6 +9394,7 @@
           "status",
           "endedAt",
           "executedCount",
+          "lastRunOn",
           "bookedCents",
           "nextDate",
           "createdAt"

@@ -15,6 +15,7 @@ export const rateInfo = (overrides: Partial<RateInfo> = {}): RateInfo => ({
   status: 'active',
   endedAt: null,
   executedCount: 11,
+  lastRunOn: '2026-11-28',
   bookedCents: 49_500,
   nextDate: '2026-12-28',
   createdAt: '2026-01-20T08:00:00.000Z',

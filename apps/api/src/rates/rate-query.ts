@@ -77,6 +77,7 @@ export const rateDto = ({ rate, bookedCents }: BookedRate): RateDto => ({
   status: rate.status,
   endedAt: rate.endedAt,
   executedCount: rate.executedCount,
+  lastRunOn: rate.lastRunOn,
   bookedCents,
   nextDate: nextRateDate(rate),
   createdAt: rate.createdAt.toISOString(),
