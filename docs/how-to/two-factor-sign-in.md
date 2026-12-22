@@ -29,7 +29,7 @@ Without your phone **and** your recovery codes you cannot get in on your own. As
 
 ## Get new recovery codes
 
-FinTrack warns you when two or fewer codes are left. Open **Profile → Two-factor sign-in → New recovery codes** and enter your password and a code. The old codes stop working at once. Do the same if somebody else may have seen them.
+When two or fewer codes are left, your profile says so next to **Two-factor sign-in**. Open **Profile → Two-factor sign-in → New recovery codes** and enter your password and a code. The old codes stop working at once. Do the same if somebody else may have seen them.
 
 ## Turn it off
 

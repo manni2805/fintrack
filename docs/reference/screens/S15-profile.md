@@ -15,7 +15,7 @@ Change your own details, security, sign out.
 
 - Avatar with “Choose photo”.
 - Fields Name, Username (3–20 characters, a–z, 0–9, dot, underscore; whether to keep it in v1 is open), E-mail; “Save changes” is enabled only once something has changed. Changing the e-mail asks for the current password.
-- Section “Security”: Change password; “Two-factor sign-in” with “On” or “Off” (2 or fewer recovery codes left: a warning banner below the row); “Active sessions” (device, last used, “Sign out” per session and “Sign out everywhere else”). Biometric sign-in is not part of v1.
+- Section “Security”: Change password; “Two-factor sign-in” with “On” or “Off” (icon `shield`; 2 or fewer recovery codes left: a `pn-badge` `warning` in the row, “Only {n} codes left” or “No codes left”); “Active sessions” (device, last used, “Sign out” per session and “Sign out everywhere else”). Biometric sign-in is not part of v1.
 - “Sign out” as `button[pnButton] variant="destructive"` (Pane has no red list row); last “Delete user account”, the same kind of button, with the line “Deletes your user account and your private household for good.” below it.
 
 ## Actions
@@ -45,7 +45,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-avatar`, `pn-text-field`, `button[pnButton]` (`variant="destructive"` for “Sign out”), `pn-list` / `pn-list-row`.
+Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-avatar`, `pn-text-field`, `button[pnButton]` (`variant="destructive"` for “Sign out”), `pn-list` / `pn-list-row`, `pn-badge`.
 
 ## Implementation status (first slice, auth UI)
 

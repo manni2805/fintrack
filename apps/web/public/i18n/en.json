@@ -1136,6 +1136,7 @@
     "mfa": "Two-factor sign-in",
     "mfaOn": "On",
     "mfaOff": "Off",
+    "mfaFewCodes": "{n, plural, =0 {No codes left} one {Only # code left} other {Only # codes left}}",
     "deletion": {
       "title": "Delete user account",
       "hint": "Deletes your user account and your private household for good.",
@@ -1210,7 +1211,6 @@
       "since": "On since",
       "createNew": "Create new ones before you need them.",
       "codesLeft": "{n, plural, =0 {No recovery codes left} one {# recovery code left} other {# recovery codes left}}",
-      "fewCodes": "{n, plural, =0 {No recovery codes left.} one {Only # recovery code left.} other {Only # recovery codes left.}} Create new ones before you need them.",
       "required": "This FinTrack requires two-factor sign-in, so you cannot turn it off.",
       "newCodes": "New recovery codes",
       "newCodesText": "The old recovery codes stop working. Enter your current password and a code to continue.",

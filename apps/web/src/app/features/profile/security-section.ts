@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { PnBadge } from '@manni2805/pane/badge';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
@@ -24,49 +25,55 @@ import { ChangePasswordSheet } from './change-password-sheet';
 
 /**
  * "Security" of S15: "Change password" (B25) and "Two-factor sign-in" with "On" or "Off", which
- * opens B29 or B30 (ADR 0024). Two or fewer recovery codes left: a warning below. Offline both
- * sheets open and disable their changes there (ADR 0014).
+ * opens B29 or B30 (ADR 0024). Two or fewer recovery codes left: a warning badge in the row. Offline
+ * both sheets open and disable their changes there (ADR 0014).
  */
 @Component({
   selector: 'ft-security-section',
-  imports: [MfaManageSheet, MfaSetUpSheet, PnBanner, PnList, PnListRow, TranslocoDirective],
+  imports: [
+    MfaManageSheet,
+    MfaSetUpSheet,
+    PnBadge,
+    PnBanner,
+    PnList,
+    PnListRow,
+    TranslocoDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <div class="ft-stack">
-        <pn-list [header]="t('profile.security')">
+      <pn-list [header]="t('profile.security')">
+        <pn-list-row
+          icon="lock"
+          [title]="t('profile.changePassword')"
+          chevron
+          (click)="changePassword()"
+        />
+        @if (mfaError(); as error) {
+          <pn-banner tone="danger" [action]="{ label: t('common.retry'), onClick: loadMfa }">
+            {{ t(error.key, error.params) }}
+          </pn-banner>
+        } @else {
           <pn-list-row
-            icon="lock"
-            [title]="t('profile.changePassword')"
+            class="ft-mfa-row"
+            icon="shield"
+            [title]="t('profile.mfa')"
             chevron
-            (click)="changePassword()"
-          />
-          @if (mfaError(); as error) {
-            <pn-banner tone="danger" [action]="{ label: t('common.retry'), onClick: loadMfa }">
-              {{ t(error.key, error.params) }}
-            </pn-banner>
-          } @else {
-            <pn-list-row
-              class="ft-mfa-row"
-              icon="check-circle"
-              [title]="t('profile.mfa')"
-              chevron
-              (click)="openMfa()"
-            >
-              @if (mfa(); as status) {
-                <span pnValue>{{ t(status.enabled ? 'profile.mfaOn' : 'profile.mfaOff') }}</span>
-              }
-            </pn-list-row>
-          }
-        </pn-list>
-        @if (mfa(); as status) {
-          @if (fewCodes(status)) {
-            <pn-banner tone="warning">
-              {{ t('mfa.manage.fewCodes', { n: status.recoveryCodesLeft }) }}
-            </pn-banner>
-          }
+            (click)="openMfa()"
+          >
+            @if (fewCodes(); as status) {
+              <span pnSubtitle>
+                <pn-badge tone="warning">{{
+                  t('profile.mfaFewCodes', { n: status.recoveryCodesLeft })
+                }}</pn-badge>
+              </span>
+            }
+            @if (mfa(); as status) {
+              <span pnValue>{{ t(status.enabled ? 'profile.mfaOn' : 'profile.mfaOff') }}</span>
+            }
+          </pn-list-row>
         }
-      </div>
+      </pn-list>
       @if (mfa(); as status) {
         <ft-mfa-set-up-sheet [(open)]="setUpOpen" (changed)="changedMfa()" />
         <ft-mfa-manage-sheet [(open)]="manageOpen" [status]="status" (changed)="changedMfa()" />
@@ -92,7 +99,11 @@ export class SecuritySection {
   private reads = 0;
   private newestRead = 0;
   protected readonly mfaError = signal<Message | null>(null);
-  protected readonly fewCodes = fewRecoveryCodes;
+  /** The state while its recovery codes are running out. */
+  protected readonly fewCodes = computed(() => {
+    const status = this.mfa();
+    return status && fewRecoveryCodes(status) ? status : null;
+  });
   protected readonly setUpOpen = signal(false);
   protected readonly manageOpen = signal(false);
 

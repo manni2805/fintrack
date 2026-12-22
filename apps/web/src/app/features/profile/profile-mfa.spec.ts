@@ -17,11 +17,16 @@ import {
   typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
+import { FINTRACK_ICONS, provideFinTrackIcons } from '../../core/icons/fintrack-icons';
 
 const OFF = mfaStatus({ enabled: false, enabledAt: null, recoveryCodesLeft: 0 });
 
 describe('S15 two-factor sign-in', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [provideTestApp({ routes }), provideFinTrackIcons()],
+    }),
+  );
   afterEach(() => {
     http().verify();
     vi.restoreAllMocks();
@@ -66,7 +71,11 @@ describe('S15 two-factor sign-in', () => {
     const { root, row, openRow, title } = await openProfile(OFF);
     expect(textOf(row())).toContain('Two-factor sign-in');
     expect(textOf(row())).toContain('Off');
-    expect(root.querySelector('.pn-banner-warning')).toBeNull();
+    // No codes are left while it is off, which is nothing to warn about.
+    expect(root.querySelector('.ft-mfa-row pn-badge')).toBeNull();
+    expect(row().querySelector('.pn-row-icon path')!.getAttribute('d')).toBe(
+      FINTRACK_ICONS['shield'],
+    );
     await openRow();
     expect(title()).toBe('Set up two-factor sign-in');
   });
@@ -121,7 +130,7 @@ describe('S15 two-factor sign-in', () => {
   );
 
   it('an answer counts although a newer request fails', async () => {
-    const { root, row, refresh } = await openProfile(mfaStatus());
+    const { row, refresh } = await openProfile(mfaStatus());
     const open = () => row().querySelector<HTMLElement>('button')!.click();
     open();
     open();
@@ -131,7 +140,7 @@ describe('S15 two-factor sign-in', () => {
     await refresh();
     older!.flush(mfaStatus({ recoveryCodesLeft: 2 }));
     await refresh();
-    expect(textOf(root.querySelector('.pn-banner-warning'))).toContain('2 recovery codes left');
+    expect(textOf(row().querySelector('pn-badge'))).toBe('Only 2 codes left');
   });
 
   it('a late answer does not replace a newer state', async () => {
@@ -200,11 +209,26 @@ describe('S15 two-factor sign-in', () => {
     expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
   });
 
-  it('warns when two or fewer recovery codes are left', async () => {
-    const { root } = await openProfile(mfaStatus({ recoveryCodesLeft: 2 }));
-    expect(textOf(root.querySelector('.pn-banner-warning'))).toContain(
-      'Only 2 recovery codes left.',
-    );
+  it.each([
+    [3, null],
+    [2, 'Only 2 codes left'],
+    [1, 'Only 1 code left'],
+    [0, 'No codes left'],
+  ])('%i recovery codes left: the row warns only from two on', async (recoveryCodesLeft, text) => {
+    const { root, row } = await openProfile(mfaStatus({ recoveryCodesLeft }));
+    const badge = row().querySelector('pn-badge');
+    if (text === null) {
+      expect(badge).toBeNull();
+      return;
+    }
+    expect(textOf(badge)).toBe(text);
+    expect(badge!.classList).toContain('pn-badge-warning');
+    // The name of the button is its content, so a screen reader says the warning with the row.
+    const name = textOf(row().querySelector('button'));
+    expect(name).toContain('Two-factor sign-in');
+    expect(name).toContain(text);
+    // Said once: no banner below the list.
+    expect(root.querySelector('.pn-banner-warning')).toBeNull();
   });
 
   it('reads state and sessions again once it is on: the other devices are signed out', async () => {
