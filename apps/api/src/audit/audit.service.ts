@@ -49,6 +49,7 @@ export type AuditAction =
   | 'admin.user.activated'
   | 'admin.proof.failed'
   | 'admin.registration.updated'
+  | 'admin.mail.tested'
   | 'rateLimit.exceeded';
 
 /** What an audit event is about (`audit_event.target_type`). */

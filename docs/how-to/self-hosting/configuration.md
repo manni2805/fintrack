@@ -81,6 +81,8 @@ What changes when `SMTP_HOST` is set:
 - Household admins can invite by e-mail: the invitation is bound to that address and its link is only mailed, never shown. "By link" stays available.
 - If the SMTP server refuses a mail, the API logs `Mail delivery failed` with an error code (no address). An invitation then answers with an error and is not created; a reset request looks successful to the user, so check the log when someone says no mail arrived.
 
+**Check it.** The administrator can send a test mail to the own address, at most 5 an hour; the page for it follows, the API has it already (`POST /api/admin/test-mail`). It fails if the mail server does not take the mail. The cause is in the log of the API (`docker compose logs api`): `EAUTH` means user or password, `EDNS`, `ECONNECTION`, `ESOCKET` or `ETIMEDOUT` host, port or `SMTP_TLS_MODE`, `ETLS` a server without STARTTLS. If it succeeds and nothing arrives, look into the spam folder and the log of the mail server.
+
 To try the settings safely, point FinTrack at [Mailpit](https://mailpit.axllent.org) first: `compose.dev.yaml` starts it on `127.0.0.1:1025` (SMTP, `SMTP_TLS_MODE=none`) with a web UI on <http://localhost:8025> that catches every mail ([development guide](../../development.md)). Use addresses under `example.test` while you test.
 
 ## Pepper and its rotation

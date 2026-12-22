@@ -7,6 +7,7 @@ import {
   renderAdminNoticeMail,
   renderHouseholdInvitationMail,
   renderPasswordResetMail,
+  renderTestMail,
 } from '@fintrack/shared';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { MailTransport } from './smtp-transport.js';
@@ -76,6 +77,10 @@ export class MailService {
 
   sendAdminNotice(to: string, language: Language, params: AdminNoticeMailParams) {
     return this.send('adminNotice', to, renderAdminNoticeMail(language, params));
+  }
+
+  sendTestMail(to: string, language: Language) {
+    return this.send('testMail', to, renderTestMail(language));
   }
 
   private async send(kind: string, to: string, mail: MailTemplate): Promise<void> {

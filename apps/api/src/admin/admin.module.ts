@@ -13,6 +13,8 @@ import { AdminRegistrationController } from './registration/admin-registration.c
 import { AdminRegistrationService } from './registration/admin-registration.service.js';
 import { AdminStatusController } from './status/admin-status.controller.js';
 import { AdminStatusService } from './status/admin-status.service.js';
+import { AdminTestMailController } from './status/admin-test-mail.controller.js';
+import { AdminTestMailService } from './status/admin-test-mail.service.js';
 import { GatewayCheck } from './status/container-gateways.js';
 import { AdminNotices } from './users/admin-notices.service.js';
 import { AdminUserAccessService } from './users/admin-user-access.service.js';
@@ -38,12 +40,14 @@ import { AdminUsersService } from './users/admin-users.service.js';
     AdminRegistrationController,
     AdminInvitationsController,
     AdminStatusController,
+    AdminTestMailController,
     AdminUsersController,
   ],
   providers: [
     AdminRegistrationService,
     AdminInvitationsService,
     AdminStatusService,
+    AdminTestMailService,
     GatewayCheck,
     AdminUsersService,
     AdminUserAccessService,

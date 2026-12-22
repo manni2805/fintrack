@@ -57,6 +57,7 @@ describe('createOpenApiDocument', () => {
             'LAST_INSTANCE_ADMIN',
             'ALREADY_MEMBER',
             'MAIL_DELIVERY_FAILED',
+            'MAIL_DISABLED',
             'MFA_SIGN_IN_EXPIRED',
             'MFA_ALREADY_ENABLED',
             'MFA_NOT_ENABLED',

@@ -66,10 +66,15 @@ export const ErrorCode = Object.freeze({
   /** Accepting a household invitation as someone who is already a member; the invitation stays usable. */
   ALREADY_MEMBER: 'ALREADY_MEMBER',
   /**
-   * The invitation mail could not be delivered (503); nothing was created or changed. The server
-   * logs the cause, the answer carries none (ADR 0001).
+   * An invitation or the test mail could not be delivered (503); nothing was created or changed. The
+   * server logs the cause, the answer carries none (ADR 0001).
    */
   MAIL_DELIVERY_FAILED: 'MAIL_DELIVERY_FAILED',
+  /**
+   * 409: the administrator asked for a test mail, but no mail server is set (S34). The same code is a
+   * field error where a request with an address needs mail.
+   */
+  MAIL_DISABLED: 'MAIL_DISABLED',
   /**
    * The MFA endpoints found no pending sign-in: it ended after 10 minutes or 5 codes, or there was
    * none. The user signs in again with the password (ADR 0024).

@@ -7814,6 +7814,72 @@
         ]
       }
     },
+    "/api/admin/test-mail": {
+      "post": {
+        "description": "No body: the mail goes to the stored address of the administrator, with a fixed text in their language. The answer waits for the mail server.",
+        "operationId": "send",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The mail server accepted the mail."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MAIL_DISABLED: no mail server is set.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After: 5 per hour, failed ones too.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "MAIL_DELIVERY_FAILED: the mail server did not take it. The log of the API has the cause.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send a test mail to the own address",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/users": {
       "get": {
         "description": "The active ones first, then in the order they were created. All of them at once: the app searches and sorts, so no name gets into an access log.",
@@ -12661,6 +12727,7 @@
               "LAST_INSTANCE_ADMIN",
               "ALREADY_MEMBER",
               "MAIL_DELIVERY_FAILED",
+              "MAIL_DISABLED",
               "MFA_SIGN_IN_EXPIRED",
               "MFA_ALREADY_ENABLED",
               "MFA_NOT_ENABLED",

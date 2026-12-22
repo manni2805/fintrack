@@ -54,6 +54,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- Test mail, API (ADR 0030, S34): the administrator can send a mail to the own address and learns at once whether the mail server took it. At most 5 an hour.
 - Status of FinTrack, API (ADR 0030, ADR 0020, S34): the administrator can see how FinTrack is set up – second factor, mail server and sender, address of the instance, size of the database, last run of the savings rates – and whether the reverse proxy is missing in `TRUSTED_PROXIES`. Never a password or another secret.
 - Invitations to FinTrack, API (ADR 0010, S33, B35): the administrator can create an invitation link without the command line, with a note to recognise it and, if wanted, for one address only, sees the open ones and can withdraw them.
 - Sign-up settings, API (ADR 0010, S33): the administrator can change who may create an account – everybody, only with an invitation, or nobody – and whether an invitation to a household is enough. It works at once and is recorded. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` still count only at the first start.

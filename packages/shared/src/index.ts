@@ -307,6 +307,7 @@ export {
   renderAdminNoticeMail,
   renderHouseholdInvitationMail,
   renderPasswordResetMail,
+  renderTestMail,
 } from './mail.js';
 export type {
   AdminNoticeMailParams,
