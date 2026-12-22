@@ -12,6 +12,7 @@ import {
   type PendingPurpose,
   UserSession,
 } from '../../identity/user-session.entity.js';
+import { PushSubscription } from '../../push/push-subscription.entity.js';
 import { MfaPolicyService } from '../mfa/mfa-policy.service.js';
 import { lacksSecondFactor } from '../sign-in/next-sign-in-step.js';
 import { endSessionsOfUser } from './end-sessions.js';
@@ -189,14 +190,17 @@ export class SessionService {
     manager: EntityManager,
     changes: { passwordConfirmed?: true; mfaVerifiedAt?: Date },
   ): Promise<StartedSession> {
-    const row = await manager.findOneBy(UserSession, { id: session.id });
+    // Locked first, like every deletion of a session does before it reaches what belongs to it.
+    const row = await manager.findOne(UserSession, {
+      where: { id: session.id },
+      lock: { mode: 'pessimistic_write' },
+    });
     // Ended by a concurrent request (sign-out elsewhere): there is nothing left to continue.
     if (row === null || row.userId === null) {
       throw new ApiException(401, ErrorCode.UNAUTHENTICATED);
     }
-    await this.end(row.id, manager);
     const now = this.clock.now();
-    return this.insert(
+    const next = await this.insert(
       {
         userId: row.userId,
         authMethod: row.authMethod,
@@ -208,6 +212,10 @@ export class SessionService {
       now,
       manager,
     );
+    // The device stays signed in, so it keeps its Web Push; ending the old session deletes the rest.
+    await manager.update(PushSubscription, { sessionId: row.id }, { sessionId: next.id });
+    await this.end(row.id, manager);
+    return next;
   }
 
   async end(sessionId: string, manager?: EntityManager): Promise<void> {

@@ -49,6 +49,7 @@ describe('database migrations', () => {
       'AdminNotifications1797380000000',
       'AppInvitationNote1797390000000',
       'JobRun1797400000000',
+      'PushSubscriptions1797410000000',
     ]);
   });
 
@@ -392,8 +393,9 @@ describe('migration command', () => {
       'Applied migration AdminNotifications1797380000000',
       'Applied migration AppInvitationNote1797390000000',
       'Applied migration JobRun1797400000000',
-      'Database schema is up to date (24 migrations applied)',
-      'Reverted migration JobRun1797400000000',
+      'Applied migration PushSubscriptions1797410000000',
+      'Database schema is up to date (25 migrations applied)',
+      'Reverted migration PushSubscriptions1797410000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

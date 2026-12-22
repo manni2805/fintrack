@@ -88,15 +88,19 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD_FILE: /run/secrets/smtp_password
       SMTP_FROM: ${SMTP_FROM:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY_FILE: /run/secrets/vapid_private_key
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
     secrets:
       - db_password
       - pepper
       - smtp_password
+      - vapid_private_key
     tmpfs:
       - /tmp:uid=1000,gid=1000,mode=1777
     networks:
       - backend
-      # Egress for SMTP; PostgreSQL stays on the internal backend network.
+      # Egress for SMTP and Web Push; PostgreSQL stays on the internal backend network.
       - frontend
     depends_on:
       postgres:
@@ -146,6 +150,9 @@ secrets:
   # May be empty when the SMTP server needs no password or SMTP is not used.
   smtp_password:
     file: ./secrets/smtp_password
+  # Empty unless Web Push is used (docs/how-to/self-hosting/web-push.md).
+  vapid_private_key:
+    file: ./secrets/vapid_private_key
 
 volumes:
   postgres-data:

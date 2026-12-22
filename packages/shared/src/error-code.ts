@@ -206,6 +206,8 @@ export const ErrorCode = Object.freeze({
    * while the request waited. The user tries again in a moment.
    */
   IMAGE_BUSY: 'IMAGE_BUSY',
+  /** 409: this FinTrack has no keys for Web Push (`pushEnabled` of `GET /api/config`). */
+  PUSH_DISABLED: 'PUSH_DISABLED',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

@@ -264,6 +264,8 @@ export const CONFIG: ConfigResponse = {
   registrationMode: 'invite',
   mailEnabled: false,
   localMfa: 'optional',
+  pushEnabled: false,
+  vapidPublicKey: null,
 };
 
 /** Starts the session: answers `GET /api/config` and, unless setup is required, `GET /api/auth/me`. */

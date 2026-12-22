@@ -10,6 +10,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Web Push, database migration `PushSubscriptions1797410000000`, new file `secrets/vapid_private_key`:** the table `push_subscription`. Fast on any instance: the table is new and empty. Reverting it deletes the subscriptions. **Before you start this version, create the file, also if you do not use Web Push: `: > secrets/vapid_private_key && chmod 644 secrets/vapid_private_key`.** Docker Compose does not start without it. New optional environment variables `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (or `VAPID_PRIVATE_KEY_FILE`) and `VAPID_SUBJECT`: all or none. Without them nothing is sent to a push service ([guide](docs/how-to/self-hosting/web-push.md)).
+- **New CLI command `vapid-keys`** makes the keys for Web Push.
 - **Runs of the savings rates, database migration `JobRun1797400000000`:** the table `job_run` with the time of the last run in which nothing failed. Fast on any instance: the table is new and empty, and the next start of the API fills it. Reverting it deletes only this time. No new environment variables.
 - **Note of an invitation, database migration `AppInvitationNote1797390000000`:** a column of `app_invitation`, empty for every invitation there is. Fast on any instance. Reverting it deletes the notes and keeps the invitations. No new environment variables.
 - **Administration of users, database migration `UserAdministration1797370000000`:** two columns of `app_user`, since when an account is deactivated and when somebody signed in last. The last sign-in of existing people comes from the audit log, which goes back 180 days; whoever has not signed in since counts as never signed in until the next time. Fast on any instance. Reverting it activates every deactivated account. No new environment variables.
@@ -54,6 +56,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- Web Push in the API ([ADR 0031](docs/adr/0031-web-push.md)): new notifications go to the devices of a user through the push services of Google, Mozilla, Apple and Microsoft, encrypted for the browser and without amounts unless the user wants them. A device gets nothing any more once its session has ended or the user lost the right. `POST` and `DELETE /api/push/subscription`, `POST /api/notifications/test`, and `pushEnabled` and `vapidPublicKey` in `GET /api/config`. The switch in the app follows.
 - “You are the administrator” after the setup (ADR 0010, A08): whoever has created the first user account learns once what the role means, and can choose at once who may create an account. No migration, no new environment variables; `REGISTRATION_MODE` is still the first value.
 - Numbers and notes on the start page of the administration (ADR 0030, S30): how many user accounts there are and how many are deactivated, whether the status has a note, and a warning if the reverse proxy is missing in `TRUSTED_PROXIES`.
 - “Send me a test mail” in the status (ADR 0030, S34): the administrator learns in the app whether the mail server takes a mail.

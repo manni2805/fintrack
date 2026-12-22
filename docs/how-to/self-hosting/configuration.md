@@ -6,12 +6,12 @@ If a value is invalid, the API does not start: `docker compose logs api` lists e
 
 ## Where values go
 
-| Kind                                              | Where                                           | Example                                |
-| ------------------------------------------------- | ----------------------------------------------- | -------------------------------------- |
-| Settings                                          | `.env` (copy of `.env.example`)                 | `APP_URL=https://fintrack.example.org` |
-| Secrets: database password, pepper, SMTP password | files in `./secrets/`, passed as Docker secrets | `secrets/pepper`                       |
+| Kind                                                                        | Where                                           | Example                                |
+| --------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------- |
+| Settings                                                                    | `.env` (copy of `.env.example`)                 | `APP_URL=https://fintrack.example.org` |
+| Secrets: database password, pepper, SMTP password, private key for Web Push | files in `./secrets/`, passed as Docker secrets | `secrets/pepper`                       |
 
-Never put a secret into `.env` or `compose.yaml`: they end up in `docker inspect` output and shell histories. The API reads `X_FILE` for every variable `X`; `compose.yaml` already points `DATABASE_PASSWORD_FILE`, `PEPPER_FILE` and `SMTP_PASSWORD_FILE` at the secret files. Keep `secrets/` at mode `700` and the files at `644` (the containers' non-root users must read them).
+Never put a secret into `.env` or `compose.yaml`: they end up in `docker inspect` output and shell histories. The API reads `X_FILE` for every variable `X`; `compose.yaml` already points `DATABASE_PASSWORD_FILE`, `PEPPER_FILE`, `SMTP_PASSWORD_FILE` and `VAPID_PRIVATE_KEY_FILE` at the secret files. Keep `secrets/` at mode `700` and the files at `644` (the containers' non-root users must read them).
 
 ## Public address (`APP_URL`)
 
@@ -84,6 +84,10 @@ What changes when `SMTP_HOST` is set:
 **Check it.** Sign in as the administrator, open **Administration** → **Status and configuration** and choose **Send me a test mail**. It goes to your own address, at most 5 an hour. It fails if the mail server does not take the mail. The cause is in the log of the API (`docker compose logs api`, `errorCode`): `EAUTH` means user or password, `EDNS`, `ECONNECTION`, `ESOCKET` or `ETIMEDOUT` host, port or `SMTP_TLS_MODE`, `ETLS` a server without STARTTLS. If it succeeds and nothing arrives, look into the spam folder and the log of the mail server.
 
 To try the settings safely, point FinTrack at [Mailpit](https://mailpit.axllent.org) first: `compose.dev.yaml` starts it on `127.0.0.1:1025` (SMTP, `SMTP_TLS_MODE=none`) with a web UI on <http://localhost:8025> that catches every mail ([development guide](../../development.md)). Use addresses under `example.test` while you test.
+
+## Web Push
+
+Optional: notifications on the lock screen, through the push services of Google, Mozilla, Apple and Microsoft. [Set up Web Push](web-push.md) says how, and what leaves your server.
 
 ## Pepper and its rotation
 

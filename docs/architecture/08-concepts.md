@@ -31,7 +31,7 @@ Target OWASP ASVS 5.0 Level 2.
 
 ## Logging and privacy
 
-Structured JSON logs with a request id. No personal data, amounts, notes, tokens or passwords in logs. Notifications store a kind and parameters and are rendered in the reader's language.
+Structured JSON logs with a request id. No personal data, amounts, notes, tokens or passwords in logs. Notifications store a kind and parameters and are rendered in the reader's language. The API renders a Web Push itself, in the detail the reader chose for the lock screen ([ADR 0031](../adr/0031-web-push.md)).
 
 ## Offline
 
