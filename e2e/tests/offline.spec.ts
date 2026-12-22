@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { isKeptEndpoint, keyOf } from '../../apps/web/src/app/core/offline/offline-endpoints.ts';
 import { type Api, clientAddress, type Named } from '../support/api.ts';
 import { password } from '../support/environment.ts';
 import { expect, test } from '../support/fixtures.ts';
@@ -48,6 +49,28 @@ const kept = (page: Page) =>
     return JSON.stringify(found);
   });
 
+/**
+ * Everything the open page has read is on the device. The app stores an answer just after it shows it,
+ * so a test that leaves the page or cuts the connection at the first sight of a text can be faster.
+ */
+async function stored(page: Page) {
+  await page.waitForLoadState('networkidle');
+  const asked = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .map(({ name }) => new URL(name))
+      .map(({ pathname, search }) => pathname + search),
+  );
+  const keys = asked.filter((url) => isKeptEndpoint(url.split('?')[0] ?? '')).map(keyOf);
+  expect(keys).not.toEqual([]);
+  await expect
+    .poll(async () => {
+      const found = await kept(page);
+      return keys.filter((key) => !found.includes(`"key":${JSON.stringify(key)}`));
+    })
+    .toEqual([]);
+}
+
 async function signIn(page: Page, email: string, { t }: Texts) {
   await page.goto('/login');
   await page.getByLabel(t('auth.field.email')).fill(email);
@@ -91,6 +114,7 @@ test('without a connection the open page stays readable and saving is refused', 
   await sheet.getByLabel(t('transaction.amount')).fill(typed(1_000));
   const save = sheet.getByRole('button', { name: t('transaction.saveDeposit') });
   await expect(save).toBeEnabled();
+  await stored(page);
 
   await context.setOffline(true);
   await expect(save).toBeDisabled();
@@ -125,6 +149,7 @@ test('without a connection, pages seen before open again', async ({
   await page.goto('/');
   await installed(page);
   await expect(page.getByText(money(150_000))).toBeVisible();
+  await stored(page);
   // S02, S06 and S09, each with something that only its data shows.
   const pages = [
     ['/goals', goal.name],
@@ -134,6 +159,7 @@ test('without a connection, pages seen before open again', async ({
   for (const [url, text] of pages) {
     await page.goto(url);
     await expect(page.getByText(text).first()).toBeVisible();
+    await stored(page);
   }
 
   await context.setOffline(true);
@@ -165,6 +191,7 @@ test('with a network but without FinTrack, pages are read from the device until 
   await installed(page);
   await page.goto(`/goals/${goal.id}`);
   await expect(page.getByText(money(25_000)).first()).toBeVisible();
+  await stored(page);
 
   await reachable(context, false);
   await page.reload();
