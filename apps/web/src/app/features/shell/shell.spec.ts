@@ -85,6 +85,19 @@ describe('shell, S14 More and the start page', () => {
     expect(names('.pn-sidebar')).toEqual(['Savings goals']);
   });
 
+  it('S14 shows the initials of the user, which are decorative', async () => {
+    const { root } = await openSignedIn('/more');
+    const avatar = root.querySelector('ft-more-page pn-list-row pn-avatar');
+    expect(textOf(avatar)).toBe('TU');
+    expect(avatar?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('shows the initials of the user on the profile entry of the sidebar', async () => {
+    const { root } = await openSignedIn('/more');
+    const entry = root.querySelector('.pn-sidebar button[aria-label="Profile"]');
+    expect(textOf(entry?.querySelector('pn-avatar'))).toBe('TU');
+  });
+
   describe('the tab “Tax exemption”', () => {
     const tabs = (root: HTMLElement) =>
       [...root.querySelectorAll('.pn-tabbar button')].map((tab) => textOf(tab));
@@ -209,7 +222,7 @@ describe('shell, S14 More and the start page', () => {
     const row = [...root.querySelectorAll('pn-list-row')].find(
       (r) => textOf(r.querySelector('.pn-row-title')) === 'Household',
     );
-    expect(textOf(row?.querySelector('.pn-row-sub'))).toBe('Wir zwei');
+    expect(textOf(row?.querySelector('.pn-row-value'))).toBe('Wir zwei');
   });
 
   describe('household switcher in the sidebar (B17)', () => {

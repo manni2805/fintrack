@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { PnAvatar } from '@manni2805/pane/avatar';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
+import { bankInitials } from '../../building-blocks/bank-logo/bank-logo';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { SessionService } from '../../core/auth/session.service';
 import { HouseholdsService } from '../../core/households/households.service';
@@ -15,7 +17,15 @@ import { NotificationBell } from '../notifications/notification-bell';
  */
 @Component({
   selector: 'ft-more-page',
-  imports: [NotificationBell, PageHeader, PnIconGroup, PnList, PnListRow, TranslocoDirective],
+  imports: [
+    NotificationBell,
+    PageHeader,
+    PnAvatar,
+    PnIconGroup,
+    PnList,
+    PnListRow,
+    TranslocoDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
@@ -28,22 +38,19 @@ import { NotificationBell } from '../notifications/notification-bell';
         @if (session.user(); as user) {
           <pn-list>
             <pn-list-row
-              icon="user"
               [title]="user.name"
               [subtitle]="user.email"
               chevron
               (click)="go('/profile')"
-            />
+            >
+              <pn-avatar pnIcon size="sm" [initials]="initials(user.name)" />
+            </pn-list-row>
           </pn-list>
         }
         <pn-list [header]="t('more.manage')">
-          <pn-list-row
-            icon="home"
-            [title]="t('nav.household')"
-            [subtitle]="activeName() ?? t('household.privateName')"
-            chevron
-            (click)="go('/household')"
-          />
+          <pn-list-row icon="home" [title]="t('nav.household')" chevron (click)="go('/household')">
+            <span pnValue>{{ activeName() ?? t('household.privateName') }}</span>
+          </pn-list-row>
           @if (session.user()?.isInstanceAdmin) {
             <pn-list-row icon="sliders" [title]="t('admin.title')" chevron (click)="go('/admin')" />
           }
@@ -64,6 +71,7 @@ export class MorePage {
   protected readonly session = inject(SessionService);
   private readonly households = inject(HouseholdsService);
   private readonly router = inject(Router);
+  protected readonly initials = bankInitials;
   /** The active household's own name; `null` for the untouched private household. */
   protected readonly activeName = computed(() => this.households.active()?.name ?? null);
 
