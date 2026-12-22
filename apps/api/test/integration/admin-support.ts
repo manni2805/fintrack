@@ -18,6 +18,13 @@ import {
   withSession,
 } from './support.js';
 
+/** A request to the administration. */
+export interface AdminCall {
+  method: 'get' | 'patch' | 'post' | 'delete';
+  path: string;
+  body?: Record<string, unknown>;
+}
+
 /** An instance with its administrator, signed in, for the tests of `/api/admin`. */
 export class AdminTestApp {
   readonly clock = new TestClock(new Date('2026-12-22T09:00:00.000Z'));
@@ -55,6 +62,14 @@ export class AdminTestApp {
 
   signIn(user: SeededUser): Promise<BrowserSession> {
     return signIn(this.server, user, this.ip());
+  }
+
+  /** Any request to the administration, as the administrator or in another session. */
+  async call(
+    { method, path, body }: AdminCall,
+    session: BrowserSession = this.session,
+  ): Promise<Response> {
+    return request(this.server)[method](path).set(withSession(session)).send(body);
   }
 
   /** `POST /api/admin/users/:userId/<action>` as the administrator, or in another session. */

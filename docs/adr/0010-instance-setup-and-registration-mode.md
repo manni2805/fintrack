@@ -30,7 +30,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 
 **Registration mode**
 
-- `instance_settings.registration_mode` is `open`, `invite` or `closed`, stored in the database. On the first start it is taken from `REGISTRATION_MODE` (default `invite`); later changes happen in the database (admin screens come later), the variable then has no effect.
+- `instance_settings.registration_mode` is `open`, `invite` or `closed`, stored in the database. On the first start it is taken from `REGISTRATION_MODE` (default `invite`); afterwards the administrator changes it (`PATCH /api/admin/registration`), the variable then has no effect.
 - `open`: anyone can sign up (A02).
 - `invite`: sign-up only with an **app invitation** created by the instance admin, or with a household invitation while `household_invite_signup` is on (below). The invitation link opens A05.
 - `closed`: no sign-up, except with a household invitation while `household_invite_signup` is on.
@@ -47,7 +47,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 
 **New accounts through household invitations**
 
-- `instance_settings.household_invite_signup` (boolean) is taken on the first start from `HOUSEHOLD_INVITE_SIGNUP` (`true` / `false`, default `false`), stored in the database like the registration mode and later switched in the admin screens; the variable then has no effect.
+- `instance_settings.household_invite_signup` (boolean) is taken on the first start from `HOUSEHOLD_INVITE_SIGNUP` (`true` / `false`, default `false`), stored in the database like the registration mode and later switched by the administrator in the same way; the variable then has no effect.
 - It matters only in `invite` and `closed` mode (in `open` mode anyone can sign up anyway):
   - `false`: a household invitation can only be accepted by an existing account. A05 asks a signed-out visitor to sign in and offers no sign-up.
   - `true`: the invitation also allows creating a new account during acceptance; the account joins the household right away.
@@ -56,7 +56,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 ### Implementation (authentication API, part 2, 2026-12-10)
 
 - `POST /api/auth/register` implements `open` and `invite` with app invitations; household invitations have a seam in the sign-up (`SignUpGrant`) and arrive with the households API. In `closed` mode an app invitation does not allow sign-up either (the rule above names only household invitations as the exception); `POST /api/invitations/preview` then reports `signupAllowed: false`. Before the setup no sign-up is possible in any mode (`403 REGISTRATION_CLOSED`, checked again under the lock of `instance_settings` that the setup takes), so the first account is always the instance admin created on A00.
-- App invitations are created with the CLI for now: `docker compose exec api node dist/cli.js invite [--email <address>]`; the admin endpoints and screens come later. The CLI warns when the mode is not `invite`.
+- App invitations are created with the CLI ([in the app since 2026-12-22](#addition-app-invitations-of-the-administrator-2026-12-22)): `docker compose exec api node dist/cli.js invite [--email <address>]`. The CLI warns when the mode is not `invite`.
 - An address bound to an app invitation is compared like the sign-in address (trimmed, NFC, `citext`); a mismatch answers `403 INVITATION_EMAIL_MISMATCH` and leaves the invitation usable. The address is never returned by the preview nor written to the audit log.
 - No CLI command to make further instance admins: neither this ADR nor `CLAUDE.md` asks for one (the data model mentions it); it stays open until admin screens are planned. Answered on 2026-12-22: there is exactly one administrator, and `make-admin <email>` moves the role in an emergency ([ADR 0030](0030-instance-administration.md)).
 
@@ -72,11 +72,25 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 - Only this yes/no is given, not the two settings, and only to household admins. It stays out of the public `GET /api/config`: there a signed-out visitor sees the registration mode but not `household_invite_signup`, and would learn that a household link is a way in. For household admins it is nothing new, because they can preview a link of their own.
 - The web app shows a hint in B20 and next to a finished link when the value is `false`. A missing value shows no hint and never blocks the invitation; the server decides at the sign-up.
 
+### Addition: app invitations of the administrator (2026-12-22)
+
+- `POST /api/admin/invitations` creates the same kind of invitation as the CLI: 7 days, single use, optionally bound to an address, the link only in the answer. It works in every mode. The administrator can add a **note** to recognise it, which nobody else ever sees.
+- `GET /api/admin/invitations` lists the open ones, those of the CLI too, without a link: only its hash is stored.
+- `DELETE /api/admin/invitations/:invitationId` withdraws an open one, in every mode. Withdrawing and signing up are conditional updates of the same row, so at the same moment exactly one of them succeeds. If the sign-up wins, the administrator gets `404`.
+- An address that has an account already is not reported at the creation. The sign-up says so to the person.
+
+### Addition: changing the settings (2026-12-22)
+
+- `GET` and `PATCH /api/admin/registration` read and change the mode and `household_invite_signup`, for the administrator only and without a password ([ADR 0030](0030-instance-administration.md)). `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` count only at the first start.
+- Changing the mode ends no invitation. In `closed` an app invitation gives no account; if it is still valid when the mode changes back, it works again.
+- Every change is recorded with the old and the new value (`admin.registration.updated`).
+- The checks of a sign-up come before the password is hashed, which takes a while. Its transaction therefore reads the mode and the switch again, under the lock of `instance_settings` it takes anyway. A sign-up that was let in does not finish after the way was closed (`403 REGISTRATION_CLOSED`), and its invitation stays usable.
+
 ### Consequences
 
 - Good: zero-friction setup in a home lab; the default `invite` keeps an instance reachable from the internet closed to strangers.
 - Bad: the setup race above; mitigated only by documentation (and by the default that a fresh instance is usually reachable only from the LAN).
-- Bad: changing the mode or `household_invite_signup` needs an admin screen or SQL until the admin screens exist.
+- Bad: the variables look as if they could be changed later. The configuration guide says that they cannot.
 - Bad: an invitation link that is not bound to an e-mail works for whoever gets it; it is single use and expires after 7 days.
 
 ## More information

@@ -29,6 +29,7 @@ export type AuditAction =
   | 'auth.session.ended'
   | 'auth.session.endedOthers'
   | 'invitation.app.created'
+  | 'invitation.app.revoked'
   | 'household.created'
   | 'household.updated'
   | 'household.dissolved'
@@ -47,6 +48,7 @@ export type AuditAction =
   | 'admin.user.deactivated'
   | 'admin.user.activated'
   | 'admin.proof.failed'
+  | 'admin.registration.updated'
   | 'rateLimit.exceeded';
 
 /** What an audit event is about (`audit_event.target_type`). */
@@ -62,6 +64,14 @@ export type AuditTargetType =
 export type SignInFailure =
   'unknown_account' | 'wrong_password' | 'unknown_pepper' | 'no_password' | 'deactivated';
 
+type AuditValue = string | number | boolean | null;
+
+/** A setting before and after a change. */
+export interface AuditChange {
+  from: AuditValue;
+  to: AuditValue;
+}
+
 export interface AuditEntry {
   action: AuditAction;
   actorUserId?: string | null;
@@ -71,7 +81,7 @@ export interface AuditEntry {
    * Plain facts only: never a password, hash, token, one-time or recovery code, e-mail address, amount or note (data model:
    * audit_event). The client address is allowed (ADR 0020).
    */
-  meta?: Readonly<Record<string, string | number | boolean | null>>;
+  meta?: Readonly<Record<string, AuditValue | AuditChange>>;
 }
 
 /**

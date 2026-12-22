@@ -198,8 +198,9 @@ describe('removing an account', () => {
     await invite(shared, user);
     const { id: appInvitation } = await createAppInvitation(app);
     await dataSource.query(
-      'UPDATE app_invitation SET created_by = $2, accepted_by = $2, accepted_at = now() WHERE id = $1',
-      [appInvitation, user.id],
+      `UPDATE app_invitation
+          SET note = $3, created_by = $2, accepted_by = $2, accepted_at = now() WHERE id = $1`,
+      [appInvitation, user.id, `Name goes-${counter}`],
     );
     expect(await tablesWith(user.id)).toEqual(
       expect.arrayContaining([

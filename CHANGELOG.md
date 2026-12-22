@@ -10,6 +10,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Note of an invitation, database migration `AppInvitationNote1797390000000`:** a column of `app_invitation`, empty for every invitation there is. Fast on any instance. Reverting it deletes the notes and keeps the invitations. No new environment variables.
 - **Administration of users, database migration `UserAdministration1797370000000`:** two columns of `app_user`, since when an account is deactivated and when somebody signed in last. The last sign-in of existing people comes from the audit log, which goes back 180 days; whoever has not signed in since counts as never signed in until the next time. Fast on any instance. Reverting it activates every deactivated account. No new environment variables.
 - **Notifications of the administration, database migration `AdminNotifications1797380000000`:** the notifications may now be of the kind `admin`, which belongs to no household. Fast on any instance: only constraints of `notification` change. Reverting it deletes these notifications. No new environment variables.
 - **One administrator, database migration `SingleAdministrator1797360000000`:** a FinTrack now has exactly one administrator, and the database makes sure of it. The person who did the setup keeps the role. If you marked further users as administrators in the database yourself, the oldest account keeps the role and the others lose it. Fast on any instance. If nobody has the role, the migration stops, changes nothing and says what to do ([guide](docs/how-to/self-hosting/administrator-is-gone.md)). Reverting it is possible. No new environment variables.
@@ -52,6 +53,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- Invitations to FinTrack, API (ADR 0010, S33, B35): the administrator can create an invitation link without the command line, with a note to recognise it and, if wanted, for one address only, sees the open ones and can withdraw them.
+- Sign-up settings, API (ADR 0010, S33): the administrator can change who may create an account – everybody, only with an invitation, or nobody – and whether an invitation to a household is enough. It works at once and is recorded. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` still count only at the first start.
 - Users of the instance, API (ADR 0030, S31, S32): the administrator can list every account and see one – name, e-mail address, creation, last sign-in, second factor, number of sessions and of households, and nothing about money.
 - Deactivate a user, API (ADR 0030, S32): the administrator can keep an account from being used and activate it again. Its data and memberships stay, but every session ends, no reset link works, the open household invitations the person sent are revoked, and the sign-in says that the account is deactivated – only after the right password. If nobody else active manages a shared household, the longest-standing active member becomes a manager as well; somebody who is activated becomes one where no active manager is. The administrator can also sign somebody out on every device. In the CLI, `reset-link` refuses a deactivated account and `make-admin` activates it.
 - Password link and second factor, API (ADR 0030, B34, S32): the administrator can create a link that lets somebody set a new password, and remove the second factor of somebody who lost it. Both need the password of the administrator and, with a second factor, a code. The person is told in the app and, with SMTP, by mail, and both are recorded. Whoever may do both could sign in as that person; the [guide](docs/how-to/self-hosting/two-factor-sign-in.md#a-user-lost-the-phone) says so.
@@ -186,6 +189,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- A sign-up reads the registration mode again before it creates the account (ADR 0010). One that had begun before new accounts were switched off could still finish afterwards.
 - Changing the own second factor (turn it off, new recovery codes, new authenticator) looks at the session and the password again before it changes anything (ADR 0024, ADR 0030). A session that was ended elsewhere, or a password that was changed, in the moment the old password was checked could still do it before.
 - **Profile:** the warning about few recovery codes no longer touches the list above it, and “Last used today” is written with a small letter in the list of active sessions.
 - Signing out without a connection failed in the installed app, because its service worker answers `504` then; the session now ends on the device as the dialog says.

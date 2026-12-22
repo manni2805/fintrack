@@ -14,6 +14,10 @@ export class AppInvitation {
   @Column('citext', { nullable: true })
   email!: string | null;
 
+  /** For the administrator only: never in a log, a link or the preview (B35). */
+  @Column('text', { nullable: true })
+  note!: string | null;
+
   @Column('bytea')
   tokenHash!: Buffer;
 
