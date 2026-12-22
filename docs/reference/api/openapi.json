@@ -8331,6 +8331,94 @@
           "admin"
         ]
       }
+    },
+    "/api/admin/audit-events": {
+      "get": {
+        "description": "30 per page; new events do not move the pages. Only the actions in `action`; events of households, shared data and exports are never listed. Events are kept for 180 days. Reading is not recorded.",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "group",
+            "required": false,
+            "in": "query",
+            "description": "Only the events of this group. Without it all of them.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "signIn",
+                "failed",
+                "signUp",
+                "administration"
+              ]
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "description": "Only events that this user did or that are about them. An unknown id has an empty list.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`nextCursor` of the page before, with the same filters. Without it the newest entries.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLogPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The events of sign-in, accounts and administration, newest first, one page",
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -12496,6 +12584,183 @@
         "required": [
           "link",
           "expiresAt"
+        ]
+      },
+      "AdminLogPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "`null` for an account that no longer exists."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AdminLogModeChangeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite",
+              "closed"
+            ]
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite",
+              "closed"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "AdminLogSwitchChangeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "boolean"
+          },
+          "to": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "AdminLogChangesDto": {
+        "type": "object",
+        "properties": {
+          "registrationMode": {
+            "$ref": "#/components/schemas/AdminLogModeChangeDto"
+          },
+          "householdInviteSignup": {
+            "$ref": "#/components/schemas/AdminLogSwitchChangeDto"
+          }
+        }
+      },
+      "AdminLogEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "auth.signIn.succeeded",
+              "auth.signIn.failed",
+              "auth.mfa.failed",
+              "auth.signUp",
+              "setup.completed",
+              "auth.account.deleted",
+              "admin.user.deactivated",
+              "admin.user.activated",
+              "auth.password.resetLinkCreated",
+              "auth.mfa.reset",
+              "auth.session.ended",
+              "admin.registration.updated",
+              "invitation.app.created",
+              "invitation.app.revoked",
+              "admin.role.transferred",
+              "admin.mail.tested"
+            ]
+          },
+          "subject": {
+            "nullable": true,
+            "description": "The account the event is about. `null` if it is about none, for a failed sign-in without an account, and if only the actor was recorded and is deleted.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminLogPersonDto"
+              }
+            ]
+          },
+          "actor": {
+            "nullable": true,
+            "description": "Who did it. `null` for the command line, for a failed attempt, and for an account that is deleted.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminLogPersonDto"
+              }
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "cli",
+              "admin"
+            ],
+            "nullable": true,
+            "description": "The command line or the administrator, if that was recorded."
+          },
+          "ip": {
+            "type": "string",
+            "nullable": true,
+            "description": "The client address, if it was recorded."
+          },
+          "changes": {
+            "nullable": true,
+            "description": "Only for `admin.registration.updated`: the settings that changed.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminLogChangesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "action",
+          "subject",
+          "actor",
+          "origin",
+          "ip",
+          "changes"
+        ]
+      },
+      "AdminLogPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLogEntryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "`cursor` of the next page; `null` at the end."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
         ]
       },
       "ProblemDetails": {
