@@ -35,6 +35,7 @@ import { HouseholdsService } from '../../core/households/households.service';
 import type { Message } from '../../core/api/error-message';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
+import { NotificationBell } from '../notifications/notification-bell';
 import { BookingActions } from './booking-actions';
 import { BookingLink } from './booking-link';
 import { BookingSheet } from './booking-sheet';
@@ -58,6 +59,7 @@ interface BookingParts {
   imports: [
     BookingSheet,
     LoadProblem,
+    NotificationBell,
     OfflineBanner,
     PageHeader,
     PnAmount,
@@ -88,11 +90,13 @@ interface BookingParts {
             : 'transaction.one'
         );
       <ft-page-header [title]="title" (navigate)="leave()">
-        @if (menuItems().length > 0) {
-          <pn-icon-group pnTrailing [label]="t('common.moreActions')">
+        <pn-icon-group pnTrailing [label]="t('transaction.one')">
+          <ft-notification-bell />
+          @if (menuItems().length > 0) {
             <pn-tooltip side="start" [label]="t('common.moreActions')">
               <button
                 pnIconButton
+                variant="plain"
                 icon="more"
                 [label]="t('common.moreActions')"
                 [pnMenuTrigger]="menu"
@@ -100,8 +104,8 @@ interface BookingParts {
               <!-- Only with its trigger: without one Pane shows a menu in place. -->
               <pn-menu #menu [label]="title" [items]="menuItems()" />
             </pn-tooltip>
-          </pn-icon-group>
-        }
+          }
+        </pn-icon-group>
       </ft-page-header>
       <pn-dialog
         [title]="t('transaction.delete.refused')"
