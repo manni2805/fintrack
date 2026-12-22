@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { PnToast } from '@manni2805/pane/toast';
-import { ApiError, SessionOverError } from '../../core/api/api-error';
+import { ApiError, SessionOverError, isUnanswered } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { HouseholdsService } from '../../core/households/households.service';
 
@@ -20,7 +20,7 @@ export const sheetError = (error: unknown): Message =>
  * the e-mail could not be sent and nothing was changed; other errors as `sheetError`.
  */
 export const invitationError = (error: unknown): Message =>
-  error instanceof ApiError && error.status === 503
+  error instanceof ApiError && error.status === 503 && !isUnanswered(error)
     ? { key: 'household.invite.sendFailed', params: {} }
     : sheetError(error);
 
@@ -50,7 +50,7 @@ export class HouseholdFeedback {
     if (isGone(error)) return this.gone();
     const t = (key: string, params?: Record<string, unknown>) =>
       this.transloco.translate(key, params);
-    if (error instanceof ApiError && error.status === 0) {
+    if (isUnanswered(error)) {
       this.toast.show(t('offline.sheetHint'), { tone: 'warning' });
     } else if (error instanceof ApiError && error.status === 403) {
       this.toast.show(t('error.forbidden'), { tone: 'danger' });

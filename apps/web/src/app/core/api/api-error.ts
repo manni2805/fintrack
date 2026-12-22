@@ -39,6 +39,17 @@ export class SessionOverError extends ApiError {
 export const hasErrorCode = (error: unknown, code: ErrorCode): boolean =>
   error instanceof ApiError && error.code === code;
 
+/** What a proxy says in place of a FinTrack that is not running, and Angular's service worker offline. */
+const PROXY_STATUSES = new Set([502, 503, 504]);
+
+/**
+ * Whether FinTrack has not answered at all: there is no connection, or only a proxy has answered. An
+ * error of the API itself, whatever its status, has a code.
+ */
+export const isUnanswered = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  (error.status === 0 || (error.code === null && PROXY_STATUSES.has(error.status)));
+
 /** Turns what an HTTP call threw into an `ApiError`; an `ApiError` passes through unchanged. */
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
