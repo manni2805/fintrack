@@ -36,14 +36,14 @@ Which notifications are made, when and for whom; how are they kept from repeatin
 
 **`exemption80` is now written** (tax exemption API part 2, [ADR 0027](0027-tax-exemption-screens-and-first-scope.md) point 7): when a new, edited or restored usage or a lower order amount takes an order from below 80 % used to 80 % or more (`used × 100 ≥ amount × 80`, in integers). Staying above writes nothing; dropping below and reaching 80 % again writes a new one, so every crossing is a subject of its own (a new id), like a change of a membership. It goes to the managing user, the member of the private household that holds the order, even though they made the change: the notification is the point, not news about someone else. Params: tax year, bank key or own bank name, the names of the holder's persons and the percent rounded down; target the order. Deleting an order deletes its notifications. The test notification and Web Push come later. **`householdActivity` reports memberships only** (owner decision): someone joins, leaves or is removed, or a role or “Can edit” changes; no bookings and no amounts. A choice per household between “memberships only” and “memberships and transactions” is in the owner’s backlog for the next UI update.
 
-**The administration** (added on 2026-12-22, [ADR 0030](0030-instance-administration.md)). The kind `admin` tells a person what the administrator of the instance did with their account: `passwordLinkCreated` (somebody could now set a new password) and `secondFactorReset`. It differs from the other kinds, because it protects the account and is not about a household:
+**The administration** (added on 2026-12-22, [ADR 0030](0030-instance-administration.md)). The kind `admin` tells a person what the administrator of the instance did with their account: `passwordLinkCreated` (somebody could now set a new password) and `secondFactorReset`. It also tells the two people concerned that the role of the administrator moved: `roleReceived` to the new one and `roleLost` to the previous one, who reads it at the next sign-in after `make-admin`. It differs from the other kinds, because it protects the account and is not about a household:
 
 - it has no household: `householdId` is null exactly for this kind, which a check constraint enforces. No right and no membership is needed to read it, and it goes with the account;
 - it cannot be turned off, so it is not in the settings (S19);
 - `params` is `{ event }`, without the name of the administrator; `target` is empty;
 - it is made in the transaction of the change, and every change is a subject of its own.
 
-Whoever signs in as the person could mark it as read, so with SMTP a mail goes to the person as well.
+Whoever signs in as the person could mark it as read, so with SMTP a mail goes to the person as well. Not about the role: it opens nobody's account.
 
 **Household activity.** It is made in the transaction of the change, under the household lock, after the change, and goes to every member who has it switched on – no area is needed (`members.read`), and only while they are a member, by the foreign key below – except the user who made the change:
 

@@ -11067,7 +11067,9 @@
             "type": "string",
             "enum": [
               "passwordLinkCreated",
-              "secondFactorReset"
+              "secondFactorReset",
+              "roleReceived",
+              "roleLost"
             ],
             "description": "admin: what the administrator of this instance did with the account of the reader."
           }

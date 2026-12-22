@@ -167,12 +167,19 @@ export async function runCli(
     }
     const userId = await userIdOf(command.email, dataSource);
     if (command.name === 'make-admin') {
+      const notifications = new NotificationsService(context.clock);
       const memberships = new MembershipEnding(
         new InvitationRevocation(audit, context.clock),
         audit,
-        new NotificationsService(context.clock),
+        notifications,
       );
-      const role = new AdministratorRole(dataSource, memberships, audit, context.clock);
+      const role = new AdministratorRole(
+        dataSource,
+        memberships,
+        notifications,
+        audit,
+        context.clock,
+      );
       return await makeAdmin(userId, role, io);
     }
     if (userId === null) {

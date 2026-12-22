@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ADMIN_NOTIFICATION_EVENTS,
   LANGUAGES,
   MAIL_TEXTS,
   mailSafeText,
@@ -73,9 +72,12 @@ describe('renderAdminNoticeMail (ADR 0030)', () => {
     expect(mail.body).not.toMatch(/https?:|\{\w+\}/);
   });
 
-  it('has both languages for every event', () => {
+  it('has both languages for what opens the way into an account, and for nothing else', () => {
     for (const language of LANGUAGES) {
-      expect(Object.keys(MAIL_TEXTS[language].adminNotice)).toEqual([...ADMIN_NOTIFICATION_EVENTS]);
+      expect(Object.keys(MAIL_TEXTS[language].adminNotice)).toEqual([
+        'passwordLinkCreated',
+        'secondFactorReset',
+      ]);
     }
   });
 });

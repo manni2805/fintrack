@@ -4,6 +4,7 @@ import type { AuditEntry, AuditService } from '../audit/audit.service.js';
 import { endSessionsOfUser } from '../auth/session/end-sessions.js';
 import type { Clock } from '../common/clock.js';
 import type { MembershipEnding } from '../households/membership-ending.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 
 export type OperatorTransfer =
   | { result: 'notSetUp' | 'unknownAccount' | 'alreadyAdministrator' }
@@ -30,6 +31,7 @@ export class AdministratorRole {
   constructor(
     private readonly dataSource: DataSource,
     private readonly memberships: MembershipEnding,
+    private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly clock: Clock,
   ) {}
@@ -92,13 +94,15 @@ export class AdministratorRole {
   /**
    * The change itself, the same for everybody who may make it. The caller's transaction holds the
    * lock of the instance settings and of both users, and has checked that `from` has the role. One
-   * statement, so there is no moment with two administrators or none.
+   * statement, so there is no moment with two administrators or none. Both are told in the app.
    */
-  async moveIn(manager: EntityManager, { to, actorUserId, meta }: RoleChange): Promise<void> {
+  async moveIn(manager: EntityManager, { from, to, actorUserId, meta }: RoleChange): Promise<void> {
     await manager.query(
       'UPDATE instance_settings SET admin_user_id = $1, updated_at = $2, updated_by = $3 WHERE id = 1',
       [to, this.clock.now(), actorUserId],
     );
+    await this.notifications.adminActivity(manager, to, 'roleReceived');
+    await this.notifications.adminActivity(manager, from, 'roleLost');
     await this.audit.record(
       {
         action: 'admin.role.transferred',

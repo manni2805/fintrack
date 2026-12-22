@@ -39,12 +39,11 @@ Chosen: exactly one administrator as a reference in `instance_settings` (option 
 - The role is read from the database on every request and is never kept in the session. Whoever loses it loses it at once, and whoever gets it needs no new sign-in. One function answers the question for everybody (`isAdministrator`). `user.isInstanceAdmin` in `GET /api/auth/me` only controls what the app shows.
 - `@AdminOnly()` protects a controller below `/api/admin`: `401` without a session, `403 FORBIDDEN` for everybody else, `Cache-Control: no-store` on what it lets through and what it refuses. A test walks all routes and fails if one below `/api/admin` lacks it.
 - The administrator cannot delete the own account before the role has moved (`409 LAST_INSTANCE_ADMIN`).
-- `make-admin <email>` in the CLI is the emergency exit when nobody can get in as the administrator any more. It moves the role in one transaction, ends every session of the previous administrator and records `admin.role.transferred`. Access to the container is the authentication, as for the other commands. It accepts an account without a second factor and recommends one: in an emergency a strict rule would only lead to SQL.
+- `make-admin <email>` in the CLI is the emergency exit when nobody can get in as the administrator any more. It moves the role in one transaction, ends every session of the previous administrator and records `admin.role.transferred`. Access to the container is the authentication, as for the other commands. Both people are notified in the app; the previous one reads it at the next sign-in. It accepts an account without a second factor and recommends one: in an emergency a strict rule would only lead to SQL.
 
 **Follows**
 
 - The transfer in the app always needs the current password **and** a code. The target must be active and have a second factor. One transaction moves the role, so there is never a moment with two administrators or none. The previous administrator gets a new session; the new one needs none.
-- After `make-admin` both people are notified.
 
 ### The proof
 

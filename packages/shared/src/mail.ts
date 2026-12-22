@@ -31,14 +31,20 @@ export interface HouseholdInvitationMailParams {
   days: number;
 }
 
+/** What the administrator did that opens the way into an account: only this is mailed as well. */
+export type AdminNoticeEvent = Extract<
+  AdminNotificationEvent,
+  'passwordLinkCreated' | 'secondFactorReset'
+>;
+
 /** What the administrator of the instance did (ADR 0030): no link and no name. */
 export interface AdminNoticeMailParams {
-  event: AdminNotificationEvent;
+  event: AdminNoticeEvent;
   at: Date;
 }
 
 interface LanguageTexts {
-  adminNotice: Readonly<Record<AdminNotificationEvent, MailTemplate>>;
+  adminNotice: Readonly<Record<AdminNoticeEvent, MailTemplate>>;
   passwordReset: MailTemplate;
   householdInvitation: MailTemplate;
   someone: string;

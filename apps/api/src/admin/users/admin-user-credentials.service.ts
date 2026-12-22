@@ -1,4 +1,4 @@
-import { type AdminNotificationEvent, ErrorCode } from '@fintrack/shared';
+import { type AdminNoticeEvent, ErrorCode } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { SecondFactorReset } from '../../auth/mfa/second-factor-reset.service.js';
@@ -22,7 +22,7 @@ import {
 
 interface CredentialsChange<T> {
   name: ProvenAction;
-  event: AdminNotificationEvent;
+  event: AdminNoticeEvent;
   /** Throws if the change cannot succeed for this account. */
   assertPossible(userId: string, manager: EntityManager): Promise<void>;
   apply(manager: EntityManager): Promise<T>;

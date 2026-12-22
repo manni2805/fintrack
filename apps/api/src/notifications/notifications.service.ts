@@ -245,9 +245,10 @@ export class NotificationsService {
   }
 
   /**
-   * `admin`: what the administrator of the instance did with this account (ADR 0030). It needs no
-   * household and no right and cannot be turned off, because it protects the person: somebody could
-   * now sign in as them. It does not say who the administrator is. Call it in the transaction of
+   * `admin`: what the administrator of the instance did with this account, or that the user got or
+   * lost this role (ADR 0030). It needs no household and no right and cannot be turned off, because
+   * it protects the person: somebody could now sign in as them. It does not say who the
+   * administrator is. Call it in the transaction of
    * the change; every change is told, also the same one twice on a day.
    */
   async adminActivity(

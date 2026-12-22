@@ -1060,6 +1060,14 @@
       "secondFactorReset": {
         "title": "Zweiter Faktor zurückgesetzt",
         "body": "Der Administrator hat deine Zwei-Faktor-Anmeldung zurückgesetzt. Richte sie in deinem Profil neu ein."
+      },
+      "roleReceived": {
+        "title": "Du bist jetzt Administrator",
+        "body": "Die Administration steht jetzt in deinem Menü."
+      },
+      "roleLost": {
+        "title": "Administrator gewechselt",
+        "body": "Du bist nicht mehr Administrator dieses FinTrack."
       }
     },
     "unknown": {
