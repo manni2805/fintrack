@@ -38,7 +38,7 @@ import { StepErrors } from '../mfa/step-errors';
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
       }
-      <p class="t-body">{{ t(recovery() ? 'auth.code.recovery' : 'auth.code.app') }}</p>
+      <p class="t-body ft-muted">{{ t(recovery() ? 'auth.code.recovery' : 'auth.code.app') }}</p>
       <form class="ft-form" novalidate (submit)="send($event)">
         <ft-mfa-limited [message]="errors.limited()" [recoveryHelps]="!recovery()" />
         <ft-mfa-code-field

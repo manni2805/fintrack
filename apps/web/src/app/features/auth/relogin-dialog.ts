@@ -57,7 +57,7 @@ import type { ReloginCodeStep } from './relogin-code-step';
         >
           <ng-container #codeHost />
           @if (!relogin.needsCode()) {
-            <p class="t-body">{{ t('auth.relogin.body') }}</p>
+            <p class="t-subhead ft-muted">{{ t('auth.relogin.body') }}</p>
             <pn-text-field
               name="email"
               type="email"

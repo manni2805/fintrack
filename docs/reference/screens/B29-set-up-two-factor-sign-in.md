@@ -14,7 +14,7 @@ Turn on two-factor sign-in: connect an authenticator app and keep the recovery c
 2. **Authenticator app** – the key in groups of four with “Copy key” on a card, the QR code, then the field “6-digit code”. The order depends on the width:
    - Below 840 px, where the authenticator app is usually on the same phone: “Copy the key and add it to your authenticator app as a new account.”, the card, then “Show QR code” (`plain`, chevron, closed at first; open: “Hide QR code”), then the field, which is visible without scrolling at 390 × 844.
    - From 840 px: “Scan the QR code with your authenticator app.”, the QR code, “Or enter this key by hand”, the card, then the field.
-3. **Recovery codes** – the ten codes, shown once, on a card in two columns that are read row by row (one column where two do not fit; a code never breaks), with “Copy” and “Download”, and the note “Keep these codes outside your phone, for example on paper or in a password manager. Without them you cannot sign in if you lose the phone. Each code works once, and FinTrack shows them only now.”
+3. **Recovery codes** – the ten codes, shown once, on a card in two columns that are read row by row (together in the middle of the card; one column where two do not fit; a code never breaks), with “Copy” and “Download”, and the note “Keep these codes outside your phone, for example on paper or in a password manager. Without them you cannot sign in if you lose the phone. Each code works once, and FinTrack shows them only now.”
 
 ## Action
 
