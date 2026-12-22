@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { SwPush } from '@angular/service-worker';
 import type {
   NotificationInfo,
   NotificationListResponse,
@@ -23,7 +24,8 @@ export const NOTIFICATIONS_URL = '/notifications';
  * The signed-in user's notifications of all households (S18) and the unread count of the bell
  * (`GET /api/notifications`, ADR 0026). The list is read when a session starts, after a switch of
  * the household, when the app returns to the foreground (as often as `ForegroundRefresh` reads the
- * rights) and after S18 changed something; there is no polling timer. A read is quiet while signed
+ * rights), when a Web Push arrives while the app is open (ADR 0031) and after S18 changed something;
+ * there is no polling timer. A read is quiet while signed
  * out, and only the answer of the last read counts. Nothing is kept beyond the session.
  */
 @Injectable({ providedIn: 'root' })
@@ -62,8 +64,13 @@ export class NotificationsService {
     });
     readAgain(() => void this.refresh());
     const returned = inject(ForegroundRefresh).returned.subscribe(() => void this.refresh());
+    // Whatever the message says, there may be something new.
+    const pushed = inject(SwPush, { optional: true })?.messages.subscribe(() => {
+      if (this.session.user() && this.online()) void this.load();
+    });
     inject(DestroyRef).onDestroy(() => {
       ended.unsubscribe();
+      pushed?.unsubscribe();
       returned.unsubscribe();
     });
   }
