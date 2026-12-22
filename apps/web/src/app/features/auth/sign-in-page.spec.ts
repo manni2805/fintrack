@@ -20,6 +20,7 @@ import {
   typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
+import { LanguageService } from '../../i18n/language.service';
 
 describe('signing in: A03 sign-in, A04 forgot password', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
@@ -77,6 +78,59 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
       expect(textOf(fieldOf(root, 'email'))).toContain('Fill in this field.');
       expect(textOf(fieldOf(root, 'password'))).toContain('Fill in this field.');
       expect(document.activeElement).toBe(root.querySelector('input[name="email"]'));
+    });
+
+    describe('for a deactivated account', () => {
+      const refuse = async () => {
+        const page = await openPage('/login');
+        fill(page.root);
+        click(page.root, 'Sign in');
+        await respond(page.refresh, '/api/auth/login', (url) =>
+          failWith(url, 403, ErrorCode.ACCOUNT_DEACTIVATED),
+        );
+        return page;
+      };
+      const value = (root: HTMLElement, name: string) =>
+        root.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.value;
+
+      it('says so above the fields, keeps the e-mail and empties the password', async () => {
+        const { root } = await refuse();
+        const banner = root.querySelector('pn-banner')!;
+        expect(textOf(banner)).toBe(
+          'This user account is deactivated. Contact the administrator of this FinTrack.',
+        );
+        expect(banner.outerHTML).toContain('pn-banner-warning');
+        expect(root.querySelector('form')!.contains(banner)).toBe(false);
+        expect(root.querySelectorAll('pn-banner')).toHaveLength(1);
+        expect(textOf(root.querySelector('form [role="alert"]'))).toBe(textOf(banner));
+        expect(value(root, 'email')).toBe('user@example.com');
+        expect(value(root, 'password')).toBe('');
+        expect(focused()).toBe('Sign in');
+        expect(TestBed.inject(Router).url).toBe('/login');
+      });
+
+      it('says it in German', async () => {
+        const { root, refresh } = await refuse();
+        TestBed.inject(LanguageService).use('de');
+        await refresh();
+        expect(textOf(root.querySelector('pn-banner'))).toBe(
+          'Dieses Benutzerkonto ist deaktiviert. Wende dich an den Administrator dieses FinTrack.',
+        );
+      });
+
+      it('says nothing about it after a wrong password', async () => {
+        const { root, refresh } = await refuse();
+        fill(root, 'wrong one 12345');
+        click(root, 'Sign in');
+        await respond(
+          refresh,
+          '/api/auth/login',
+          (url) => failWith(url, 401, ErrorCode.INVALID_CREDENTIALS),
+          false,
+        );
+        expect(textOf(root)).not.toContain('deactivated');
+        expect(textOf(root)).toContain('Email or password is incorrect.');
+      });
     });
 
     it('shows the waiting time of a 429', async () => {

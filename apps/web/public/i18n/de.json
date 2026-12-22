@@ -1191,6 +1191,111 @@
     "app": "App",
     "manage": "Verwalten"
   },
+  "admin": {
+    "title": "Administration",
+    "offline": "Administration gibt es nur online.",
+    "noAccess": {
+      "title": "Kein Zugriff",
+      "body": "Nur der Administrator dieser Instanz kann diese Seite sehen."
+    },
+    "version": "Version",
+    "versionOf": "FinTrack {version}",
+    "footer": "Es gibt genau einen Administrator. Du siehst Benutzerkonten und Zugänge, aber keine Finanzdaten anderer Personen.",
+    "secure": {
+      "title": "Sichere dein Benutzerkonto",
+      "body": "Als Administrator solltest du die Zwei-Faktor-Anmeldung einschalten.",
+      "action": "Einrichten"
+    },
+    "users": {
+      "title": "Nutzer",
+      "search": "Nutzer suchen",
+      "searchPlaceholder": "Name oder E-Mail",
+      "signedIn": "Zuletzt {when}",
+      "neverSignedIn": "Noch nie angemeldet",
+      "mfaOn": "2FA an",
+      "administrator": "Administrator",
+      "deactivated": "Deaktiviert",
+      "found": "{n, plural, =0 {Niemand gefunden} one {# Nutzer gefunden} other {# Nutzer gefunden}}",
+      "none": {
+        "title": "Niemand gefunden",
+        "body": "Kein Benutzerkonto passt zu deiner Suche."
+      }
+    },
+    "user": {
+      "account": "Benutzerkonto",
+      "created": "Erstellt",
+      "lastSignIn": "Letzte Anmeldung",
+      "never": "Nie",
+      "signInMethod": "Anmeldeart",
+      "password": "Passwort",
+      "withoutPassword": "Ohne Passwort",
+      "mfa": "Zwei-Faktor-Anmeldung",
+      "devices": "Angemeldete Geräte",
+      "households": "Haushalte",
+      "noFinancialData": "Finanzdaten dieser Person siehst du nicht.",
+      "access": "Zugang",
+      "signedInAgain": "Du bist wieder angemeldet, aber es wurde noch nichts geändert.",
+      "you": {
+        "title": "Das bist du",
+        "body": "Passwort, zweiten Faktor und Benutzerkonto verwaltest du in deinem Profil."
+      },
+      "notFound": {
+        "title": "Benutzerkonto nicht gefunden",
+        "body": "Das Benutzerkonto wurde gelöscht."
+      },
+      "signOut": {
+        "action": "Überall abmelden",
+        "none": "Zurzeit nirgends angemeldet",
+        "title": "Überall abmelden?",
+        "text": "{name} muss sich auf allen Geräten neu anmelden.",
+        "confirm": "Abmelden",
+        "done": "Auf allen Geräten abgemeldet"
+      },
+      "deactivate": {
+        "action": "Benutzerkonto deaktivieren",
+        "title": "Benutzerkonto deaktivieren?",
+        "text": "{name} wird überall abgemeldet und kann sich nicht mehr anmelden. Die Daten bleiben erhalten.",
+        "confirm": "Deaktivieren",
+        "done": "Benutzerkonto deaktiviert"
+      },
+      "activate": {
+        "action": "Benutzerkonto aktivieren",
+        "done": "Benutzerkonto aktiviert"
+      }
+    },
+    "action": {
+      "link": {
+        "title": "Passwort-Link erstellen",
+        "hint": "Damit setzt die Person selbst ein neues Passwort",
+        "text": "Du bekommst einen Link, mit dem {name} ein neues Passwort setzen kann. Bestätige vorher, dass du es bist.",
+        "submit": "Link erstellen",
+        "readyTitle": "Passwort-Link",
+        "give": "Gib den Link nur {name}, am besten persönlich oder über einen sicheren Messenger.",
+        "copy": "Link kopieren",
+        "copied": "Link kopiert",
+        "once": "Gilt 24 Stunden und nur einmal. FinTrack zeigt ihn nur jetzt.",
+        "lost": "Keine Antwort von FinTrack. Vielleicht gibt es schon einen Link, aber er lässt sich nicht mehr anzeigen. Erstelle einen neuen, dann gilt nur dieser."
+      },
+      "reset": {
+        "title": "Zweiten Faktor zurücksetzen",
+        "hint": "Bei verlorenem Handy ohne Wiederherstellungscodes",
+        "text": "Prüfe zuerst, dass die Bitte wirklich von {name} kommt. Danach reicht das Passwort zum Anmelden, und alle Geräte werden abgemeldet.",
+        "textRequired": "Prüfe zuerst, dass die Bitte wirklich von {name} kommt. Die Person richtet ihn bei der nächsten Anmeldung neu ein. Alle Geräte werden abgemeldet.",
+        "submit": "Zurücksetzen",
+        "done": "Zweiter Faktor zurückgesetzt",
+        "notYet": "Keine Antwort von FinTrack. Der zweite Faktor ist noch nicht zurückgesetzt. Versuche es noch einmal.",
+        "unanswered": "Keine Antwort von FinTrack. Der zweite Faktor ist vielleicht schon zurückgesetzt. Prüfe deine Verbindung und versuche es noch einmal."
+      },
+      "delete": {
+        "title": "Benutzerkonto und Daten löschen",
+        "text": "Der private Haushalt von {name} wird mit allen Daten gelöscht. Gemeinsame Haushalte bleiben für die anderen bestehen. Das lässt sich nicht rückgängig machen.",
+        "submit": "Endgültig löschen",
+        "done": "Benutzerkonto gelöscht",
+        "notYet": "Keine Antwort von FinTrack. Das Benutzerkonto ist noch nicht gelöscht. Versuche es noch einmal.",
+        "unanswered": "Keine Antwort von FinTrack. Das Benutzerkonto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal."
+      }
+    }
+  },
   "mfa": {
     "setUp": {
       "qrFailed": "Der QR-Code lässt sich nicht anzeigen. Gib den Schlüssel stattdessen von Hand ein.",

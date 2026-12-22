@@ -11,7 +11,7 @@ import { NotificationBell } from '../notifications/notification-bell';
 
 /**
  * S14 · More (phone only; the sidebar has its entries from 840 px): the profile row, "Manage" with the active
- * household (S13) and "Settings". "Instance" comes with the admin screens.
+ * household (S13) and, for the administrator of the instance, "Administration" (S30), and "Settings".
  */
 @Component({
   selector: 'ft-more-page',
@@ -44,6 +44,9 @@ import { NotificationBell } from '../notifications/notification-bell';
             chevron
             (click)="go('/household')"
           />
+          @if (session.user()?.isInstanceAdmin) {
+            <pn-list-row icon="sliders" [title]="t('admin.title')" chevron (click)="go('/admin')" />
+          }
         </pn-list>
         <pn-list [header]="t('more.app')">
           <pn-list-row
