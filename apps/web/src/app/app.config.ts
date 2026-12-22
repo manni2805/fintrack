@@ -15,7 +15,7 @@ import { apiInterceptor } from './core/api/api.interceptor';
 import { provideFinTrackIcons } from './core/icons/fintrack-icons';
 import { offlineInterceptor } from './core/offline/offline.interceptor';
 import { provideAppearance } from './core/theme/theme.service';
-import { provideIcuTranspiler } from './i18n/icu-transpiler';
+import { provideLazyIcuTranspiler } from './i18n/lazy-icu-transpiler';
 import { LanguageService } from './i18n/language.service';
 import { translocoConfig } from './i18n/transloco-config';
 import { TranslocoHttpLoader } from './i18n/transloco-loader';
@@ -36,7 +36,7 @@ export const appConfig: ApplicationConfig = {
       config: { ...translocoConfig, prodMode: !isDevMode() },
       loader: TranslocoHttpLoader,
     }),
-    provideIcuTranspiler(),
+    provideLazyIcuTranspiler(),
     provideAppInitializer(() => inject(LanguageService).useStartLanguage()),
     // Production builds only: `ng serve` and development builds run without a service worker.
     provideServiceWorker('ngsw-worker.js', {
