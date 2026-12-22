@@ -99,7 +99,9 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
               {{ t('offline.sheetHint') }}
             </pn-banner>
           }
-          <p class="ft-goal-name ft-muted ft-long-name">{{ names() }}</p>
+          <p class="ft-goal-name ft-muted ft-long-name">
+            {{ t('exemption.orderForm.about', { year: taxYear(), name: names() }) }}
+          </p>
           @if (yearId() === null) {
             <pn-empty-state icon="percent" [title]="t('empty.exemption.title')">
               {{ t('empty.exemption.body') }}

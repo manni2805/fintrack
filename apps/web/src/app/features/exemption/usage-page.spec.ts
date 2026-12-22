@@ -148,7 +148,8 @@ describe('S12 usage', () => {
   it('lists the usages of the year with their number and sum of the API', async () => {
     const { root } = await open('', [usageInfo(), usageInfo({ id: 'u2', orderId: dkb.id })]);
     expect([...root.querySelectorAll(LEVEL_1)].map(textOf)).toEqual(['Usage']);
-    expect(textOf(root)).toContain('Alex');
+    // With one year there is no year to choose, so the line has to name it.
+    expect(textOf(root.querySelector('.ft-goal-name'))).toBe('Tax exemption 2026 · Alex');
     expect(count(root)).toBe('2 usages · €541.80');
     expect(rows(root)).toEqual([
       ['Interest Q1', '31 March · ING', '€96.40'],
@@ -242,7 +243,7 @@ describe('S12 usage', () => {
     });
     answerList(some(1), { year: mias });
     await refresh();
-    expect(textOf(root.querySelector('.ft-goal-name'))).toBe('Mia');
+    expect(textOf(root.querySelector('.ft-goal-name'))).toBe('Tax exemption 2026 · Mia');
   });
 
   it('has a select from four years on', async () => {
