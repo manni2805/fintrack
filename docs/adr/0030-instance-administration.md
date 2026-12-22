@@ -67,6 +67,7 @@ Deactivating, activating, signing somebody out, invitations and the settings of 
 **Built** with the users of the instance, and to be kept with every endpoint that follows:
 
 - About a person the administrator sees the name, the e-mail address, when the account was created, the last sign-in, the way of signing in, whether a second factor is on, the number of sessions and the number of households. Ids and states the screens need come with it (administrator, deactivated). Nothing else.
+- About an open invitation to the instance the administrator sees the note, the address it is bound to, when it was created and until when it is valid. Never the link. The note is personal data that the administrator wrote about somebody: it is in no log and not in the preview, and it goes with the invitation 30 days after that ended.
 - No answer of the administration has amounts, accounts, savings goals or names of households. A test guards it (`admin-privacy.spec.ts`): it walks every `GET` below `/api/admin` and fails for a field that is not on its list.
 - Answers of the administration are never kept on the device: `no-store`, and not in the offline cache ([ADR 0028](0028-offline-cache-in-the-app.md)).
 
@@ -88,6 +89,12 @@ Deactivating, activating, signing somebody out, invitations and the settings of 
 - The own account answers `403` before anything is counted. The profile has these actions for oneself.
 - The guard ran before a password that takes a while. So every change reads the role again in its transaction, under a lock of `instance_settings`, and answers `403` if it has moved.
 - The rows of the administrator and of the person are locked by id, before anything is checked again.
+
+### Sign-up
+
+**Built:** the administrator changes who can create an account, without a password. The rules are in [ADR 0010](0010-instance-setup-and-registration-mode.md#addition-changing-the-settings-2026-12-22). The change locks `instance_settings` and reads the role again there, like every change of the administrator.
+
+**Built:** the administrator creates invitations to the instance, sees the open ones and withdraws them. At most 20 are created in 15 minutes, counted apart from the invitations to households.
 
 ### The limit of the role
 

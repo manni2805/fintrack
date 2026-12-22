@@ -24,6 +24,7 @@ instance: Instance {
     shape: sql_table
     id: uuid {constraint: primary_key}
     email: citext null
+    note: text null
     token_hash: bytea {constraint: unique}
     created_by: uuid null {constraint: foreign_key}
     created_at: timestamptz

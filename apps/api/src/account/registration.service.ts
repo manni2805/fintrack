@@ -16,6 +16,7 @@ import { CLOCK, type Clock } from '../common/clock.js';
 import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
 import { insertAccount, isEmailTaken } from '../identity/new-account.js';
+import type { InstanceSettings } from '../instance/instance-settings.entity.js';
 import {
   InstanceSettingsService,
   householdInviteAllowsSignup,
@@ -42,6 +43,21 @@ const registrationClosed = () => new ApiException(403, ErrorCode.REGISTRATION_CL
 const invitationInvalid = () => new ApiException(404, ErrorCode.INVITATION_INVALID);
 const emailTaken = () => new ApiException(409, ErrorCode.EMAIL_TAKEN);
 const emailMismatch = () => new ApiException(403, ErrorCode.INVITATION_EMAIL_MISMATCH);
+
+/** Whether the settings let anybody sign up this way (ADR 0010). */
+function isAllowed(
+  via: SignUpGrant['via'],
+  settings: Pick<InstanceSettings, 'registrationMode' | 'householdInviteSignup'>,
+): boolean {
+  switch (via) {
+    case 'open':
+      return settings.registrationMode === 'open';
+    case 'appInvitation':
+      return settings.registrationMode !== 'closed';
+    case 'householdInvitation':
+      return householdInviteAllowsSignup(settings);
+  }
+}
 
 /** The audit target of a sign-up: the invitation used, and the household joined. */
 function signUpTarget(grant: SignUpGrant): {
@@ -84,7 +100,8 @@ export class RegistrationService {
    * REGISTRATION_CLOSED, 404 INVITATION_INVALID, 403 INVITATION_EMAIL_MISMATCH), the password
    * policy (400), and only then whether the address already has an account (409 EMAIL_TAKEN, as A02
    * asks). Then one transaction creates the account, uses up the invitation and starts a new
-   * session in place of the request's pre-session.
+   * session in place of the request's pre-session. It reads the settings again under their lock: a
+   * sign-up that was let in does not finish after the administrator closed the way.
    */
   async register(dto: RegisterRequestDto, request: Request): Promise<SignInResult> {
     const ip = clientAddress(request);
@@ -103,6 +120,7 @@ export class RegistrationService {
         await this.settings.ensure(manager);
         await manager.query('SELECT id FROM instance_settings WHERE id = 1 FOR UPDATE');
         if (await this.settings.setupRequired(manager)) throw registrationClosed();
+        if (!isAllowed(grant.via, await this.settings.get(manager))) throw registrationClosed();
         const now = this.clock.now();
         const { userId } = await insertAccount(
           manager,
@@ -149,18 +167,18 @@ export class RegistrationService {
     // Before the setup only A00 may create an account: it becomes the instance admin.
     if (await this.settings.setupRequired()) throw registrationClosed();
     const settings = await this.settings.get();
-    const { registrationMode } = settings;
-    const householdSignup = householdInviteAllowsSignup(settings);
+    const appSignup = isAllowed('appInvitation', settings);
+    const householdSignup = isAllowed('householdInvitation', settings);
     // `closed` without household sign-ups: nobody, and no token is looked at.
-    if (registrationMode === 'closed' && !householdSignup) throw registrationClosed();
+    if (!appSignup && !householdSignup) throw registrationClosed();
     if (dto.invitationToken === undefined) {
-      if (registrationMode === 'open') return { via: 'open' };
+      if (isAllowed('open', settings)) return { via: 'open' };
       throw registrationClosed();
     }
     // A token that is given is always checked, in `open` mode too, so a link is never half used.
     const invitation = await this.invitations.findUsable(dto.invitationToken, dto.email);
     if (invitation !== null) {
-      if (registrationMode === 'closed') throw registrationClosed();
+      if (!appSignup) throw registrationClosed();
       if (!invitation.emailMatches) throw emailMismatch();
       return { via: 'appInvitation', invitationId: invitation.id };
     }

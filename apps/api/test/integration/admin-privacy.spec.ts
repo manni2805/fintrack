@@ -9,6 +9,7 @@ import {
   type BrowserSession,
   type SeededUser,
   cookieHeader,
+  createAppInvitation,
   createTestApp,
   createTestDatabase,
   makeAdministrator,
@@ -38,6 +39,8 @@ const USER_FIELDS = [
  * only if it is in that section: nothing about the money of a person, and no name of a household.
  */
 const ALLOWED_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  'GET /api/admin/invitations': ['id', 'note', 'email', 'createdAt', 'expiresAt'],
+  'GET /api/admin/registration': ['registrationMode', 'householdInviteSignup'],
   'GET /api/admin/users': USER_FIELDS,
   'GET /api/admin/users/:userId': [
     ...USER_FIELDS,
@@ -45,6 +48,13 @@ const ALLOWED_FIELDS: Readonly<Record<string, readonly string[]>> = {
     'sessionCount',
     'householdCount',
   ],
+};
+
+const INVITED = 'invited@example.org';
+/** What an answer that is not about the person has at least. */
+const CONTENT: Readonly<Record<string, string>> = {
+  'GET /api/admin/invitations': INVITED,
+  'GET /api/admin/registration': 'registrationMode',
 };
 
 /** What the person has in FinTrack; none of it may be in an answer. */
@@ -83,6 +93,7 @@ describe('what the administrator sees of other people (ADR 0030)', () => {
     person = await seedUser(app, { email: 'person@example.org', name: 'Erika Musterfrau' });
     await makeAdministrator(dataSource, admin.id);
     session = await signIn(server, admin);
+    await createAppInvitation(app, INVITED);
 
     const household = await seedHousehold(app, {
       name: SECRETS.household,
@@ -158,7 +169,7 @@ describe('what the administrator sees of other people (ADR 0030)', () => {
     const response = await request(server).get(path).set('Cookie', cookieHeader(session.token));
     expect(response.status).toBe(200);
     // Otherwise an empty answer would pass.
-    expect(response.text).toContain(person.id);
+    expect(response.text).toContain(CONTENT[route] ?? person.id);
     const allowed = ALLOWED_FIELDS[route]!;
     expect(fieldsOf(response.body).filter((field) => !allowed.includes(field))).toEqual([]);
     for (const secret of [...Object.values(SECRETS), ...ids]) {

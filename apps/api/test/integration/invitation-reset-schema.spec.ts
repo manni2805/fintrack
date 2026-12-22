@@ -110,10 +110,12 @@ describe('invitation and reset token schema', () => {
       'accepted_by uuid null',
       'accepted_at timestamp with time zone null',
       'revoked_at timestamp with time zone null',
+      'note text null',
     ]);
     expect(await constraintNames('app_invitation')).toEqual([
       'ck_app_invitation_email_not_blank',
       'ck_app_invitation_expires_after_created',
+      'ck_app_invitation_note_length',
       'ck_app_invitation_token_hash_length',
       'fk_app_invitation_accepted_by',
       'fk_app_invitation_created_by',

@@ -41,8 +41,9 @@ export class InstanceSettingsService implements OnApplicationBootstrap {
     );
   }
 
-  async get(): Promise<InstanceSettings> {
-    return this.dataSource.manager.findOneByOrFail(InstanceSettings, { id: 1 });
+  /** Read anew every time: the administrator changes them while FinTrack runs. */
+  async get(manager: EntityManager = this.dataSource.manager): Promise<InstanceSettings> {
+    return manager.findOneByOrFail(InstanceSettings, { id: 1 });
   }
 
   /**
