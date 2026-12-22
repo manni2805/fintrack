@@ -16,6 +16,7 @@ import { problemResponse } from '../../openapi/problem-response.js';
 import { AdminOnly } from '../admin-only.decorator.js';
 import { AdminUserAccessService } from './admin-user-access.service.js';
 import { AdminUserCredentialsService } from './admin-user-credentials.service.js';
+import { AdminUserDeletionService } from './admin-user-deletion.service.js';
 import { AdminPasswordLinkDto, AdminUserDto, AdminUserSummaryDto } from './admin-user.dto.js';
 import { AdminUsersService } from './admin-users.service.js';
 import { UserIdPipe } from './user-id.pipe.js';
@@ -45,6 +46,7 @@ export class AdminUsersController {
     private readonly users: AdminUsersService,
     private readonly access: AdminUserAccessService,
     private readonly credentials: AdminUserCredentialsService,
+    private readonly deletion: AdminUserDeletionService,
   ) {}
 
   @Get()
@@ -183,5 +185,28 @@ export class AdminUsersController {
   ): Promise<void> {
     const ip = clientAddress(request);
     return this.credentials.resetSecondFactor({ userId, admin, proof, ip });
+  }
+
+  @Post(':userId/deletion')
+  @HttpCode(204)
+  @ApiParam({ name: 'userId', format: 'uuid' })
+  @ApiOperation({
+    summary: 'Delete the account of somebody else for good',
+    description:
+      'Cannot be undone, and has the same result as when the person does it (`POST /api/auth/account/deletion`): the private household goes with everything in it, records in shared households stay without a name.',
+  })
+  @ApiNoContentResponse({ description: 'The account is gone.' })
+  @ApiResponse({ status: 400, ...proofRefused })
+  @ApiResponse({ status: 401, ...endedMeanwhile })
+  @ApiResponse({ status: 403, ...changeForbidden })
+  @ApiResponse({ status: 404, ...notFound })
+  @ApiResponse({ status: 429, ...tooManyProofs })
+  delete(
+    @Param('userId', UserIdPipe) userId: string,
+    @Body() proof: IdentityProofRequestDto,
+    @SignedIn() admin: SignedInSession,
+    @Req() request: Request,
+  ): Promise<void> {
+    return this.deletion.delete({ userId, admin, proof, ip: clientAddress(request) });
   }
 }

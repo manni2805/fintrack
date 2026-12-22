@@ -47,13 +47,21 @@ export class AccountRemoval {
     return withAccountLocked(this.dataSource, { userId }, async (manager, users) => {
       if (!users.has(userId)) throw new ApiException(401, ErrorCode.UNAUTHENTICATED);
       const refused = await confirm(manager);
-      if (refused === null) await this.delete(userId, ip, manager);
+      if (refused === null) await this.removeIn(userId, { ip }, manager);
       return refused;
     });
   }
 
-  /** Under all locks. What is not named here goes or loses the user by its foreign key. */
-  private async delete(userId: string, ip: string, manager: EntityManager): Promise<void> {
+  /**
+   * The deletion itself, inside `withAccountLocked`. `actorUserId` is the administrator who deletes
+   * the account of somebody else (ADR 0030). What is not named here goes or loses the user by its
+   * foreign key.
+   */
+  async removeIn(
+    userId: string,
+    { ip, actorUserId }: { ip: string; actorUserId?: string },
+    manager: EntityManager,
+  ): Promise<void> {
     if (await isAdministrator(userId, manager)) throw stillAdministrator();
     const memberships = (await manager.query(
       `SELECT h.id, h.is_private
@@ -71,11 +79,12 @@ export class AccountRemoval {
     await this.invitations.deleteFinishedOf(userId, manager);
     const endedSessions = await this.sessions.endAllOfUser(userId, manager);
     await manager.query('DELETE FROM app_user WHERE id = $1', [userId]);
-    // No actor: the foreign key would clear it anyway. The id alone names nobody any more, but it
-    // links this event to the earlier ones about the same user.
+    // No actor for the own account: the foreign key would clear it anyway. The id alone names nobody
+    // any more, but it links this event to the earlier ones about the same user.
     await this.audit.record(
       {
         action: 'auth.account.deleted',
+        actorUserId,
         target: { type: 'app_user', id: userId },
         meta: { ip, endedSessions },
       },

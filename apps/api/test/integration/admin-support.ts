@@ -1,7 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request, { type Response } from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
+import { vi } from 'vitest';
+import { PasswordHasher } from '../../src/auth/password/password-hasher.js';
 import {
   type BrowserSession,
   type SeededUser,
@@ -24,6 +27,8 @@ export class AdminTestApp {
   admin!: SeededUser;
   /** The session of the administrator. */
   session!: BrowserSession;
+  /** Keeps the addresses apart from those of other test files, which share one Mailpit. */
+  private readonly run = randomUUID().slice(0, 8);
   private users = 0;
   private addresses = 0;
 
@@ -45,7 +50,7 @@ export class AdminTestApp {
 
   newUser(who = 'person'): Promise<SeededUser> {
     this.users += 1;
-    return seedUser(this.app, { email: `${who}-${this.users}@example.test` });
+    return seedUser(this.app, { email: `${who}-${this.users}-${this.run}@example.test` });
   }
 
   signIn(user: SeededUser): Promise<BrowserSession> {
@@ -63,6 +68,24 @@ export class AdminTestApp {
       .post(`/api/admin/users/${userId}/${action}`)
       .set(withSession(session))
       .send(body);
+  }
+
+  /** Runs `change` while the password of the administrator is checked, before the locks are taken. */
+  async whileProving(
+    change: () => Promise<unknown>,
+    send: () => Promise<Response>,
+  ): Promise<Response> {
+    const hasher = this.app.get(PasswordHasher);
+    const verify = hasher.verify.bind(hasher);
+    const spy = vi.spyOn(hasher, 'verify').mockImplementationOnce(async (...args) => {
+      await change();
+      return verify(...args);
+    });
+    try {
+      return await send();
+    } finally {
+      spy.mockRestore();
+    }
   }
 
   /** The rows of `user_session` of a user, signed in or pending. */

@@ -7969,6 +7969,92 @@
           "admin"
         ]
       }
+    },
+    "/api/admin/users/{userId}/deletion": {
+      "post": {
+        "description": "Cannot be undone, and has the same result as when the person does it (`POST /api/auth/account/deletion`): the private household goes with everything in it, records in shared households stay without a name.",
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityProofRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The account is gone."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED. `currentPassword`: `CURRENT_PASSWORD_INCORRECT`; `code`: `IS_STRING` if the administrator has a second factor and it is missing, `MFA_CODE_INVALID`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: not signed in, or the session ended while the password was checked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more), or the own account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no account has this id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many wrong passwords or codes, or too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete the account of somebody else for good",
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {

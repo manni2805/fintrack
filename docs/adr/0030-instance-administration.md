@@ -51,11 +51,12 @@ Chosen: exactly one administrator as a reference in `instance_settings` (option 
 **Built:** one service (`IdentityProof`) proves that a request comes from the signed-in user, in the order of [ADR 0024](0024-mfa-for-local-sign-in.md): a missing code first, which is not counted; then the password with the shared counters; only then the code, counted. In the transaction of the action, under the lock of the user, it checks the session and the password again and uses up the code. Deleting the own account uses it. The administrator proves it for:
 
 - creating a password reset link,
-- removing a second factor.
+- removing a second factor,
+- deleting an account, with the same result as when the person deletes it, but with the administrator as the actor in the log.
 
 What can never succeed (the own account, no such account, deactivated, nothing to reset) is answered before the password, so no attempt is counted, and again under the locks. A refused proof is recorded as `admin.proof.failed`, without an actor. The counters are the shared ones: there is no extra limit for the administrator.
 
-**Follows:** the same for deleting an account and for transferring the role.
+**Follows:** the same for transferring the role.
 
 Deactivating, activating, signing somebody out, invitations and the settings of the sign-up need no proof. They can be undone and give nobody access to data.
 

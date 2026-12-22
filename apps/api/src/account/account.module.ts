@@ -34,5 +34,6 @@ import { SessionsService } from './sessions.service.js';
     ProfileService,
     SessionsService,
   ],
+  exports: [AccountRemoval],
 })
 export class AccountModule {}

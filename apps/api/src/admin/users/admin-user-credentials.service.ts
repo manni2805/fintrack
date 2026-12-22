@@ -12,7 +12,7 @@ import { CLOCK, type Clock } from '../../common/clock.js';
 import { ApiException } from '../../http/api-exception.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { AdminNotices } from './admin-notices.service.js';
-import { userNotFound } from './admin-user-errors.js';
+import { assertExists } from './admin-user-errors.js';
 import { assertSomebodyElse, lockPerson } from './administrator-change.js';
 import {
   AdministratorProof,
@@ -102,11 +102,6 @@ export class AdminUserCredentialsService {
     this.notices.send(done.person, event, this.clock.now());
     return done.result;
   }
-}
-
-async function assertExists(userId: string, manager: EntityManager): Promise<void> {
-  const rows = (await manager.query('SELECT 1 FROM app_user WHERE id = $1', [userId])) as unknown[];
-  if (rows.length === 0) throw userNotFound();
 }
 
 /** 409 for a deactivated account, whose link would not work, and for one without a password. */

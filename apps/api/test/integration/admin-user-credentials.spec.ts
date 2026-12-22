@@ -1,7 +1,7 @@
 import { CURRENT_PASSWORD_INCORRECT, ErrorCode, MFA_CODE_INVALID } from '@fintrack/shared';
 import request, { type Response } from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PasswordHasher } from '../../src/auth/password/password-hasher.js';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
 import { PasswordResetLinks } from '../../src/auth/password/password-reset-links.js';
 import { sha256 } from '../../src/auth/session/tokens.js';
 import { BackgroundTasks } from '../../src/common/background-tasks.js';
@@ -68,18 +68,6 @@ describe('the password link and the second factor of a user', () => {
     target_id: person.id,
     meta: { ip: expect.any(String), ...meta },
   });
-  /** Runs `change` while the password of the administrator is checked. */
-  const whileProving = async (change: () => Promise<unknown>, send: () => Promise<Response>) => {
-    const hasher = t.app.get(PasswordHasher);
-    const verify = hasher.verify.bind(hasher);
-    const spy = vi.spyOn(hasher, 'verify').mockImplementationOnce(async (...args) => {
-      await change();
-      return verify(...args);
-    });
-    const response = await send();
-    spy.mockRestore();
-    return response;
-  };
 
   describe('password-reset-link', () => {
     const create = (body: Record<string, unknown> = proof) =>
@@ -155,7 +143,7 @@ describe('the password link and the second factor of a user', () => {
       const apply = () =>
         t.dataSource.query(`UPDATE app_user SET ${change} WHERE id = $1`, [person.id]);
       const withCode = { ...proof, code: authenticator.code() };
-      expectConflict(await whileProving(apply, () => create(withCode)), code);
+      expectConflict(await t.whileProving(apply, () => create(withCode)), code);
       expect(await auditEvents(t.app, 'admin.proof.failed')).toEqual([]);
       // Now it is known before the proof, so a wrong password is not even looked at.
       expectConflict(await create({ currentPassword: 'wrong' }), code);
@@ -197,7 +185,7 @@ describe('the password link and the second factor of a user', () => {
       await enrolAuthenticator(t.app, t.clock, person);
       const remove = () =>
         t.dataSource.query('DELETE FROM user_totp WHERE user_id = $1', [person.id]);
-      expectConflict(await whileProving(remove, () => reset()), ErrorCode.MFA_NOT_ENABLED);
+      expectConflict(await t.whileProving(remove, () => reset()), ErrorCode.MFA_NOT_ENABLED);
       expect(await told()).toEqual([]);
       await settled();
       expect(await mailsTo(person.email)).toEqual([]);
@@ -265,7 +253,7 @@ describe('the password link and the second factor of a user', () => {
     });
 
     it('is refused if the session of the administrator ended meanwhile', async () => {
-      const response = await whileProving(
+      const response = await t.whileProving(
         () => t.dataSource.query('DELETE FROM user_session WHERE user_id = $1', [t.admin.id]),
         () => send(proof),
       );
@@ -277,7 +265,7 @@ describe('the password link and the second factor of a user', () => {
       const next = await t.newUser('next');
       const move = (id: string) =>
         t.dataSource.query('UPDATE instance_settings SET admin_user_id = $1', [id]);
-      const response = await whileProving(
+      const response = await t.whileProving(
         () => move(next.id),
         () => send(proof),
       );

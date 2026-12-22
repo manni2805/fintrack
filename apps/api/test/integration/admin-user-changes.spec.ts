@@ -17,9 +17,16 @@ import {
 const SETTINGS_LOCK: RowLock = ['SELECT 1 FROM instance_settings WHERE id = 1 FOR UPDATE', []];
 
 /** Every change of a user by the administrator, by the last part of its path. */
-const CHANGES = ['activate', 'deactivate', 'mfa-reset', 'password-reset-link', 'sign-out'];
+const CHANGES = [
+  'activate',
+  'deactivate',
+  'deletion',
+  'mfa-reset',
+  'password-reset-link',
+  'sign-out',
+];
 /** Those that need the password of the administrator. */
-const PROVEN = ['mfa-reset', 'password-reset-link'];
+const PROVEN = ['deletion', 'mfa-reset', 'password-reset-link'];
 
 /** What holds for every change, whatever it does (ADR 0030). */
 describe('the changes of the administrator', () => {
