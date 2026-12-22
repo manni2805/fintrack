@@ -48,14 +48,17 @@ import { accountBank } from '../accounts/account-view';
 import { NotificationBell } from '../notifications/notification-bell';
 import { ExemptionActions } from './exemption-actions';
 import { ExemptionLink, exemptionUrl } from './exemption-link';
+import { leaveWhenHidden } from './leave-when-hidden';
 import { orderBadge } from './order-badge';
+import { SharedBanner } from './shared-banner';
 import { usageDays } from './usage-days';
 import { UsageList } from './usage-list';
 
 /**
- * S10 · Exemption order: one order with its usages, in the private household of the user. An order the
- * user cannot see does not exist (404, ADR 0011). The order and its sums are those of its year in
- * `ExemptionService`, so the page follows every change of an order or a usage.
+ * S10 · Exemption order: one order with its usages. An order the user cannot see does not exist (404,
+ * ADR 0011). The order and its sums are those of its year in `ExemptionService`, so the page follows
+ * every change of an order or a usage. In a shared household it only shows them (`canChange`); a link
+ * to an order opens the household where it is shared.
  */
 @Component({
   selector: 'ft-order-page',
@@ -80,6 +83,7 @@ import { UsageList } from './usage-list';
     PnStat,
     PnStatGroup,
     PnTooltip,
+    SharedBanner,
     TranslocoDirective,
     UsageList,
   ],
@@ -110,6 +114,9 @@ import { UsageList } from './usage-list';
               <pn-banner tone="warning" [title]="t('offline.title')">
                 {{ t('offline.sheetHint') }}
               </pn-banner>
+            }
+            @if (!canChange()) {
+              <ft-shared-banner [holder]="shown.holder" />
             }
             <div class="ft-stack">
               <p class="ft-goal-name ft-muted ft-long-name">
@@ -146,7 +153,7 @@ import { UsageList } from './usage-list';
             </div>
             <section>
               <pn-section-header [title]="t('exemption.usage')">
-                @if (started()) {
+                @if (canChange() && started()) {
                   <button
                     pnButton
                     pnAction
@@ -163,6 +170,7 @@ import { UsageList } from './usage-list';
               </pn-section-header>
               <ft-usage-list
                 preview
+                [readOnly]="!canChange()"
                 [householdId]="current.householdId"
                 [yearId]="shown.id"
                 [filter]="filter()"
@@ -209,8 +217,11 @@ export class OrderPage {
   private readonly language = inject(LanguageService);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
+  protected readonly canChange = this.exemption.canChange;
   private readonly page = new HouseholdRecordPage<ExemptionOrderInfo, ExemptionYearDetail>({
     get: (id) => this.usages.order(id),
+    shownIn: ({ exemptionYearId: id, householdId }) =>
+      this.exemption.householdShowing({ id, householdId }),
     parts: ({ exemptionYearId }) => this.readYear(exemptionYearId),
     listUrl: '/exemption',
   });
@@ -261,7 +272,7 @@ export class OrderPage {
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
     this.language.lang();
     // B12 works out what is free from the lists.
-    if (!this.year() || !this.exemption.years()) return [];
+    if (!this.canChange() || !this.year() || !this.exemption.years()) return [];
     const text = (key: string) => this.transloco.translate<string>(key);
     return [
       {
@@ -295,6 +306,7 @@ export class OrderPage {
   private readonly editing = signal(false);
 
   constructor() {
+    leaveWhenHidden();
     effect(() => {
       if (this.households.activeId() && this.exemption.available()) {
         untracked(() => void this.exemption.load());
@@ -313,7 +325,7 @@ export class OrderPage {
     await this.exemption.loadYear(id);
     const year = this.exemption.year(id);
     if (year) return year;
-    // Only the managing user has the tax exemption, in the private household.
+    // The household does not show it (any more).
     throw this.exemption.yearError(id) ?? new ApiError(404, ErrorCode.NOT_FOUND);
   }
 

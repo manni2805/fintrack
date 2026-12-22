@@ -64,8 +64,17 @@ describe('shell, S14 More and the start page', () => {
       ]);
     });
 
-    it('is missing in a shared household, also for its admin', async () => {
-      const user = withHouseholds(me({}, 'en'), [sharedSummary()], SHARED_ID);
+    it('is there for every member of a shared household that has it switched on', async () => {
+      const summary = sharedSummary({ role: 'member', canEdit: false });
+      const user = withHouseholds(me({}, 'en'), [summary], SHARED_ID);
+      const { root } = await openSignedIn('/more', null, user);
+      expect(tabs(root)).toContain('Tax exemption');
+    });
+
+    it('is missing in one that has it switched off, also for its admin', async () => {
+      const user = withHouseholds(me({}, 'en'), [sharedSummary()], SHARED_ID, {
+        shareExemption: false,
+      });
       const { root } = await openSignedIn('/more', null, user);
       expect(tabs(root)).toEqual(['Overview', 'Savings goals', 'Accounts', 'More']);
     });

@@ -31,10 +31,11 @@ One exemption order with its usages.
 
 ## Implementation status
 
-- Built in `features/exemption/order-page.ts`, on `HouseholdRecordPage` like [S03](S03-savings-goal-detail.md): an order of another household makes that household active first (the notification “Tax exemption 80% used” does so), and an order that does not exist shows “Not found” with a way back. Back leads to where the user came from; after a direct visit to S09 with the year and the holder of the order.
+- Built in `features/exemption/order-page.ts`, on `HouseholdRecordPage` like [S03](S03-savings-goal-detail.md): an order that the active household does not show makes the household active that does (the notification “Tax exemption 80% used” does so): the private one for the user’s own, otherwise a shared one it is shared into. An order that is shared into the active household stays there, also the user’s own. An order that does not exist, or that none of the user’s households shows, says “Not found” with a way back. Back leads to where the user came from; after a direct visit to S09 with the year and the holder of the order.
 - The order and its sums are those of its year in `ExemptionService`, so the page follows every change in a sheet. The usages are `ft-usage-list`, shared with [S12](S12-usage.md).
 - “Used (%)” is rounded down: 100 % means that the whole order is used. The badges are those of S09 (“Almost used up”, “Used up”).
 - “All usages” (row and menu entry) shows once the order has a usage, and “Add usage” once its tax year has started. An order for the next year says from which day on.
+- In a shared household read-only as on [S09](S09-tax-exemption.md): the banner, no “…”, no “Add usage”, and usages that open nothing. “All usages” stays.
 - After “Delete order” in B12 the page goes back to where it was opened.
 
 ## Data

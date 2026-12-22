@@ -43,20 +43,25 @@ import {
   readYear,
 } from './exemption-choice';
 import { ExemptionLink, exemptionUrl } from './exemption-link';
+import { leaveWhenHidden } from './leave-when-hidden';
+import { NothingShared } from './nothing-shared';
+import { SharedBanner } from './shared-banner';
 import { usageDays } from './usage-days';
 import { UsageList } from './usage-list';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 /**
- * S12 · Usage: all usages of a holder in a tax year, in the private household of the user. The year, the
- * holder and the filters live in the address (`year`, `holder`, `order`, `month`). What does not exist
- * there is left out before anything is asked for: the API answers 404 to an order the year does not have.
+ * S12 · Usage: all usages of a holder in a tax year; in a shared household those of the holders shared
+ * into it, only to look at (`canChange`). The year, the holder and the filters live in the address
+ * (`year`, `holder`, `order`, `month`). What does not exist there is left out before anything is asked
+ * for: the API answers 404 to an order the year does not have.
  */
 @Component({
   selector: 'ft-usage-page',
   imports: [
     LoadProblem,
+    NothingShared,
     NotificationBell,
     PageHeader,
     PnBanner,
@@ -69,6 +74,7 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
     PnSelect,
     PnSkeleton,
     PnTooltip,
+    SharedBanner,
     TranslocoDirective,
     UsageList,
   ],
@@ -78,7 +84,7 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
       <ft-page-header [title]="t('exemption.usage')" (navigate)="leave()">
         <pn-icon-group pnTrailing [label]="t('exemption.usage')">
           <ft-notification-bell />
-          @if (year() && started()) {
+          @if (canChange() && year() && started()) {
             <pn-tooltip side="start" [label]="t('exemption.usageForm.add')">
               <button
                 pnIconButton
@@ -99,10 +105,17 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
               {{ t('offline.sheetHint') }}
             </pn-banner>
           }
-          <p class="ft-goal-name ft-muted ft-long-name">
-            {{ t('exemption.orderForm.about', { year: taxYear(), name: names() }) }}
-          </p>
-          @if (yearId() === null) {
+          @if (holder(); as shown) {
+            @if (!canChange()) {
+              <ft-shared-banner [holder]="shown" />
+            }
+            <p class="ft-goal-name ft-muted ft-long-name">
+              {{ t('exemption.orderForm.about', { year: taxYear(), name: names() }) }}
+            </p>
+          }
+          @if (!holder()) {
+            <ft-nothing-shared />
+          } @else if (yearId() === null) {
             <pn-empty-state icon="percent" [title]="t('empty.exemption.title')">
               {{ t('empty.exemption.body') }}
             </pn-empty-state>
@@ -146,6 +159,7 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
             @if (year(); as shown) {
               <ft-usage-list
                 [householdId]="shown.householdId"
+                [readOnly]="!canChange()"
                 [yearId]="shown.id"
                 [filter]="filter()"
                 [bankNames]="bankNames()"
@@ -193,14 +207,15 @@ export class UsagePage {
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly list = viewChild(UsageList);
   protected readonly maxSegments = MAX_YEAR_SEGMENTS;
+  protected readonly canChange = this.exemption.canChange;
 
   /** `null` until the persons and the years are known. */
   protected readonly choices = computed(() => {
-    const persons = this.exemption.persons();
+    const persons = this.canChange() ? this.exemption.persons() : [];
     const years = this.exemption.years();
     return persons && years ? holderChoices(persons, years) : null;
   });
-  private readonly holder = computed(() => {
+  protected readonly holder = computed(() => {
     const query = this.query();
     const year = readYear(query.get('year')) ?? currentTaxYear(this.now());
     return chooseHolder(this.choices() ?? [], query.get('holder'), year);
@@ -266,6 +281,7 @@ export class UsagePage {
   });
 
   constructor() {
+    leaveWhenHidden();
     effect(() => {
       if (this.households.activeId() && this.exemption.available()) {
         untracked(() => void this.exemption.load());

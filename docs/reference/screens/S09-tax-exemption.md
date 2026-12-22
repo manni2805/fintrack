@@ -43,7 +43,7 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 
 ## Implementation status
 
-- Built in `features/exemption/exemption-page.ts`; `ExemptionService` (`core/exemption/`) holds the persons, the exemption years and the years that were opened with their orders. The tab and the page exist in the private household only; in a shared one the page shows “Not found” with a way back, like the other areas a member cannot see.
+- Built in `features/exemption/exemption-page.ts`; `ExemptionService` (`core/exemption/`) holds the persons, the exemption years and the years that were opened with their orders. The tab and the page exist in the private household and in every shared one whose exemption switch is on; elsewhere the page shows “Not found” with a way back, like the other areas a member cannot see.
 - Looking creates nothing. “For” is worked out from the persons and the years (`exemption-choice.ts`): the holders with years, then the persons who are in none; `holder` in the address is the id of the holder, or of a person without one. What the address asks for and does not exist falls back to the user's own holder and the current tax year in Berlin. A choice replaces the entry in the history, so Back leaves the page.
 - The year picker leaves out a year that a person has with another holder: a person has one exemption year per tax year, so “Alex · single” would show an empty 2026 although Alex and Sam have joint orders in it.
 - Only the segmented year stands in a `pn-field-group`. A `pn-select` has its own label, and Pane has no group for a single field with a label.
@@ -53,7 +53,10 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 - The exemption year is created with the first thing the user saves: an order (B12), the take-over or the assessment (B15). After B15 the page and its address show the holder the year has moved to.
 - “Take over orders from {year}” is sent once for a double tap. After a lost answer the years are read again and tell whether it was done. If the year got orders elsewhere, the page shows them and says so; if the orders do not fit into the allowance of the new year, a message above the buttons says to add them one by one with lower amounts.
 - “No tax exemption orders yet” is for a holder without orders in any year; otherwise the title names the year.
-- Not built yet: “Show in households” (B33) and the view in a shared household. No button stands for what is missing.
+- “…” has “Show in households” ([B33](B33-show-in-households.md)) for a holder with a year. A person without one is no holder yet and has nothing to show.
+- In a shared household `ExemptionService.canChange` is off, and nothing on S09, S10 and S12 leads to a change. “For” and the years come from the holders shared there only. A year of a person with a holder who is not shared does not show, and the page does not hint at it. When two options of “For” read the same, they add who shares them (“Alex · single · from Kim”).
+- The user’s own tax exemption is read-only in a shared household too: “View only. Shared by you. You can change it in your private household.” The API leaves out `sharedByName` for them.
+- When the household switches the area off while one of the three pages is open, the page is left for the start page with “The tax exemption is no longer shown in this household.”
 
 ## Data
 

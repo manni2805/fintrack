@@ -37,6 +37,7 @@ Filter all recorded usages.
 - Another year keeps the months and drops the orders, which belong to a year.
 - Count and sum come from the API and are those of the filter.
 - “+” is there for a year that has started. A holder without orders sees “No tax exemption orders yet”.
+- In a shared household read-only as on [S09](S09-tax-exemption.md): the banner, no “+”, and usages that open nothing; the filters work as usual. With nothing shared there the page says so like S09.
 
 ## Data
 

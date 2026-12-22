@@ -238,10 +238,10 @@
     "leave": {
       "action": "Leave household",
       "title": "Leave “{name}”?",
-      "text": "You will no longer see this household. To come back you need a new invitation. Your accounts stay in the household without an owner.",
+      "text": "You will no longer see this household. To come back you need a new invitation. Your accounts stay in the household without an owner. The others no longer see a tax exemption that you share there.",
       "done": "You left “{name}”",
       "lastText": "You are the last member. The household and all its data are deleted for good.",
-      "perhapsLastText": "You will no longer see this household, and your accounts stay in it without an owner. If you are the last member, the household and all its data are deleted for good."
+      "perhapsLastText": "You will no longer see this household, and your accounts stay in it without an owner. The others no longer see a tax exemption that you share there. If you are the last member, the household and all its data are deleted for good."
     },
     "stillExists": "You’re signed in again. “{name}” still exists.",
     "stillMember": "You’re signed in again. You’re still a member of “{name}”.",
@@ -259,7 +259,7 @@
       "makeMember": "Make member",
       "remove": "Remove member",
       "removeTitle": "Remove {name}?",
-      "removeText": "{name} will no longer see this household. To come back, they need a new invitation. Their accounts stay in the household without an owner.",
+      "removeText": "{name} will no longer see this household. To come back, they need a new invitation. Their accounts stay in the household without an owner. A tax exemption they share here is no longer shown.",
       "removed": "{name} removed",
       "stepDownTitle": "Step down as manager?",
       "stepDownText": "You will no longer manage this household. Another manager can make you a manager again.",
@@ -604,7 +604,9 @@
     "for": "For",
     "option": {
       "single": "{name} · single",
-      "joint": "{name} · joint"
+      "joint": "{name} · joint",
+      "sharedBy": "{option} · from {name}",
+      "sharedByYou": "{option} · from you"
     },
     "distribution": "Distribution",
     "distributionOf": "Distribution of the allowance {year}",
@@ -627,7 +629,7 @@
         "changed": "The tax exemption of {name} has changed meanwhile. Check it before you delete the person."
       },
       "name": "Name",
-      "hint": "For a child or someone without their own FinTrack account. Only you see and keep their tax exemption.",
+      "hint": "For a child or someone without their own FinTrack account. Only you see and keep their tax exemption, unless you share it.",
       "editNamed": "Edit {name}"
     },
     "orders": "Orders",
@@ -688,7 +690,15 @@
       "ordersStay": "The orders stay with {name}.",
       "partnerHasYear": "{name} already has own orders for {year}. Delete them first, or choose joint assessment from {next}.",
       "tooMuch": "The orders add up to {distributedCents}, but single assessment allows at most {allowanceCents}. Lower or delete orders by {excessCents} first.",
-      "replaces": "The joint assessment of {names} for {year} has no orders and is deleted when you save."
+      "replaces": "The joint assessment of {names} for {year} has no orders and is deleted when you save.",
+      "notShared": {
+        "joint": "The joint tax exemption is not shared in any household yet. You can change that with … → Show in households.",
+        "single": "The tax exemption of {name} is not shared in any household yet. You can change that with … → Show in households."
+      },
+      "shared": {
+        "joint": "The joint tax exemption is shared in: {households}.",
+        "single": "The tax exemption of {name} is shared in: {households}."
+      }
     },
     "usageForm": {
       "add": "Add usage",
@@ -728,7 +738,21 @@
     "usageLine": "{date} · {bank}",
     "allUsages": "All usages",
     "allUsagesHint": "With filters by order and month",
-    "usages": "usages"
+    "usages": "usages",
+    "shared": {
+      "by": "View only. Shared by {name}.",
+      "byYou": "View only. Shared by you. You can change it in your private household.",
+      "hidden": "The tax exemption is no longer shown in this household."
+    },
+    "shares": {
+      "title": "Show in households",
+      "about": "Tax exemption of {name}",
+      "switchedOn": "Tax exemption switched on in the household",
+      "switchedOff": "Tax exemption switched off in the household",
+      "hint": "Members see the orders and the usage with your notes; they cannot change anything. A household shows it only while its “Tax exemption” switch is on.",
+      "none": "You are not a member of a shared household yet.",
+      "gone": "This tax exemption no longer exists."
+    }
   },
   "settings": {
     "appearance": {
@@ -988,6 +1012,10 @@
       "title": "No usage yet",
       "body": "Enter the interest and dividends the bank has offset against the order. You find them on your account statement, for example.",
       "notStarted": "You can enter usages from {date}."
+    },
+    "exemptionShared": {
+      "title": "No tax exemption is shared here",
+      "body": "You can share yours from your private household."
     }
   },
   "profile": {

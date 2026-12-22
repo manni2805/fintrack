@@ -32,6 +32,7 @@ import { ExemptionService } from '../../core/exemption/exemption.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { isGone, sheetError } from '../household/household-feedback';
+import { SharedWhere } from './shared-where';
 import { SheetOutcome } from './sheet-outcome';
 
 export interface AssessmentSheetData {
@@ -66,6 +67,7 @@ let nextId = 0;
     PnRadioGroup,
     PnSelect,
     PnSheetOffline,
+    SharedWhere,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,6 +101,7 @@ let nextId = 0;
           {{ t('exemption.assessment.ordersStay', { name: first.name }) }}
         </p>
       }
+      <ft-shared-where [householdId]="data.householdId" [from]="owners()" [to]="nextOwners()" />
       <div class="pn-sheet-actions">
         @if (!online()) {
           <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
@@ -150,7 +153,7 @@ export class AssessmentSheet {
   /** The year of the first person, alone or with a partner; `null` as long as there is none. */
   private readonly year = computed(() => this.exemption.yearWith(this.first.id, this.data.taxYear));
   /** Whose year it is now. */
-  private readonly owners = computed(() => this.year()?.holder.persons ?? this.data.persons);
+  protected readonly owners = computed(() => this.year()?.holder.persons ?? this.data.persons);
 
   protected readonly mode = signal<Mode>(this.owners().length > 1 ? 'joint' : 'single');
   protected readonly partner = signal<string | undefined>(
@@ -218,6 +221,12 @@ export class AssessmentSheet {
     return persons.length > 1
       ? { names: persons.map(({ name }) => name).join(' & '), year: this.data.taxYear }
       : null;
+  });
+  /** Whose year it will be; `null` as long as the choice cannot be saved. */
+  protected readonly nextOwners = computed(() => {
+    const partner = this.partnerPerson();
+    if (this.blocked() || (this.mode() === 'joint' && !partner)) return null;
+    return partner ? [this.first, partner] : [this.first];
   });
   protected readonly ordersStay = computed(
     () => !this.blocked() && this.owners().length > 1 && (this.year()?.orderCount ?? 0) > 0,

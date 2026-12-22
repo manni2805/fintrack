@@ -240,10 +240,15 @@ describe('S09 tax exemption', () => {
       const lou = { ...mia, id: '0193c000-0000-7000-8000-00000000000d', name: 'Lou' };
       const years = [yearInfo(2026, [alex, sam]), yearInfo(2026, [mia, lou])];
       const { root, refresh } = await open([alex, sam, mia, lou], years);
-      expect(await menu(root, refresh)).toEqual(['Assessment', 'Edit Sam']);
+      expect(await menu(root, refresh)).toEqual(['Assessment', 'Show in households', 'Edit Sam']);
       choose(root, 'For', 'Mia & Lou · joint');
       await refresh();
-      expect(await menu(root, refresh)).toEqual(['Assessment', 'Edit Mia', 'Edit Lou']);
+      expect(await menu(root, refresh)).toEqual([
+        'Assessment',
+        'Show in households',
+        'Edit Mia',
+        'Edit Lou',
+      ]);
     });
 
     it('shows a new name everywhere at once', async () => {
@@ -333,6 +338,33 @@ describe('S09 tax exemption', () => {
       expect(chosen(sheet(), 'Partner')).toBe('Mia');
       // The page behind it still shows the same person.
       expect(chosen(root, 'For')).toBe('Alex · single');
+    });
+  });
+
+  describe('“Show in households”', () => {
+    const items = async (root: HTMLElement, refresh: () => Promise<void>) => {
+      root.querySelector<HTMLElement>('button[aria-label="More actions"]')?.click();
+      await refresh();
+      return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    };
+
+    it('opens B33 for the holder and keeps the focus afterwards', async () => {
+      const { root, refresh } = await open([alex, sam], [yearInfo(2026, [alex, sam])]);
+      (await items(root, refresh)).find((item) => textOf(item) === 'Show in households')?.click();
+      await refresh();
+      const sheet = document.body.querySelector<HTMLElement>('.pn-sheet');
+      expect(textOf(sheet)).toContain('Tax exemption of Alex & Sam');
+      http().expectOne('/api/exemption-holders/holder-alex-sam/shares').flush([]);
+      http().expectOne('/api/households').flush([privateSummary()]);
+      await refresh();
+      sheet?.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click();
+      await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
+      document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+    });
+
+    it('is missing for a person without a year, who has nothing to show', async () => {
+      const { root, refresh } = await open([alex], []);
+      expect((await items(root, refresh)).map(textOf)).toEqual(['Assessment']);
     });
   });
 
@@ -728,7 +760,7 @@ describe('S09 tax exemption', () => {
         const next = withOrders(yearInfo(2027), [orderInfo()]);
         const { root, refresh } = await show(next, '?year=2027');
         await openMenu(root, refresh);
-        expect(items().map(textOf)).toEqual(['Assessment']);
+        expect(items().map(textOf)).toEqual(['Assessment', 'Show in households']);
       });
     });
 
@@ -798,8 +830,10 @@ describe('S09 tax exemption', () => {
       expect(subtitle(root)[1]).toBe('Alex');
     });
 
-    it('does not exist in a shared household, and nothing is asked there', async () => {
-      const user = withHouseholds(me({}, 'en'), [sharedSummary()], SHARED_ID);
+    it('does not exist in a shared household that has it switched off, and nothing is asked', async () => {
+      const user = withHouseholds(me({}, 'en'), [sharedSummary()], SHARED_ID, {
+        shareExemption: false,
+      });
       const { root, refresh } = await openSignedIn('/exemption', null, user);
       await refresh();
       expect(textOf(root.querySelector('ft-load-problem'))).toContain('Not found');

@@ -32,7 +32,7 @@ const OVERVIEW = 'overview';
  * 840 px and the sidebar from there. Only entries whose pages exist are listed. "Overview" comes first
  * for every member; "Savings goals" and "Accounts" are missing for a member who cannot see them; the
  * badge of the accounts counts those with “Check balance”. "Tax exemption" is there in the private
- * household; in a shared one it comes with the sharing of the tax exemption. "More" is phone only,
+ * household, and in a shared one while its switch is on, also when nothing is shared into it. "More" is phone only,
  * "Household" and "Settings" desktop only, in the groups "Manage" and "App"; the profile sits at
  * the bottom of the sidebar. From 1200 px the household switcher (B17) follows the app name in
  * the sidebar head; the narrow rail shows only the app mark.
@@ -138,7 +138,7 @@ export class Shell {
       overview,
       ...(this.goals.visible() ? [goals] : []),
       ...(this.accounts.visible() ? [accounts] : []),
-      ...(this.households.can('exemption.write') ? [exemption] : []),
+      ...(this.households.can('exemption.read') ? [exemption] : []),
     ];
     return [
       { items: areas },

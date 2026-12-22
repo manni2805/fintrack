@@ -12,6 +12,7 @@ import {
   AUTUMN,
   NOW,
   PERSONS_URL,
+  SHARED_YEARS_URL,
   YEARS_URL,
   alex,
   orderInfo,
@@ -359,6 +360,7 @@ describe('S10 exemption order', () => {
     const households = [privateSummary(), sharedSummary()];
     const user = withHouseholds(me({}, 'en'), households, SHARED_ID);
     const { root, refresh } = await openSignedIn(`/exemption/orders/${ing.id}`, null, user);
+    http().expectOne(SHARED_YEARS_URL).flush([]);
     http().expectOne(orderUrl(ing.id)).flush(ing);
     await settle();
     await answerCsrf();

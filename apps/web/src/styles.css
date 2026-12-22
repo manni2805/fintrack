@@ -852,9 +852,11 @@ h1[tabindex='-1']:focus-visible {
   }
 }
 
-/* S09: the sections of a year stand in the page with its gap, not in a box of their own. */
+/* S09: the sections of a year stand in the page with its gap, not in a box of their own; so does the
+   note of B15, which is mostly empty. */
 ft-exemption-year,
-ft-exemption-empty {
+ft-exemption-empty,
+ft-shared-where {
   display: contents;
 }
 

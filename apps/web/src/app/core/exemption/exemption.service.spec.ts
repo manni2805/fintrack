@@ -1,14 +1,21 @@
 import { TestBed } from '@angular/core/testing';
-import { ErrorCode, type ExemptionOrderInfo, type ExemptionYearInfo } from '@fintrack/shared';
+import {
+  ErrorCode,
+  type ExemptionOrderInfo,
+  type ExemptionYearDetail,
+  type ExemptionYearInfo,
+} from '@fintrack/shared';
 import {
   ALLOWANCES,
   ALLOWANCES_URL,
   PERSONS_URL,
+  SHARED_YEARS_URL,
   YEARS_URL,
   alex,
   mia,
   orderInfo,
   sam,
+  sharedBy,
   summaryOf,
   withOrders,
   yearInfo,
@@ -69,10 +76,12 @@ describe('ExemptionService', () => {
     expect(exemption.error()).toBeNull();
   });
 
-  it('is not available in a shared household and asks for nothing there', async () => {
-    await startSession({}, withHouseholds(me(), [sharedSummary()], SHARED_ID));
+  it('asks for nothing in a shared household that has it switched off', async () => {
+    const off = { shareExemption: false };
+    await startSession({}, withHouseholds(me(), [sharedSummary()], SHARED_ID, off));
     await service().load();
     expect(service().available()).toBe(false);
+    expect(service().canChange()).toBe(false);
     expect(service().persons()).toBeNull();
     expect(service().error()?.status).toBe(404);
   });
@@ -157,6 +166,132 @@ describe('ExemptionService', () => {
       expect(exemption.year(YEAR.id)).toBeNull();
       expect(exemption.years()).toBeNull();
       expect(exemption.persons()).toBeNull();
+    });
+  });
+
+  describe('in a shared household', () => {
+    const HOUSEHOLDS = [privateSummary(), sharedSummary()];
+    const theirs = sharedBy('Kim', YEAR);
+
+    async function shared(years: ExemptionYearInfo[]): Promise<ExemptionService> {
+      await startSession({}, withHouseholds(me(), HOUSEHOLDS, SHARED_ID));
+      const loading = service().load();
+      http().expectOne(SHARED_YEARS_URL).flush(years);
+      await loading;
+      return service();
+    }
+    async function read(exemption: ExemptionService, year: ExemptionYearDetail) {
+      const reading = exemption.loadYear(year.id);
+      http().expectOne(yearUrl(year.id)).flush(year);
+      await reading;
+      return exemption.year(year.id);
+    }
+
+    it('reads the years that are shared into it, but no persons, and changes nothing', async () => {
+      const exemption = await shared([summaryOf(theirs)]);
+      expect(exemption.available()).toBe(true);
+      expect(exemption.canChange()).toBe(false);
+      expect(exemption.years()).toEqual([summaryOf(theirs)]);
+      expect(exemption.persons()).toBeNull();
+      expect(exemption.error()).toBeNull();
+    });
+
+    it('keeps a year of another household with its orders, and its new sums in the list', async () => {
+      const exemption = await shared([summaryOf(theirs)]);
+      const changed = sharedBy('Kim', withOrders(yearInfo(2026), []));
+      expect(await read(exemption, changed)).toEqual(changed);
+      expect(exemption.years()).toEqual([summaryOf(changed)]);
+    });
+
+    it('does not keep a year that is not shared into it, not even the user’s own', async () => {
+      const exemption = await shared([]);
+      expect(await read(exemption, YEAR)).toBeNull();
+      expect(exemption.years()).toEqual([]);
+    });
+
+    it('forgets a year whose share has ended (404)', async () => {
+      const exemption = await shared([summaryOf(theirs)]);
+      await read(exemption, theirs);
+      const again = exemption.loadYear(theirs.id);
+      failWith(yearUrl(theirs.id), 404, ErrorCode.NOT_FOUND);
+      await answerRefresh(withHouseholds(me(), HOUSEHOLDS, SHARED_ID));
+      http().expectOne(SHARED_YEARS_URL).flush([]);
+      await again;
+      expect(exemption.year(theirs.id)).toBeNull();
+      expect(exemption.years()).toEqual([]);
+    });
+
+    it('does not show it in the private household, whose own years can be changed', async () => {
+      const exemption = await shared([summaryOf(YEAR)]);
+      expect(await read(exemption, YEAR)).toEqual(YEAR);
+      const session = TestBed.inject(SessionService).refresh();
+      http()
+        .expectOne('/api/auth/me')
+        .flush(withHouseholds(me(), HOUSEHOLDS, PRIVATE_ID));
+      await session;
+      expect(exemption.year(YEAR.id)).toBeNull();
+      expect(exemption.canChange()).toBe(true);
+    });
+  });
+
+  describe('the household that shows a year', () => {
+    const THIRD_ID = '66666666-6666-4666-8666-666666666666';
+    const HOUSEHOLDS = [
+      privateSummary(),
+      sharedSummary(),
+      sharedSummary({ id: THIRD_ID, name: 'WG' }),
+    ];
+    const THIRD_YEARS_URL = `/api/households/${THIRD_ID}/exemption-years`;
+    const theirs = sharedBy('Kim', YEAR);
+    const start = (active: string) => startSession({}, withHouseholds(me(), HOUSEHOLDS, active));
+
+    it('is the private one for the user’s own', async () => {
+      await start(PRIVATE_ID);
+      expect(await service().householdShowing(YEAR)).toBe(PRIVATE_ID);
+    });
+
+    it('is the active one when it is shared there, also for the user’s own', async () => {
+      await start(SHARED_ID);
+      const looking = service().householdShowing(YEAR);
+      http()
+        .expectOne(SHARED_YEARS_URL)
+        .flush([summaryOf(YEAR)]);
+      expect(await looking).toBe(SHARED_ID);
+    });
+
+    it('is the private one for the user’s own that is not shared in the active one', async () => {
+      await start(SHARED_ID);
+      const looking = service().householdShowing(YEAR);
+      http().expectOne(SHARED_YEARS_URL).flush([]);
+      expect(await looking).toBe(PRIVATE_ID);
+    });
+
+    it('is another one of the user’s where it is shared; one that hides the area is no error', async () => {
+      await start(PRIVATE_ID);
+      const looking = service().householdShowing(theirs);
+      failWith(SHARED_YEARS_URL, 404, ErrorCode.NOT_FOUND);
+      await settle();
+      http()
+        .expectOne(THIRD_YEARS_URL)
+        .flush([summaryOf(theirs)]);
+      expect(await looking).toBe(THIRD_ID);
+    });
+
+    it('is none when it is shared nowhere', async () => {
+      await start(PRIVATE_ID);
+      const looking = service().householdShowing(theirs);
+      http().expectOne(SHARED_YEARS_URL).flush([]);
+      await settle();
+      http().expectOne(THIRD_YEARS_URL).flush([]);
+      expect(await looking).toBeNull();
+    });
+
+    it('is unknown when a list cannot be read', async () => {
+      await start(SHARED_ID);
+      const looking = service().householdShowing(theirs);
+      const failed = expect(looking).rejects.toMatchObject({ status: 500 });
+      failWith(SHARED_YEARS_URL, 500, ErrorCode.INTERNAL_ERROR);
+      await failed;
     });
   });
 

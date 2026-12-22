@@ -8,6 +8,7 @@ import {
   PERSONS_URL,
   YEARS_URL,
   alex,
+  holderOf,
   mia,
   sam,
   withOrders,
@@ -44,6 +45,7 @@ import { ExemptionService } from '../../core/exemption/exemption.service';
 import { AssessmentSheet } from './assessment-sheet';
 
 const PARTNER = 'Partner';
+const HOLDERS_URL = `/api/households/${PRIVATE_ID}/exemption-holders`;
 const POST = { method: 'POST', url: YEARS_URL };
 const filled = (taxYear: number, persons: PersonInfo[], distributedCents = 50_000) =>
   yearInfo(taxYear, persons, { orderCount: 1, distributedCents });
@@ -56,6 +58,8 @@ describe('B15 assessment sheet', () => {
   );
   afterEach(() => {
     vi.restoreAllMocks();
+    // Another holder may be shared elsewhere; the specs about that answer.
+    http().match(HOLDERS_URL);
     http().verify();
     document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
   });
@@ -311,6 +315,73 @@ describe('B15 assessment sheet', () => {
       expect(banner(opened.sheet)).toContain('by €500.00 first');
       expect(focused()).not.toBe('nothing');
       answerLists([couple(150_000)]);
+    });
+  });
+
+  describe('where the tax exemption can be seen afterwards', () => {
+    const sharesUrl = (holder: string) => `/api/exemption-holders/${holder}/shares`;
+    const shares = (...ids: string[]) =>
+      ids.map((householdId) => ({ householdId, createdAt: '2026-12-01T08:00:00.000Z' }));
+
+    /** Chooses joint assessment with Sam; `joint` is `null` when the couple is no holder yet. */
+    async function change(single: string[], couple: string[] | null) {
+      const opened = await open([alex], [filled(2026, [alex])]);
+      await joint(opened);
+      const holders = [holderOf(alex), ...(couple ? [holderOf(alex, sam)] : [])];
+      http().expectOne(HOLDERS_URL).flush(holders);
+      await settle();
+      http()
+        .expectOne(sharesUrl('holder-alex'))
+        .flush(shares(...single));
+      if (couple)
+        http()
+          .expectOne(sharesUrl('holder-alex-sam'))
+          .flush(shares(...couple));
+      await opened.refresh();
+      return opened;
+    }
+
+    it('says that the joint one is not shared, unlike the single one', async () => {
+      const { sheet } = await change([SHARED_ID], null);
+      expect(banner(sheet)).toBe(
+        'The joint tax exemption is not shared in any household yet. You can change that with … → Show in households.',
+      );
+    });
+
+    it('names the households that will see the joint one', async () => {
+      const { sheet } = await change([], [SHARED_ID]);
+      expect(banner(sheet)).toBe('The joint tax exemption is shared in: Wir zwei.');
+    });
+
+    it.each([
+      ['both nowhere', [], null],
+      ['both in the same households', [SHARED_ID], [SHARED_ID]],
+    ])('says nothing when they are shared %s', async (_, single, couple) => {
+      const { sheet } = await change(single, couple);
+      expect(sheet.querySelector('pn-banner')).toBeNull();
+    });
+
+    it('says it too on the way back to single', async () => {
+      const opened = await open([alex, sam], [filled(2026, [alex, sam])]);
+      pick(opened.sheet, 'Single');
+      await opened.refresh();
+      http()
+        .expectOne(HOLDERS_URL)
+        .flush([holderOf(alex), holderOf(alex, sam)]);
+      await settle();
+      http().expectOne(sharesUrl('holder-alex')).flush(shares(SHARED_ID));
+      http().expectOne(sharesUrl('holder-alex-sam')).flush([]);
+      await opened.refresh();
+      expect(banner(opened.sheet)).toBe('The tax exemption of Alex is shared in: Wir zwei.');
+    });
+
+    it('says nothing when it cannot be read; saving still works', async () => {
+      const opened = await open([alex], [filled(2026, [alex])]);
+      await joint(opened);
+      failWith(HOLDERS_URL, 500, ErrorCode.INTERNAL_ERROR);
+      await opened.refresh();
+      expect(opened.sheet.querySelector('pn-banner')).toBeNull();
+      expect(save(opened.sheet)?.disabled).toBe(false);
     });
   });
 
