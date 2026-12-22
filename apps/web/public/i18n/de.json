@@ -33,7 +33,10 @@
     },
     "savedOverTime": "Angespart im Zeitverlauf",
     "savedChart": "Angespart am Ende der letzten {n} Monate",
-    "chartFailed": "Das Diagramm ließ sich nicht laden. Lade die Seite neu."
+    "chartFailed": "Das Diagramm ließ sich nicht laden. Lade die Seite neu.",
+    "ratesPerMonth": "Sparraten pro Monat",
+    "ratesTotal": "Zusammen",
+    "ratesHint": "Alle Rhythmen auf einen Monat umgerechnet"
   },
   "common": {
     "back": "Zurück",

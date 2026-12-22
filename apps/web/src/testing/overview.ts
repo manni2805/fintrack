@@ -1,6 +1,11 @@
 // Overview fixtures for specs (S01), as `GET /api/households/:hid/overview` answers. Used by specs
 // only.
-import type { OverviewDepositMonth, OverviewResponse, OverviewSavedMonth } from '@fintrack/shared';
+import type {
+  OverviewDepositMonth,
+  OverviewRates,
+  OverviewResponse,
+  OverviewSavedMonth,
+} from '@fintrack/shared';
 import { bookingInfo, goalInfo } from './accounts';
 
 /** The overview of a household that shares everything: two accounts, one goal, one deposit. */
@@ -72,3 +77,12 @@ export const savedMonths = (totals: number[]): OverviewSavedMonth[] =>
     month: `2026-${String(index + 1).padStart(2, '0')}`,
     totalCents: totals[index - (12 - totals.length)] ?? 0,
   }));
+
+/** Two goals with savings rates; the total is rounded on its own, so it is one cent more. */
+export const ratesPerMonth = (): OverviewRates => ({
+  totalCents: 6_451,
+  goals: [
+    { goalId: 'g1', goalName: 'Urlaub Portugal', monthlyCents: 4_500 },
+    { goalId: 'g2', goalName: 'Fahrrad', monthlyCents: 1_950 },
+  ],
+});

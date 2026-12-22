@@ -33,7 +33,10 @@
     },
     "savedOverTime": "Saved over time",
     "savedChart": "Saved at the end of the last {n} months",
-    "chartFailed": "The chart could not be loaded. Reload the page."
+    "chartFailed": "The chart could not be loaded. Reload the page.",
+    "ratesPerMonth": "Savings rates per month",
+    "ratesTotal": "Together",
+    "ratesHint": "All rhythms converted to one month"
   },
   "common": {
     "back": "Back",

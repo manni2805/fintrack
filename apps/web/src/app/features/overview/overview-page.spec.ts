@@ -18,6 +18,7 @@ import {
   emptyOverview,
   nothingShared,
   overviewInfo,
+  ratesPerMonth,
   savedMonths,
 } from '../../../testing/overview';
 import {
@@ -180,17 +181,24 @@ describe('S01 overview', () => {
   });
 
   it('shows the further sections that the user switched on, after the others', async () => {
-    const { root } = await open(
+    const { root, refresh } = await open(
       overviewInfo({
         depositsPerMonth: depositMonths({ 5: [4_500, 0] }),
         savedOverTime: savedMonths([163_000]),
+        ratesPerMonth: ratesPerMonth(),
       }),
     );
     expect(headings(root).slice(2)).toEqual([
       'Recent transactions',
       'Deposits per month',
       'Saved over time',
+      'Savings rates per month',
     ]);
+    section(root, 'Savings rates per month')
+      ?.querySelector<HTMLElement>('pn-list-row button')
+      ?.click();
+    await refresh();
+    expect(url()).toBe('/goals/g1');
   });
 
   it('leaves out what the user switched off', async () => {

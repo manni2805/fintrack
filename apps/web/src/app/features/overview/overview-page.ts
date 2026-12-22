@@ -52,6 +52,7 @@ import { HouseholdActions } from '../household/household-actions';
 import { HouseholdFeedback } from '../household/household-feedback';
 import { NotificationBell } from '../notifications/notification-bell';
 import { DepositsSection } from './deposits-section';
+import { RatesSection } from './rates-section';
 import { SavedSection } from './saved-section';
 
 /** Whether the household shares nothing of what the overview shows with the user. */
@@ -96,6 +97,7 @@ const sharesNothing = ({ facts }: OverviewResponse): boolean =>
     PnStat,
     PnStatGroup,
     PnTooltip,
+    RatesSection,
     SavedSection,
     TranslocoDirective,
   ],
@@ -232,6 +234,9 @@ const sharesNothing = ({ facts }: OverviewResponse): boolean =>
             }
             @if (shown.savedOverTime; as months) {
               <ft-saved-section [months]="months" />
+            }
+            @if (shown.ratesPerMonth; as rates) {
+              <ft-rates-section [rates]="rates" (open)="openGoal($event)" />
             }
           }
         } @else if (problem(); as problem) {
