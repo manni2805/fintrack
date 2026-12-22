@@ -260,19 +260,16 @@ export class ExemptionPage {
     { value: ADD_PERSON, label: this.text('exemption.person.addOption') },
   ]);
   /** Everything that can be done with the holder; without an entry there is no menu. */
-  protected readonly menuItems = computed<PnMenuItem[]>(() => {
-    const holder = this.holder();
-    const person = holder?.assessment === 'single' ? holder.persons[0] : undefined;
-    // The name of the user is that of their account.
-    if (!person || person.hasAccount) return [];
-    return [
-      {
-        label: this.text('exemption.person.edit'),
+  protected readonly menuItems = computed<PnMenuItem[]>(() =>
+    (this.holder()?.persons ?? [])
+      // The name of the user is that of their account.
+      .filter(({ hasAccount }) => !hasAccount)
+      .map((person) => ({
+        label: this.text('exemption.person.editNamed', { name: person.name }),
         icon: 'edit',
         onSelect: () => void this.editPerson(person),
-      },
-    ];
-  });
+      })),
+  );
   private readonly holderSelect = viewChild<PnSelect>('holderSelect');
   protected readonly yearOptions = computed(() =>
     this.years().map((year) => ({ value: `${year}`, label: `${year}` })),

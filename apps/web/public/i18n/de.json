@@ -625,7 +625,8 @@
         "done": "„{name}“ gelöscht"
       },
       "name": "Name",
-      "hint": "Für ein Kind oder jemanden ohne eigenes FinTrack-Konto. Nur du siehst und führst diese Freistellung."
+      "hint": "Für ein Kind oder jemanden ohne eigenes FinTrack-Konto. Nur du siehst und führst diese Freistellung.",
+      "editNamed": "{name} bearbeiten"
     },
     "orders": "Aufträge",
     "ordersFrom": "Aufträge aus {year}",

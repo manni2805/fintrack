@@ -213,24 +213,35 @@ describe('S09 tax exemption', () => {
     const sheet = () => document.body.querySelector<HTMLElement>('.pn-sheet') as HTMLElement;
     afterEach(() => document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove()));
 
+    /** What “…” offers. */
+    async function menu(root: HTMLElement, refresh: () => Promise<void>) {
+      more(root)?.click();
+      await refresh();
+      const items = [...document.querySelectorAll('[role="menuitem"]')].map(textOf);
+      more(root)?.click();
+      await refresh();
+      return items;
+    }
+
     async function edit(query = `?holder=${mia.id}`) {
       const page = await open([alex, mia], [], { query });
       more(page.root)?.click();
       await page.refresh();
       const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-      expect(items.map(textOf)).toEqual(['Edit person']);
+      expect(items.map(textOf)).toEqual(['Edit Mia']);
       items[0]?.click();
       await page.refresh();
       return page;
     }
 
-    it('is there for a person without an account only, alone', async () => {
-      const years = [yearInfo(2026, [alex, sam])];
-      const { root, refresh } = await open([alex, sam, mia], years);
-      expect(more(root)).toBeNull();
-      choose(root, 'For', 'Mia · single');
+    it('is there for everybody without an account, also in a couple', async () => {
+      const lou = { ...mia, id: '0193c000-0000-7000-8000-00000000000d', name: 'Lou' };
+      const years = [yearInfo(2026, [alex, sam]), yearInfo(2026, [mia, lou])];
+      const { root, refresh } = await open([alex, sam, mia, lou], years);
+      expect(await menu(root, refresh)).toEqual(['Edit Sam']);
+      choose(root, 'For', 'Mia & Lou · joint');
       await refresh();
-      expect(more(root)).not.toBeNull();
+      expect(await menu(root, refresh)).toEqual(['Edit Mia', 'Edit Lou']);
     });
 
     it('shows a new name everywhere at once', async () => {

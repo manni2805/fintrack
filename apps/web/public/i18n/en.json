@@ -624,7 +624,8 @@
         "done": "“{name}” deleted"
       },
       "name": "Name",
-      "hint": "For a child or someone without their own FinTrack account. Only you see and keep their tax exemption."
+      "hint": "For a child or someone without their own FinTrack account. Only you see and keep their tax exemption.",
+      "editNamed": "Edit {name}"
     },
     "orders": "Orders",
     "ordersFrom": "Orders from {year}",
