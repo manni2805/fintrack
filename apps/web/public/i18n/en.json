@@ -933,7 +933,12 @@
       "EXEMPTION_BANK_TAKEN": "There’s already an order at this bank for this year.",
       "EXEMPTION_ORDER_EXCEEDED": "The usage can add up to at most {orderCents}. Already used: {usedCents}.",
       "EXEMPTION_ORDER_BELOW_USAGE": "The order can’t go below its usage of {usedCents}.",
-      "EXEMPTION_ORDER_HAS_USAGES": "This order has usages. Delete them first."
+      "EXEMPTION_ORDER_HAS_USAGES": "This order has usages. Delete them first.",
+      "IMAGE_TOO_LARGE": "The image is too large. Choose one of at most {maxMegabytes} MB.",
+      "IMAGE_TYPE_UNSUPPORTED": "This image can’t be used. Choose a PNG, JPEG or WebP without animation.",
+      "IMAGE_DIMENSIONS_TOO_LARGE": "The image has too many pixels. It can be at most {maxSide} wide and high.",
+      "IMAGE_UNREADABLE": "The image is damaged. Choose another one.",
+      "IMAGE_BUSY": "Another image is being processed. Try again in a moment."
     },
     "field": {
       "IS_NOT_EMPTY": "Fill in this field.",

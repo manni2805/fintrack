@@ -49,6 +49,7 @@ describe('database migrations', () => {
       'TaxExemption1797320000000',
       'ExemptionUsages1797330000000',
       'ExemptionShares1797340000000',
+      'BankLogos1797350000000',
     ]);
   });
 
@@ -374,8 +375,9 @@ describe('migration command', () => {
       'Applied migration TaxExemption1797320000000',
       'Applied migration ExemptionUsages1797330000000',
       'Applied migration ExemptionShares1797340000000',
-      'Database schema is up to date (18 migrations applied)',
-      'Reverted migration ExemptionShares1797340000000',
+      'Applied migration BankLogos1797350000000',
+      'Database schema is up to date (19 migrations applied)',
+      'Reverted migration BankLogos1797350000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

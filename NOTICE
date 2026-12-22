@@ -43,5 +43,16 @@ filtered from SecLists (https://github.com/danielmiessler/SecLists), MIT
 License, Copyright (c) 2018 Daniel Miessler. The license text is in
 apps/api/data/LICENSE-SecLists.txt and ships with the API image.
 
+The API converts uploaded logos with sharp (https://sharp.pixelplumbing.com),
+Apache License, Version 2.0. Its npm packages for each platform
+(@img/sharp-libvips-*, and @img/sharp-win32-* for Windows) contain a
+prebuilt libvips (https://www.libvips.org), licensed under the GNU Lesser
+General Public License, version 3 or later, together with the libraries it
+uses; the README of these packages lists each library with its license.
+FinTrack does not change libvips and loads it as a separate shared library,
+which can be replaced. Its source and build scripts:
+https://github.com/libvips/libvips and
+https://github.com/lovell/sharp-libvips.
+
 Bank names and logos are trademarks of their owners. No bank logos are
 included in this repository.

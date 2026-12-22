@@ -18,7 +18,9 @@ Primary action: “Upload logo” (`filled lg block`).
 
 ## Rules
 
-- An own logo (PNG, JPEG or WebP, at most 2 MB; no SVG) is re-encoded on the server to a 128 px PNG without metadata; “Remove own logo”.
+- An own logo (PNG, JPEG or WebP, at most 2 MB and 4096 × 4096 pixels; no SVG, no animation) is drawn anew on the server as a 128 px PNG without metadata, whole and in the middle ([ADR 0029](../../adr/0029-uploaded-images.md)); “Remove own logo”.
+- The sheet checks the size before it uploads. Every other reason for a refusal has its own text (`IMAGE_…` in the [API](../api.md#banks-and-their-logos)).
+- Only for banks of the catalogue; a bank entered as a name has no logo.
 - Admins only.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 

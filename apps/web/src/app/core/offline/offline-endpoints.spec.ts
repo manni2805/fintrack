@@ -16,6 +16,8 @@ const LEFT_OUT: Readonly<Record<string, string>> = {
   '/api/households/*/bookings/export': 'an export; online only (ADR 0004)',
   '/api/households/*/exemption-holders': 'only the sheet B15 asks, to change something',
   '/api/households/*/exemption-banks': 'only the sheet B12 asks, to change something',
+  '/api/households/*/banks': 'no page reads it yet; S17 decides',
+  '/api/households/*/bank-logos/*': 'an image; no page shows it yet, S17 decides',
   '/api/exemption-holders/*/shares': 'the sheet B33 asks what is stored after a lost answer',
   '/api/exemption-usages/*': 'the sheet B14 asks what is stored after a lost answer',
 };
