@@ -1,5 +1,10 @@
 import { Component, signal } from '@angular/core';
-import { RECOVERY_CODES, renderStep, setUpStepTest } from '../../../testing/mfa';
+import {
+  RECOVERY_CODES,
+  expectLabelsToWrap,
+  renderStep,
+  setUpStepTest,
+} from '../../../testing/mfa';
 import { click, textOf } from '../../../testing/test-app';
 import { MfaRecoveryCodesStep } from './recovery-codes-step';
 
@@ -26,8 +31,9 @@ describe('the recovery codes', () => {
     expect(textOf(document.activeElement)).toBe('Save your recovery codes');
   });
 
-  it('shows them as one list on a card; a code never breaks inside', async () => {
+  it('shows them as one list on a card; a code never breaks inside, a label wraps', async () => {
     const { root } = await renderStep(RecoveryCodesHost);
+    expectLabelsToWrap(root);
     const lists = root.querySelectorAll('ul');
     expect(lists).toHaveLength(1);
     expect(lists[0]!.closest('pn-card')).not.toBeNull();

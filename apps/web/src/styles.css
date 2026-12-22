@@ -886,10 +886,15 @@ h1[tabindex='-1']:focus-visible {
   white-space: nowrap;
 }
 
+/* "Copy" and "Download" share a row while both labels fit on one line, and fill it. */
 .ft-mfa-codes-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-3);
+}
+
+.ft-mfa-codes-actions > button {
+  flex: 1 1 max-content;
 }
 
 /* S18: “n unread” above the days. */

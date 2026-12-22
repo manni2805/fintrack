@@ -45,6 +45,17 @@ export async function keptByBrowser(): Promise<string> {
   ]);
 }
 
+/**
+ * Pane cuts the label of a button with "…" unless the button is a `block`, whose label wraps: at
+ * 320 px long German words need the second line.
+ */
+export function expectLabelsToWrap(root: ParentNode): void {
+  const buttons = [...root.querySelectorAll('.pn-btn')];
+  expect(buttons.length).toBeGreaterThan(0);
+  const cut = buttons.filter((button) => !button.classList.contains('pn-btn-block'));
+  expect(cut.map((button) => button.textContent.trim())).toEqual([]);
+}
+
 /** For the specs of the steps: English texts, a switchable connection, clipboard and toasts. */
 export function setUpStepTest(providers: (Provider | EnvironmentProviders)[] = []) {
   const online = signal(true);

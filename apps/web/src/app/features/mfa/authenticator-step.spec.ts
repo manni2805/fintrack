@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { ErrorCode } from '@fintrack/shared';
-import { ENROLMENT, renderStep, setUpStepTest } from '../../../testing/mfa';
+import { ENROLMENT, expectLabelsToWrap, renderStep, setUpStepTest } from '../../../testing/mfa';
 import { button, click, fieldOf, pasteInto, textOf, typeInto } from '../../../testing/test-app';
 import { FakeWideQuery } from '../../../testing/wide-layout';
 import { QR_MATRIX } from '../../building-blocks/qr-code/qr-code';
@@ -171,6 +171,7 @@ describe('connecting the authenticator app: the order of key and QR code', () =>
     );
     expect(textOf(root)).not.toContain('Scan the QR code');
     expect(order(root)).toEqual(['pn-card', 'button', 'pn-code-field']);
+    expectLabelsToWrap(root);
     const toggle = button(root, 'Show QR code')!;
     expect(toggle.type).toBe('button');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');

@@ -26,6 +26,7 @@ Primary action (`filled lg block`): “Continue” → “Turn on” → “I ha
 - The last step closes only with “I have saved the codes”. X, Escape, a swipe, a tap outside and browser Back ask first: “Close without saving the codes?” – “Back to the codes” / “Close anyway”. Reloading or closing the tab shows the browser's own question.
 - Turning it on replaces this session (new CSRF token) and signs out every other device; the sheet says so before “Turn on”, and S15 reads its sessions again.
 - Key, QR code content and recovery codes live in this sheet only: never in storage, the service-worker cache, the address or a log. They are dropped when the step ends or the sheet closes.
+- Every button is a `block`, whose label wraps at 320 px instead of being cut (Pane Button). “Copy” and “Download” share a row while both fit.
 - Crossing 840 px (rotating a tablet) keeps what was typed and the focus in the code field. The order on the screen is the order in the DOM.
 - QR code: computed in the browser (library `qr`, loaded when the code is shown) and drawn as SVG, black on a white quiet zone in light **and** dark mode, because apps read dark on light. It has an accessible name; the key as text is the alternative. If the library cannot be loaded, the key stays and a note says so.
 - “Download” saves a text file (`fintrack-recovery-codes.txt`) made in the browser. “Copy” says so with a toast; if copying is not possible a toast asks to select the text.

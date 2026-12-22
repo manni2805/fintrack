@@ -50,10 +50,10 @@ const REVOKE_AFTER_MS = 10_000;
       </pn-card>
       <p class="t-footnote ft-muted">{{ t('mfa.recovery.once') }}</p>
       <div class="ft-mfa-codes-actions">
-        <button pnButton variant="tinted" icon="copy" type="button" (click)="copy()">
+        <button pnButton variant="tinted" icon="copy" block type="button" (click)="copy()">
           {{ t('mfa.recovery.copy') }}
         </button>
-        <button pnButton variant="tinted" icon="download" type="button" (click)="download()">
+        <button pnButton variant="tinted" icon="download" block type="button" (click)="download()">
           {{ t('mfa.recovery.download') }}
         </button>
       </div>

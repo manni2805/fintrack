@@ -4,6 +4,7 @@ import { ErrorCode } from '@fintrack/shared';
 import {
   ENROLMENT,
   RECOVERY_CODES,
+  expectLabelsToWrap,
   keptByBrowser,
   mfaStatus,
   renderStep,
@@ -97,6 +98,7 @@ describe('B30 two-factor sign-in', () => {
     expect(iconOf(codes!)).toBe(FINTRACK_ICONS['key']);
     expect(codes!.querySelector<HTMLElement>('.pn-row-icon')!.style.background).toBe('');
     expect(button(sheet(), 'Turn off')).toBeDefined();
+    expectLabelsToWrap(sheet());
     expect(sheet().contains(document.activeElement)).toBe(true);
   });
 
@@ -430,6 +432,7 @@ describe('B30 two-factor sign-in', () => {
       [...sheet().querySelectorAll('.pn-sheet-actions button')].map(textOf).filter(Boolean);
     await choose('Replace authenticator');
     expect(atTheEdge()).toEqual(['Continue']);
+    expectLabelsToWrap(sheet());
     // "Use a recovery code" comes right after the field it changes.
     const field = sheet().querySelector('ft-mfa-code-field')!;
     expect(textOf(field.nextElementSibling)).toBe('Use a recovery code');
