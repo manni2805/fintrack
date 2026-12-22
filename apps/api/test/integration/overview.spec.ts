@@ -72,6 +72,7 @@ describe('GET /api/households/:hid/overview', () => {
         paidIn: { month: '2026-12', totalCents: 0 },
         goalsDue: [],
         recentBookings: [],
+        depositsPerMonth: null,
       });
     }
   });
@@ -148,6 +149,7 @@ describe('GET /api/households/:hid/overview', () => {
             paidIn: sees('goals') ? { month: '2026-12', totalCents: 4_500 } : null,
             goalsDue: sees('goals') ? [dueGoal] : null,
             recentBookings: sees('goals') ? [recentBooking] : null,
+            depositsPerMonth: null,
           });
         }
       },

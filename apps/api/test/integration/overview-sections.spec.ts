@@ -1,4 +1,5 @@
 import {
+  ErrorCode,
   HOME_SECTIONS,
   type HomeSection,
   type OverviewResponse,
@@ -15,6 +16,7 @@ const PARTS = {
   keyFigures: ['balance', 'saved', 'paidIn'],
   goalsDue: ['goalsDue'],
   recentBookings: ['recentBookings'],
+  depositsPerMonth: ['depositsPerMonth'],
 } satisfies Partial<Record<HomeSection, (keyof OverviewResponse)[]>>;
 
 /** The overview follows what the user chose in “View” (B23). */
@@ -90,6 +92,25 @@ describe('the sections of the overview', () => {
       goalsDue: null,
       recentBookings: null,
     });
+  });
+
+  it('leaves out everything about the goals for a member who cannot see them', async () => {
+    const hidden = await t.household({ goals: false, rates: true, balances: true });
+    await choose('viewer', all(true), hidden);
+    const { sections, balance, ...others } = await read('viewer', hidden);
+    expect(sections).toEqual(HOME_SECTIONS);
+    expect(balance).not.toBeNull();
+    expect(Object.values(others).filter((part) => part !== null)).toEqual([]);
+  });
+
+  it('answers 404 for another household, whatever is stored for it', async () => {
+    await t.dataSource.query('UPDATE user_preferences SET page_views = $2 WHERE user_id = $1', [
+      t.users.stranger.id,
+      { [hid]: { home: all(true) } },
+    ]);
+    const response = await t.send('stranger', 'get', `/households/${hid}/overview`);
+    expect(response.status).toBe(404);
+    expect(response.body).toMatchObject({ code: ErrorCode.NOT_FOUND, params: {} });
   });
 
   it('is null in every field for a member with whom nothing is shared, whatever they chose', async () => {

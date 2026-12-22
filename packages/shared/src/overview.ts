@@ -6,6 +6,9 @@ import type { HomeSection } from './page-views.js';
 export const OVERVIEW_GOALS_DUE = 3;
 export const OVERVIEW_RECENT_BOOKINGS = 5;
 
+/** “Deposits per month” shows this many months, the current one included. */
+export const OVERVIEW_DEPOSIT_MONTHS = 6;
+
 /** The total balance of the accounts of a household. */
 export interface OverviewBalance {
   totalCents: number;
@@ -33,6 +36,15 @@ export interface OverviewBooking extends BookingInfo {
   goalName: string;
 }
 
+/** What was paid in and taken out in one month. */
+export interface OverviewDepositMonth {
+  /** `YYYY-MM`, by the booking date. */
+  month: string;
+  depositCents: number;
+  /** Never negative. */
+  withdrawalCents: number;
+}
+
 /**
  * Answer of `GET /api/households/:hid/overview` (S01): everything the start page shows. A part is
  * `null`, never 0, when the household does not share it with the member or when the member switched
@@ -54,4 +66,6 @@ export interface OverviewResponse {
   goalsDue: GoalInfo[] | null;
   /** The newest bookings, at most 5, in the order of the list of bookings. */
   recentBookings: OverviewBooking[] | null;
+  /** The current month and the five before, the oldest first; months without bookings are 0. */
+  depositsPerMonth: OverviewDepositMonth[] | null;
 }

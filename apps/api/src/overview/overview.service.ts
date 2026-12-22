@@ -2,6 +2,7 @@ import {
   HOME_SECTIONS,
   type HomeSection,
   type HouseholdMembership,
+  OVERVIEW_DEPOSIT_MONTHS,
   OVERVIEW_GOALS_DUE,
   OVERVIEW_RECENT_BOOKINGS,
   canPerform,
@@ -24,6 +25,8 @@ import type {
   OverviewPaidInDto,
   OverviewResponseDto,
 } from './dto/overview.dto.js';
+import { depositsPerMonth, readMonthSums } from './month-sums.js';
+import { lastMonths } from './months.js';
 
 /** A sum of the database, which is text; throws for one that a `number` cannot hold exactly. */
 const sumOf = (row: { total: string } | undefined) => centsTransformer.from(row?.total ?? '0') ?? 0;
@@ -140,6 +143,7 @@ export class OverviewService {
       paidIn: null,
       goalsDue: null,
       recentBookings: null,
+      depositsPerMonth: null,
     };
     const seesAccounts = canPerform(membership, 'accounts.read');
     const seesGoals = canPerform(membership, 'goals.read');
@@ -165,6 +169,11 @@ export class OverviewService {
     if (shows('goalsDue')) answer.goalsDue = goalsDue(goals, membership);
     if (shows('recentBookings')) {
       answer.recentBookings = await readRecentBookings(manager, household, goals);
+    }
+    if (shows('depositsPerMonth')) {
+      const months = lastMonths(month, OVERVIEW_DEPOSIT_MONTHS);
+      const sums = await readMonthSums(manager, householdId, months[0] ?? month);
+      answer.depositsPerMonth = depositsPerMonth(sums, months);
     }
     return answer;
   }

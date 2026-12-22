@@ -11,6 +11,7 @@ export const overviewInfo = (overrides: Partial<OverviewResponse> = {}): Overvie
   paidIn: { month: '2026-12', totalCents: 4_500 },
   goalsDue: [goalInfo({ dueDate: '2026-12-30' })],
   recentBookings: [{ ...bookingInfo(), goalName: 'Urlaub Portugal' }],
+  depositsPerMonth: null,
   ...overrides,
 });
 
@@ -22,4 +23,5 @@ export const nothingShared: OverviewResponse = {
   paidIn: null,
   goalsDue: null,
   recentBookings: null,
+  depositsPerMonth: null,
 };

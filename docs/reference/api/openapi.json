@@ -9963,6 +9963,32 @@
           "goalName"
         ]
       },
+      "OverviewDepositMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$",
+            "example": "2026-12",
+            "description": "By the booking date."
+          },
+          "depositCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The deposits, in every cycle."
+          },
+          "withdrawalCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The withdrawals, in every cycle."
+          }
+        },
+        "required": [
+          "month",
+          "depositCents",
+          "withdrawalCents"
+        ]
+      },
       "OverviewResponseDto": {
         "type": "object",
         "properties": {
@@ -10029,6 +10055,16 @@
             "items": {
               "$ref": "#/components/schemas/OverviewBookingDto"
             }
+          },
+          "depositsPerMonth": {
+            "nullable": true,
+            "minItems": 6,
+            "maxItems": 6,
+            "description": "The month of today in Europe/Berlin and the five before, the oldest first. `null` for a member who cannot see the savings goals.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewDepositMonthDto"
+            }
           }
         },
         "required": [
@@ -10037,7 +10073,8 @@
           "saved",
           "paidIn",
           "goalsDue",
-          "recentBookings"
+          "recentBookings",
+          "depositsPerMonth"
         ]
       },
       "PersonDto": {

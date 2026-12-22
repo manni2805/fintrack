@@ -2,10 +2,12 @@ import {
   ACCOUNTS_PER_HOUSEHOLD,
   GOALS_PER_HOUSEHOLD,
   GOAL_NAME_MAX_LENGTH,
+  OVERVIEW_DEPOSIT_MONTHS,
   OVERVIEW_GOALS_DUE,
   OVERVIEW_RECENT_BOOKINGS,
   type OverviewBalance,
   type OverviewBooking,
+  type OverviewDepositMonth,
   type OverviewPaidIn,
   type OverviewResponse,
   type OverviewSaved,
@@ -15,6 +17,9 @@ import {
 import { ApiProperty } from '@nestjs/swagger';
 import { BookingDto } from '../../bookings/dto/booking.dto.js';
 import { GoalDto } from '../../goals/dto/goal.dto.js';
+
+/** A month in an answer. */
+const MONTH = { pattern: '^[0-9]{4}-[0-9]{2}$', example: '2026-12' };
 
 export class OverviewBalanceDto implements OverviewBalance {
   @ApiProperty({ type: 'integer', description: 'Negative if the accounts are overdrawn in total.' })
@@ -46,8 +51,7 @@ export class OverviewSavedDto implements OverviewSaved {
 
 export class OverviewPaidInDto implements OverviewPaidIn {
   @ApiProperty({
-    pattern: '^[0-9]{4}-[0-9]{2}$',
-    example: '2026-12',
+    ...MONTH,
     description: 'The month of today in Europe/Berlin.',
   })
   month!: string;
@@ -64,6 +68,17 @@ export class OverviewPaidInDto implements OverviewPaidIn {
 export class OverviewBookingDto extends BookingDto implements OverviewBooking {
   @ApiProperty({ maxLength: GOAL_NAME_MAX_LENGTH })
   goalName!: string;
+}
+
+export class OverviewDepositMonthDto implements OverviewDepositMonth {
+  @ApiProperty({ ...MONTH, description: 'By the booking date.' })
+  month!: string;
+
+  @ApiProperty({ type: 'integer', minimum: 0, description: 'The deposits, in every cycle.' })
+  depositCents!: number;
+
+  @ApiProperty({ type: 'integer', minimum: 0, description: 'The withdrawals, in every cycle.' })
+  withdrawalCents!: number;
 }
 
 export class OverviewResponseDto implements OverviewResponse {
@@ -114,4 +129,14 @@ export class OverviewResponseDto implements OverviewResponse {
       'The newest bookings, in the order of the list of bookings. `null` for a member who cannot see the savings goals.',
   })
   recentBookings!: OverviewBookingDto[] | null;
+
+  @ApiProperty({
+    type: [OverviewDepositMonthDto],
+    nullable: true,
+    minItems: OVERVIEW_DEPOSIT_MONTHS,
+    maxItems: OVERVIEW_DEPOSIT_MONTHS,
+    description:
+      'The month of today in Europe/Berlin and the five before, the oldest first. `null` for a member who cannot see the savings goals.',
+  })
+  depositsPerMonth!: OverviewDepositMonthDto[] | null;
 }

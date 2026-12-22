@@ -222,10 +222,15 @@ export type {
   NotificationTarget,
   NotificationUpdateRequest,
 } from './notifications.js';
-export { OVERVIEW_GOALS_DUE, OVERVIEW_RECENT_BOOKINGS } from './overview.js';
+export {
+  OVERVIEW_DEPOSIT_MONTHS,
+  OVERVIEW_GOALS_DUE,
+  OVERVIEW_RECENT_BOOKINGS,
+} from './overview.js';
 export type {
   OverviewBalance,
   OverviewBooking,
+  OverviewDepositMonth,
   OverviewPaidIn,
   OverviewResponse,
   OverviewSaved,
