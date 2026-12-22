@@ -20,3 +20,9 @@ for (const path of [
   style.textContent = fs.readFileSync(path, 'utf8');
   document.head.append(style);
 }
+
+// Pane takes its first language from <html lang>, and the specs of one worker share the page: without
+// this, a spec that ends in German decides how the next file formats numbers.
+beforeEach(() => {
+  document.documentElement.lang = 'en';
+});
