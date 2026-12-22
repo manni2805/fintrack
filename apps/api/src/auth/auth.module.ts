@@ -31,6 +31,7 @@ import { PasswordResetLinks } from './password/password-reset-links.js';
 import { PasswordResetService } from './password/password-reset.service.js';
 import { PasswordStartupCheck } from './password/password-startup-check.js';
 import { PasswordController } from './password/password.controller.js';
+import { IdentityProof } from './proof/identity-proof.service.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
 import { AuthGuard } from './session/auth.guard.js';
 import { SecurityCleanup } from './session/security-cleanup.js';
@@ -70,6 +71,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
     PasswordForgotService,
     BackgroundTasks,
     CurrentPasswordService,
+    IdentityProof,
     PasswordChangeService,
     AuthService,
     SignInCompletionService,
@@ -86,9 +88,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
     PasswordResetLinks,
     MfaPolicyService,
     SecondFactorService,
-    MfaCodeLimiter,
-    MfaCodeCheck,
-    CurrentPasswordService,
+    IdentityProof,
     SignInCompletionService,
     SessionService,
     SessionTokenCheck,
