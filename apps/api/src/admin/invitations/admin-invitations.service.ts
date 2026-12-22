@@ -6,7 +6,7 @@ import { RATE_LIMITS } from '../../auth/rate-limit/rate-limits.js';
 import type { SignedInSession } from '../../auth/session/auth.guard.js';
 import { AppInvitationService } from '../../invitations/app-invitation.service.js';
 import { requireAdministrator } from '../users/administrator-change.js';
-import type { CreatedAdminInvitationDto } from './admin-invitation.dto.js';
+import type { AdminInvitationDto, CreatedAdminInvitationDto } from './admin-invitation.dto.js';
 
 /**
  * The invitations to this instance (S33, B35, ADR 0010), in every registration mode. None of the
@@ -19,6 +19,18 @@ export class AdminInvitationsService {
     private readonly invitations: AppInvitationService,
     private readonly limiter: RateLimiter,
   ) {}
+
+  /** The open ones, newest first, those of the CLI too. */
+  async list(): Promise<AdminInvitationDto[]> {
+    const open = await this.invitations.listOpen();
+    return open.map(({ id, note, email, createdAt, expiresAt }) => ({
+      id,
+      note,
+      email,
+      createdAt: createdAt.toISOString(),
+      expiresAt: expiresAt.toISOString(),
+    }));
+  }
 
   /** Only the answer has the link; it is never stored or logged. */
   async create(

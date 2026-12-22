@@ -7599,6 +7599,50 @@
       }
     },
     "/api/admin/invitations": {
+      "get": {
+        "description": "Those of the CLI too, in every registration mode. Without used, withdrawn and expired ones, and never with a link.",
+        "operationId": "list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminInvitationDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The open invitations to this instance, newest first",
+        "tags": [
+          "admin"
+        ]
+      },
       "post": {
         "description": "A link for one account, valid for 7 days, to pass on oneself. Works in every registration mode; while it is `closed`, nobody can use the link.",
         "operationId": "create",
@@ -12174,6 +12218,40 @@
             "description": "Whether an invitation to a household may create an account in `invite` and `closed` mode. No effect in `open`."
           }
         }
+      },
+      "AdminInvitationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the administrator wrote to recognise it; `null` without one."
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "The only address that can use it; `null` if everybody with the link can."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "note",
+          "email",
+          "createdAt",
+          "expiresAt"
+        ]
       },
       "AdminInvitationCreateRequestDto": {
         "type": "object",

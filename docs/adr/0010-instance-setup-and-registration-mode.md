@@ -75,6 +75,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 ### Addition: app invitations of the administrator (2026-12-22)
 
 - `POST /api/admin/invitations` creates the same kind of invitation as the CLI: 7 days, single use, optionally bound to an address, the link only in the answer. It works in every mode. The administrator can add a **note** to recognise it, which nobody else ever sees.
+- `GET /api/admin/invitations` lists the open ones, those of the CLI too, without a link: only its hash is stored.
 - An address that has an account already is not reported at the creation. The sign-up says so to the person.
 
 ### Addition: changing the settings (2026-12-22)

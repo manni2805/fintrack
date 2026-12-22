@@ -1,5 +1,6 @@
 import {
   APP_INVITATION_NOTE_MAX_LENGTH,
+  type AdminInvitation,
   type AdminInvitationCreateRequest,
   type CreatedAdminInvitation,
 } from '@fintrack/shared';
@@ -8,6 +9,32 @@ import { Transform } from 'class-transformer';
 import { IsString } from 'class-validator';
 import { IfPresent, MaxCodePoints, NewEmail, OneLine, trimmed } from '../../http/dto-fields.js';
 import { normalizeEmail } from '../../identity/email.js';
+
+/** An open invitation (S33, B36). Its link cannot be shown again: only the hash is stored. */
+export class AdminInvitationDto implements AdminInvitation {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'What the administrator wrote to recognise it; `null` without one.',
+  })
+  note!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The only address that can use it; `null` if everybody with the link can.',
+  })
+  email!: string | null;
+
+  @ApiProperty({ format: 'date-time' })
+  createdAt!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  expiresAt!: string;
+}
 
 export class AdminInvitationCreateRequestDto implements AdminInvitationCreateRequest {
   @ApiPropertyOptional({

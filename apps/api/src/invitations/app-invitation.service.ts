@@ -25,6 +25,15 @@ export interface NewInvitation {
   ip?: string;
 }
 
+/** An invitation that can still be used. */
+export interface OpenInvitation {
+  id: string;
+  note: string | null;
+  email: string | null;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
 export interface CreatedInvitation {
   id: string;
   /** The plain token: shown once in the link, never stored. */
@@ -98,6 +107,17 @@ export class AppInvitationService {
       manager,
     );
     return { id, token, link: this.link(token), expiresAt };
+  }
+
+  /** Every invitation that is not used, withdrawn or expired, newest first. */
+  async listOpen(): Promise<OpenInvitation[]> {
+    return (await this.dataSource.query(
+      `SELECT id, note, email, created_at AS "createdAt", expires_at AS "expiresAt"
+         FROM app_invitation
+        WHERE revoked_at IS NULL AND accepted_at IS NULL AND expires_at > $1
+        ORDER BY created_at DESC, id DESC`,
+      [this.clock.now()],
+    )) as OpenInvitation[];
   }
 
   /** The link for a token, built from `APP_URL` only (never from the `Host` header). */

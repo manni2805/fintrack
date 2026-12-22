@@ -1,5 +1,11 @@
-import { Body, Controller, Post, Req } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Post, Req } from '@nestjs/common';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SignedIn, type SignedInSession } from '../../auth/session/auth.guard.js';
 import { clientAddress } from '../../http/client-address.js';
@@ -7,6 +13,7 @@ import { problemResponse } from '../../openapi/problem-response.js';
 import { AdminOnly } from '../admin-only.decorator.js';
 import {
   AdminInvitationCreateRequestDto,
+  AdminInvitationDto,
   CreatedAdminInvitationDto,
 } from './admin-invitation.dto.js';
 import { AdminInvitationsService } from './admin-invitations.service.js';
@@ -22,6 +29,22 @@ const changeForbidden = problemResponse(
 @Controller('admin/invitations')
 export class AdminInvitationsController {
   constructor(private readonly invitations: AdminInvitationsService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'The open invitations to this instance, newest first',
+    description:
+      'Those of the CLI too, in every registration mode. Without used, withdrawn and expired ones, and never with a link.',
+  })
+  @ApiOkResponse({ type: AdminInvitationDto, isArray: true })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({
+    status: 403,
+    ...problemResponse('FORBIDDEN: not the administrator of this instance.'),
+  })
+  list(): Promise<AdminInvitationDto[]> {
+    return this.invitations.list();
+  }
 
   @Post()
   @ApiOperation({

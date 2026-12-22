@@ -7,6 +7,7 @@ import {
   BLANK_OR_INVISIBLE_EMAILS,
   auditEvents,
   captureLogs,
+  createAppInvitation,
   fetchCsrf,
   seedHousehold,
   withSession,
@@ -37,6 +38,12 @@ describe('the app invitations of the administrator', () => {
     await t.dataSource.query('DELETE FROM audit_event');
   });
 
+  const list = async () => {
+    const response = await t.call({ method: 'get', path: PATH });
+    expect(response.status).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    return response;
+  };
   const send = (body: Record<string, unknown> = {}) => t.call({ method: 'post', path: PATH, body });
   const create = async (body: Record<string, unknown> = {}) => {
     const response = await send(body);
@@ -96,6 +103,7 @@ describe('the app invitations of the administrator', () => {
       const other = await register('somebody-else@example.test', tokenOf(created));
       expect(other.body).toMatchObject({ code: ErrorCode.INVITATION_EMAIL_MISMATCH });
       expect((await register('lena@example.test', tokenOf(created))).status).toBe(200);
+      expect((await list()).body).toEqual([]);
     });
 
     it.each([
@@ -182,6 +190,7 @@ describe('the app invitations of the administrator', () => {
         const response = await publicPost('/api/invitations/preview', { token: tokenOf(created) });
         expect(response.status).toBe(200);
         preview = response.text;
+        await list();
       });
       for (const text of [preview, logs]) {
         expect(text).not.toContain('Kunigunde');
@@ -208,5 +217,62 @@ describe('the app invitations of the administrator', () => {
     });
   });
 
+  describe('the list', () => {
+    it('has the open ones, newest first, and never a link', async () => {
+      const cli = await createAppInvitation(t.app, 'cli@example.test');
+      const cliAt = t.clock.now();
+      t.clock.advance(1000);
+      const own = await create({ note: NOTE });
+      const response = await list();
+      expect(response.body).toEqual([
+        {
+          id: own.id,
+          note: NOTE,
+          email: null,
+          createdAt: t.clock.now().toISOString(),
+          expiresAt: own.expiresAt,
+        },
+        {
+          id: cli.id,
+          note: null,
+          email: 'cli@example.test',
+          createdAt: cliAt.toISOString(),
+          expiresAt: new Date(cliAt.getTime() + 7 * DAY).toISOString(),
+        },
+      ]);
+      expect(response.text).not.toContain(cli.token);
+      expect(response.text).not.toContain(tokenOf(own));
+    });
+
+    it('leaves out used, withdrawn and expired ones', async () => {
+      const used = await create({ note: 'used' });
+      expect((await register('used@example.test', tokenOf(used))).status).toBe(200);
+      const withdrawn = await create({ note: 'withdrawn' });
+      await t.dataSource.query('UPDATE app_invitation SET revoked_at = $2 WHERE id = $1', [
+        withdrawn.id,
+        t.clock.now(),
+      ]);
+      const expired = await create({ note: 'expired' });
+      await t.dataSource.query('UPDATE app_invitation SET expires_at = $2 WHERE id = $1', [
+        expired.id,
+        new Date(t.clock.now().getTime() + 1000),
+      ]);
+      t.clock.advance(1000);
+      const open = await create({ note: 'open' });
+      expect(((await list()).body as Created[]).map(({ id }) => id)).toEqual([open.id]);
+    });
+
+    it('keeps them while sign-up is closed', async () => {
+      const { id } = await create();
+      await t.call({
+        method: 'patch',
+        path: '/api/admin/registration',
+        body: { registrationMode: 'closed' },
+      });
+      expect((await list()).body).toEqual([expect.objectContaining({ id })]);
+    });
+  });
+
+  describeAdminAccess(t, 'see them', () => ({ method: 'get', path: PATH }));
   describeAdminAccess(t, 'create one', () => ({ method: 'post', path: PATH, body: {} }));
 });

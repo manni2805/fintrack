@@ -46,6 +46,16 @@ export type AdminRegistrationUpdateRequest = Partial<AdminRegistration>;
 /** The longest note of an invitation, in characters (B35). */
 export const APP_INVITATION_NOTE_MAX_LENGTH = 60;
 
+/** An open invitation to this instance (S33, B36); never with its link. */
+export interface AdminInvitation {
+  id: string;
+  note: string | null;
+  /** The only address that can use it, or `null`. */
+  email: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
 /** Body of `POST /api/admin/invitations` (B35). */
 export interface AdminInvitationCreateRequest {
   /** One line, trimmed; empty is none. */
