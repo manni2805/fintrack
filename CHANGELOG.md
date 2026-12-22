@@ -187,6 +187,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- A sign-up reads the registration mode again before it creates the account (ADR 0010). One that had begun before new accounts were switched off could still finish afterwards.
 - Changing the own second factor (turn it off, new recovery codes, new authenticator) looks at the session and the password again before it changes anything (ADR 0024, ADR 0030). A session that was ended elsewhere, or a password that was changed, in the moment the old password was checked could still do it before.
 - **Profile:** the warning about few recovery codes no longer touches the list above it, and “Last used today” is written with a small letter in the list of active sessions.
 - Signing out without a connection failed in the installed app, because its service worker answers `504` then; the session now ends on the device as the dialog says.

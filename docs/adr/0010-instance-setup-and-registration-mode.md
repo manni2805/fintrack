@@ -72,6 +72,10 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 - Only this yes/no is given, not the two settings, and only to household admins. It stays out of the public `GET /api/config`: there a signed-out visitor sees the registration mode but not `household_invite_signup`, and would learn that a household link is a way in. For household admins it is nothing new, because they can preview a link of their own.
 - The web app shows a hint in B20 and next to a finished link when the value is `false`. A missing value shows no hint and never blocks the invitation; the server decides at the sign-up.
 
+### Addition: changing the settings while somebody signs up (2026-12-22)
+
+- The checks of a sign-up come before the password is hashed, which takes a while. Its transaction therefore reads the mode and the switch again, under the lock of `instance_settings` it takes anyway. A sign-up that was let in does not finish after the way was closed (`403 REGISTRATION_CLOSED`), and its invitation stays usable.
+
 ### Consequences
 
 - Good: zero-friction setup in a home lab; the default `invite` keeps an instance reachable from the internet closed to strangers.
