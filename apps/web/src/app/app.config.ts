@@ -13,6 +13,7 @@ import { routes } from './app.routes';
 import { provideRouteFocus } from './building-blocks/page-focus/route-focus';
 import { apiInterceptor } from './core/api/api.interceptor';
 import { provideFinTrackIcons } from './core/icons/fintrack-icons';
+import { InstallPrompt } from './core/install/install-prompt';
 import { offlineInterceptor } from './core/offline/offline.interceptor';
 import { provideAppearance } from './core/theme/theme.service';
 import { provideLazyIcuTranspiler } from './i18n/lazy-icu-transpiler';
@@ -25,6 +26,8 @@ export const appConfig: ApplicationConfig = {
     // First: theme, accent and palette from the device cache before anything renders (E3).
     provideAppearance(),
     provideBrowserGlobalErrorListeners(),
+    // The browser may offer the installation before anything is on the screen (B28).
+    provideAppInitializer(() => void inject(InstallPrompt)),
     provideFinTrackIcons(),
     provideRouter(routes),
     // After a change of the page its title gets the focus (WCAG 2.4.3).
