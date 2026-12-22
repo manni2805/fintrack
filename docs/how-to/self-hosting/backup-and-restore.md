@@ -129,7 +129,7 @@ You need the two files of one backup, the key `fintrack-backup.key`, and a host 
    docker compose logs migrate
    ```
 
-   The log ends with `No pending migrations`: dump and source fit together.
+   The log ends with `No pending migrations`: dump and source fit together. If it says that the database is newer than this version of FinTrack, the source is older than the dump: check out the version that made the dump, or a newer one.
 
 5. Point your reverse proxy at the new host ([install guide](install.md#5-connect-the-reverse-proxy)). If the address of FinTrack or of the proxy is a new one, change `APP_URL` or `TRUSTED_PROXIES` in `.env` and run `docker compose up -d`.
 6. Sign in with your old password and look at your data.

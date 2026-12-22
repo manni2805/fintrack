@@ -13,7 +13,7 @@ import { lockUser } from '../auth/sign-in/lock-user.js';
 import type { Clock } from '../common/clock.js';
 import { ConfigError, type DatabaseConfig } from '../config/app-config.js';
 import { createDataSourceOptions } from '../database/data-source-options.js';
-import { SchemaNotUpToDateError, assertSchemaUpToDate } from '../database/migrate.js';
+import { SchemaMismatchError, assertSchemaUpToDate } from '../database/migrate.js';
 import { normalizeEmail } from '../identity/email.js';
 import { AppInvitationService } from '../invitations/app-invitation.service.js';
 
@@ -162,7 +162,7 @@ export async function runCli(
     return await resetLink(userId, dataSource, context, audit, io);
   } catch (error) {
     // Driver messages can quote values (an address); only the kind of failure is printed.
-    const detail = error instanceof SchemaNotUpToDateError ? error.message : errorName(error);
+    const detail = error instanceof SchemaMismatchError ? error.message : errorName(error);
     io.err(`Failed: ${detail}`);
     return 1;
   } finally {

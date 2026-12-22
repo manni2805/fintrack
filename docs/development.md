@@ -84,7 +84,7 @@ docker compose -f compose.dev.yaml down       # stop; add -v to delete the datab
 ```
 
 - The API reads its configuration from environment variables ([configuration reference](reference/configuration.md)). The scripts of `apps/api` load `.env` from the repository root if it exists (`node --env-file-if-exists`). Copy `.env.example` to `.env` and set development values: `APP_URL=http://localhost:4200`, `DATABASE_HOST=localhost`, `DATABASE_PASSWORD=fintrack-dev` (the default of `compose.dev.yaml`, development only), a `PEPPER` of at least 32 random characters, and for Mailpit `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_TLS_MODE=none`, `SMTP_FROM=FinTrack <fintrack@localhost>`. `.env` is ignored by Git and is never committed, read by tools or printed.
-- The API refuses to start with an invalid configuration (it lists every problem by name, never a value) and while migrations are pending.
+- The API refuses to start with an invalid configuration (it lists every problem by name, never a value) while migrations are pending, and on a database with migrations it does not know, e.g. from another branch.
 - Seeds will contain invented German and English sample data.
 
 ### Database migrations
@@ -95,7 +95,7 @@ The schema is created only by TypeORM migrations in `apps/api/src/database/migra
 | --------------------------------------------------- | ----------------------------------------------------------------- |
 | `migration:run`                                     | apply all pending migrations                                      |
 | `migration:revert`                                  | revert the last applied migration                                 |
-| `migration:show`                                    | list the migrations; exit code 1 if some are pending              |
+| `migration:show`                                    | list the migrations; exit code 1 if some are pending or unknown   |
 | `migration:generate src/database/migrations/<Name>` | generate a migration from entity changes against the dev database |
 | `migration:create src/database/migrations/<Name>`   | create an empty migration                                         |
 
