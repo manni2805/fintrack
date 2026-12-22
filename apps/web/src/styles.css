@@ -922,7 +922,7 @@ ft-admin-state {
   text-align: center;
 }
 
-/* B34: a link reads from the left. */
+/* B34, B35: a link reads from the left. */
 .ft-link-card {
   text-align: start;
 }

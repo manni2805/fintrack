@@ -73,3 +73,45 @@ test('a deactivated person cannot sign in and learns why, until the account is a
   await expect(entry).toContainText('Ada Admin');
   await expect(entry).toContainText('admin.user.deactivated');
 });
+
+test('somebody signs up with an invitation of the administrator, which is gone then', async ({
+  page,
+  openAs,
+  texts: { t },
+}) => {
+  const id = randomUUID().slice(0, 8);
+  const note = `Ina ${id}`;
+  const email = `invited-${id}@example.test`;
+  const admin = await openAs(await ensureUser(ADMIN, ''), { keepPreferences: true });
+  await admin.goto('/admin');
+  const { t: tAdmin } = await textsOf(admin);
+  const invitation = admin.getByRole('button', { name: note });
+
+  const link = await test.step('create the invitation', async () => {
+    await admin.getByRole('button', { name: tAdmin('admin.registration.title') }).click();
+    await admin.getByRole('button', { name: tAdmin('admin.invite.title') }).click();
+    const sheet = admin.getByRole('dialog');
+    await sheet.getByLabel(tAdmin('admin.invite.note')).fill(note);
+    await sheet.getByLabel(tAdmin('admin.invite.email')).fill(email);
+    await sheet.getByRole('button', { name: tAdmin('admin.invite.submit') }).click();
+    const shown = await sheet.getByText(/#token=/).innerText();
+    await sheet.getByRole('button', { name: tAdmin('common.done') }).click();
+    await expect(invitation).toBeVisible();
+    await expect(admin.getByText(shown)).toHaveCount(0);
+    return shown;
+  });
+
+  await test.step('sign up with it', async () => {
+    await page.goto(link);
+    await page.getByLabel(t('auth.field.name')).fill('Ina Invited');
+    await page.getByLabel(t('auth.field.email')).fill(email);
+    await page.getByLabel(t('auth.field.password'), { exact: true }).fill(password());
+    await page.getByRole('button', { name: t('auth.createAccount') }).click();
+    await expect(page).toHaveURL('/');
+    await expect(page.getByRole('navigation').first()).toBeVisible();
+  });
+
+  await admin.reload();
+  await expect(admin.getByText(tAdmin('admin.registration.who')).first()).toBeVisible();
+  await expect(invitation).toHaveCount(0);
+});

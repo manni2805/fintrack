@@ -9,7 +9,7 @@ import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { APP_VERSION } from '../../core/about';
 import { MfaService } from '../../core/auth/mfa.service';
-import { HOME_URL } from '../../core/auth/session.service';
+import { HOME_URL, SessionService } from '../../core/auth/session.service';
 import type { AsksBeforeLeaving } from '../../core/routing/may-leave.guard';
 import { MfaSetUpSheet } from '../mfa/set-up-sheet';
 import { NotificationBell } from '../notifications/notification-bell';
@@ -18,8 +18,9 @@ import { AdminState } from './admin-state';
 
 /**
  * S30 · Administration (`/admin`), the start for the one person who runs this FinTrack (ADR 0030):
- * the users (S31), the log (S35) and the version. While the administrator has no second factor, a banner
- * offers to set it up (B29). Sign-up, status and handing the role on come with their own pages.
+ * the users (S31), who can sign up (S33), the log (S35) and the version. While the administrator has no
+ * second factor, a banner offers to set it up (B29). Status and handing the role on come with their own
+ * pages.
  */
 @Component({
   selector: 'ft-admin-page',
@@ -61,6 +62,14 @@ import { AdminState } from './admin-state';
                 [title]="t('admin.users.title')"
                 (click)="go('/admin/users')"
               />
+              @let mode = config()?.registrationMode;
+              <pn-list-row
+                icon="user-plus"
+                chevron
+                [title]="t('admin.registration.title')"
+                [subtitle]="mode && t('admin.registration.mode.' + mode)"
+                (click)="go('/admin/registration')"
+              />
               <pn-list-row
                 icon="history"
                 chevron
@@ -88,6 +97,7 @@ export class AdminPage implements AsksBeforeLeaving {
   private readonly service = inject(MfaService);
   private readonly router = inject(Router);
   private readonly focus = inject(PageFocus);
+  protected readonly config = inject(SessionService).config;
   private readonly setUp = viewChild(MfaSetUpSheet);
 
   protected readonly version = APP_VERSION;

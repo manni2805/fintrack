@@ -59,6 +59,9 @@ test('the administration has no accessibility problem axe can find', async ({ op
   await page.getByRole('button', { name: guest.email }).click();
   await expect(page.getByRole('heading', { name: guest.name })).toBeVisible();
   expect.soft(await violations(page), 'one user').toEqual([]);
+  await page.goto('/admin/registration');
+  await expect(page.getByRole('radiogroup')).toBeVisible();
+  expect.soft(await violations(page), '/admin/registration').toEqual([]);
   // The setup and the sign-ups of this run are in it.
   await page.goto('/admin/log');
   const entry = page.locator('.ft-log-row').first();
