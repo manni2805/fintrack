@@ -165,6 +165,29 @@ describe('B33 show in households', () => {
       expect(banner(sheet)).toContain('Not saved');
     });
 
+    it('shows what was last known when the shares cannot be read either', async () => {
+      const { sheet, refresh } = await open([SHARED_ID]);
+      tap(sheet);
+      await answerCsrf();
+      tap(sheet);
+      lost(DELETE);
+      await settle();
+      lost(PUT);
+      await settle();
+      http().expectOne(SHARES_URL).error(new ProgressEvent('error'));
+      await refresh();
+      // Never “off” while the household may still see it.
+      expect(isOn(sheet)).toBe(true);
+      expect(banner(sheet)).toContain('Not saved');
+
+      // What the API has is unknown, so “off” is sent whatever was known.
+      tap(sheet);
+      await settle();
+      done(DELETE);
+      await refresh();
+      expect(isOn(sheet)).toBe(false);
+    });
+
     it('never leaves a share that the user has switched off again', async () => {
       const { sheet, refresh } = await open();
       tap(sheet);

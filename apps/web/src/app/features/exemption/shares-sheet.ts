@@ -110,8 +110,10 @@ export class SharesSheet {
   );
   /** The households whose switch is on. */
   protected readonly shown = signal<ReadonlySet<string>>(new Set());
-  /** What the API has for a household, as far as it is known. */
+  /** What the API had for a household when it was last known. */
   private readonly stored = new Map<string, boolean>();
+  /** The households with a lost answer: what the API has may differ from `stored`. */
+  private readonly unsure = new Set<string>();
   /** The households with a change on its way. */
   private readonly saving = new Set<string>();
 
@@ -141,9 +143,19 @@ export class SharesSheet {
   private take(shared: readonly string[], households: readonly HouseholdDetail[]): void {
     for (const { id } of households) {
       if (this.saving.has(id)) continue;
-      this.stored.set(id, shared.includes(id));
+      this.know(id, shared.includes(id));
       this.show(id, shared.includes(id));
     }
+  }
+
+  private know(id: string, on: boolean): void {
+    this.stored.set(id, on);
+    this.unsure.delete(id);
+  }
+
+  /** Whether the API has what the switch shows. */
+  private settled(id: string): boolean {
+    return !this.unsure.has(id) && this.stored.get(id) === this.shown().has(id);
   }
 
   private show(id: string, on: boolean): void {
@@ -162,20 +174,20 @@ export class SharesSheet {
   private async save(id: string): Promise<void> {
     this.saving.add(id);
     let refused: unknown = null;
-    while (refused === null && this.stored.get(id) !== this.shown().has(id)) {
+    while (refused === null && !this.settled(id)) {
       const on = this.shown().has(id);
       try {
         await this.shares.set(this.data.holderId, id, on);
-        this.stored.set(id, on);
+        this.know(id, on);
       } catch (error) {
         await this.lookUp(id, on, error);
         // A newer wish, or the change was stored after all: nothing to say.
-        if (this.shown().has(id) === on && this.stored.get(id) !== on) refused = error;
+        if (this.shown().has(id) === on && !this.settled(id)) refused = error;
       }
     }
     this.saving.delete(id);
     if (refused === null) return;
-    this.show(id, !this.shown().has(id));
+    this.show(id, this.stored.get(id) ?? false);
     if (refused instanceof SessionOverError || !this.outcome.failed(refused)) return;
     this.saveError.set(
       isGone(refused) ? { key: 'household.gone', params: {} } : sheetError(refused),
@@ -188,12 +200,12 @@ export class SharesSheet {
     if (error instanceof SessionOverError) return;
     const { status } = toApiError(error);
     if (status !== 0 && status < 500) return;
-    this.stored.delete(id);
+    this.unsure.add(id);
     if (this.shown().has(id) !== on) return;
     try {
-      this.stored.set(id, (await this.shares.list(this.data.holderId)).includes(id));
+      this.know(id, (await this.shares.list(this.data.holderId)).includes(id));
     } catch {
-      // Unknown: the next tap is sent whatever it says.
+      // Still unsure: the next tap is sent whatever it says.
     }
   }
 }

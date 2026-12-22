@@ -42,6 +42,7 @@ const allSwitches = (on: boolean): HouseholdSharing => ({
   shareBalances: on,
   shareExemption: on,
 });
+
 /**
  * The user's households and the active one (B17, B18, S13). The active household is the
  * session's (`activeHouseholdId` of `GET /api/auth/me`); the list with member counts comes from
