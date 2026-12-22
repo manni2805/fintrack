@@ -36,10 +36,10 @@ export class AdminRegistrationController {
   @ApiOperation({
     summary: 'Change who can create an account',
     description:
-      'Works at once, also for a sign-up that has begun. No invitation ends: those that are still valid work again when `closed` is lifted. The same values change nothing.',
+      'Works at once, also for a sign-up that has begun. No invitation ends: those that are still valid work again when `closed` is lifted. The same values, or an empty body, change nothing.',
   })
   @ApiOkResponse({ type: AdminRegistrationDto })
-  @ApiResponse({ status: 400, ...problemResponse('VALIDATION_FAILED, also without any field.') })
+  @ApiResponse({ status: 400, ...problemResponse('VALIDATION_FAILED') })
   @ApiResponse({ status: 401, ...unauthenticated })
   @ApiResponse({
     status: 403,

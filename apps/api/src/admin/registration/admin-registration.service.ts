@@ -1,10 +1,9 @@
-import { type AdminRegistrationUpdateRequest, ErrorCode } from '@fintrack/shared';
+import type { AdminRegistrationUpdateRequest } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { type AuditChange, AuditService } from '../../audit/audit.service.js';
 import type { SignedInSession } from '../../auth/session/auth.guard.js';
 import { CLOCK, type Clock } from '../../common/clock.js';
-import { ApiException } from '../../http/api-exception.js';
 import type { InstanceSettings } from '../../instance/instance-settings.entity.js';
 import { InstanceSettingsService } from '../../instance/instance-settings.service.js';
 import { requireAdministrator } from '../users/administrator-change.js';
@@ -31,7 +30,7 @@ export class AdminRegistrationService {
 
   /**
    * Under the lock that a sign-up takes as well: what is let in afterwards follows the new settings.
-   * No invitation ends. Values that are the same are neither written nor recorded.
+   * No invitation ends. Values that are the same, or an empty request, are neither written nor recorded.
    */
   async update(
     request: AdminRegistrationUpdateRequest,
@@ -39,9 +38,6 @@ export class AdminRegistrationService {
     ip: string,
   ): Promise<AdminRegistrationDto> {
     const { registrationMode, householdInviteSignup } = request;
-    if (registrationMode === undefined && householdInviteSignup === undefined) {
-      throw new ApiException(400, ErrorCode.VALIDATION_FAILED);
-    }
     return this.dataSource.transaction(async (manager) => {
       // The stronger lock first: raising the shared one of the check below could deadlock.
       await manager.query('SELECT 1 FROM instance_settings WHERE id = 1 FOR UPDATE');

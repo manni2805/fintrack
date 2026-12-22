@@ -22,7 +22,7 @@ export class AdminRegistrationDto implements AdminRegistration {
   householdInviteSignup!: boolean;
 }
 
-/** `PATCH /api/admin/registration`: only what changes, at least one of them. */
+/** `PATCH /api/admin/registration`: only what changes. */
 export class AdminRegistrationUpdateRequestDto implements AdminRegistrationUpdateRequest {
   @ApiPropertyOptional({ enum: REGISTRATION_MODES, description: MODE_DESCRIPTION })
   @IfPresent()

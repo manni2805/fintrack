@@ -7537,7 +7537,7 @@
         ]
       },
       "patch": {
-        "description": "Works at once, also for a sign-up that has begun. No invitation ends: those that are still valid work again when `closed` is lifted. The same values change nothing.",
+        "description": "Works at once, also for a sign-up that has begun. No invitation ends: those that are still valid work again when `closed` is lifted. The same values, or an empty body, change nothing.",
         "operationId": "update",
         "parameters": [],
         "requestBody": {
@@ -7562,7 +7562,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_FAILED, also without any field.",
+            "description": "VALIDATION_FAILED",
             "content": {
               "application/problem+json": {
                 "schema": {

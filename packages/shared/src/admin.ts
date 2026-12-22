@@ -40,7 +40,7 @@ export interface AdminRegistration {
   householdInviteSignup: boolean;
 }
 
-/** Only what changes, at least one of them. */
+/** Only what changes. */
 export type AdminRegistrationUpdateRequest = Partial<AdminRegistration>;
 
 /** The longest note of an invitation, in characters (B35). */

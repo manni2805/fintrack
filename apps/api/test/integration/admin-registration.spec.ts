@@ -85,8 +85,11 @@ describe('the sign-up settings', () => {
     ]);
   });
 
-  it('are neither written nor recorded if they are the same', async () => {
-    const response = await change({ registrationMode: 'invite', householdInviteSignup: false });
+  it.each([
+    ['they are the same', { registrationMode: 'invite', householdInviteSignup: false }],
+    ['the body is empty', {}],
+  ])('are neither written nor recorded if %s', async (_, body) => {
+    const response = await change(body);
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ registrationMode: 'invite', householdInviteSignup: false });
     expect(await stored()).toEqual(unchanged);
@@ -101,8 +104,7 @@ describe('the sign-up settings', () => {
     }
   });
 
-  it.each<[string, object, Record<string, string> | undefined]>([
-    ['nothing to change', {}, undefined],
+  it.each<[string, object, Record<string, string>]>([
     ['an unknown mode', { registrationMode: 'secret' }, { registrationMode: 'IS_IN' }],
     ['no mode', { registrationMode: null }, { registrationMode: 'IS_IN' }],
     [
@@ -114,13 +116,10 @@ describe('the sign-up settings', () => {
   ])('refuse %s', async (_, body, errors) => {
     const response = await change(body as Record<string, unknown>);
     expect(response.status).toBe(400);
-    const problem = response.body as { code: string; errors?: Record<string, { code: string }> };
+    const problem = response.body as { code: string; errors: Record<string, { code: string }> };
     expect(problem.code).toBe(ErrorCode.VALIDATION_FAILED);
     expect(
-      problem.errors &&
-        Object.fromEntries(
-          Object.entries(problem.errors).map(([field, { code }]) => [field, code]),
-        ),
+      Object.fromEntries(Object.entries(problem.errors).map(([field, { code }]) => [field, code])),
     ).toEqual(errors);
     expect(await stored()).toEqual(unchanged);
   });
