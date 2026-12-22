@@ -82,6 +82,7 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | B36     | Open invitation           | [B36-open-invitation.md](B36-open-invitation.md)                     |
 | B37     | Log entry                 | [B37-log-entry.md](B37-log-entry.md)                                 |
 | B38     | Transfer administrator    | [B38-transfer-administrator.md](B38-transfer-administrator.md)       |
+| B39     | Time zone                 | [B39-time-zone.md](B39-time-zone.md)                                 |
 | D01     | Dialog: sign out          | [D01-dialog-sign-out.md](D01-dialog-sign-out.md)                     |
 | D02     | Dialog: sign in again     | [D02-dialog-sign-in-again.md](D02-dialog-sign-in-again.md)           |
 | Z01–Z13 | States                    | [states.md](states.md)                                               |

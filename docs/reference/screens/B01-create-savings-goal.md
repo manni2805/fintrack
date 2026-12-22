@@ -34,7 +34,7 @@ Primary action: “Create savings goal” (`filled lg block`).
 
 - Built in `features/goals/goal-sheet.ts` for creating and editing, with `due-date-field.ts` and `repeat-field.ts`.
 - The icon is “Target” at first, the date “No target date” and the repeat “Don’t repeat”. The account is chosen only when the household has exactly one; otherwise the field asks for it.
-- “3 months” counts calendar months from today on the device; a day that the month does not have becomes its last one. The day stands below the chips. “Choose date” starts from the day of the last chip; a date from 2000 to 2199 is accepted.
+- “3 months” counts calendar months from today in the household; a day that the month does not have becomes its last one. The day stands below the chips. “Choose date” starts from the day of the last chip; a date from 2000 to 2199 is accepted.
 - “Custom” starts with every 1 month.
 - “Target date” is a `pn-field-group` around the chips, which wrap so that every choice is in view. “Repeat” and “Due on” bring their own label, so they need no group (Pane `FieldGroup`).
 - After a failed submit the focus goes to the first field with an error, for the icon to the chosen one, for the target date to the first chip or the date field, for “Custom” to the number ([error focus](_foundations.md)).

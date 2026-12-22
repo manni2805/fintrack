@@ -23,14 +23,14 @@ Primary action: “Add savings rate” (`filled lg block`).
 
 ## Rules
 
-- The background job (a timer in the API until pg-boss, [ADR 0025](../../adr/0025-savings-rates-run-in-the-api-process.md)) books due rates on the due date when it is 06:00 in the household ([ADR 0031](../../adr/0031-time-zone-per-household.md)) and catches up on missed dates; unique (`rate_id`, `booking_date`) prevents double bookings.
+- The background job (a timer in the API until pg-boss, [ADR 0025](../../adr/0025-savings-rates-run-in-the-api-process.md)) books due rates on the due date when it is 06:00 in the household ([ADR 0032](../../adr/0032-time-zone-per-household.md)) and catches up on missed dates; unique (`rate_id`, `booking_date`) prevents double bookings.
 - Notifications “Savings rate tomorrow” and “Savings rate booked” according to the settings.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Implementation status
 
 - Built in `features/rates/`: `RateSheet` sits in the page of the goal (S03), `RateForm` is the form of B06 and [B07](B07-edit-savings-rate.md). “Add savings rate” is there with `rates.write`, disabled offline. Closing the sheet discards the input, except while a rate is on its way.
-- Amount from €0.01 to the largest amount; rhythm as in B01 without “Don’t repeat”, monthly at first; first deposit today at first, then any later day. “Today” is the day in Berlin, as the API books (ADR 0025), whatever time zone the device is in.
+- Amount from €0.01 to the largest amount; rhythm as in B01 without “Don’t repeat”, monthly at first; first deposit today at first, then any later day. “Today” is the day in the household, as the API books ([ADR 0032](../../adr/0032-time-zone-per-household.md)), whatever time zone the device is in. When the clock of the device shows another time than the one of the household, a line below the date says which day counts: “The household’s day counts: in Tokyo, today is 15 December.”
 - End: only the field of the choice shows – “Last day”, not before the first deposit, or “Number of deposits” from 1 to 999. For a repeating goal “When the goal is reached” says that the rate then ends and does not go on in the next cycle.
 - The preview shows once the form is complete and describes the button for screen readers. It says what is booked at once (a first deposit of today), when the next deposit comes, how long the rate runs, and when no more deposits follow or a reached goal ends the rate without one.
 - The answer changes progress and list on S03 and S02 at once; with a deposit in it the page reads its last transactions again. A deposit that reaches the goal opens [B08](B08-goal-reached.md) instead of the toast “Savings rate added”. A rate that ended with its first deposit says “Saved. The savings rate has ended.”
