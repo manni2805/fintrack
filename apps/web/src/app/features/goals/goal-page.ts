@@ -429,10 +429,9 @@ export class GoalPage {
     void this.router.navigateByUrl(url);
   }
 
-  /** S02 as the user left it, with its segment; without one the active goals. */
+  /** S18 when a notification led here; otherwise S02 as the user left it, or its active goals. */
   protected goToList(): void {
     const { goalsUrl } = (this.location.getState() ?? {}) as GoalsPageState;
-    if (goalsUrl) this.go(goalsUrl);
-    else this.page.goToList();
+    void this.link.leave(goalsUrl ?? '/goals');
   }
 }
