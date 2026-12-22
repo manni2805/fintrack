@@ -98,13 +98,25 @@ describe('rateOutlook', () => {
     });
 
     it('does not book a day again that is booked already', () => {
-      const today = rateInfo({ startDate: TODAY, nextDate: '2027-01-15', executedCount: 1 });
+      const today = rateInfo({
+        startDate: TODAY,
+        lastRunOn: TODAY,
+        nextDate: '2027-01-15',
+        executedCount: 1,
+      });
       const values = monthly({ startDate: TODAY });
       expect(rateOutlook(values, goal, TODAY, today)).toEqual({ ...none, next: '2027-01-15' });
     });
 
+    // Its dates were changed after the deposit of 14 December: the next one of the new dates is the 28th.
+    it('counts from the last deposit, not from the dates as they are now', () => {
+      const changed = rateInfo({ lastRunOn: '2026-12-14', nextDate: '2026-12-28' });
+      const values = monthly({ startDate: changed.startDate, rhythm: { type: 'weekly' } });
+      expect(rateOutlook(values, goal, TODAY, changed)).toEqual({ ...none, next: '2026-12-16' });
+    });
+
     it('books today when the daily run has not done it yet', () => {
-      const due = rateInfo({ startDate: '2026-01-15', nextDate: TODAY });
+      const due = rateInfo({ startDate: '2026-01-15', lastRunOn: '2026-11-15', nextDate: TODAY });
       const values = monthly({ startDate: '2026-01-15' });
       expect(rateOutlook(values, goal, TODAY, due).dueNow).toBe(1);
     });
