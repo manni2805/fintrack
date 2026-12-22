@@ -842,6 +842,27 @@
       "body": "Einige Dateien der App fehlen. Lade neu, um sie wieder zu holen."
     }
   },
+  "install": {
+    "title": "FinTrack installieren",
+    "action": "App installieren",
+    "onPhone": "Auf dem Home-Bildschirm",
+    "onComputer": "Auf diesem Computer",
+    "gotIt": "Verstanden",
+    "textPhone": "Lege FinTrack auf deinen Home-Bildschirm und öffne es wie jede andere App.",
+    "textComputer": "Installiere FinTrack auf diesem Computer und öffne es wie jedes andere Programm.",
+    "benefit": {
+      "window": "Öffnet sich in einem eigenen Fenster, ohne die Leisten des Browsers",
+      "iconPhone": "Hat ein eigenes Symbol auf dem Home-Bildschirm",
+      "iconComputer": "Hat ein eigenes Symbol im Startmenü, im Dock oder auf dem Desktop",
+      "offline": "Zeigt auch ohne Verbindung, was du zuletzt geöffnet hast"
+    },
+    "steps": {
+      "title": "So geht es",
+      "share": "Tippe in deinem Browser auf „Teilen“, das Quadrat mit dem Pfeil nach oben. Es kann im Menü mit den drei Punkten sein.",
+      "add": "Wähle „Zum Home-Bildschirm“. Vielleicht musst du dafür nach unten scrollen.",
+      "confirm": "Tippe auf „Hinzufügen“."
+    }
+  },
   "error": {
     "notSaved": {
       "title": "Nicht gespeichert",

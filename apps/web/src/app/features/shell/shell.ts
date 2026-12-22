@@ -24,6 +24,7 @@ import { Connectivity } from '../../core/network/connectivity';
 import { readAgain } from '../../core/network/read-again';
 import { SHOWS_UPDATES } from '../../core/update/app-update';
 import { HouseholdActions } from '../household/household-actions';
+import { InstallOffer } from '../install/install-offer';
 import { LanguageService } from '../../i18n/language.service';
 
 /** The value of the start page `/` (S01) in the navigation. */
@@ -37,7 +38,8 @@ const OVERVIEW = 'overview';
  * household, and in a shared one while its switch is on, also when nothing is shared into it. "More" is phone only,
  * "Household" and "Settings" desktop only, in the groups "Manage" and "App"; the profile sits at
  * the bottom of the sidebar. From 1200 px the household switcher (B17) follows the app name in
- * the sidebar head; the narrow rail shows only the app mark.
+ * the sidebar head; the narrow rail shows only the app mark. On the overview it offers to install
+ * the app (B28).
  */
 @Component({
   selector: 'ft-shell',
@@ -157,6 +159,7 @@ export class Shell {
   });
 
   constructor() {
+    inject(InstallOffer).watch(computed(() => this.active() === OVERVIEW));
     readAgain(() => {
       if (this.accounts.allowed()) void this.accounts.load();
     });
