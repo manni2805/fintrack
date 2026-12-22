@@ -129,6 +129,15 @@ describe('S18 notifications', () => {
     }
   });
 
+  it('wraps the titles, which are cut on a small phone otherwise', async () => {
+    const { root } = await open(notificationList([today, yesterday]));
+    const titles = [...root.querySelectorAll('.pn-row-title')];
+    expect(titles).toHaveLength(2);
+    for (const title of titles) {
+      expect(title.querySelector('.ft-row-title-wrap')).not.toBeNull();
+    }
+  });
+
   it('lists the notifications by day, with what is unread', async () => {
     const { root } = await open(notificationList([today, yesterday, earlier]));
     expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);
