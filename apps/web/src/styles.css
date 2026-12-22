@@ -850,9 +850,14 @@ ft-admin-state {
   margin: 0;
 }
 
-/* A08: the icon of the administration above the title. */
+/* A08: the icon of the administration above the title, on a tile as Pane's list rows have it. */
 .ft-setup-done-icon {
-  color: var(--accent);
+  display: inline-flex;
+  align-self: flex-start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--accent-tint);
+  color: var(--ink);
 }
 
 .ft-auth-brand {
@@ -948,6 +953,11 @@ ft-admin-state {
 .ft-section-hint {
   margin: var(--space-2) 0 0;
   color: var(--ink-muted);
+}
+
+/* A note that belongs to the lists above it (A08, S35) lines up with their headers and footers. */
+.ft-list-inset {
+  padding-inline: var(--space-4);
 }
 
 /* The QR code of the authenticator set-up (A07, B29, B30). The white ground is part of the code, so
