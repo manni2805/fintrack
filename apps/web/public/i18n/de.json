@@ -723,7 +723,6 @@
     "orderAmount": "Auftrag",
     "usedShare": "Genutzt in %",
     "usedLabel": "Vom Auftrag bei {bank} genutzt",
-    "moreActions": "Mehr Aktionen",
     "usageCount": "{n, plural, one {# Nutzung} other {# Nutzungen}} · {sumCents}",
     "usageOne": "Nutzung",
     "usageLine": "{date} · {bank}",
@@ -942,7 +941,7 @@
     "label": "{section}: {title}",
     "lead": "{n, plural, one {# Tag vorher} other {# Tage vorher}}",
     "notSaved": "Nicht gespeichert: {why}",
-    "exemption80": "Freistellung ab 80 % genutzt"
+    "exemption80": "Freistellung ab 80 %"
   },
   "empty": {
     "exemption": {

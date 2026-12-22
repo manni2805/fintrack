@@ -723,7 +723,6 @@
     "orderAmount": "Order",
     "usedShare": "Used in %",
     "usedLabel": "Used of the order at {bank}",
-    "moreActions": "More actions",
     "usageCount": "{n, plural, one {# usage} other {# usages}} · {sumCents}",
     "usageOne": "Usage",
     "usageLine": "{date} · {bank}",
