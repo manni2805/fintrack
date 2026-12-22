@@ -21,6 +21,7 @@ import type {
   MfaStatusResponse,
   NotificationListResponse,
   OverviewResponse,
+  RateInfo,
   SessionInfo,
 } from '@fintrack/shared';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -33,6 +34,7 @@ import { APPEARANCE_STORAGE, COLOR_SCHEME_QUERY } from '../app/core/theme/theme.
 import { provideIcuTranspiler } from '../app/i18n/icu-transpiler';
 import { DEVICE_LANGUAGE, LANGUAGE_STORAGE, LanguageService } from '../app/i18n/language.service';
 import { translocoConfig } from '../app/i18n/transloco-config';
+import { nothingShared } from './overview';
 
 /** A `Storage` in memory, so tests can check what the app writes to the device. */
 export class MemoryStorage implements Storage {
@@ -73,6 +75,11 @@ export interface TestAppOptions {
    */
   years?: number[] | 'backend';
   /**
+   * What the API answers for the savings rates of a household, which S08 reads for its filter (none by
+   * default). With `backend` the spec answers the request itself.
+   */
+  rates?: RateInfo[] | 'backend';
+  /**
    * What the API answers for the overview, which the start page S01 reads whenever a spec signs in or
    * leaves for the start page (nothing shared by default). With `backend` the spec answers it itself.
    */
@@ -85,16 +92,9 @@ export interface TestAppOptions {
   notifications?: NotificationListResponse | 'backend';
 }
 
-const NOTHING_SHARED: OverviewResponse = {
-  balance: null,
-  saved: null,
-  paidIn: null,
-  goalsDue: null,
-  recentBookings: null,
-};
-
 const ACCOUNTS_URL = /^\/api\/households\/[^/]+\/accounts$/;
 const YEARS_URL = /^\/api\/households\/[^/]+\/bookings\/years$/;
+const RATES_URL = /^\/api\/households\/[^/]+\/rates$/;
 const OVERVIEW_URL = /^\/api\/households\/[^/]+\/overview$/;
 const NOTIFICATIONS_URL = /^\/api\/notifications$/;
 const NO_NOTIFICATIONS: NotificationListResponse = { items: [], unreadCount: 0 };
@@ -117,7 +117,8 @@ export function provideTestApp(options: TestAppOptions = {}): (Provider | Enviro
         apiInterceptor,
         ...answering(ACCOUNTS_URL, options.accounts ?? []),
         ...answering(YEARS_URL, options.years ?? []),
-        ...answering(OVERVIEW_URL, options.overview ?? NOTHING_SHARED),
+        ...answering(RATES_URL, options.rates ?? []),
+        ...answering(OVERVIEW_URL, options.overview ?? nothingShared),
         ...answering(NOTIFICATIONS_URL, options.notifications ?? NO_NOTIFICATIONS),
       ]),
     ),
@@ -384,10 +385,10 @@ export function choose(root: ParentNode, label: string, option: string): void {
   select.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-/** The `pn-text-field` around the input named `name`. */
+/** The `pn-text-field` or `pn-date-field` around the input named `name`. */
 export function fieldOf(root: ParentNode, name: string): HTMLElement {
   const input = root.querySelector<HTMLInputElement>(`input[name="${name}"]`);
-  const host = input?.closest<HTMLElement>('pn-text-field');
+  const host = input?.closest<HTMLElement>('pn-text-field, pn-date-field');
   if (!host) throw new Error(`no field named ${name}`);
   return host;
 }

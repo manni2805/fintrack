@@ -32,7 +32,7 @@ Primary action: “Save changes” (`filled lg block`).
 - “End savings rate” asks: “Nothing more is booked. Deposits booked so far stay. You can’t start this savings rate again.” Other changes in the form are dropped. A failure gives the focus back to the button.
 - A rate that has ended elsewhere meanwhile (`409 RATE_ENDED`) is said above the button; the page is read again when the sheet closes. If the rate is gone, the sheet closes with a toast.
 - After the end the row is no button any more, so the focus goes to “Add savings rate”.
-- The API does not answer the date of the last deposit. The preview takes it from the next date, which differs only when the dates of the rate were changed after its last deposit.
+- The preview counts from the last deposit (`lastRunOn`), like the API, so it is right also when the dates of the rate were changed before.
 
 ## Data
 

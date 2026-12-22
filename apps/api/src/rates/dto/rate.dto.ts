@@ -136,6 +136,15 @@ export class RateDto implements RateInfo {
   executedCount!: number;
 
   @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description:
+      'The last due date the server booked, `null` before the first one. It stays when that booking is moved, edited or deleted, and when the rate ends; no date up to it is booked again.',
+  })
+  lastRunOn!: string | null;
+
+  @ApiProperty({
     type: 'integer',
     minimum: 0,
     description: 'The sum of the bookings of the rate that are not deleted, in every cycle.',

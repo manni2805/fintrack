@@ -301,14 +301,25 @@ describe('exemption years', () => {
       }
     });
 
-    it("answers 404 for another user's private household and for a shared one", async () => {
+    it("answers 404 for another user's private household", async () => {
       for (const [user, householdId] of [
         ['manager', t.hid('stranger')],
-        ['manager', t.sharedHouseholdId],
-        ['member', t.sharedHouseholdId],
+        ['member', t.hid()],
       ] as const) {
         expectProblem(await list('', user, householdId), 404, ErrorCode.NOT_FOUND);
         expectProblem(await holders(user, householdId), 404, ErrorCode.NOT_FOUND);
+      }
+    });
+
+    it('answers an empty list in a shared household without shares, not the own years', async () => {
+      expect((await create({})).status).toBe(201);
+      for (const user of ['manager', 'member'] as const) {
+        for (const response of [
+          await list('', user, t.sharedHouseholdId),
+          await holders(user, t.sharedHouseholdId),
+        ]) {
+          expect([response.status, response.body]).toEqual([200, []]);
+        }
       }
     });
   });

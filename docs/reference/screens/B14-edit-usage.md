@@ -26,6 +26,11 @@ Primary action: “Save changes” (`filled lg block`).
 - Only the managing user, in the owning private household.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status
+
+- Built in `features/exemption/usage-sheet.ts`, shared with [B13](B13-enter-usage.md). It sends only what has changed. The order of a usage cannot be changed; its account stays as the API sent it.
+- “Undo” is the one of the transactions (`UndoToast`). If it is no longer possible, a toast says why: the time is over, the order has no room left, or the usage is gone.
+
 ## Data
 
 - `PATCH /api/exemption-usages/:id`

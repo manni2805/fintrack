@@ -174,6 +174,11 @@ describe('removing an account', () => {
        VALUES ($1, $2, $3, 2500, '2026-03-31', $4, $5, now())`,
       [usage, user.householdId, order, privateAccount, user.id],
     );
+    await dataSource.query(
+      `INSERT INTO exemption_share (household_id, holder_id, shared_by, created_at)
+       VALUES ($1, $2, $3, now())`,
+      [shared, holder, user.id],
+    );
     await signIn(server, user, '192.0.2.10');
     await enrolAuthenticator(app, clock, user);
     // This sign-in waits for a code.
@@ -191,6 +196,7 @@ describe('removing an account', () => {
         'app_invitation',
         'booking',
         'exemption_holder',
+        'exemption_share',
         'exemption_usage',
         'goal',
         'household',

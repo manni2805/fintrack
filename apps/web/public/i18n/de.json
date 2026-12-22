@@ -238,10 +238,10 @@
     "leave": {
       "action": "Haushalt verlassen",
       "title": "„{name}“ verlassen?",
-      "text": "Du siehst diesen Haushalt dann nicht mehr. Um zurückzukommen, brauchst du eine neue Einladung. Deine Konten bleiben ohne Besitzer im Haushalt.",
+      "text": "Du siehst diesen Haushalt dann nicht mehr. Um zurückzukommen, brauchst du eine neue Einladung. Deine Konten bleiben ohne Besitzer im Haushalt. Eine Freistellung, die du dort teilst, sehen die anderen nicht mehr.",
       "done": "Du hast „{name}“ verlassen",
       "lastText": "Du bist das letzte Mitglied. Der Haushalt und alle seine Daten werden endgültig gelöscht.",
-      "perhapsLastText": "Du siehst diesen Haushalt dann nicht mehr, und deine Konten bleiben ohne Besitzer darin. Bist du das letzte Mitglied, werden der Haushalt und alle seine Daten endgültig gelöscht."
+      "perhapsLastText": "Du siehst diesen Haushalt dann nicht mehr, und deine Konten bleiben ohne Besitzer darin. Eine Freistellung, die du dort teilst, sehen die anderen nicht mehr. Bist du das letzte Mitglied, werden der Haushalt und alle seine Daten endgültig gelöscht."
     },
     "stillExists": "Du bist wieder angemeldet. „{name}“ besteht noch.",
     "stillMember": "Du bist wieder angemeldet. Du bist noch Mitglied von „{name}“.",
@@ -259,7 +259,7 @@
       "makeMember": "Zum Mitglied machen",
       "remove": "Mitglied entfernen",
       "removeTitle": "{name} entfernen?",
-      "removeText": "{name} sieht diesen Haushalt dann nicht mehr. Für eine Rückkehr ist eine neue Einladung nötig. Die Konten der Person bleiben ohne Besitzer im Haushalt.",
+      "removeText": "{name} sieht diesen Haushalt dann nicht mehr. Für eine Rückkehr ist eine neue Einladung nötig. Die Konten der Person bleiben ohne Besitzer im Haushalt. Eine Freistellung, die sie hier teilt, ist dann nicht mehr zu sehen.",
       "removed": "{name} entfernt",
       "stepDownTitle": "Als Verwalter zurücktreten?",
       "stepDownText": "Du verwaltest diesen Haushalt dann nicht mehr. Eine andere Person mit Verwalterrolle kann dich wieder zum Verwalter machen.",
@@ -531,6 +531,7 @@
   },
   "rate": {
     "name": "Sparrate",
+    "from": "ab {date}",
     "amount": {
       "weekly": "{amount} wöchentlich",
       "monthly": "{amount} monatlich",
@@ -600,11 +601,157 @@
   },
   "exemption": {
     "order": "Freistellungs­auftrag",
+    "allowance": "Sparer­pausch­betrag {year}",
+    "for": "Für",
+    "option": {
+      "single": "{name} · einzeln",
+      "joint": "{name} · gemeinsam",
+      "sharedBy": "{option} · von {name}",
+      "sharedByYou": "{option} · von dir"
+    },
+    "distribution": "Verteilung",
+    "distributionOf": "Verteilung des Pauschbetrags {year}",
+    "distributedOf": "von {amount} verteilt",
+    "stillFree": "Noch frei",
+    "person": {
+      "add": "Person hinzufügen",
+      "addOption": "Person hinzufügen …",
+      "added": "„{name}“ hinzugefügt",
+      "edit": "Person bearbeiten",
+      "updated": "Person gespeichert",
+      "gone": "Diese Person gibt es nicht mehr.",
+      "delete": {
+        "action": "Person löschen",
+        "title": "„{name}“ löschen?",
+        "text": "Die Person wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+        "blocked": "{name} hat Freistellungsaufträge und kann nicht gelöscht werden.",
+        "done": "„{name}“ gelöscht",
+        "joint": "Damit entfällt auch die Zusammenveranlagung für {years}.",
+        "changed": "Die Freistellung von {name} hat sich inzwischen geändert. Sieh sie dir an, bevor du die Person löschst."
+      },
+      "name": "Name",
+      "hint": "Für ein Kind oder jemanden ohne eigenes FinTrack-Konto. Nur du siehst und führst diese Freistellung, außer du teilst sie.",
+      "editNamed": "{name} bearbeiten"
+    },
+    "orders": "Aufträge",
+    "ordersFrom": "Aufträge aus {year}",
+    "usedOf": "{used} von {amount}",
     "usage": "Nutzung",
+    "used": "Genutzt",
+    "remaining": "Übrig",
+    "share": "Anteil",
+    "ofAmount": "von {amount}",
+    "ofAllowance": "des Pauschbetrags",
     "almostUsedUp": "Fast ausgeschöpft",
     "mode": {
       "single": "Einzel­veranlagung",
       "joint": "Zusammen­veranlagung"
+    },
+    "usedUp": "Ausgeschöpft",
+    "orderForm": {
+      "add": "Auftrag hinzufügen",
+      "added": "Auftrag hinzugefügt",
+      "about": "Freistellung {year} · {name}",
+      "allowance": "Pauschbetrag {allowanceCents}",
+      "bankPlaceholder": "Bank wählen",
+      "bankHint": "Deine Banken zuerst, dann alle anderen. Banken mit einem Auftrag für {year} lassen sich nicht wählen.",
+      "amount": "Höhe des Auftrags",
+      "free": "Schon auf andere Banken verteilt: {distributedCents}. Noch frei: {freeCents}.",
+      "tooMuch": "Höchstens {freeCents} sind noch frei.",
+      "nothingFree": "Der Pauschbetrag ist ganz verteilt. Senke oder lösche zuerst einen anderen Auftrag.",
+      "yearGone": "Die Freistellung {year} wurde inzwischen gelöscht. Versuche es noch einmal, dann wird sie neu angelegt.",
+      "updated": "Auftrag gespeichert",
+      "gone": "Diesen Auftrag gibt es nicht mehr.",
+      "delete": {
+        "action": "Auftrag löschen",
+        "title": "Auftrag bei {bank} löschen?",
+        "text": "Der Auftrag wird endgültig gelöscht. Das lässt sich nicht rückgängig machen. Bei der Bank bleibt er gültig, bis du ihn dort änderst.",
+        "blocked": "Dieser Auftrag hat Nutzungen und kann nicht gelöscht werden.",
+        "done": "Auftrag gelöscht"
+      },
+      "edit": "Auftrag bearbeiten"
+    },
+    "takeOver": {
+      "action": "Aufträge aus {year} übernehmen",
+      "done": "Aufträge für {year} übernommen",
+      "failed": "Aufträge nicht übernommen",
+      "notEmpty": "{year} hat schon Aufträge. Hier sind sie.",
+      "gone": "Es gibt keine Aufträge aus {year} mehr.",
+      "otherHolder": "Für {year} gibt es schon eine Freistellung mit einer anderen Veranlagung. Wähle sie unter „Für“.",
+      "tooMuch": "Die Aufträge aus {from} ergeben zusammen {distributedCents}, für {year} sind aber höchstens {allowanceCents} möglich. Füge sie einzeln mit niedrigeren Beträgen hinzu."
+    },
+    "assessment": {
+      "title": "Veranlagung",
+      "single": "Einzel ({amountCents})",
+      "joint": "Zusammen ({amountCents})",
+      "partner": "Partner",
+      "partnerPlaceholder": "Person wählen",
+      "saved": "Veranlagung gespeichert",
+      "ordersStay": "Die Aufträge bleiben bei {name}.",
+      "partnerHasYear": "{name} hat für {year} schon eigene Aufträge. Lösche sie zuerst oder wähle die Zusammenveranlagung ab {next}.",
+      "tooMuch": "Die Aufträge ergeben zusammen {distributedCents}, bei Einzelveranlagung sind höchstens {allowanceCents} möglich. Senke oder lösche zuerst Aufträge um {excessCents}.",
+      "replaces": "Die Zusammenveranlagung von {names} für {year} hat keine Aufträge und wird dabei gelöscht.",
+      "notShared": {
+        "joint": "Die gemeinsame Freistellung ist noch in keinem Haushalt geteilt. Das änderst du mit … → In Haushalten zeigen.",
+        "single": "Die Freistellung von {name} ist noch in keinem Haushalt geteilt. Das änderst du mit … → In Haushalten zeigen."
+      },
+      "shared": {
+        "joint": "Die gemeinsame Freistellung ist geteilt in: {households}.",
+        "single": "Die Freistellung von {name} ist geteilt in: {households}."
+      }
+    },
+    "usageForm": {
+      "add": "Nutzung hinzufügen",
+      "added": "Nutzung hinzugefügt",
+      "edit": "Nutzung bearbeiten",
+      "updated": "Nutzung gespeichert",
+      "gone": "Diese Nutzung gibt es nicht mehr.",
+      "about": "{bank} · {usedCents} von {amountCents} bisher genutzt",
+      "order": "Auftrag",
+      "orderPlaceholder": "Auftrag wählen",
+      "amount": "Betrag",
+      "amountHint": "Zinsen oder Dividenden, die auf den Auftrag angerechnet wurden.",
+      "free": "Zinsen oder Dividenden, die auf den Auftrag angerechnet wurden. Noch frei: {freeCents}.",
+      "freeAfter": "Danach noch frei: {freeCents}.",
+      "tooMuch": "Von diesem Auftrag sind höchstens {freeCents} noch frei.",
+      "nothingFree": "Dieser Auftrag ist ausgeschöpft. Erhöhe ihn zuerst, wenn er bei der Bank höher ist.",
+      "date": "Datum",
+      "note": "Notiz (optional)",
+      "notePlaceholder": "z. B. Zinsen Q4",
+      "noteHint": "Höchstens {max} Zeichen.",
+      "restored": "Nutzung wiederhergestellt",
+      "delete": {
+        "action": "Nutzung löschen",
+        "title": "Nutzung über {amountCents} löschen?",
+        "text": "Der Auftrag hat danach wieder mehr frei. Du kannst das Löschen kurz danach rückgängig machen.",
+        "done": "Nutzung gelöscht",
+        "final": "Das lässt sich nicht mehr rückgängig machen, weil sich der Auftrag geändert hat."
+      }
+    },
+    "usedIn": "Genutzt {year}",
+    "ofOrder": "vom Auftrag über {amountCents}",
+    "orderAmount": "Auftrag",
+    "usedShare": "Genutzt in %",
+    "usedLabel": "Vom Auftrag bei {bank} genutzt",
+    "usageCount": "{n, plural, one {# Nutzung} other {# Nutzungen}} · {sumCents}",
+    "usageOne": "Nutzung",
+    "usageLine": "{date} · {bank}",
+    "allUsages": "Alle Nutzungen",
+    "allUsagesHint": "Mit Filtern nach Auftrag und Monat",
+    "usages": "Nutzungen",
+    "shared": {
+      "by": "Nur ansehen. Geteilt von {name}.",
+      "byYou": "Nur ansehen. Geteilt von dir. Ändern kannst du sie in deinem privaten Haushalt.",
+      "hidden": "Die Freistellung wird in diesem Haushalt nicht mehr gezeigt."
+    },
+    "shares": {
+      "title": "In Haushalten zeigen",
+      "about": "Freistellung von {name}",
+      "switchedOn": "Freistellung im Haushalt eingeschaltet",
+      "switchedOff": "Freistellung im Haushalt ausgeschaltet",
+      "hint": "Mitglieder sehen die Aufträge und die Nutzung mit deinen Notizen, ändern können sie nichts. Ein Haushalt zeigt sie nur, solange dort der Schalter „Freistellung“ an ist.",
+      "none": "Du bist noch in keinem gemeinsamen Haushalt Mitglied.",
+      "gone": "Diese Freistellung gibt es nicht mehr."
     }
   },
   "settings": {
@@ -639,7 +786,8 @@
     "year": "Jahr",
     "month": "Monat",
     "account": "Konto",
-    "goal": "Sparziel"
+    "goal": "Sparziel",
+    "rate": "Sparrate"
   },
   "offline": {
     "title": "Du bist offline",
@@ -711,11 +859,11 @@
       "EXPORT_BUSY": "Gerade wird schon ein PDF erstellt. Versuch es gleich noch einmal.",
       "PERSONS_LIMIT_REACHED": "Du kannst die Freistellung von höchstens {limit} Personen führen.",
       "PERSON_IS_ACCOUNT_OWNER": "Das bist du. Dein Name kommt aus deinem Benutzerkonto und lässt sich im Profil ändern.",
-      "PERSON_HAS_HOLDERS": "Diese Person hat eine Freistellung für ein Jahr und kann nicht gelöscht werden. Lösche zuerst das Jahr.",
+      "PERSON_HAS_HOLDERS": "Diese Person hat Freistellungsaufträge und kann nicht gelöscht werden. Lösche zuerst ihre Aufträge.",
       "EXEMPTION_TAX_YEAR_OUT_OF_RANGE": "Dieses Steuerjahr lässt sich nicht wählen. Das nächste Jahr kannst du ab 1. Oktober wählen.",
       "EXEMPTION_YEAR_EXISTS": "Für dieses Jahr gibt es schon eine Freistellung.",
       "EXEMPTION_PARTNER_HAS_YEAR": "Die andere Person hat für dieses Jahr schon eigene Aufträge. Lösche sie zuerst oder wähle die Zusammenveranlagung ab dem nächsten Jahr.",
-      "EXEMPTION_ALLOWANCE_EXCEEDED": "Die Aufträge dürfen zusammen höchstens {allowanceCents} betragen. Schon verteilt: {distributedCents}.",
+      "EXEMPTION_ALLOWANCE_EXCEEDED": "Die Aufträge ergäben zusammen {distributedCents}, möglich sind höchstens {allowanceCents}.",
       "EXEMPTION_YEAR_HAS_ORDERS": "Dieses Jahr hat schon Aufträge.",
       "EXEMPTION_BANK_TAKEN": "Bei dieser Bank gibt es für dieses Jahr schon einen Auftrag.",
       "EXEMPTION_ORDER_EXCEEDED": "Die Nutzung darf höchstens {orderCents} erreichen. Schon genutzt: {usedCents}.",
@@ -805,7 +953,7 @@
   "notificationSettings": {
     "rates": "Sparraten",
     "goals": "Sparziele",
-    "household": "Haushalt",
+    "household": "Freistellung und Haushalt",
     "accounts": "Konten",
     "rateReminder": "Vor der Einzahlung",
     "rateExecuted": "Eingezahlt",
@@ -816,9 +964,20 @@
     "remind": "Erinnern",
     "label": "{section}: {title}",
     "lead": "{n, plural, one {# Tag vorher} other {# Tage vorher}}",
-    "notSaved": "Nicht gespeichert: {why}"
+    "notSaved": "Nicht gespeichert: {why}",
+    "exemption80": "Freistellung ab 80 %"
   },
   "empty": {
+    "exemption": {
+      "title": "Noch keine Freistellungs­aufträge",
+      "yearTitle": "Noch keine Aufträge für {year}",
+      "body": "Mit einem Freistellungsauftrag zahlt dir deine Bank Zinsen und Dividenden bis zu dessen Höhe ohne Steuerabzug aus.",
+      "allowance": {
+        "single": "Alle Aufträge einer Person für {year} dürfen zusammen {amount} betragen.",
+        "joint": "Alle Aufträge eines Paars für {year} dürfen zusammen {amount} betragen."
+      },
+      "stayValid": "Deine Aufträge bleiben bei den Banken gültig, bis du sie änderst."
+    },
     "overview": {
       "title": "Willkommen bei FinTrack",
       "body": "Füge ein Konto hinzu, um deinen Gesamtsaldo zu sehen, und lege dein erstes Sparziel an."
@@ -848,6 +1007,15 @@
     "filter": {
       "title": "Keine Treffer",
       "action": "Filter zurücksetzen"
+    },
+    "usage": {
+      "title": "Noch keine Nutzung",
+      "body": "Trage ein, welche Zinsen und Dividenden die Bank auf den Auftrag angerechnet hat. Das steht zum Beispiel auf dem Kontoauszug.",
+      "notStarted": "Nutzungen kannst du ab {date} eintragen."
+    },
+    "exemptionShared": {
+      "title": "Hier ist keine Freistellung geteilt",
+      "body": "Deine kannst du aus deinem privaten Haushalt teilen."
     }
   },
   "profile": {

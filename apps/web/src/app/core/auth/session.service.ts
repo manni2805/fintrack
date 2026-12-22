@@ -281,7 +281,7 @@ export class SessionService {
   }
 
   /** S16: the preferences after `PATCH /api/me/preferences`; the notification settings are not kept here. */
-  updatePreferences(preferences: Omit<PreferencesResponse, 'notifications'>): void {
+  updatePreferences(preferences: Omit<PreferencesResponse, 'notifications' | 'pageViews'>): void {
     this.meState.update(
       (me) =>
         me && {

@@ -72,6 +72,7 @@ describe('GET /api/goals/:id/rates (S03)', () => {
         status: 'active',
         endedAt: null,
         executedCount: 3,
+        lastRunOn: '2026-11-30',
         bookedCents: 9_600,
         nextDate: '2026-12-14',
         createdAt: at(1).toISOString(),
@@ -96,6 +97,14 @@ describe('GET /api/goals/:id/rates (S03)', () => {
       ['ended', '2026-12-01', null],
       ['ended', '2026-12-01', null],
     ]);
+  });
+
+  it('answers no last run before the first deposit, and keeps it once the rate ended', async () => {
+    await seedRate(t.app, hid, goal, { startDate: '2026-12-20', createdAt: at(1) });
+    const ended = { status: 'ended', endedAt: '2026-12-01', lastRunOn: '2026-11-28' } as const;
+    await seedRate(t.app, hid, goal, { ...ended, createdAt: at(2) });
+    const body = (await list('viewer')).body as RateInfo[];
+    expect(body.map(({ lastRunOn }) => lastRunOn)).toEqual([null, '2026-11-28']);
   });
 
   it('answers an empty list for a goal without rates', async () => {

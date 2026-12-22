@@ -1,5 +1,6 @@
 import type { HouseholdMembership } from './household-permissions.js';
 import type { NotificationPreferences } from './notifications.js';
+import type { PageViews, PageViewsUpdate } from './page-views.js';
 
 /** How new accounts may be created (ADR 0010); stored in `instance_settings`. */
 export const REGISTRATION_MODES = ['open', 'invite', 'closed'] as const;
@@ -208,6 +209,11 @@ export interface PreferencesResponse {
   language: Language | null;
   /** Every key, with the default where the user chose nothing (S19, ADR 0026). */
   notifications: NotificationPreferences;
+  /**
+   * The visible sections (B23) by household id: every household the user is a member of, with the
+   * defaults where the user chose nothing.
+   */
+  pageViews: Record<string, PageViews>;
 }
 
 /** Body of `PATCH /api/me/preferences`: only the fields to change. */
@@ -219,6 +225,8 @@ export interface PreferencesUpdateRequest {
   language?: Language;
   /** Only the keys to change; a setting with a lead time is sent whole (`on` and `lead`). */
   notifications?: Partial<NotificationPreferences>;
+  /** By household id, only what changes: other households, pages and sections stay as they are. */
+  pageViews?: Record<string, PageViewsUpdate>;
 }
 
 /** Body of `PATCH /api/me` (S15): the display name; username, photo and e-mail come later. */

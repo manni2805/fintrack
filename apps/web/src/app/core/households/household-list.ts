@@ -24,6 +24,9 @@ interface ListState<T> {
   error: ApiError | null;
 }
 
+/** The records of a list need their household only where the app changes them. */
+type Listed = Pick<HouseholdRecord, 'id'>;
+
 export interface HouseholdListOptions<T> {
   /** The last part of `/api/households/:hid/…`. */
   path: string;
@@ -52,7 +55,7 @@ export async function visibleOrNull<T>(answer: Promise<T>): Promise<T | null> {
  * not asked for. The API stays the authority: when it answers 404 all the same, the records are
  * hidden and the rights are read again.
  */
-export class HouseholdList<T extends HouseholdRecord> {
+export class HouseholdList<T extends Listed> {
   private readonly http = inject(HttpClient);
   private readonly households = inject(HouseholdsService);
   private readonly state = signal<ListState<T> | null>(null);
@@ -100,6 +103,12 @@ export class HouseholdList<T extends HouseholdRecord> {
     return done;
   }
 
+  /** The same after a change that is not in the list: a read that has begun before starts over. */
+  reload(): Promise<void> {
+    this.changes++;
+    return this.load();
+  }
+
   private async read(householdId: string): Promise<void> {
     const ends = this.ends;
     try {
@@ -126,16 +135,19 @@ export class HouseholdList<T extends HouseholdRecord> {
   }
 
   /** Sends a change and puts the record it answers into the list. */
-  async save(request: Observable<T>): Promise<T> {
+  async save(request: Observable<T & HouseholdRecord>): Promise<T> {
     const saved = await this.households.send(request);
     this.put(saved);
     return saved;
   }
 
-  /** Puts a record into the list as another change has left it. */
-  put(saved: T): void {
+  /**
+   * Puts a record into the list as another change has left it. `listedIn` is the household of the
+   * list, if it is not that of the record (the shared tax exemption, ADR 0011).
+   */
+  put(saved: T & HouseholdRecord, listedIn = saved.householdId): void {
     this.edit((records) => {
-      if (this.state()?.householdId !== saved.householdId) return records;
+      if (this.state()?.householdId !== listedIn) return records;
       const changed = records.some(({ id }) => id === saved.id)
         ? records.map((record) => (record.id === saved.id ? saved : record))
         : [...records, saved];

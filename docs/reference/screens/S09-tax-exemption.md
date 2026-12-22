@@ -16,16 +16,16 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 ## Layout
 
 - Holder picker “For” (`pn-select`): in the private household the user’s own holders (single “Alex · single”, couple “Alex & Sam · joint”) and persons without a year yet; its last option “Add person …” opens [B32](B32-add-person.md) (private household only). In a shared household the holders shared into it. Hidden when there is only one option and nothing can be added. Next to it the year picker (up to three years `pn-segmented`, from four years `pn-select`, no picker for a single year): the years with data, the current year and, from 1 October (Europe/Berlin), the next year. Both in a `pn-field-group`.
-- No section for persons or shares: persons are added from “For” (B32), renamed or deleted through “…” → “Edit person”; shares through “…” → “Show in households” ([B33](B33-show-in-households.md)).
+- No section for persons or shares: persons are added from “For” (B32), renamed or deleted through “…” → “Edit {name}”; shares through “…” → “Show in households” ([B33](B33-show-in-households.md)).
 - Later ([ADR 0027](../../adr/0027-tax-exemption-screens-and-first-scope.md)): from autumn a hint card “Prepare year change 2027” with the carry-over sheet B31 (per order the bank and the amount for the next year, prefilled from the S11 recommendation).
 - Section “Distribution”: amount distributed of the holder’s allowance (from `exemption_allowance` of the year: €1,000 single / €2,000 joint from 2023), `pn-share-bar` per bank with a legend, a EUR `format` from `FormatService` and “Still free” as a `muted` part.
 - Section “Usage” with “Show all”: used, remaining, share.
-- Section “Orders” with “Add order” (`tinted sm`): per bank the logo, used of order, badge “Almost used up” (`pn-badge tone="warning"`) from 80 %.
+- Section “Orders” with “Add order” (`tinted sm`): per bank the logo, used of order, badge “Almost used up” (`pn-badge tone="warning"`) from 80 %, “Used up” at 100 %.
 - Row “Annual review 2026” (later, with S11).
 
 ## Actions
 
-- … (private household only) → Add usage (B13), Assessment (B15), Show in households (B33), Edit person (B32, only for a person without an account)
+- … (private household only) → Add usage (B13), Assessment (B15), Show in households (B33), Edit {name} (B32, one entry per person without an account)
 - For → Add person … → B32
 - Take over orders from {year} → `rollover` of the previous year, then the filled year
 - Add order → B12
@@ -40,6 +40,23 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 - Assessment “Single” = one person, “Joint” = two persons; the allowance per year comes from `exemption_allowance` (2023 on: €1,000 / €2,000; until 2022: €801 / €1,602).
 - Edited only by the managing user in the owning private household. A shared household shows a holder only while the share exists **and** its exemption switch (`share_exemption`) is on; there the page is read-only: no “Add order”, no usage, no assessment, no carry-over ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md#exception-tax-exemption-shared-into-another-household)).
 - This feature is specific to German tax law; the English UI keeps the concept and explains it briefly (see `i18n.md` → Terms).
+
+## Implementation status
+
+- Built in `features/exemption/exemption-page.ts`; `ExemptionService` (`core/exemption/`) holds the persons, the exemption years and the years that were opened with their orders. The tab and the page exist in the private household and in every shared one whose exemption switch is on; elsewhere the page shows “Not found” with a way back, like the other areas a member cannot see.
+- Looking creates nothing. “For” is worked out from the persons and the years (`exemption-choice.ts`): the holders with years, then the persons who are in none; `holder` in the address is the id of the holder, or of a person without one. What the address asks for and does not exist falls back to the user's own holder and the current tax year in Berlin. A choice replaces the entry in the history, so Back leaves the page.
+- The year picker leaves out a year that a person has with another holder: a person has one exemption year per tax year, so “Alex · single” would show an empty 2026 although Alex and Sam have joint orders in it.
+- Only the segmented year stands in a `pn-field-group`. A `pn-select` has its own label, and Pane has no group for a single field with a label.
+- “Remaining” and “Share” are of the allowance, not of the distributed amount; the share is rounded down. The badges compare cents: “Almost used up” from 80 %, “Used up” at 100 %.
+- “…” has “Assessment” and an entry “Edit {name}” for every person of the holder without an account, so a partner who exists only in a couple can be renamed too.
+- An order opens [S10](S10-exemption-order.md); it is changed from there. “Show all” leads to [S12](S12-usage.md) for the year and the holder shown, once anything is used. “…” has “Add usage” ([B13](B13-enter-usage.md)) for a year that has orders and has started.
+- The exemption year is created with the first thing the user saves: an order (B12), the take-over or the assessment (B15). After B15 the page and its address show the holder the year has moved to.
+- “Take over orders from {year}” is sent once for a double tap. After a lost answer the years are read again and tell whether it was done. If the year got orders elsewhere, the page shows them and says so; if the orders do not fit into the allowance of the new year, a message above the buttons says to add them one by one with lower amounts.
+- “No tax exemption orders yet” is for a holder without orders in any year; otherwise the title names the year.
+- “…” has “Show in households” ([B33](B33-show-in-households.md)) for a holder with a year. A person without one is no holder yet and has nothing to show.
+- In a shared household `ExemptionService.canChange` is off, and nothing on S09, S10 and S12 leads to a change. “For” and the years come from the holders shared there only. A year of a person with a holder who is not shared does not show, and the page does not hint at it. When two options of “For” read the same, they add who shares them (“Alex · single · from Kim”).
+- The user’s own tax exemption is read-only in a shared household too: “View only. Shared by you. You can change it in your private household.” The API leaves out `sharedByName` for them.
+- When the household switches the area off while one of the three pages is open, the page is left for the start page with “The tax exemption is no longer shown in this household.”
 
 ## Data
 
@@ -56,7 +73,7 @@ Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 - Empty: “No tax exemption orders yet” with one sentence on what an exemption order is and “Add order” (Z11).
 - Empty year whose previous year has orders: “No orders for 2027 yet”, “Your orders stay valid at the banks until you change them.”, the primary button “Take over orders from 2026” (`filled lg block`), “Add order” (`tinted lg block`) and the banks and amounts that would be taken over.
 - Shared household with nothing shared into it: “No tax exemption is shared here. You can share yours from your private household.” The tab is hidden while the household’s `share_exemption` is off.
-- Shared household: read-only, `pn-banner` (info) “View only. Shared by {name}.” above the sections; no “…”, no “Add order”.
+- Shared household: read-only, `pn-banner` (info) “View only. Shared by {name}.” (`sharedByName` of the holder) above the sections; no “…”, no “Add order”.
 
 ## Pane components
 

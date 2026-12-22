@@ -1,4 +1,4 @@
-import type { ParamMap } from '@angular/router';
+import type { ParamMap, Params } from '@angular/router';
 import {
   type AccountInfo,
   BOOKING_FILTER_MAX_VALUES,
@@ -6,25 +6,25 @@ import {
   type GoalInfo,
   MAX_CALENDAR_DATE,
   MIN_CALENDAR_DATE,
+  type RateInfo,
 } from '@fintrack/shared';
 import type { BookingFilter } from '../../core/bookings/bookings.service';
 
-/** The last page the API answers. */
-const MAX_PAGE = 1_000_000;
 const FIRST_YEAR = Number(MIN_CALENDAR_DATE.slice(0, 4));
 const LAST_YEAR = Number(MAX_CALENDAR_DATE.slice(0, 4));
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
-/** What the household of the user has; `null` for accounts the user cannot see. */
+/** What the household of the user has; `null` for accounts or savings rates the user cannot see. */
 export interface FilterChoices {
   years: readonly number[];
   accounts: readonly AccountInfo[] | null;
   goals: readonly GoalInfo[];
+  rates: readonly RateInfo[] | null;
 }
 
 /**
  * The filters of S08 in the address (`/transactions?year=2026&month=12&type=out`), with the names of
- * the API: ids and numbers, never a name or an amount. Anybody can write an address, so whatever is
+ * the API and `rate` for `rateId`: ids and numbers, never a name or an amount. Anybody can write an address, so whatever is
  * not a possible value is left out; `fitFilter()` then checks it against the household.
  */
 export function readFilter(params: ParamMap): BookingFilter {
@@ -34,13 +34,14 @@ export function readFilter(params: ParamMap): BookingFilter {
     ...some('month', wholeNumbers(params.getAll('month'), 1, 12)),
     ...some('accountId', ids(params.getAll('accountId'))),
     ...some('goalId', ids(params.getAll('goalId'))),
+    ...some('rateId', ids(params.getAll('rate'))),
     ...(type && { type }),
   };
 }
 
-/** The page in the address, from 1 on. Below 840 px the list shows everything up to that page. */
-export function readPage(params: ParamMap): number {
-  return wholeNumbers([params.get('page') ?? ''], 1, MAX_PAGE)[0] ?? 1;
+/** The filter as `readFilter()` reads it in the address. */
+export function addressParams({ rateId, ...filter }: BookingFilter): Params {
+  return { ...filter, ...(rateId && { rate: rateId }) };
 }
 
 /** The cycle in the address of S04 (`cycle`), from 1 to the current one of the goal; else `null`. */
@@ -49,20 +50,23 @@ export function readCycle(params: ParamMap, current: number): number | null {
 }
 
 /**
- * Only what the household has: the API answers 404 to an account or goal it does not know, and to the
- * accounts of a household that does not share them with the user. A goal has to be on one of the chosen
- * accounts.
+ * Only what the household has: the API answers 404 to an account, goal or savings rate it does not
+ * know, and to the accounts and rates of a household that does not share them with the user. A goal has
+ * to be on one of the chosen accounts, and a rate belong to one of the chosen goals.
  */
 export function fitFilter(filter: BookingFilter, choices: FilterChoices): BookingFilter {
   const accountId = filter.accountId?.filter((id) =>
     choices.accounts?.some((account) => account.id === id),
   );
   const goals = goalsOn(choices.goals, accountId);
+  const goalId = filter.goalId?.filter((id) => goals.some((goal) => goal.id === id)) ?? [];
+  const rates = ratesOf(choices.rates ?? [], chosenGoals(goals, goalId));
   return filterParams({
     ...filter,
     year: filter.year?.filter((year) => choices.years.includes(year)) ?? [],
     accountId: accountId ?? [],
-    goalId: filter.goalId?.filter((id) => goals.some((goal) => goal.id === id)) ?? [],
+    goalId,
+    rateId: filter.rateId?.filter((id) => rates.some((rate) => rate.id === id)) ?? [],
   });
 }
 
@@ -75,12 +79,30 @@ export function goalsOn(
   return goals.filter(({ accountId }) => accountId !== null && accountIds.includes(accountId));
 }
 
-/** The filter without the empty parts, for the address and for the API. */
+/** The goals with the ids; all of them when none is chosen. */
+export function chosenGoals(
+  goals: readonly GoalInfo[],
+  goalIds: readonly string[] = [],
+): readonly GoalInfo[] {
+  return goalIds.length === 0 ? goals : goals.filter(({ id }) => goalIds.includes(id));
+}
+
+/** The savings rates of the goals, in the order of the API. */
+export function ratesOf(
+  rates: readonly RateInfo[],
+  goals: readonly GoalInfo[],
+): readonly RateInfo[] {
+  const ids = new Set(goals.map(({ id }) => id));
+  return rates.filter(({ goalId }) => ids.has(goalId));
+}
+
+/** The filter without the empty parts. */
 export function filterParams({
   year = [],
   month = [],
   accountId = [],
   goalId = [],
+  rateId = [],
   type,
 }: BookingFilter): BookingFilter {
   return {
@@ -88,6 +110,7 @@ export function filterParams({
     ...some('month', month),
     ...some('accountId', accountId),
     ...some('goalId', goalId),
+    ...some('rateId', rateId),
     ...(type && { type }),
   };
 }

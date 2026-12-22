@@ -14,6 +14,7 @@ import {
   NotificationsService,
 } from '../../core/notifications/notifications.service';
 import type { AccountsPageState } from '../accounts/accounts-page';
+import { ExemptionLink } from '../exemption/exemption-link';
 import type { GoalsPageState } from '../goals/goals-page';
 import { HouseholdActions } from '../household/household-actions';
 
@@ -25,8 +26,8 @@ interface Opened {
 
 /**
  * The way from a row of S18 to what the notification is about, and back (`_foundations.md`):
- * `goalId` → S03, `accountId` → S07, a member or no target → S13. Back on S03 and S07 leads to S18
- * again, where the row that was opened gets the focus.
+ * `goalId` → S03, `accountId` → S07, `orderId` → S10, a member or no target → S13. Back on S03, S07 and
+ * S10 leads to S18 again, where the row that was opened gets the focus.
  *
  * Online the notification is marked as read first; a 404 means it is gone for the user (deleted with
  * its goal or account, its household left, its area no longer shared), which a toast says while S18
@@ -43,6 +44,7 @@ export class NotificationLink {
   private readonly online = inject(Connectivity).online;
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
+  private readonly exemption = inject(ExemptionLink);
   private readonly focus = inject(PageFocus);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
@@ -134,6 +136,8 @@ export class NotificationLink {
       await this.router.navigateByUrl(`/accounts/${encodeURIComponent(target.accountId)}`, {
         state,
       });
+    } else if (target.orderId) {
+      await this.exemption.openOrder(target.orderId);
     } else {
       await this.router.navigateByUrl('/household');
     }

@@ -53,6 +53,8 @@ export const HOUSEHOLD_ACTIONS = [
   'exemption.read',
   /** Write exemption data: only in the owning private household (ADR 0011, exception). */
   'exemption.write',
+  /** Share a holder of the own private household into this shared one, or take it back (B33). */
+  'exemption.share',
 ] as const;
 export type HouseholdAction = (typeof HOUSEHOLD_ACTIONS)[number];
 
@@ -133,6 +135,10 @@ export function householdPermission(
     case 'exemption.write':
       // Reached through any other household, a write does not exist (404, ADR 0011).
       return membership.isPrivate && isAdmin ? 'allow' : 'hide';
+    case 'exemption.share':
+      // Every member with their own holders, also while the household's switch is off (B33). Whose
+      // holder it is, is checked by the API service.
+      return membership.isPrivate ? 'hide' : 'allow';
   }
 }
 

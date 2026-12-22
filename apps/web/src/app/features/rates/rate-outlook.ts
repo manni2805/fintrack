@@ -26,21 +26,6 @@ export interface RateOutlook {
 }
 
 /**
- * The last date that `rate` has booked or passed. The API does not answer it, but it is the one
- * before the next date. Only a rate whose dates were changed since its last deposit can be wrong
- * here: it may then have booked a later day already.
- */
-function lastDate({ startDate, rhythm, nextDate }: RateInfo, today: string): string | null {
-  let last: string | null = null;
-  let date: string | null = startDate;
-  while (date !== null && date <= today && (nextDate === null || date < nextDate)) {
-    last = date;
-    date = nextRepeatDate(startDate, rhythm, date);
-  }
-  return last;
-}
-
-/**
  * What saving `values` does, by the rules of the API (ADR 0025), so that the form can say it before:
  * a date after the last one and up to `today` (`rateToday()`) is booked at once. With `rate` it is an
  * edit of that one. The API decides in the end.
@@ -51,7 +36,7 @@ export function rateOutlook(
   today: string,
   rate: RateInfo | null = null,
 ): RateOutlook {
-  let last = rate && lastDate(rate, today);
+  let last = rate?.lastRunOn ?? null;
   let dueNow = 0;
   const next = () => {
     const date = last === null ? startDate : nextRepeatDate(startDate, rhythm, last);

@@ -113,6 +113,7 @@ export class BookingsService {
   async cycles({ householdId, recordId }: RecordContext): Promise<GoalCycleDto[]> {
     const rows = (await this.dataSource.query(
       `SELECT c.cycle_no, c.due_date::text, c.paid_out_cents::text, c.ended_on::text,
+              c.payout_booking_id,
               (SELECT count(*)::int FROM booking b
                 WHERE b.household_id = c.household_id AND b.goal_id = c.goal_id
                   AND b.cycle_no = c.cycle_no AND b.deleted_at IS NULL) AS booking_count
@@ -125,6 +126,7 @@ export class BookingsService {
       due_date: string | null;
       paid_out_cents: string;
       ended_on: string;
+      payout_booking_id: string;
       booking_count: number;
     }[];
     return rows.map((row) => ({
@@ -132,6 +134,7 @@ export class BookingsService {
       dueDate: row.due_date,
       paidOutCents: Number(row.paid_out_cents),
       endedOn: row.ended_on,
+      payoutBookingId: row.payout_booking_id,
       bookingCount: row.booking_count,
     }));
   }

@@ -362,6 +362,19 @@ describe('S13 household', () => {
       expect(TestBed.inject(Router).url).toBe('/');
     });
 
+    it('says that the tax exemption the user shares there goes with them', async () => {
+      const { root, refresh } = await openShared('member', null);
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
+      const shares = 'The others no longer see a tax exemption that you share there.';
+      await chooseLeave(root, refresh, [memberInfo(), OTHER]);
+      expect(confirm.mock.lastCall?.[0].text).toContain(shares);
+
+      await choose(root, refresh, 'Leave household');
+      http().expectOne(MEMBERS).error(new ProgressEvent('error'));
+      await refresh();
+      expect(confirm.mock.lastCall?.[0].text).toContain(shares);
+    });
+
     it('says that everything is deleted when the last member leaves', async () => {
       const { root, refresh } = await openShared('admin', [], []);
       const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);

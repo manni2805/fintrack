@@ -13,8 +13,10 @@ import {
   GOAL_UNKNOWN,
   HOUSEHOLD_NAME_TAKEN,
   MAIL_DISABLED,
+  PERSON_UNKNOWN,
   RATE_DATE_TAKEN,
   MFA_CODE_INVALID,
+  USAGE_DATE_OUTSIDE_TAX_YEAR,
   WITHDRAWAL_EXCEEDS_SAVED,
   isErrorCode,
 } from '@fintrack/shared';
@@ -54,6 +56,8 @@ const FIELD_CODES = new Set([
   END_BEFORE_START,
   COUNT_BELOW_EXECUTED,
   RATE_DATE_TAKEN,
+  PERSON_UNKNOWN,
+  USAGE_DATE_OUTSIDE_TAX_YEAR,
 ]);
 
 /** Above this many minutes the waiting time is given in hours (a daily limit of codes, ADR 0024). */

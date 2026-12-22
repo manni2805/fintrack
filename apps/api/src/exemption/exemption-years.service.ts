@@ -32,6 +32,7 @@ import type {
   ExemptionYearDto,
 } from './dto/exemption.dto.js';
 import { ExemptionReader, allowanceOf, readAllowances } from './exemption-reader.js';
+import { ExemptionReading } from './exemption-reading.service.js';
 import { requireOwningHousehold } from './owning-household.js';
 
 /** A year of the household for a response; 404 if it is gone. */
@@ -81,6 +82,7 @@ export class ExemptionYearsService {
     private readonly dataSource: DataSource,
     private readonly access: HouseholdAccess,
     private readonly records: RecordAccess,
+    private readonly reading: ExemptionReading,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -89,10 +91,9 @@ export class ExemptionYearsService {
     return readAllowances(this.dataSource.manager);
   }
 
-  /** The holders of the household with their persons. */
-  holders({ householdId, membership }: HouseholdContext): Promise<ExemptionHolderDto[]> {
-    requireOwningHousehold(membership);
-    return new ExemptionReader(this.dataSource.manager, householdId).holders();
+  /** The holders visible in the household: its own, or those shared into it. */
+  holders(household: HouseholdContext): Promise<ExemptionHolderDto[]> {
+    return this.reading.inHousehold(household, (reader) => reader.holders());
   }
 
   /**
@@ -121,20 +122,14 @@ export class ExemptionYearsService {
     return { bankKeys: rows.map(({ bank_key }) => bank_key).filter(isBankKey) };
   }
 
-  /** The years of the household, of one tax year or all, by tax year and age. */
-  list(
-    { householdId, membership }: HouseholdContext,
-    taxYear?: number,
-  ): Promise<ExemptionYearDto[]> {
-    requireOwningHousehold(membership);
-    return new ExemptionReader(this.dataSource.manager, householdId).years({ taxYear });
+  /** The years visible in the household, of one tax year or all, by tax year and age. */
+  list(household: HouseholdContext, taxYear?: number): Promise<ExemptionYearDto[]> {
+    return this.reading.inHousehold(household, (reader) => reader.years({ taxYear }));
   }
 
   /** One year with its orders; 404 if it was deleted since the guard found it. */
-  async read({ householdId, recordId }: RecordContext): Promise<ExemptionYearDetailDto> {
-    const year = await new ExemptionReader(this.dataSource.manager, householdId).year(recordId);
-    if (year === undefined) throw householdNotFound();
-    return year;
+  read(record: RecordContext): Promise<ExemptionYearDetailDto> {
+    return this.reading.ofRecord(record, (reader) => requireYear(reader, record.recordId));
   }
 
   /**

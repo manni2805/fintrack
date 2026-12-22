@@ -1,6 +1,6 @@
 import { MAX_CALENDAR_DATE, MIN_CALENDAR_DATE, isCalendarDate } from '@fintrack/shared';
 import { applyDecorators } from '@nestjs/common';
-import { IsString, Matches, MaxLength, ValidateBy, ValidateIf } from 'class-validator';
+import { IsString, Matches, MaxLength, ValidateBy, ValidateIf, isUUID } from 'class-validator';
 import { isNewEmail } from '../identity/email.js';
 
 /** Validate only when the field is present; unlike `@IsOptional()` a `null` is still rejected. */
@@ -56,6 +56,17 @@ export const CalendarDate = () =>
       validate: isCalendarDate,
       defaultMessage: () =>
         `$property must be a date from ${MIN_CALENDAR_DATE} to ${MAX_CALENDAR_DATE}`,
+    },
+  });
+
+/** Every key of the `Map` is a UUID. The field error is `IS_UUID`, at the field itself. */
+export const UuidKeys = () =>
+  ValidateBy({
+    name: 'isUuid',
+    validator: {
+      validate: (value: unknown) =>
+        value instanceof Map && [...value.keys()].every((key) => isUUID(key)),
+      defaultMessage: () => '$property must have UUIDs as keys',
     },
   });
 

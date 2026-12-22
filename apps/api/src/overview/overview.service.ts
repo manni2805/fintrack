@@ -1,8 +1,13 @@
 import {
+  HOME_SECTIONS,
+  type HomeSection,
   type HouseholdMembership,
+  OVERVIEW_DEPOSIT_MONTHS,
   OVERVIEW_GOALS_DUE,
   OVERVIEW_RECENT_BOOKINGS,
+  OVERVIEW_SAVED_MONTHS,
   canPerform,
+  pageViews,
   rateToday,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -14,16 +19,33 @@ import { CLOCK, type Clock } from '../common/clock.js';
 import { centsTransformer } from '../database/cents.transformer.js';
 import { goalDto } from '../goals/goals.service.js';
 import { type SavedGoal, readSavedGoals } from '../goals/saved-goals.js';
+import { readMonthlyRates } from '../rates/monthly-rates.js';
 import type { HouseholdContext } from '../households/access/household-access.js';
 import type {
   OverviewBalanceDto,
   OverviewBookingDto,
   OverviewPaidInDto,
+  OverviewRatesDto,
   OverviewResponseDto,
 } from './dto/overview.dto.js';
+import { depositsPerMonth, readMonthSums, savedOverTime } from './month-sums.js';
+import { lastMonths } from './months.js';
 
 /** A sum of the database, which is text; throws for one that a `number` cannot hold exactly. */
 const sumOf = (row: { total: string } | undefined) => centsTransformer.from(row?.total ?? '0') ?? 0;
+
+/** The sections of the overview that the user has switched on (B23), in the order of the page. */
+async function readSections(
+  manager: EntityManager,
+  { userId, householdId }: HouseholdContext,
+): Promise<HomeSection[]> {
+  const [row] = (await manager.query(
+    'SELECT page_views -> $2::text AS views FROM user_preferences WHERE user_id = $1',
+    [userId, householdId],
+  )) as { views: unknown }[];
+  const { home } = pageViews(row?.views);
+  return HOME_SECTIONS.filter((section) => home[section]);
+}
 
 /** The total of all accounts and the age of the oldest balance (S01, S06). */
 async function readBalance(
@@ -78,6 +100,26 @@ async function readRecentBookings(
   });
 }
 
+/** What the active savings rates of these goals, which are all of the household, put aside a month. */
+async function readRatesPerMonth(
+  manager: EntityManager,
+  householdId: string,
+  goals: readonly SavedGoal[],
+): Promise<OverviewRatesDto> {
+  const { totalCents, byGoal } = await readMonthlyRates(manager, householdId);
+  return {
+    totalCents,
+    goals: goals.flatMap(({ goal: { id, name } }) => {
+      const monthlyCents = byGoal.get(id);
+      return monthlyCents === undefined ? [] : [{ goalId: id, goalName: name, monthlyCents }];
+    }),
+  };
+}
+
+/** What is saved in the current cycles of these goals. */
+const savedInAll = (goals: readonly SavedGoal[]) =>
+  goals.reduce((total, { savedCents }) => total + savedCents, 0);
+
 /** The goals with the earliest due dates; `goals` are in this order, those without a date last. */
 const goalsDue = (goals: readonly SavedGoal[], membership: HouseholdMembership) =>
   goals
@@ -87,8 +129,8 @@ const goalsDue = (goals: readonly SavedGoal[], membership: HouseholdMembership) 
 
 /**
  * The start page of a household in one answer (S01). It adds no rules of its own: rights, saved
- * amounts and deleted bookings are those of the other endpoints. Accounts and goals that the member
- * may not see are not even read.
+ * amounts and deleted bookings are those of the other endpoints. What the member may not see, or has
+ * switched off, is not even read.
  */
 @Injectable()
 export class OverviewService {
@@ -113,25 +155,55 @@ export class OverviewService {
     household: HouseholdContext,
   ): Promise<OverviewResponseDto> {
     const { householdId, membership } = household;
-    const balance = canPerform(membership, 'accounts.read')
-      ? await readBalance(manager, householdId)
-      : null;
-    if (!canPerform(membership, 'goals.read')) {
-      return { balance, saved: null, paidIn: null, goalsDue: null, recentBookings: null };
-    }
+    const answer: OverviewResponseDto = {
+      sections: null,
+      balance: null,
+      saved: null,
+      paidIn: null,
+      goalsDue: null,
+      recentBookings: null,
+      depositsPerMonth: null,
+      savedOverTime: null,
+      ratesPerMonth: null,
+    };
+    const seesAccounts = canPerform(membership, 'accounts.read');
+    const seesGoals = canPerform(membership, 'goals.read');
+    if (!seesAccounts && !seesGoals) return answer;
 
-    const goals = await readSavedGoals(manager, householdId);
+    const sections = await readSections(manager, household);
+    answer.sections = sections;
+    const shows = (...some: HomeSection[]) => some.some((section) => sections.includes(section));
+    if (seesAccounts && shows('keyFigures')) {
+      answer.balance = await readBalance(manager, householdId);
+    }
+    if (!seesGoals) return answer;
+
+    const showsRates = shows('ratesPerMonth') && canPerform(membership, 'rates.read');
+    const showsGoals = shows('keyFigures', 'goalsDue', 'recentBookings', 'savedOverTime');
+    const goals = showsGoals || showsRates ? await readSavedGoals(manager, householdId) : [];
     // The month of today in Europe/Berlin (ADR 0025).
     const month = rateToday(this.clock.now()).slice(0, 7);
-    return {
-      balance,
-      saved: {
-        totalCents: goals.reduce((total, { savedCents }) => total + savedCents, 0),
-        goalCount: goals.length,
-      },
-      paidIn: await readPaidIn(manager, householdId, month),
-      goalsDue: goalsDue(goals, membership),
-      recentBookings: await readRecentBookings(manager, household, goals),
-    };
+    if (shows('keyFigures')) {
+      answer.saved = { totalCents: savedInAll(goals), goalCount: goals.length };
+      answer.paidIn = await readPaidIn(manager, householdId, month);
+    }
+    if (shows('goalsDue')) answer.goalsDue = goalsDue(goals, membership);
+    if (shows('recentBookings')) {
+      answer.recentBookings = await readRecentBookings(manager, household, goals);
+    }
+    if (shows('depositsPerMonth', 'savedOverTime')) {
+      const months = lastMonths(month, OVERVIEW_SAVED_MONTHS);
+      const depositMonths = months.slice(-OVERVIEW_DEPOSIT_MONTHS);
+      const read = shows('savedOverTime') ? months : depositMonths;
+      const sums = await readMonthSums(manager, householdId, read[0] ?? month);
+      if (shows('depositsPerMonth')) {
+        answer.depositsPerMonth = depositsPerMonth(sums, depositMonths);
+      }
+      if (shows('savedOverTime')) {
+        answer.savedOverTime = savedOverTime(sums, months, savedInAll(goals));
+      }
+    }
+    if (showsRates) answer.ratesPerMonth = await readRatesPerMonth(manager, householdId, goals);
+    return answer;
   }
 }

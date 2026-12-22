@@ -150,6 +150,21 @@ describe('HouseholdsService', () => {
       expect(service().can('accounts.read')).toBe(false);
     });
 
+    it('has everything in the private household, also when reading its rights fails', async () => {
+      const households = [privateSummary(), sharedSummary()];
+      await startSession({}, withHouseholds(me(), households, SHARED_ID));
+      const switching = service().switchTo(PRIVATE_ID);
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'PATCH', url: '/api/me/preferences' })
+        .flush({ ...me().preferences, activeHouseholdId: PRIVATE_ID });
+      await settle();
+      failWith('/api/auth/me', 500, ErrorCode.INTERNAL_ERROR);
+      await switching;
+      expect(service().activeId()).toBe(PRIVATE_ID);
+      expect(service().can('exemption.read')).toBe(true);
+    });
+
     it('follows the switches and the role that S13 reads or changes', async () => {
       await startSession({}, asMember());
       const reading = service().detail(SHARED_ID);

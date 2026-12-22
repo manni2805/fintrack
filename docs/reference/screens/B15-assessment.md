@@ -29,10 +29,19 @@ Primary action: “Save” (`filled lg block`), the only button (E6, [ADR 0006](
 - Only the managing user, in the owning private household; not offered in a household the holder is shared into.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status
+
+- Built in `features/exemption/assessment-sheet.ts`, opened by `ExemptionActions` from S09 → “…” → “Assessment”. The partner picker offers everybody but the first person of the holder, who stays in the year.
+- Without an exemption year, saving creates one with the chosen assessment.
+- A year of the partner **without orders** is no obstacle: saving deletes it first, as the app has no other way to do so. If it is a joint one with somebody else, an info banner says so before.
+- Going back to single is refused with the sum of the orders and the amount that has to go first. Otherwise a line says with whom the orders stay.
+- Where the year will be visible (`ft-shared-where`) shows when that differs from today, in both directions and also on the way back to single: “… is not shared in any household yet. You can change that with … → Show in households.” or “… is shared in: Wir zwei.” Persons who are no holder yet are shared nowhere. A user without a shared household is not asked for it, and when it cannot be read, the note is missing; saving does not wait for it.
+
 ## Data
 
 - `PATCH /api/exemption-years/:id` (`mode`, `personIds`)
 - `GET /api/households/:hid/persons`
+- `GET /api/households/:hid/exemption-holders`, `GET /api/exemption-holders/:id/shares` (the note)
 
 ## Pane components
 

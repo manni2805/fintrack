@@ -27,6 +27,14 @@ Primary action: “Add usage” (`filled lg block`).
 - Only the managing user, in the owning private household.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status
+
+- Built in `features/exemption/usage-sheet.ts`, opened by `ExemptionActions`. The id of the usage is made with the sheet and stays the same for the next try ([ADR 0017](../../adr/0017-api-conventions.md)).
+- The hint of the amount says what is still free, and what stays free while typing. More than that is an error at the field with the amount that is free, also when the API refuses it (`EXEMPTION_ORDER_EXCEEDED`), because something was added elsewhere.
+- The date lies in the tax year of the order and not after today in Germany. It starts with today, for a past year with 31 December, when banks credit the interest.
+- With one order in the year it is chosen already.
+- The account of a usage (`accountId`) has no field.
+
 ## Data
 
 - `POST /api/exemption-orders/:id/usages`

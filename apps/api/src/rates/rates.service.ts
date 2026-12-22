@@ -18,6 +18,7 @@ import { CLOCK, type Clock } from '../common/clock.js';
 import { violatedUniqueConstraint } from '../database/unique-violation.js';
 import { goalDto } from '../goals/goals.service.js';
 import { readSavedGoal } from '../goals/saved-goals.js';
+import type { HouseholdContext } from '../households/access/household-access.js';
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -61,7 +62,7 @@ function assertDates({ startDate, endRule }: RateValues, today: string, newStart
 }
 
 /**
- * The savings rates of the goals (S03, B06, B07). The guards have resolved the membership; every
+ * The savings rates of the goals (S03, S08, B06, B07). The guards have resolved the membership; every
  * write checks it again under the lock of the household row. The rates need `rates.read` or
  * `rates.write` and the goal visible (ADR 0011). Rates are not in the audit log, which is for
  * security events.
@@ -79,6 +80,11 @@ export class RatesService {
   async list({ householdId, recordId }: RecordContext): Promise<RateDto[]> {
     const rates = await readRates(this.dataSource.manager, householdId, { goalId: recordId });
     return rates.map(rateDto);
+  }
+
+  /** The rates of every goal of the household (S08), in the same order. */
+  async listAll({ householdId }: HouseholdContext): Promise<RateDto[]> {
+    return (await readRates(this.dataSource.manager, householdId, 'all')).map(rateDto);
   }
 
   /**

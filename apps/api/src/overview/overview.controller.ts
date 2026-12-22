@@ -23,7 +23,7 @@ export class OverviewController {
   @ApiOperation({
     summary: 'Everything the start page of a household shows',
     description:
-      'What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals.',
+      'What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals, the savings rates per month also without access to the rates. So is what the member has switched off (`pageViews` in the preferences); `sections` tells which.',
   })
   @ApiOkResponse({ type: OverviewResponseDto })
   @ApiResponse({ status: 401, ...unauthenticated })

@@ -34,9 +34,10 @@ import { FileDelivery } from './file-delivery';
 export interface ExportSheetData {
   householdId: string;
   filter: BookingFilter;
-  /** Names by id, for the accounts and goals in the filter (S08). */
+  /** Names by id, for the accounts, goals and savings rates in the filter (S08). */
   accountNames?: ReadonlyMap<string, string>;
   goalNames?: ReadonlyMap<string, string>;
+  rateNames?: ReadonlyMap<string, string>;
   /** S04: the goal of the page, and the cycle it shows (`null` for all of them). */
   goal?: { name: string; cycle: number | null };
 }
@@ -162,12 +163,12 @@ export class ExportSheet {
   private readonly focusError = errorFocus();
 
   /**
-   * Every filter of the page as a row: year and month on S08 (“All” without one), then the accounts
-   * and goals that are chosen; the goal and the open cycle on S04; the type on both.
+   * Every filter of the page as a row: year and month on S08 (“All” without one), then the accounts,
+   * goals and savings rates that are chosen; the goal and the open cycle on S04; the type on both.
    */
   protected readonly summary = computed<SummaryRow[]>(() => {
     this.language.lang();
-    const { filter, goal, accountNames, goalNames } = this.data;
+    const { filter, goal, accountNames, goalNames, rateNames } = this.data;
     const t = (key: string) => this.transloco.translate<string>(key);
     const named = (
       label: string,
@@ -191,6 +192,7 @@ export class ExportSheet {
           },
           ...named('filter.account', filter.accountId, accountNames),
           ...named('filter.goal', filter.goalId, goalNames),
+          ...named('filter.rate', filter.rateId, rateNames),
         ];
     if (filter.type) {
       rows.push({ label: t('transaction.type'), value: t(`transaction.show.${filter.type}`) });

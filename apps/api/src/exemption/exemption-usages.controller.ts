@@ -18,7 +18,7 @@ import { ExemptionUsageDto, ExemptionUsageUpdateRequestDto } from './dto/usage.d
 import { ExemptionUsagesService } from './exemption-usages.service.js';
 
 export const usageNotFound = problemResponse(
-  'NOT_FOUND: no such usage, a deleted one, or one of another household (never 403).',
+  'NOT_FOUND: no such usage, a deleted one, or one the user cannot read (never 403); a change by anyone but the managing user.',
 );
 
 /** One usage of an exemption order (B14). The short path finds the household from the usage. */

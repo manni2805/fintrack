@@ -843,3 +843,72 @@ h1[tabindex='-1']:focus-visible {
 .ft-export-button {
   display: contents;
 }
+
+/* Five tabs in German need 331 px with Pane's side padding, so “Mehr” would stand outside the bar on
+   a small phone (reported as a Pane candidate). */
+@media (max-width: 379.98px) {
+  .pn-shell-tabs .pn-tab {
+    padding-inline: 3px;
+  }
+}
+
+/* S09: the sections of a year stand in the page with its gap, not in a box of their own; so does the
+   note of B15, which is mostly empty. */
+ft-exemption-year,
+ft-exemption-empty,
+ft-shared-where {
+  display: contents;
+}
+
+/* S09: the badge of an order beside what is used, below it where both do not fit. */
+.ft-exemption-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+/* S09: the allowance and the assessment, then whose it is: on a line of its own below 600 px. */
+.ft-exemption-sub {
+  margin: 0;
+}
+
+.ft-exemption-names {
+  display: block;
+}
+
+@media (min-width: 600px) {
+  .ft-exemption-names {
+    display: inline;
+  }
+
+  .ft-exemption-names::before {
+    content: ' · ';
+    white-space: pre;
+  }
+}
+
+/* S09: “For” and the year side by side where both fit. */
+.ft-exemption-pickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* S09: what is distributed, above the share bar of the banks. */
+.ft-exemption-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ft-exemption-card p {
+  margin: 0;
+}
+
+/* Why an action of a sheet is not possible, below its button. */
+.ft-sheet-reason {
+  margin: 0;
+  text-align: center;
+}

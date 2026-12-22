@@ -22,7 +22,9 @@ const body = {
 const open = goalInfo({ savedCents: 9_000, targetCents: 10_000 });
 
 describe('RatesService', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp() }));
+  beforeEach(() =>
+    TestBed.configureTestingModule({ providers: provideTestApp({ rates: 'backend' }) }),
+  );
   afterEach(() => http().verify());
 
   const service = () => TestBed.inject(RatesService);
@@ -47,6 +49,22 @@ describe('RatesService', () => {
     request.flush({ rate: rateInfo(rate), goals: [goal], events } satisfies RateWriteResponse);
     return request.request.body as unknown;
   }
+
+  it('lists the rates of the active household', async () => {
+    await startSession({}, me());
+    expect([service().visible(), service().list()]).toEqual([true, null]);
+    const loading = service().load();
+    http().expectOne(`/api/households/${PRIVATE_ID}/rates`).flush([rateInfo()]);
+    await loading;
+    expect(service().list()).toEqual([rateInfo()]);
+  });
+
+  it('does not ask for the rates without the right to see them', async () => {
+    const summary = sharedSummary({ role: 'member', canEdit: true });
+    await startSession({}, withHouseholds(me(), [summary], SHARED_ID, { shareRates: false }));
+    await service().load();
+    expect([service().visible(), service().list()]).toEqual([false, null]);
+  });
 
   it('creates a rate, and the list of goals follows the answer', async () => {
     await loaded(open);

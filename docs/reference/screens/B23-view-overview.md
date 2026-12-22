@@ -26,7 +26,13 @@ Primary action: “Done” (`filled lg block`).
 
 ## Data
 
-- `PATCH /api/me/preferences` (pageViews, merged per household and page)
+- `GET /api/me/preferences` → `pageViews[householdId].home`: every section with `true` or `false`, the defaults filled in.
+- `PATCH /api/me/preferences` with `{ pageViews: { [householdId]: { home: { … } } } }`: only the sections that change; `home: null` is “Reset”. Fields and errors: [API](../api.md#visible-sections).
+
+## Implementation status
+
+- Built in the API: the choice per user, household and page, and the data of the sections in the [overview](../api.md#overview). Sections of the overview, in this order: `keyFigures`, `goalsDue`, `recentBookings` (on by default), `depositsPerMonth`, `savedOverTime`, `ratesPerMonth` (off by default); list and defaults are `HOME_SECTIONS` and `DEFAULT_PAGE_VIEWS` in `packages/shared`.
+- Not built yet: the sheet, and the views of the account and the exemption page. The section “Forecast” is open: what it shows is not decided.
 
 ## Pane components
 
