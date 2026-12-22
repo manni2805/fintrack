@@ -120,6 +120,7 @@ describe('a test mail that the mail server does not take', () => {
     expect(response?.body).toMatchObject({ code: ErrorCode.MAIL_DELIVERY_FAILED });
     expect(response?.text).not.toContain('STARTTLS');
     expect(logs).toContain('Mail delivery failed');
+    expect(logs).toMatch(/"errorCode":"E[A-Z]+"/);
     expect(logs).not.toContain(t.admin.email);
     for (let failed = 1; failed < 5; failed += 1) expect((await t.call(SEND)).status).toBe(503);
     expect((await t.call(SEND)).status).toBe(429);

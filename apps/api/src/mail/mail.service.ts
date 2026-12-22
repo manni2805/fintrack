@@ -92,7 +92,8 @@ export class MailService {
       this.logger.error({
         message: 'Mail delivery failed',
         kind,
-        code,
+        // Not `code`: the log masks that name.
+        errorCode: code,
         responseCode: responseCode(error),
       });
       throw new MailDeliveryError(kind, code);

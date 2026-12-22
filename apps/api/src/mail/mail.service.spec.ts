@@ -1,4 +1,6 @@
+import { Logger } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
+import { redactSensitive } from '../logging/redact.js';
 import { MailDeliveryError, MailDisabledError, MailService } from './mail.service.js';
 import type { MailTransport, OutgoingMail } from './smtp-transport.js';
 
@@ -89,5 +91,27 @@ describe('MailService', () => {
     expect(logs).not.toContain('erika');
     expect(logs).not.toContain('token=');
     expect(logs).not.toContain('Recipient address rejected');
+  });
+
+  it('logs the cause under names that the log does not mask', async () => {
+    const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    try {
+      const failure = Object.assign(new Error('Invalid login'), {
+        code: 'EAUTH',
+        responseCode: 535,
+      });
+      const mail = new MailService({ send: vi.fn().mockRejectedValue(failure) });
+      await expect(mail.sendTestMail('erika@example.test', 'en')).rejects.toThrow(
+        MailDeliveryError,
+      );
+      expect(redactSensitive(error.mock.calls[0]?.[0])).toEqual({
+        message: 'Mail delivery failed',
+        kind: 'testMail',
+        errorCode: 'EAUTH',
+        responseCode: 535,
+      });
+    } finally {
+      error.mockRestore();
+    }
   });
 });
