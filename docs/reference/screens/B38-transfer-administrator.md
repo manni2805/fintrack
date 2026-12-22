@@ -29,6 +29,7 @@ Give the role of the administrator to another person. Also the way to delete one
 - **Lost answer:** `GET /api/auth/me` tells who has the role. If the new session never arrived, D02 opens first.
   - Not this user any more: it has worked, as above.
   - Still this user: “No answer from FinTrack. The role isn’t transferred yet. Try again.”
+  - Somebody else has signed in in another tab: they start on [S01](S01-overview.md), as after D02, and read nothing about the transfer.
   - No answer again: “No answer from FinTrack. The role may already be transferred. Check your connection and try again.”
   - Until the API has answered a transfer, every further try asks this first.
 - **The person cannot get the role any more** (`409 TRANSFER_TARGET_INVALID`): back to step 2 with “This person can’t become the administrator. Choose somebody else.” The list is read again, password and code are dropped.

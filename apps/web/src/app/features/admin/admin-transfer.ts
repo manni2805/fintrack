@@ -1,9 +1,10 @@
 import { Injectable, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { type AdminTransferRequest, ErrorCode } from '@fintrack/shared';
 import { AdminService } from '../../core/admin/admin.service';
 import { ApiError, SessionOverError } from '../../core/api/api-error';
 import { CsrfService } from '../../core/api/csrf.service';
-import { SessionService } from '../../core/auth/session.service';
+import { HOME_URL, SessionService } from '../../core/auth/session.service';
 import { StepFailure } from '../mfa/step-errors';
 
 const failure = (key: 'notYet' | 'unanswered' | 'signedInAgain') =>
@@ -24,16 +25,18 @@ export class AdminTransfer {
   private readonly admin = inject(AdminService);
   private readonly csrf = inject(CsrfService);
   private readonly session = inject(SessionService);
+  private readonly router = inject(Router);
   /** The user whose last transfer got no answer. */
   private unanswered: string | null = null;
 
   /**
    * `true`: the role has moved. `false`: it was gone already, and the session says so. Throws the
-   * `ApiError` of a refusal, or a `StepFailure` that says what is known.
+   * `ApiError` of a refusal, a `StepFailure` that says what is known, or a `SessionOverError` if
+   * somebody else is here now.
    */
   async transfer(request: AdminTransferRequest): Promise<boolean> {
     const userId = this.session.user()?.id ?? null;
-    if (userId !== null && this.unanswered === userId && !(await this.stillHasRole())) {
+    if (userId !== null && this.unanswered === userId && !(await this.stillHasRole(userId))) {
       return this.settled();
     }
     // Fetched before, so that a failure here does not look like a lost answer.
@@ -44,15 +47,17 @@ export class AdminTransfer {
       if (!(error instanceof ApiError) || error instanceof SessionOverError) throw error;
       this.unanswered = error.code === null ? userId : null;
       if (error.code === null) {
-        if (await this.stillHasRole()) throw failure('notYet');
+        if (await this.stillHasRole(userId)) throw failure('notYet');
         return this.settled();
       }
+      // A `403` has read the session again.
+      await this.expectSameUser(userId);
       if (!this.hasRole()) return false;
       if (error.code === ErrorCode.UNAUTHENTICATED) throw failure('signedInAgain');
       throw error;
     }
     this.unanswered = null;
-    await this.takeOverSession();
+    await this.takeOverSession(userId);
     return true;
   }
 
@@ -60,9 +65,21 @@ export class AdminTransfer {
     return this.session.user()?.isInstanceAdmin === true;
   }
 
-  private async stillHasRole(): Promise<boolean> {
+  /**
+   * Somebody else may have signed in in another tab: the role that they have or lack says nothing
+   * about this transfer. They take over here as after D02.
+   */
+  private async expectSameUser(userId: string | null): Promise<void> {
+    if ((this.session.user()?.id ?? null) === userId) return;
+    this.csrf.invalidate();
+    await this.router.navigateByUrl(HOME_URL);
+    throw new SessionOverError(new ApiError(401, null));
+  }
+
+  private async stillHasRole(userId: string | null): Promise<boolean> {
     try {
       await this.session.refresh();
+      await this.expectSameUser(userId);
     } catch (error) {
       throw error instanceof SessionOverError ? error : failure('unanswered');
     }
@@ -76,10 +93,11 @@ export class AdminTransfer {
     return true;
   }
 
-  private async takeOverSession(): Promise<void> {
+  private async takeOverSession(userId: string | null): Promise<void> {
     try {
       await this.csrf.refresh();
       await this.session.refresh();
+      await this.expectSameUser(userId);
     } catch (error) {
       if (error instanceof SessionOverError) throw error;
       // The answer has said it: the role is gone, whether or not the user can be read now.

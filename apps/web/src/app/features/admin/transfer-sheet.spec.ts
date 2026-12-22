@@ -45,6 +45,7 @@ const MFA_OFF = mfaStatus({ enabled: false, enabledAt: null, recoveryCodesLeft: 
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
 const QUESTION = 'Who should become the administrator?';
 
+const OTHER = { id: '99999999-9999-4999-8999-999999999999', email: 'other@example.com' };
 const SELF = userSummary({
   ...adminMe().user,
   mfaEnabled: true,
@@ -158,6 +159,15 @@ describe('B38 transfer administrator role', () => {
     expect(TestBed.inject(SessionService).user()?.isInstanceAdmin).toBe(false);
     expect(textOf(page.root.querySelector('.pn-sidebar'))).not.toContain('Administration');
     http().expectNone((request) => request.url.startsWith('/api/admin'));
+  }
+
+  /** Somebody else is here now: they start on the start page, as after D02. */
+  async function expectTakenOver(refresh: () => Promise<void>) {
+    await refresh();
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
+    await isClosed();
+    expect(TestBed.inject(SessionService).user()?.id).toBe(OTHER.id);
+    http().expectNone(TRANSFER_URL);
   }
 
   describe('without a second factor', () => {
@@ -405,6 +415,16 @@ describe('B38 transfer administrator role', () => {
       await expectTransferred(page);
     });
 
+    it('is not said to somebody else who has signed in in another tab', async () => {
+      const { refresh, send, toast } = await openProof();
+      await send();
+      http().expectOne(TRANSFER_URL).flush(null, NO_CONTENT);
+      await answerCsrf('new');
+      http().expectOne(ME).flush(me(OTHER, 'en'));
+      await expectTakenOver(refresh);
+      expect(toast).not.toHaveBeenCalled();
+    });
+
     it('is said also if the sheet was closed meanwhile', async () => {
       const page = await openProof();
       await page.send();
@@ -545,6 +565,17 @@ describe('B38 transfer administrator role', () => {
       http().expectOne(ME).flush(me({}, 'en'));
       await answerCsrf('new');
       await expectTransferred(page);
+    });
+
+    it.each([
+      ['somebody', me(OTHER, 'en')],
+      ['the new administrator', me({ ...OTHER, isInstanceAdmin: true }, 'en')],
+    ])('says nothing to %s who has signed in in another tab', async (_, other) => {
+      const { refresh, lose, toast } = await openProof();
+      await lose();
+      http().expectOne(ME).flush(other);
+      await expectTakenOver(refresh);
+      expect(toast).not.toHaveBeenCalled();
     });
 
     it('is not transferred yet if the role is still there, and is not sent again', async () => {
