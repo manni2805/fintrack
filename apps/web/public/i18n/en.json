@@ -639,7 +639,8 @@
     "year": "Year",
     "month": "Month",
     "account": "Account",
-    "goal": "Savings goal"
+    "goal": "Savings goal",
+    "rate": "Savings rate"
   },
   "offline": {
     "title": "You are offline",

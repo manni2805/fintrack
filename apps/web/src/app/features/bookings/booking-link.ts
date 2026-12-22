@@ -11,6 +11,7 @@ import {
 } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 import type { BookingFilter } from '../../core/bookings/bookings.service';
+import { addressParams } from './booking-filter';
 
 /** The booking that was opened from a list, and how far the list was scrolled then. */
 export interface OpenedBooking {
@@ -47,8 +48,8 @@ export class BookingLink {
   }
 
   /** S08, all bookings of the household or those a filter finds. */
-  openList(queryParams: BookingFilter = {}): void {
-    this.go(['/transactions'], { ...queryParams });
+  openList(filter: BookingFilter = {}): void {
+    this.go(['/transactions'], addressParams(filter));
   }
 
   /** S04, the bookings of one goal. */
