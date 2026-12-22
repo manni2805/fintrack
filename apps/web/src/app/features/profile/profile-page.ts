@@ -88,6 +88,7 @@ interface SessionRow {
           @let nameError = errors()['name'];
           <pn-text-field
             name="name"
+            icon="user"
             autocomplete="name"
             [label]="t('auth.field.name')"
             [error]="nameError ? t(nameError.key, nameError.params) : undefined"
@@ -95,6 +96,7 @@ interface SessionRow {
           />
           <pn-text-field
             name="email"
+            icon="mail"
             type="email"
             readonly
             [label]="t('auth.field.email')"

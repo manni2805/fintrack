@@ -61,6 +61,7 @@ import type { ReloginCodeStep } from './relogin-code-step';
             <pn-text-field
               name="email"
               type="email"
+              icon="mail"
               autocomplete="username"
               readonly
               [label]="t('auth.field.email')"
@@ -69,6 +70,7 @@ import type { ReloginCodeStep } from './relogin-code-step';
             @let error = passwordError();
             <pn-text-field
               name="password"
+              icon="lock"
               autocomplete="current-password"
               enterkeyhint="go"
               [type]="showPassword() ? 'text' : 'password'"

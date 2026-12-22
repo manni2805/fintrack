@@ -41,6 +41,15 @@ describe('signing in: A03 sign-in, A04 forgot password', () => {
     }
   });
 
+  it.each([
+    ['A02', '/register', ['name', 'email', 'password']],
+    ['A03', '/login', ['email', 'password']],
+    ['A04', '/forgot-password', ['email']],
+  ])('%s shows an icon in each of its fields', async (_, url, names) => {
+    const { root } = await openPage(url, { registrationMode: 'open', mailEnabled: true });
+    for (const name of names) expect(fieldOf(root, name).querySelector('pn-icon')).not.toBeNull();
+  });
+
   describe('A03 sign-in', () => {
     const fill = (root: HTMLElement, password = 'my password 123') => {
       typeInto(root, 'email', 'user@example.com');

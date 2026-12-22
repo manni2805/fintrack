@@ -56,6 +56,7 @@ let nextId = 0;
       <pn-text-field
         #passwordField
         name="currentPassword"
+        icon="lock"
         autocomplete="current-password"
         [type]="showPassword() ? 'text' : 'password'"
         [label]="t('auth.field.currentPassword')"

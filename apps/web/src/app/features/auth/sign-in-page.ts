@@ -46,6 +46,7 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
         @let emailError = errors()['email'];
         <pn-text-field
           name="email"
+          icon="mail"
           type="email"
           autocomplete="username"
           [label]="t('auth.field.email')"
@@ -56,6 +57,7 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
         @let passwordError = errors()['password'];
         <pn-text-field
           name="password"
+          icon="lock"
           autocomplete="current-password"
           [type]="showPassword() ? 'text' : 'password'"
           [label]="t('auth.field.password')"
