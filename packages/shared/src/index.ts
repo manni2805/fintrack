@@ -334,11 +334,9 @@ export {
   MAX_RATE_END_COUNT,
   MIN_RATE_CENTS,
   RATES_PER_GOAL,
-  RATES_TIME_ZONE,
   RATE_END_TYPES,
   RATE_RHYTHM_TYPES,
   RATE_STATUSES,
-  rateToday,
 } from './rates.js';
 export type {
   GoalRatesSummary,

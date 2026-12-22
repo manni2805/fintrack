@@ -27,7 +27,7 @@ export interface RateOutlook {
 
 /**
  * What saving `values` does, by the rules of the API (ADR 0025), so that the form can say it before:
- * a date after the last one and up to `today` (`rateToday()`) is booked at once. With `rate` it is an
+ * a date after the last one and up to `today` (`todayIn()`) is booked at once. With `rate` it is an
  * edit of that one. The API decides in the end.
  */
 export function rateOutlook(
