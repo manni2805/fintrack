@@ -12,6 +12,7 @@ import {
 import { answerBooking, openBooking } from '../../../testing/bookings';
 import { answerGoalParts, openGoal } from '../../../testing/goals';
 import { SHARED_ID, sharedSummary, withHouseholds } from '../../../testing/households';
+import { loadPages } from '../../../testing/load-pages';
 import { notificationInfo, notificationList } from '../../../testing/notifications';
 import { http, me, openSignedIn, provideTestApp, settle } from '../../../testing/test-app';
 import { FakeWideQuery } from '../../../testing/wide-layout';
@@ -22,6 +23,9 @@ import { BookingLink } from '../bookings/booking-link';
 
 /** The bell in the headers of the pages that got it after S01, S02, S06 and S08. */
 describe('Notification bell of the pages', () => {
+  loadPages(routes, 'goals', 'goals/:id', 'transactions', 'transactions/:id', 'accounts/:id');
+  loadPages(routes, 'household', 'more', 'profile', 'settings', 'notifications');
+
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [

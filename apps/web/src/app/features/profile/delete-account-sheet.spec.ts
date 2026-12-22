@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { ErrorCode, type HouseholdSummary, type MfaStatusResponse } from '@fintrack/shared';
 import { OVERVIEW_URL, adminMe, adminOverview } from '../../../testing/admin';
 import { privateSummary, sharedSummary } from '../../../testing/households';
+import { loadPages } from '../../../testing/load-pages';
 import { keptByBrowser, mfaStatus } from '../../../testing/mfa';
 import {
   answerCsrf,
@@ -30,6 +31,8 @@ const OFF = mfaStatus({ enabled: false, enabledAt: null, recoveryCodesLeft: 0 })
 const PASSWORD = 'my password 123';
 
 describe('B26 delete account', () => {
+  loadPages(routes, 'profile', 'login', 'admin');
+
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
   afterEach(() => {
     http().verify();
