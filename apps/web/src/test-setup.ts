@@ -5,10 +5,12 @@
 // from these files, and jsdom computes the cascade, so a spec can ask getComputedStyle what they do.
 // process.getBuiltinModule keeps node:fs out of the test bundle, which is built for the browser. The paths are
 // relative to apps/web, where `ng test` runs.
+import { TestBed } from '@angular/core/testing';
+import { runTracked, testIsOver } from './testing/abandoned-test';
+
 declare const process: {
   getBuiltinModule(id: 'node:fs'): { readFileSync(path: string, encoding: 'utf8'): string };
 };
-export {};
 
 const fs = process.getBuiltinModule('node:fs');
 for (const path of [
@@ -21,8 +23,25 @@ for (const path of [
   document.head.append(style);
 }
 
-// Pane takes its first language from <html lang>, and the specs of one worker share the page: without
-// this, a spec that ends in German decides how the next file formats numbers.
-beforeEach(() => {
+aroundEach((runTest) => runTracked(runTest));
+
+beforeEach(({ onTestFinished }) => {
+  // Pane takes its first language from <html lang>, and the specs of one worker share the page: without
+  // this, a spec that ends in German decides how the next file formats numbers.
   document.documentElement.lang = 'en';
+
+  // The specs of one worker also share the TestBed. Vitest skips the remaining `afterEach` hooks as soon as one
+  // throws, and the reset of the TestBed is the last of them: a failing `http().verify()` left the TestBed as it was,
+  // so every later test of the worker failed too, also in other files. `onTestFinished` runs in any case.
+  onTestFinished(() => {
+    testIsOver();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    try {
+      TestBed.resetTestingModule();
+    } finally {
+      document.body.replaceChildren();
+    }
+  });
 });

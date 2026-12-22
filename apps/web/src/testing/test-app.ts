@@ -38,6 +38,7 @@ import { APPEARANCE_STORAGE, COLOR_SCHEME_QUERY } from '../app/core/theme/theme.
 import { provideIcuTranspiler } from '../app/i18n/icu-transpiler';
 import { DEVICE_LANGUAGE, LANGUAGE_STORAGE, LanguageService } from '../app/i18n/language.service';
 import { translocoConfig } from '../app/i18n/transloco-config';
+import { stopIfAbandoned } from './abandoned-test';
 import { nothingShared } from './overview';
 
 /** A `Storage` in memory, so tests can check what the app writes to the device. */
@@ -164,9 +165,13 @@ export function provideTestApp(options: TestAppOptions = {}): (Provider | Enviro
 /** Lets pending promises and timers of zero length run (the interceptor awaits the CSRF token). */
 export const settle = async (rounds = 3): Promise<void> => {
   for (let i = 0; i < rounds; i++) await new Promise((resolve) => setTimeout(resolve));
+  stopIfAbandoned();
 };
 
-export const http = (): HttpTestingController => TestBed.inject(HttpTestingController);
+export const http = (): HttpTestingController => {
+  stopIfAbandoned();
+  return TestBed.inject(HttpTestingController);
+};
 
 /** An RFC 9457 problem body as the API sends it. */
 export function problem(

@@ -166,7 +166,7 @@ const ALL = 'all';
                   {{ t('admin.log.more') }}
                 </button>
               }
-              <p class="t-footnote ft-muted ft-log-note">{{ t('admin.log.note') }}</p>
+              <p class="t-footnote ft-muted ft-log-note ft-list-inset">{{ t('admin.log.note') }}</p>
             }
             @if (shown(); as entry) {
               <ft-log-entry-sheet [entry]="entry" [(open)]="sheetOpen" />

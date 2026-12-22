@@ -619,6 +619,16 @@ h1[tabindex='-1']:focus-visible {
     border-color var(--pn-dur-state) var(--pn-ease);
 }
 
+/* The distance to what comes next, also to the message about a new version: the round buttons of the
+   bar and their shadow stay clear of it. On the auth pages the gap of their column does that. */
+.ft-bar:not(.ft-bar-overlay) {
+  margin-bottom: var(--space-4);
+}
+
+.ft-auth > ft-page-header > .ft-bar {
+  margin-bottom: 0;
+}
+
 /* Tab roots: the compact bar lies over the large title and takes no space of its own. */
 .ft-bar-overlay {
   margin-bottom: calc(-1 * (var(--size-navbar) + 1px + env(safe-area-inset-top, 0px)));
@@ -720,17 +730,18 @@ ft-admin-state {
   white-space: nowrap;
 }
 
-/* S34: an address stands below its title if both do not fit side by side. Without this Pane gives it
-   45 % of the row and breaks it in the middle of a word; now only one longer than the row breaks. */
-.ft-address-row > .pn-row {
+/* S32, S34, B36, B37: a longer value (an address, a date with a time, a name) stands below its title
+   if both do not fit side by side. Without this Pane gives it 45 % of the row and breaks it although
+   there is room; now only one longer than the row breaks. */
+.ft-long-value-row > .pn-row {
   flex-wrap: wrap;
   row-gap: 0;
 }
-.ft-address-row .pn-row-text {
+.ft-long-value-row .pn-row-text {
   flex: 1 1 auto;
   max-width: 100%;
 }
-.ft-address-row .pn-row-value {
+.ft-long-value-row .pn-row-value {
   max-width: 100%;
   margin-inline-start: auto;
 }
@@ -805,10 +816,7 @@ ft-admin-state {
   margin: 0;
 }
 
-/* B37: an address and the identifier of the action get more of the row than Pane's 45 %. */
-.ft-log-code-row .pn-row-value {
-  max-width: 65%;
-}
+/* B37: the identifier of the action. */
 .ft-log-identifier {
   font-family: var(--font-mono);
 }
@@ -901,9 +909,14 @@ ft-admin-state {
   margin: 0;
 }
 
-/* A08: the icon of the administration above the title. */
+/* A08: the icon of the administration above the title, on a tile as Pane's list rows have it. */
 .ft-setup-done-icon {
-  color: var(--accent);
+  display: inline-flex;
+  align-self: flex-start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--accent-tint);
+  color: var(--ink);
 }
 
 .ft-auth-brand {
@@ -999,6 +1012,11 @@ ft-admin-state {
 .ft-section-hint {
   margin: var(--space-2) 0 0;
   color: var(--ink-muted);
+}
+
+/* A note that belongs to the lists above it (A08, S35) lines up with their headers and footers. */
+.ft-list-inset {
+  padding-inline: var(--space-4);
 }
 
 /* The QR code of the authenticator set-up (A07, B29, B30). The white ground is part of the code, so

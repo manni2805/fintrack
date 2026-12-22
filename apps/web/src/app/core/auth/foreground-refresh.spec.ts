@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ErrorCode, type MeResponse } from '@fintrack/shared';
 import { firstValueFrom } from 'rxjs';
+import { loadPages } from '../../../testing/load-pages';
 import {
   answerCsrf,
   failWith,
@@ -23,6 +24,8 @@ const ME = '/api/auth/me';
 const MINUTE = 60_000;
 
 describe('ForegroundRefresh', () => {
+  loadPages(routes, '', 'settings');
+
   let now: number;
   let visibility: DocumentVisibilityState;
 
@@ -191,7 +194,6 @@ describe('ForegroundRefresh', () => {
       .flush(me({ id: '99999999-9999-4999-8999-999999999999' }));
     await settle();
     expect(ended).toHaveBeenCalledOnce();
-    // The start page is loaded lazily; its first import can take longer than a few rounds.
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
   });
 });

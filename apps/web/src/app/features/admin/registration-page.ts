@@ -119,51 +119,53 @@ interface SignUp {
             />
             @let closed = settings.registrationMode === 'closed';
             @if (!closed || invitations().length > 0) {
-              <section class="ft-stack">
+              <section>
                 <pn-section-header [title]="t('admin.invitations.title')" />
-                @if (closed) {
-                  <pn-banner tone="info">{{ t('admin.invitations.closed') }}</pn-banner>
-                }
-                @if (invitations().length > 0) {
-                  <pn-list>
-                    @for (invitation of invitations(); track invitation.id) {
-                      <pn-list-row
-                        icon="mail"
-                        chevron
-                        [subtitle]="
-                          t('household.invitation.validUntil', {
-                            date: format.date(invitation.expiresAt),
-                          })
-                        "
-                        (click)="show(invitation)"
-                      >
-                        <span pnTitle class="ft-row-title-wrap ft-long-name">{{
-                          invitation.note ?? t('admin.invitations.noNote')
-                        }}</span>
-                      </pn-list-row>
-                    }
-                  </pn-list>
-                } @else {
-                  <pn-empty-state icon="mail" [title]="t('admin.invitations.none.title')">
-                    {{ t('admin.invitations.none.body') }}
-                  </pn-empty-state>
-                }
-                @if (!closed) {
-                  <button
-                    pnButton
-                    variant="tinted"
-                    size="lg"
-                    block
-                    icon="plus"
-                    type="button"
-                    aria-haspopup="dialog"
-                    [disabled]="!online()"
-                    [attr.aria-describedby]="online() ? null : 'ft-registration-offline'"
-                    (click)="creating.set(true)"
-                  >
-                    {{ t('admin.invite.title') }}
-                  </button>
-                }
+                <div class="ft-stack">
+                  @if (closed) {
+                    <pn-banner tone="info">{{ t('admin.invitations.closed') }}</pn-banner>
+                  }
+                  @if (invitations().length > 0) {
+                    <pn-list>
+                      @for (invitation of invitations(); track invitation.id) {
+                        <pn-list-row
+                          icon="mail"
+                          chevron
+                          [subtitle]="
+                            t('household.invitation.validUntil', {
+                              date: format.date(invitation.expiresAt),
+                            })
+                          "
+                          (click)="show(invitation)"
+                        >
+                          <span pnTitle class="ft-row-title-wrap ft-long-name">{{
+                            invitation.note ?? t('admin.invitations.noNote')
+                          }}</span>
+                        </pn-list-row>
+                      }
+                    </pn-list>
+                  } @else {
+                    <pn-empty-state icon="mail" [title]="t('admin.invitations.none.title')">
+                      {{ t('admin.invitations.none.body') }}
+                    </pn-empty-state>
+                  }
+                  @if (!closed) {
+                    <button
+                      pnButton
+                      variant="tinted"
+                      size="lg"
+                      block
+                      icon="plus"
+                      type="button"
+                      aria-haspopup="dialog"
+                      [disabled]="!online()"
+                      [attr.aria-describedby]="online() ? null : 'ft-registration-offline'"
+                      (click)="creating.set(true)"
+                    >
+                      {{ t('admin.invite.title') }}
+                    </button>
+                  }
+                </div>
               </section>
             }
             @if (settings.registrationMode !== 'open') {
@@ -235,6 +237,8 @@ export class RegistrationPage {
   private readonly failure = signal<{
     change: AdminRegistrationUpdateRequest;
     message: Message;
+    /** There was no answer, so nobody knows whether it was saved. */
+    lost: boolean;
   } | null>(null);
   /** What could not be saved, until it is as it was wanted, however that came about. */
   protected readonly problem = computed(() => {
@@ -261,6 +265,10 @@ export class RegistrationPage {
         this.failure.set(null);
         void this.session.refreshConfig();
       });
+    });
+    // Nobody reads the settings after that, so the app asks for its configuration instead.
+    this.destroyRef.onDestroy(() => {
+      if (this.problem()?.lost) void this.session.refreshConfig();
     });
     const info = this.router.currentNavigation()?.extras.info as
       { createInvitation?: boolean } | undefined;
@@ -325,8 +333,10 @@ export class RegistrationPage {
     const message = hasErrorCode(error, ErrorCode.UNAUTHENTICATED)
       ? { key: 'admin.user.signedInAgain', params: {} }
       : errorMessage(error);
-    this.failure.set({ change, message });
+    const lost = error.code === null;
+    this.failure.set({ change, message, lost });
     if (this.destroyRef.destroyed) {
+      if (lost) void this.session.refreshConfig();
       this.toast.show(this.transloco.translate(message.key, message.params), { tone: 'danger' });
     }
   }

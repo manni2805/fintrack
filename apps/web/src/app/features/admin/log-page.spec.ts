@@ -89,9 +89,9 @@ describe('S35 log', () => {
     expect(textOf(title(root))).toBe('Log');
     expect(days(root)).toEqual([
       ['Today', 'Test mail sent | Test User | 09:22', 'Wrong code | Mia Kraus | 04:05'],
-      ['Yesterday', 'Sign-in failed | Unknown account | 23:59'],
+      ['Yesterday', 'Sign-in failed | Unknown user account | 23:59'],
       ['2 days ago', 'Sign-in | Mia Kraus | 07:00'],
-      ['13 December', 'User account deleted | Deleted account | 07:00'],
+      ['13 December', 'User account deleted | Deleted user account | 07:00'],
     ]);
     expect(textOf(page(root))).toContain(
       'Entries are deleted after 180 days. The log never contains financial data.',

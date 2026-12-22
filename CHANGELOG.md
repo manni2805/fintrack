@@ -155,6 +155,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Client address handling: `web` trusts `X-Forwarded-For` only from `TRUSTED_PROXIES` and passes exactly one address to the API, which trusts one hop. nginx keeps the security headers on its own errors, answers API errors as problem+json and resolves `api` at request time. Checked by `tools/check-web-proxy.mjs`, which also checks the headers.
 - Web: Angular's hash-based CSP (`autoCsp`) and a header policy with `style-src 'self'` and no nonce, generated at image build by `tools/web-csp.mjs`; FinTrack components define no component styles (ADR 0021).
 - OpenAPI document `docs/reference/api/openapi.json` generated from the controllers (`pnpm api:openapi`, `pnpm api:openapi:check`).
+- Development only: `pnpm test:db:start`, `test:db:status` and `test:db:stop` for one PostgreSQL server that the integration tests of several worktrees share ([guide](docs/development.md#shared-postgresql-server-for-the-integration-tests)). Without it every run starts its own container as before.
 - Integration tests against PostgreSQL with Testcontainers (`pnpm test:integration`); CI jobs "Integration tests" and "Docker build", OpenAPI drift check in "Build"; Dependabot for Docker images.
 - Self-hosting guides (install, configuration), configuration reference, ADRs 0018–0022.
 - Web core services: `FormatService` for amounts, signed bookings, percent, dates, relative days, due texts and times in `de-DE` / `en-GB` (EUR, locale from Pane's `PnI18n`); `parseAmountToCents()` for typed amounts in both languages, without floating-point arithmetic and up to €999,999,999.99; `ThemeService` for theme (`system` / `light` / `dark`), accent and chart palette, cached on the device, with an inline script in `index.html` (hashed by `autoCsp`) that applies the cached choice before the body renders (E3); FinTrack's own icons registered with Pane (`PN_ICONS`), derived from Lucide (ISC, see `NOTICE`).
@@ -219,6 +220,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- **Administration, after the comparison with the design:** the content of every sub-page keeps clear of the buttons in its bar. Addresses, dates and identifiers no longer break although the row has room, and the details of an invitation and of a log entry say “Yesterday” instead of the date. “Sign out everywhere” has no arrow, a created link is in small type, and the log says “user account” in English everywhere.
+- The app knows whether sign-up is open, by invitation or closed also when the answer to a change was lost and the page was left (S33).
 - The log says why a mail could not be sent: `errorCode` has the code of the mail library, for example `EAUTH` for a wrong user or password. Until now the value was masked.
 - A sign-up reads the registration mode again before it creates the account (ADR 0010). One that had begun before new accounts were switched off could still finish afterwards.
 - Changing the own second factor (turn it off, new recovery codes, new authenticator) looks at the session and the password again before it changes anything (ADR 0024, ADR 0030). A session that was ended elsewhere, or a password that was changed, in the moment the old password was checked could still do it before.

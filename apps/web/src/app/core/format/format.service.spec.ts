@@ -428,6 +428,12 @@ describe('FormatService', () => {
       ['date', (f) => f.date('2026-11-28'), '28. November', '28 November'],
       ['relativeDay (word)', (f) => f.relativeDay('2026-12-08'), 'Heute', 'Today'],
       ['relativeDay (date)', (f) => f.relativeDay('2026-12-01'), '1. Dezember', '1 December'],
+      [
+        'relativeMoment',
+        (f) => f.relativeMoment(new Date(2026, 11, 7, 7, 21)),
+        'Gestern, 07:21 Uhr',
+        'Yesterday, 07:21',
+      ],
       ['due', (f) => f.due('2026-12-23'), 'noch 15 Tage', '15 days left'],
       ['time', (f) => f.time(new Date(2026, 11, 8, 0, 59)), '00:59 Uhr', '00:59'],
       ['clock', (f) => f.clock(new Date(2026, 11, 8, 0, 59)), '00:59', '00:59'],

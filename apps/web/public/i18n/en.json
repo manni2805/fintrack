@@ -1275,7 +1275,7 @@
       },
       "testMail": {
         "send": "Send me a test mail",
-        "to": "Goes to {address}",
+        "to": "Goes to {address}.",
         "sent": "Test mail sent. Check your inbox.",
         "failed": "The test mail didn’t reach the mail server. Check the SMTP values.",
         "signedInAgain": "You’re signed in again, but the test mail hasn’t been sent.",
@@ -1330,8 +1330,8 @@
         "body": "No entries match these filters."
       },
       "who": {
-        "deleted": "Deleted account",
-        "unknown": "Unknown account",
+        "deleted": "Deleted user account",
+        "unknown": "Unknown user account",
         "commandLine": "Command line"
       },
       "event": {
@@ -1353,7 +1353,7 @@
       },
       "entry": {
         "time": "Time",
-        "account": "Account",
+        "account": "User account",
         "doneBy": "Done by",
         "before": "Before",
         "now": "Now",
@@ -1377,7 +1377,7 @@
       "searchPlaceholder": "Name or email",
       "signedIn": "Signed in {when}",
       "neverSignedIn": "Never signed in",
-      "mfaOn": "2FA on",
+      "mfaOn": "2FA on",
       "administrator": "Administrator",
       "deactivated": "Deactivated",
       "found": "{n, plural, =0 {Nobody found} one {# user found} other {# users found}}",

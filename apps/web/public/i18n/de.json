@@ -349,7 +349,7 @@
       "byLink": "Per Link",
       "emailHint": "Per E-Mail: Nur diese Adresse kann annehmen.",
       "linkHint": "Wer den Link hat, kann ihn einmal annehmen.",
-      "accountNeeded": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Hat sie keins, muss sie zuerst jemand zu FinTrack einladen, der es verwaltet.",
+      "accountNeeded": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Hat sie keins, muss der Administrator sie zuerst zu FinTrack einladen.",
       "accountAdmin": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Hat sie keins, lade sie zuerst zu FinTrack ein.",
       "accountClosed": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Neue können gerade nicht angelegt werden.",
       "canEditHint": "Sonst nur ansehen. Gilt für Sparziele, Sparraten, Buchungen und Kontostände geteilter Bereiche.",
@@ -1275,7 +1275,7 @@
       },
       "testMail": {
         "send": "Test-Mail an mich senden",
-        "to": "Geht an {address}",
+        "to": "Geht an {address}.",
         "sent": "Test-Mail gesendet. Schau in dein Postfach.",
         "failed": "Die Test-Mail kam nicht beim Mailserver an. Prüf die SMTP-Werte.",
         "signedInAgain": "Du bist wieder angemeldet, aber die Test-Mail wurde nicht gesendet.",
@@ -1377,13 +1377,13 @@
       "searchPlaceholder": "Name oder E-Mail",
       "signedIn": "Zuletzt {when}",
       "neverSignedIn": "Noch nie angemeldet",
-      "mfaOn": "2FA an",
+      "mfaOn": "2FA an",
       "administrator": "Administrator",
       "deactivated": "Deaktiviert",
       "found": "{n, plural, =0 {Niemand gefunden} one {# Nutzer gefunden} other {# Nutzer gefunden}}",
       "none": {
         "title": "Niemand gefunden",
-        "body": "Kein Benutzerkonto passt zu deiner Suche."
+        "body": "Zu deiner Suche passt kein Benutzerkonto."
       }
     },
     "user": {
@@ -1534,7 +1534,7 @@
       "noteHint": "Nur für dich, damit du Einladungen wiedererkennst.",
       "email": "E-Mail (freiwillig)",
       "emailHint": "Dann kann nur diese Adresse den Link nutzen.",
-      "household": "Die Person bekommt einen eigenen privaten Haushalt. Zu einem geteilten Haushalt lädst du auf der Haushaltsseite ein.",
+      "household": "Die Person bekommt einen eigenen privaten Haushalt. Zu einem gemeinsamen Haushalt lädst du auf der Haushaltsseite ein.",
       "submit": "Link erstellen",
       "ready": "Einladungslink",
       "give": "Schick den Link der Person, die du einladen willst. Sie erstellt damit ihr eigenes Benutzerkonto.",

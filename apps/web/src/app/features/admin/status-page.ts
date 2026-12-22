@@ -40,6 +40,8 @@ interface StatusRow {
   value?: string;
   /** An address: it may be long, and nobody translates it. */
   address?: boolean;
+  /** Another value that may need more than Pane's part of the row. */
+  long?: boolean;
 }
 
 /**
@@ -75,7 +77,7 @@ interface StatusRow {
       </ft-page-header>
       <ng-template #rows let-list>
         @for (row of list; track row.title) {
-          <pn-list-row [class.ft-address-row]="row.address">
+          <pn-list-row [class.ft-long-value-row]="row.address || row.long">
             <span pnTitle class="ft-row-title-wrap">{{ t('admin.status.' + row.title) }}</span>
             @if (row.variable) {
               <code pnSubtitle class="ft-code t-footnote" translate="no">{{ row.variable }}</code>
@@ -89,7 +91,9 @@ interface StatusRow {
       <div class="ft-page">
         <ft-admin-state height="320" hintId="ft-status-offline" [read]="read" (back)="toAdmin()">
           @if (groups(); as group) {
-            <p class="ft-status-intro t-body"><ft-code-text [text]="t('admin.status.intro')" /></p>
+            <p class="ft-status-intro t-subhead">
+              <ft-code-text [text]="t('admin.status.intro')" />
+            </p>
             <pn-list [header]="t('admin.status.signIn')">
               <ng-container *ngTemplateOutlet="rows; context: { $implicit: group.signIn }" />
             </pn-list>
@@ -240,10 +244,7 @@ export class StatusPage {
         { title: 'database.postgres', text: 'database.connected' },
         { title: 'database.size', value: this.format.megabytes(status.databaseSizeBytes) },
         run
-          ? {
-              title: 'database.rates',
-              value: `${this.format.relativeDay(run)}, ${this.format.time(run)}`,
-            }
+          ? { title: 'database.rates', value: this.format.relativeMoment(run), long: true }
           : { title: 'database.rates', text: 'database.never' },
       ],
     };
