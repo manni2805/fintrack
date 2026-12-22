@@ -457,8 +457,10 @@ body {
   margin: 0;
 }
 
-/* B23: the name of a section wraps next to its switch instead of being cut on a small phone. */
-.ft-view-section {
+/* The title of a list row that wraps instead of being cut on a small phone. B23: the name of a
+   section next to its switch; B30: the number of recovery codes; S15: “Two-factor sign-in”. */
+.ft-view-section,
+.ft-row-title-wrap {
   display: block;
   white-space: normal;
 }
@@ -719,6 +721,11 @@ h1[tabindex='-1']:focus-visible {
   color: var(--ink-muted);
 }
 
+/* A status in words that asks for something, on surface (6.1:1 in light, 9.6:1 in dark mode). */
+.ft-warning {
+  color: var(--warning);
+}
+
 .ft-invitation-card > p {
   margin: 0;
 }
@@ -836,7 +843,22 @@ h1[tabindex='-1']:focus-visible {
 .ft-mfa-key,
 .ft-mfa-codes {
   font-family: var(--font-mono);
+}
+
+.ft-mfa-key {
   overflow-wrap: anywhere;
+}
+
+/* The key and "Copy key" on one card, centred like the QR code. */
+.ft-mfa-key-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.ft-mfa-key-card > p {
+  margin: 0;
 }
 
 /* Four groups that stay together: one line on a phone, never a single group on the last one. */
@@ -844,19 +866,35 @@ h1[tabindex='-1']:focus-visible {
   display: inline-block;
 }
 
-.ft-form > .ft-mfa-codes {
+/* Two columns, read row by row; one where two codes do not fit side by side. A code has 19
+   characters, so a column is never narrower than 19ch; the other part of max() keeps a third column
+   out of a wide sheet. */
+.ft-mfa-codes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(19ch, 100% / 2 - var(--space-4))), 1fr)
+  );
   gap: var(--space-2) var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Copied from the screen by hand: a code stays in one piece. */
+.ft-mfa-codes > li {
+  white-space: nowrap;
+}
+
+/* "Copy" and "Download" share a row while both labels fit on one line, and fill it. */
 .ft-mfa-codes-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-3);
+}
+
+.ft-mfa-codes-actions > button {
+  flex: 1 1 max-content;
 }
 
 /* S18: “n unread” above the days. */
@@ -888,11 +926,19 @@ h1[tabindex='-1']:focus-visible {
   display: contents;
 }
 
-/* Five tabs in German need 331 px with Pane's side padding, so “Mehr” would stand outside the bar on
-   a small phone (reported as a Pane candidate). */
+/* Five tabs in English need about 382 px with Pane's side padding, 342 px with space-1 and 312 px
+   with 1 px, and the bar is 32 px narrower than the screen: the last tab would stand outside it on a
+   phone (reported as a Pane candidate). The tabs share what is left, so this is only their least
+   padding. Below about 344 px the English labels are still too long. */
+@media (max-width: 419.98px) {
+  .pn-shell-tabs .pn-tab {
+    padding-inline: var(--space-1);
+  }
+}
+
 @media (max-width: 379.98px) {
   .pn-shell-tabs .pn-tab {
-    padding-inline: 3px;
+    padding-inline: 1px;
   }
 }
 

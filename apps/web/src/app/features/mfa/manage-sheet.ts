@@ -73,6 +73,7 @@ const PROOF_TEXTS: Record<MfaAction, { title: string; text: string; submit: stri
             <ft-mfa-proof-step
               #proof
               askCode
+              [destructive]="current.action === 'turnOff'"
               [text]="t(texts.text)"
               [submitLabel]="t(texts.submit)"
               [reason]="current.reason"

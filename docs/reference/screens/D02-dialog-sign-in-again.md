@@ -31,6 +31,7 @@ The fields of each step are in one native `<form>`; “Sign in” and Enter in a
 - The same user signs in again: the screen keeps what it showed. `GET /api/auth/me` of the new session may still hold older values than a choice whose write was waiting (an accent, the language); its appearance and language are not applied again, the replayed writes save the choice and their answers update the session.
 - A different user signs in (other user id): discard the input, clear all caches, open S01.
 - A 401 on a read (navigation) shows the same dialog without a replay.
+- “Use a recovery code” is a `block` button: its label wraps at 320 px instead of being cut.
 - Second step: the waiting requests are sent again only after the right code. Field, errors and `429` as on A06. If the sign-in expired (`401 MFA_SIGN_IN_EXPIRED`), the dialog returns to the password and says so.
 - `mfaEnrolmentRequired` (the instance requires a second factor since then): setting it up does not fit into a dialog. The session ends here, the input is dropped, and A03 explains it; signing in there leads to [A07](A07-required-two-factor-setup.md).
 - An empty password is not sent, because the API would count it as a wrong one: “Fill in this field.” at the field, with the focus and announced at every try; so is an empty code (“Enter the code.”).
