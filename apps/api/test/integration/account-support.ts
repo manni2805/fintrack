@@ -3,8 +3,10 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { Account } from '../../src/accounts/account.entity.js';
+import type { AppConfig } from '../../src/config/app-config.js';
 import {
   type BrowserSession,
+  type TestOverrides,
   type SeededUser,
   TestClock,
   createTestApp,
@@ -29,10 +31,9 @@ export class AccountsTestApp {
   readonly users = {} as Record<Person, SeededUser>;
   protected readonly sessions = {} as Record<Person, BrowserSession>;
 
-  async start(): Promise<void> {
-    this.app = await createTestApp(testConfig(await createTestDatabase()), [], {
-      clock: this.clock,
-    });
+  async start(changes: Partial<AppConfig> = {}, overrides: TestOverrides = {}): Promise<void> {
+    const config = { ...testConfig(await createTestDatabase()), ...changes };
+    this.app = await createTestApp(config, [], { clock: this.clock, ...overrides });
     this.server = this.app.getHttpServer() as App;
     this.dataSource = this.app.get(DataSource);
     for (const person of PEOPLE) {

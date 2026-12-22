@@ -5498,6 +5498,116 @@
         ]
       }
     },
+    "/api/push/subscription": {
+      "post": {
+        "description": "Belongs to this session and ends with it. It replaces what the session had; an endpoint of another user moves to this one. At most 10 devices, then the oldest is dropped. No other field, so without the `expirationTime` of `PushSubscription.toJSON()`.",
+        "operationId": "register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSubscriptionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "This device gets notifications."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED: IS_PUSH_ENDPOINT (no known push service), IS_PUSH_PUBLIC_KEY, IS_PUSH_AUTH_SECRET.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PUSH_DISABLED: no VAPID keys are set.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After: 30 per 15 minutes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Turn Web Push on for this device",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "delete": {
+        "description": "No body: the one of this session. 204 as well when there is none.",
+        "operationId": "remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "This device gets no more notifications."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Turn Web Push off for this device",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/api/households/{hid}/overview": {
       "get": {
         "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals, the savings rates per month also without access to the rates. So is what the member has switched off (`pageViews` in the preferences); `sections` tells which, and `facts` are there in any case.",
@@ -11511,6 +11621,45 @@
           "read"
         ]
       },
+      "PushKeysDto": {
+        "type": "object",
+        "properties": {
+          "p256dh": {
+            "type": "string",
+            "minLength": 87,
+            "maxLength": 87,
+            "description": "The public key of the browser: 65 bytes, base64url without padding."
+          },
+          "auth": {
+            "type": "string",
+            "minLength": 22,
+            "maxLength": 22,
+            "description": "The authentication secret of the browser: 16 bytes, base64url without padding."
+          }
+        },
+        "required": [
+          "p256dh",
+          "auth"
+        ]
+      },
+      "PushSubscriptionRequestDto": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "The address at the push service of the browser: `https`, without port or credentials, at one of `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com` (ADR 0031)."
+          },
+          "keys": {
+            "$ref": "#/components/schemas/PushKeysDto"
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys"
+        ]
+      },
       "OverviewFactsDto": {
         "type": "object",
         "properties": {
@@ -13251,7 +13400,8 @@
               "IMAGE_TYPE_UNSUPPORTED",
               "IMAGE_DIMENSIONS_TOO_LARGE",
               "IMAGE_UNREADABLE",
-              "IMAGE_BUSY"
+              "IMAGE_BUSY",
+              "PUSH_DISABLED"
             ]
           },
           "params": {
