@@ -99,14 +99,21 @@ curl https://fintrack.example.org/api/health
 
 New users need an invitation from you, unless you chose another `REGISTRATION_MODE`: [invite a new user](password-reset-without-mail.md#invite-a-new-user).
 
-## 7. Put FinTrack on the home screen of a phone
+## 7. Install FinTrack as an app
 
-Open `APP_URL` on the phone and sign in. Then:
+An installed FinTrack has its own icon and opens in a window of its own, without the bars of the browser. Everybody does this on their own devices. The browser has to trust the certificate of `APP_URL`; with a certificate warning it only makes a shortcut that opens a tab.
 
-- **Android (Chrome):** menu (⋮) → **Add to home screen**.
-- **iPhone and iPad (Safari):** Share → **Add to Home Screen**.
+Open `APP_URL` and sign in. FinTrack offers the installation on the overview; later you find it under **Settings → Install app**. By hand:
 
-FinTrack cannot be installed as an app of its own yet. The icon on the home screen is a shortcut, and depending on the phone FinTrack opens in a browser tab.
+- **Android (Chrome, Edge):** menu (⋮) → **Add to home screen** or **Install app**.
+- **Android (Firefox):** menu (⋮) → **Add app to Home screen**. FinTrack cannot offer this one itself.
+- **iPhone and iPad:** Share → **Add to Home Screen** → **Add**. In Safari, Share may be in the menu with the three dots.
+- **Computer (Chrome, Edge):** the install icon in the address bar.
+- **Mac (Safari):** File → **Add to Dock**. FinTrack cannot offer this one itself.
+
+On an iPhone or iPad, sign in once more in the installed app: it does not share the sign-in with Safari.
+
+If a phone has an icon of FinTrack from an earlier version, remove it and install FinTrack again.
 
 ## Next steps
 

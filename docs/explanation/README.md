@@ -2,9 +2,9 @@
 
 Background and reasons. The architecture is explained in [arc42](../architecture/README.md) and the decisions in the [ADRs](../adr/README.md); the pages below explain FinTrack to users and self-hosters.
 
-| Page                                                                                                                                                        | For          | Status  |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------- |
-| Tax exemption in FinTrack: orders per person or couple, the saver's allowance, sharing in a household ([ADR 0002](../adr/0002-tax-exemption-per-person.md)) | users        | planned |
-| Households, roles and sharing ([ADR 0011](../adr/0011-household-permissions-and-isolation.md))                                                              | users        | planned |
-| Offline use and your data on the device ([ADR 0014](../adr/0014-offline-read-only.md))                                                                      | users        | planned |
-| Security of a FinTrack instance: sessions, passwords, headers, what the self-hoster must protect                                                            | self-hosters | planned |
+| Page                                                                                                                                      | For          |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| [Tax exemption in FinTrack](tax-exemption.md): why orders belong to a person or a couple, where the limits come from, who may change them | users        |
+| [Households, roles and sharing](households-and-sharing.md): what others can see, and what happens when somebody goes                      | users        |
+| [Offline use and your data on the device](offline-and-your-data.md): what FinTrack keeps on the device, and what a lost device means      | users        |
+| [Security of a FinTrack instance](instance-security.md): what FinTrack does, what it does not do, and what you must protect               | self-hosters |

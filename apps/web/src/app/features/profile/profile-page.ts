@@ -66,7 +66,12 @@ interface SessionRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header inSidebar [title]="t('nav.profile')" (navigate)="go('/more')" />
+      <ft-page-header
+        inSidebar
+        [title]="t('nav.profile')"
+        [unsaved]="typed()"
+        (navigate)="go('/more')"
+      />
       <div class="ft-page">
         @if (!online()) {
           <ft-offline-banner />
@@ -203,9 +208,8 @@ export class ProfilePage implements AsksBeforeLeaving {
 
   protected readonly email = computed(() => this.session.user()?.email ?? '');
   protected readonly name = signal(this.session.user()?.name ?? '');
-  protected readonly changed = computed(
-    () => this.name().trim() !== '' && this.name() !== (this.session.user()?.name ?? ''),
-  );
+  protected readonly typed = computed(() => this.name() !== (this.session.user()?.name ?? ''));
+  protected readonly changed = computed(() => this.name().trim() !== '' && this.typed());
   private readonly focusError = errorFocus();
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);

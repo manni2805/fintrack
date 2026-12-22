@@ -14,10 +14,12 @@ import { firstValueFrom } from 'rxjs';
 import { APP_VERSION, SOURCE_CODE_URL } from '../../core/about';
 import { SessionOverError } from '../../core/api/api-error';
 import { SessionService } from '../../core/auth/session.service';
+import { Install } from '../../core/install/install';
 import { Connectivity } from '../../core/network/connectivity';
 import { type ThemeChoice, ThemeService } from '../../core/theme/theme.service';
 import { type AppLang, LanguageService } from '../../i18n/language.service';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { InstallOffer } from '../install/install-offer';
 
 const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
   { value: 'de', label: 'Deutsch', lang: 'de' },
@@ -32,8 +34,9 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
  * Every choice applies at once and is saved to the
  * account (`PATCH /api/me/preferences`, E3); offline it applies on this device only, without a
  * deferred write (ADR 0014). The language is the account's: it never replaces the device choice
- * under `fintrack-lang` (owner decision of 2026-12-09). “App” leads to the notification settings
- * (S19); Install app and Banks & logos come with their slices.
+ * under `fintrack-lang` (owner decision of 2026-12-09). “App” has “Install app” (B28) where
+ * the browser can install FinTrack, and leads to the notification settings (S19); Banks & logos comes
+ * with its slice.
  */
 @Component({
   selector: 'ft-settings-page',
@@ -93,6 +96,15 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
         <section>
           <pn-section-header [title]="t('more.app')" />
           <pn-list>
+            @if (installWay()) {
+              <pn-list-row
+                chevron
+                icon="download"
+                [title]="t('install.action')"
+                [subtitle]="t(onPhone ? 'install.onPhone' : 'install.onComputer')"
+                (click)="install()"
+              />
+            }
             <pn-list-row
               chevron
               icon="bell"
@@ -138,7 +150,11 @@ export class SettingsPage {
   private readonly toast = inject(PnToast);
   private readonly router = inject(Router);
   private readonly online = inject(Connectivity).online;
+  private readonly installation = inject(Install);
+  private readonly installOffer = inject(InstallOffer);
   protected readonly language = inject(LanguageService);
+  protected readonly installWay = this.installation.way;
+  protected readonly onPhone = this.installation.device.phone;
 
   protected readonly appearance = this.theme.appearance;
   protected readonly languageOptions = LANGUAGE_OPTIONS;
@@ -179,6 +195,11 @@ export class SettingsPage {
 
   protected back(): void {
     void this.router.navigateByUrl('/more');
+  }
+
+  /** B28. */
+  protected install(): void {
+    void this.installOffer.open();
   }
 
   /** S19. */
