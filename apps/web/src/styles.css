@@ -926,11 +926,19 @@ h1[tabindex='-1']:focus-visible {
   display: contents;
 }
 
-/* Five tabs in German need 331 px with Pane's side padding, so “Mehr” would stand outside the bar on
-   a small phone (reported as a Pane candidate). */
+/* Five tabs in English need about 382 px with Pane's side padding, 342 px with space-1 and 312 px
+   with 1 px, and the bar is 32 px narrower than the screen: the last tab would stand outside it on a
+   phone (reported as a Pane candidate). The tabs share what is left, so this is only their least
+   padding. Below about 344 px the English labels are still too long. */
+@media (max-width: 419.98px) {
+  .pn-shell-tabs .pn-tab {
+    padding-inline: var(--space-1);
+  }
+}
+
 @media (max-width: 379.98px) {
   .pn-shell-tabs .pn-tab {
-    padding-inline: 3px;
+    padding-inline: 1px;
   }
 }
 
