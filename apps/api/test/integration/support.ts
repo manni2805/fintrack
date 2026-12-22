@@ -60,6 +60,7 @@ export function testConfig(
     householdInviteSignup: false,
     localMfa: 'optional',
     smtp: null,
+    webPush: null,
     logLevel: 'info',
     ...overrides,
   };
