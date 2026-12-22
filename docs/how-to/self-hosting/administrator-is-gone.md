@@ -2,7 +2,7 @@
 
 A FinTrack has exactly one administrator ([ADR 0030](../../adr/0030-instance-administration.md)): at first the person who did the setup.
 
-The normal way to change that is the transfer: the administrator gives the role to another person in FinTrack, with password and code (the API has it, the screen follows). Nobody needs the server for it.
+The normal way to change that is the transfer: the administrator gives the role to another person in FinTrack: “Administration” → “Transfer administrator role”, with password and code. The other person needs an active account with [two-factor sign-in](../two-factor-sign-in.md), and so does the administrator. Nobody needs the server for it.
 
 This guide is for the emergency: nobody can sign in as the administrator any more. You need shell access to the host.
 

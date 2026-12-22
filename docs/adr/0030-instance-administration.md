@@ -43,7 +43,8 @@ Chosen: exactly one administrator as a reference in `instance_settings` (option 
 - The transfer in the app (`POST /api/admin/transfer`) always needs the current password **and** a code, so an administrator without a second factor sets one up first (`409 MFA_NOT_ENABLED`). The target must be active and have a confirmed second factor. Everything else gets the same answer (`409 TRANSFER_TARGET_INVALID`), before the password and again under the locks, before the code is used up.
 - One transaction moves the role with one statement, so there is never a moment with two administrators or none. It locks `instance_settings` first and then both users by id. So a transfer, `make-admin`, a deactivation, a deletion and turning off the second factor of the target run one after the other, and the later one sees what the earlier one did.
 - The previous administrator gets a new session in place of the one of the request, as after a password change. All other sessions of both people stay: the role is not in them.
-- The new administrator may turn off the second factor afterwards. The app warns about it then (follows with the screens).
+- The new administrator may turn off the second factor afterwards. The start page of the administration shows its warning then, as for every administrator without one.
+- In the app the transfer is a sheet of the administration (B38). The request is never repeated by itself; after a lost answer `GET /api/auth/me` tells who has the role, so nobody is told the wrong result. “Delete user account” leads the administrator there instead of asking for a password.
 
 ### The proof
 
