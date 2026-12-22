@@ -66,13 +66,14 @@ describe('access of every route (ADR 0011)', () => {
     expect(routes.map((route) => route.name).sort()).toEqual(expressRoutes(app).sort());
   });
 
-  it('finds exactly one rule for each route: public, household, record or user level', () => {
+  it('finds exactly one rule for each route: public, household, record, administrator or user level', () => {
     const withoutOneRule = routes.filter(
       (route) =>
         [
           route.isPublic,
           route.hasHouseholdAction,
           route.hasRecordAction,
+          route.isAdminOnly,
           isUserLevel(route),
         ].filter(Boolean).length !== 1,
     );
@@ -84,6 +85,11 @@ describe('access of every route (ADR 0011)', () => {
       expect([name, /\/:hid(\/|$)/.test(name)]).toEqual([name, hasHouseholdAction]);
       if (hasRecordAction) expect(name).toMatch(/\/:id(\/|$)/);
     }
+  });
+
+  // `admin-guard.spec.ts` proves that this finds a route somebody forgot.
+  it('has the guard of the administrator and no-store on every route below /api/admin', () => {
+    expect(routes.filter((route) => route.isOpenAdminRoute).map(({ name }) => name)).toEqual([]);
   });
 
   it('lists no user-level route that does not exist', () => {
