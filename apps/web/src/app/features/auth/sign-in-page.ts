@@ -90,10 +90,12 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
         <button pnButton variant="plain" size="lg" block (click)="go('/forgot-password')">
           {{ t('auth.signInPage.forgot') }}
         </button>
-        @if (open()) {
+        @if (mode() === 'open') {
           <button pnButton variant="plain" size="lg" block (click)="go('/register')">
             {{ t('auth.signInPage.createNew') }}
           </button>
+        } @else if (mode(); as closed) {
+          <p class="t-footnote ft-muted">{{ t('auth.noSignUp.' + closed) }}</p>
         }
       </div>
     </main>
@@ -104,7 +106,7 @@ export class SignInPage {
   private readonly router = inject(Router);
   protected readonly flow = inject(SignInFlow);
   protected readonly online = inject(Connectivity).online;
-  protected readonly open = computed(() => this.session.config()?.registrationMode === 'open');
+  protected readonly mode = computed(() => this.session.config()?.registrationMode);
 
   protected readonly deactivated = `errors.code.${ErrorCode.ACCOUNT_DEACTIVATED}`;
   protected readonly note = signal(this.session.takeSignInNote());

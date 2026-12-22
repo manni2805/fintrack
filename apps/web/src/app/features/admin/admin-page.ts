@@ -9,7 +9,7 @@ import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { APP_VERSION } from '../../core/about';
 import { MfaService } from '../../core/auth/mfa.service';
-import { HOME_URL } from '../../core/auth/session.service';
+import { HOME_URL, SessionService } from '../../core/auth/session.service';
 import type { AsksBeforeLeaving } from '../../core/routing/may-leave.guard';
 import { MfaSetUpSheet } from '../mfa/set-up-sheet';
 import { NotificationBell } from '../notifications/notification-bell';
@@ -19,8 +19,9 @@ import { TransferSheet } from './transfer-sheet';
 
 /**
  * S30 · Administration (`/admin`), the start for the one person who runs this FinTrack (ADR 0030):
- * the users (S31), the version and handing the role on (B38). While the administrator has no second
- * factor, a banner offers to set it up (B29). Sign-up, status and log come with their own pages.
+ * the users (S31), who can sign up (S33), the log (S35), the version and handing the role on (B38).
+ * While the administrator has no second factor, a banner offers to set it up (B29). Status comes with
+ * its own page.
  */
 @Component({
   selector: 'ft-admin-page',
@@ -63,6 +64,21 @@ import { TransferSheet } from './transfer-sheet';
                 [title]="t('admin.users.title')"
                 (click)="go('/admin/users')"
               />
+              @let mode = config()?.registrationMode;
+              <pn-list-row
+                icon="user-plus"
+                chevron
+                [title]="t('admin.registration.title')"
+                [subtitle]="mode && t('admin.registration.mode.' + mode)"
+                (click)="go('/admin/registration')"
+              />
+              <pn-list-row
+                icon="history"
+                chevron
+                [title]="t('admin.log.title')"
+                [subtitle]="t('admin.log.hint')"
+                (click)="go('/admin/log')"
+              />
             </pn-list>
             <pn-list [header]="t('admin.version')">
               <pn-list-row icon="info" [title]="t('admin.versionOf', { version })" />
@@ -97,6 +113,7 @@ export class AdminPage implements AsksBeforeLeaving {
   private readonly service = inject(MfaService);
   private readonly router = inject(Router);
   private readonly focus = inject(PageFocus);
+  protected readonly config = inject(SessionService).config;
   private readonly setUp = viewChild(MfaSetUpSheet);
 
   protected readonly version = APP_VERSION;

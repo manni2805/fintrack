@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
-import { adminMe, openAdmin, USERS_URL } from '../../../testing/admin';
+import { LOG_URL, USERS_URL, adminMe, openAdmin } from '../../../testing/admin';
 import { ENROLMENT, RECOVERY_CODES, mfaStatus } from '../../../testing/mfa';
 import { noAnswer } from '../../../testing/offline';
 import {
@@ -93,11 +93,13 @@ describe('S30 administration', () => {
     expect(textOf(title(root))).toBe('Administration');
     expect([...page(root).querySelectorAll('.pn-row-title')].map(textOf)).toEqual([
       'Users',
+      'Sign-up',
+      'Log',
       `FinTrack ${APP_VERSION}`,
       'Transfer administrator role',
     ]);
     // The version leads nowhere.
-    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(2);
+    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(4);
     const role = [...page(root).querySelectorAll('pn-list')].at(-1)!;
     expect(textOf(role.querySelector('.pn-list-head'))).toBe('Role');
     expect(textOf(role.querySelector('.pn-list-foot'))).toContain(
@@ -113,12 +115,37 @@ describe('S30 administration', () => {
     expect(textOf(page(root))).toContain('Es gibt genau einen Administrator.');
   });
 
-  it('opens the users', async () => {
+  it.each([
+    ['users', 'Users', '/admin/users', USERS_URL],
+    ['log', 'Log', '/admin/log', LOG_URL],
+  ])('opens the %s', async (_, title, url, request) => {
     const { root, refresh } = await open();
-    click(page(root), 'Users');
+    [...page(root).querySelectorAll<HTMLElement>('button.pn-row')]
+      .find((row) => textOf(row.querySelector('.pn-row-title')) === title)!
+      .click();
     await refresh();
-    expect(TestBed.inject(Router).url).toBe('/admin/users');
+    expect(TestBed.inject(Router).url).toBe(url);
+    http().expectOne(request);
     http().match(USERS_URL);
+  });
+
+  it.each([
+    ['open', 'Open'],
+    ['invite', 'Invite only'],
+    ['closed', 'Closed'],
+  ] as const)('says that sign-up is %s, and opens its page', async (registrationMode, text) => {
+    const { root, refresh } = await openAdmin('/admin', adminMe(), { registrationMode });
+    http().expectOne(MFA).flush(mfaStatus());
+    await refresh();
+    const row = page(root).querySelectorAll<HTMLElement>('button.pn-row')[1]!;
+    expect(['title', 'sub'].map((part) => textOf(row.querySelector(`.pn-row-${part}`)))).toEqual([
+      'Sign-up',
+      text,
+    ]);
+    row.click();
+    await refresh();
+    expect(TestBed.inject(Router).url).toBe('/admin/registration');
+    http().match(() => true);
   });
 
   it('leads back to More on the phone, and has no way back beside the sidebar', async () => {

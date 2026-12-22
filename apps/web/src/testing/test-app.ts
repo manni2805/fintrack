@@ -253,18 +253,20 @@ export function me(
   };
 }
 
+/** What `GET /api/config` says unless a spec wants something else. */
+export const CONFIG: ConfigResponse = {
+  setupRequired: false,
+  registrationMode: 'invite',
+  mailEnabled: false,
+  localMfa: 'optional',
+};
+
 /** Starts the session: answers `GET /api/config` and, unless setup is required, `GET /api/auth/me`. */
 export async function startSession(
   config: Partial<ConfigResponse> = {},
   user: MeResponse | null = null,
 ): Promise<void> {
-  const cfg: ConfigResponse = {
-    setupRequired: false,
-    registrationMode: 'invite',
-    mailEnabled: false,
-    localMfa: 'optional',
-    ...config,
-  };
+  const cfg: ConfigResponse = { ...CONFIG, ...config };
   const started = TestBed.inject(SessionService).start();
   await settle();
   http().expectOne('/api/config').flush(cfg);
@@ -295,12 +297,13 @@ export async function openSignedIn(
   sessions: SessionInfo[] | null = null,
   user: MeResponse = me({}, 'en'),
   mfa: MfaStatusResponse = MFA_OFF,
+  config: Partial<ConfigResponse> = {},
 ) {
   const harness = await RouterTestingHarness.create();
   // As at the start of the app; without it the router does not notice a step back in the history.
   TestBed.inject(Router).setUpLocationChangeListener();
   const navigation = harness.navigateByUrl(url);
-  await startSession({}, user);
+  await startSession(config, user);
   await navigation;
   await settle();
   if (sessions) {

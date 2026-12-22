@@ -27,6 +27,7 @@ import { Connectivity } from '../../core/network/connectivity';
 import { AccountForm } from './account-form';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { takeFragmentToken } from './fragment-token';
+import { NoSignUp } from './no-sign-up';
 
 type State =
   | { kind: 'loading' }
@@ -38,7 +39,8 @@ type State =
  * A05 · Accept an invitation from `/invitation#token=…`. The token is taken from the fragment
  * (removed from the address at once) and sent to the API in request bodies only. The preview card
  * names an app invitation or who invites into which household with which permission. Signed out,
- * the sign-up form of A02 with the token (if sign-up is allowed) or "Sign in". The token of a
+ * the sign-up form of A02 with the token if sign-up is allowed; if not, an invitation to FinTrack gives
+ * way to “No new accounts”, and one to a household offers "Sign in". The token of a
  * household invitation then waits in memory (`PendingInvitation`), and the sign-in, with a second
  * factor too, leads back here; after a reload the link has to be opened again. Signed in, a household
  * invitation offers "Join household" and "Not now"; `409 ALREADY_MEMBER` offers "Open household",
@@ -48,6 +50,7 @@ type State =
   selector: 'ft-invitation-page',
   imports: [
     AccountForm,
+    NoSignUp,
     PageHeader,
     PnBanner,
     PnButton,
@@ -63,7 +66,7 @@ type State =
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.invitation.offline') }}</pn-banner>
       }
-      @let current = state();
+      @let current = shown();
       @switch (current.kind) {
         @case ('loading') {
           <div class="ft-form" [attr.aria-busy]="true">
@@ -76,6 +79,18 @@ type State =
           <pn-empty-state icon="mail" [title]="t('auth.invitation.invalidTitle')">
             {{ t('auth.invitation.invalidBody') }}
           </pn-empty-state>
+          @if (signedIn()) {
+            <button pnButton variant="filled" size="lg" block (click)="home()">
+              {{ t('auth.invitation.openApp') }}
+            </button>
+          } @else {
+            <button pnButton variant="filled" size="lg" block (click)="signIn()">
+              {{ t('auth.signIn') }}
+            </button>
+          }
+        }
+        @case ('noSignUp') {
+          <ft-no-sign-up (signIn)="signIn()" />
         }
         @case ('failed') {
           @if (current.kind === 'failed') {
@@ -168,12 +183,7 @@ type State =
               }
             } @else {
               <p class="t-body">
-                {{
-                  t(household ? 'auth.invitation.signInToAccept' : 'auth.invitation.signupClosed')
-                }}
-                @if (household) {
-                  {{ t('auth.invitation.comeBack') }}
-                }
+                {{ t('auth.invitation.signInToAccept') }} {{ t('auth.invitation.comeBack') }}
               </p>
               <button pnButton variant="filled" size="lg" block (click)="signIn()">
                 {{ t('auth.signIn') }}
@@ -203,6 +213,13 @@ export class InvitationPage {
   protected readonly state = signal<State>(this.token ? { kind: 'loading' } : { kind: 'invalid' });
   protected readonly skeleton = delayedLoading(computed(() => this.state().kind === 'loading'));
   protected readonly signedIn = computed(() => this.session.user() !== null);
+  /** An invitation to FinTrack that gives nobody an account now: the page says only that. */
+  protected readonly shown = computed<State | { kind: 'noSignUp' }>(() => {
+    const state = this.state();
+    if (state.kind !== 'preview' || this.signedIn()) return state;
+    const { household, signupAllowed } = state.preview;
+    return household || signupAllowed ? state : { kind: 'noSignUp' };
+  });
   /** What joining a household found out; `null` before or while joining. */
   protected readonly outcome = signal<'member' | 'mismatch' | null>(null);
   protected readonly joining = signal(false);

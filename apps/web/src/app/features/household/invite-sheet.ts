@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import type { HouseholdDetail, HouseholdInvitationCreateRequest } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
@@ -23,7 +24,7 @@ import { type Message, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
-import { accountHint } from './account-hint';
+import { ADMIN_HINT, accountHint } from './account-hint';
 import { HouseholdFeedback, invitationError, isGone } from './household-feedback';
 import { InvitationLink } from './invitation-link';
 import { LanguageService } from '../../i18n/language.service';
@@ -45,7 +46,8 @@ let nextId = 0;
  * once with "Copy link" (`ft-invitation-link`); an e-mail invitation closes with a toast. The
  * sheet closes with `true` once an invitation exists, so S13 lists it. Field errors (`email:
  * MAIL_DISABLED`, an invalid address) appear at the field, other failures above the buttons;
- * offline the primary action is disabled with the offline line.
+ * offline the primary action is disabled with the offline line. Where the person needs a user account
+ * first, the administrator gets from here to an invitation to FinTrack.
  */
 @Component({
   selector: 'ft-invite-sheet',
@@ -76,6 +78,20 @@ let nextId = 0;
           <p class="t-body">{{ t('household.invite.to', { name: data.household.name }) }}</p>
           @if (accountHint(); as hint) {
             <p class="t-footnote ft-muted">{{ t(hint) }}</p>
+            @if (hint === adminHint) {
+              <button
+                pnButton
+                variant="plain"
+                size="lg"
+                block
+                type="button"
+                [disabled]="!online()"
+                [attr.aria-describedby]="online() ? null : offlineId"
+                (click)="inviteToFinTrack()"
+              >
+                {{ t('admin.invite.title') }}
+              </button>
+            }
           }
           @if (mailEnabled()) {
             <pn-field-group
@@ -144,6 +160,7 @@ let nextId = 0;
 export class InviteSheet {
   protected readonly data = inject(PN_SHEET_DATA) as InviteSheetData;
   protected readonly ref = inject(PnSheetRef<boolean>);
+  private readonly router = inject(Router);
   private readonly households = inject(HouseholdsService);
   private readonly feedback = inject(HouseholdFeedback);
   private readonly session = inject(SessionService);
@@ -153,6 +170,7 @@ export class InviteSheet {
 
   protected readonly mailEnabled = computed(() => this.session.config()?.mailEnabled === true);
   protected readonly accountHint = accountHint(() => this.data.signupAllowed);
+  protected readonly adminHint = ADMIN_HINT;
   protected readonly via = signal<Via>(this.mailEnabled() ? 'email' : 'link');
   private readonly language = inject(LanguageService);
   /** The two kinds; they follow a language switch while the sheet is open. */
@@ -175,6 +193,12 @@ export class InviteSheet {
   constructor() {
     const subscription = this.session.ended.subscribe(() => this.ref.close());
     inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
+  }
+
+  /** To S33 with B35. The address says nothing about it, so a reload does not open the sheet again. */
+  protected inviteToFinTrack(): void {
+    this.ref.close();
+    void this.router.navigateByUrl('/admin/registration', { info: { createInvitation: true } });
   }
 
   protected async send(event: Event): Promise<void> {

@@ -1,8 +1,8 @@
 # Invite people and reset passwords without mail
 
-Without SMTP ([ADR 0001](../../adr/0001-optional-smtp-mail.md)) FinTrack sends no mail. As the instance admin you create the links yourself with a command in the `api` container and pass them on by a channel you trust – a messenger, in person, on paper. This guide shows both tasks: inviting a new user in registration mode `invite`, and letting a user who forgot their password set a new one.
+Without SMTP ([ADR 0001](../../adr/0001-optional-smtp-mail.md)) FinTrack sends no mail. As the administrator you create the links yourself, in FinTrack or with a command in the `api` container, and pass them on by a channel you trust – a messenger, in person, on paper. This guide shows both tasks: inviting a new user in registration mode `invite`, and letting a user who forgot their password set a new one.
 
-You need shell access to the host that runs FinTrack's Docker Compose project. Whoever can run commands in the `api` container is the operator of the instance; the commands ask for nothing else.
+In FinTrack you need nothing but your sign-in as the administrator. For the commands you need shell access to the host that runs FinTrack's Docker Compose project. Whoever can run commands in the `api` container is the operator of the instance; the commands ask for nothing else.
 
 ## Before you start
 
@@ -12,7 +12,15 @@ You need shell access to the host that runs FinTrack's Docker Compose project. W
 
 ## Invite a new user
 
-The administrator can also create, list and withdraw invitations in FinTrack; the page for it follows, the API has it already ([reference](../../reference/api.md#administration-of-the-instance)). The command below does the same from the server. An invitation made with it is in that list too, without a note.
+In FinTrack, as the administrator:
+
+1. Open **Administration** → **Sign-up** and choose **Create invitation**. The **+** under **Administration** → **Users** does the same.
+2. If you like, add a note, which only you see, and an e-mail address. With an address, only this address can use the link.
+3. Choose **Create link**, then **Copy link**, and send it to the person. FinTrack shows it only now.
+
+Below **Invitations** you see the open ones. Tap one to withdraw it: its link stops working at once.
+
+The command does the same from the server. An invitation made with it is in that list too, without a note.
 
 1. Create the invitation. To bind it to one e-mail address (recommended), add `--email`:
 
@@ -60,7 +68,7 @@ If the administrator is gone for good, [make somebody else the administrator](ad
 | `Failed:` with an error name                           | The database is not reachable; check `docker compose ps` and `docker compose logs postgres`.                                         |
 | The person sees “Link expired” or “Invitation invalid” | The link was used, expired or replaced by a newer one. Create a new one.                                                             |
 
-Every link created is recorded in the audit log (`invitation.app.created`, `auth.password.resetLinkCreated`), and so is every invitation withdrawn (`invitation.app.revoked`), without the token or the address; using a reset link is recorded as `auth.password.reset`.
+Every link created is recorded in the audit log (`invitation.app.created`, `auth.password.resetLinkCreated`), and so is every invitation withdrawn (`invitation.app.revoked`), without the token or the address; using a reset link is recorded as `auth.password.reset`. The administrator sees the first three in FinTrack under “Administration” → “Log”; what was made with a command here is there as done by “Command line”.
 
 ## Related
 

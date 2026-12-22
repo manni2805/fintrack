@@ -116,12 +116,16 @@ export class FormatService {
 
   /** A time on the 24-hour clock: `00:59 Uhr` / `00:59`. */
   time(value: DateInput): string {
-    const time = new Intl.DateTimeFormat(this.pane.locale(), {
+    return this.text('date.time', { time: this.clock(value) });
+  }
+
+  /** Only the digits, for a column of times (S35): `00:59`. */
+  clock(value: DateInput): string {
+    return new Intl.DateTimeFormat(this.pane.locale(), {
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23',
     }).format(toDate(value));
-    return this.text('date.time', { time });
   }
 
   /** `Samstag` / `Saturday`. */
