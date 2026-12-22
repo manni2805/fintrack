@@ -11,7 +11,12 @@ import { MailService } from '../../mail/mail.service.js';
 import type { PasswordForgotRequestDto } from '../dto/password-forgot-request.dto.js';
 import { RateLimiter, perAddress } from '../rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../rate-limit/rate-limits.js';
-import { PasswordResetLinks, RESET_LINK_LIFETIME_MS } from './password-reset-links.js';
+import {
+  AccountDeactivatedError,
+  type CreatedResetLink,
+  PasswordResetLinks,
+  RESET_LINK_LIFETIME_MS,
+} from './password-reset-links.js';
 
 const MINUTE_MS = 60 * 1000;
 
@@ -19,6 +24,7 @@ interface Account {
   id: string;
   email: string;
   has_password: boolean;
+  deactivated: boolean;
   language_code: string | null;
 }
 
@@ -64,33 +70,52 @@ export class PasswordForgotService {
   }
 
   /**
-   * Audits the request; for an account with a password, creates a 30-minute link (replacing an older unused one requested by mail)
-   * and mails it to the **stored** address in the account's language. A failed delivery is
-   * logged by the mail service; the link then expires unused.
+   * Audits the request; for an active account with a password, creates a 30-minute link (replacing
+   * an older unused one requested by mail) and mails it to the **stored** address in the account's
+   * language. A failed delivery is logged by the mail service; the link then expires unused.
    */
   private async send(email: string, acceptLanguage: string | undefined, ip: string) {
     const [account] = (await this.dataSource.query(
-      `SELECT u.id, u.email, u.password_hash IS NOT NULL AS has_password, p.language_code
+      `SELECT u.id, u.email, u.password_hash IS NOT NULL AS has_password,
+              u.deactivated_at IS NOT NULL AS deactivated, p.language_code
          FROM app_user u LEFT JOIN user_preferences p ON p.user_id = u.id
         WHERE u.email = CAST($1 AS citext)`,
       [email],
     )) as Account[];
+    // Neither has anything to reset: an account without a password (ADR 0024) and a deactivated one
+    // (ADR 0030). The answer was the same 204.
+    const refused =
+      account?.deactivated === true
+        ? 'deactivated'
+        : account?.has_password === false
+          ? 'no_password'
+          : null;
     await this.audit.record({
       action: 'auth.password.resetRequested',
       target: account === undefined ? null : { type: 'app_user', id: account.id },
       meta: {
         ip,
         accountFound: account !== undefined,
-        ...(account?.has_password === false ? { refused: 'no_password' } : {}),
+        ...(refused === null ? {} : { refused }),
       },
     });
-    // An account without a password has nothing to reset; the answer was the same 204 (ADR 0024).
-    if (account?.has_password !== true) return;
-    const { link } = await this.links.create({ userId: account.id, origin: 'self' });
+    if (account === undefined || refused !== null) return;
+    const created = await this.createLink(account.id);
+    if (created === null) return;
     await this.mail.sendPasswordReset(
       account.email,
       mailLanguage(account.language_code, acceptLanguage),
-      { link, minutes: RESET_LINK_LIFETIME_MS.self / MINUTE_MS },
+      { link: created.link, minutes: RESET_LINK_LIFETIME_MS.self / MINUTE_MS },
     );
+  }
+
+  /** The link, or `null` if the account was deactivated since it was looked up. */
+  private async createLink(userId: string): Promise<CreatedResetLink | null> {
+    try {
+      return await this.links.create({ userId, origin: 'self' });
+    } catch (error) {
+      if (error instanceof AccountDeactivatedError) return null;
+      throw error;
+    }
   }
 }

@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { enrolAuthenticator } from './mfa-support.js';
 import {
   TestClock,
   createTestApp,
@@ -69,6 +70,46 @@ describe('how a session started (ADR 0024)', () => {
     expect(await stateOf(signUp)).toEqual(password);
     const login = await post('/api/auth/login', { email: 'max@example.org', password: PASSWORD });
     expect(await stateOf(login)).toEqual(password);
+  });
+
+  it('is kept on the user as the last sign-in, a pending one and a rotation are not', async () => {
+    const lastSignIn = async (email: string) => {
+      const [row] = (await dataSource.query(
+        'SELECT last_sign_in_at FROM app_user WHERE email = $1',
+        [email],
+      )) as { last_sign_in_at: Date | null }[];
+      return row?.last_sign_in_at;
+    };
+    const person = { name: 'Erika Musterfrau', password: PASSWORD, language: 'de' };
+    const email = 'last@example.org';
+    await post('/api/auth/register', { ...person, email });
+    expect(await lastSignIn(email)).toEqual(clock.now());
+
+    const user = await seedUser(app, { email: 'last-factor@example.org' });
+    expect(await lastSignIn(user.email)).toBeNull();
+    const session = await signIn(server, user, clientIp());
+    const signedInAt = clock.now();
+    clock.advance(60_000);
+    const change = { currentPassword: user.password, newPassword: `${user.password} again` };
+    const rotated = await request(server)
+      .put('/api/auth/password')
+      .set(withSession(session))
+      .send(change);
+    expect(rotated.status).toBe(204);
+    expect(await lastSignIn(user.email)).toEqual(signedInAt);
+
+    const authenticator = await enrolAuthenticator(app, clock, user);
+    const pending = await post('/api/auth/login', {
+      email: user.email,
+      password: change.newPassword,
+    });
+    expect(await lastSignIn(user.email)).toEqual(signedInAt);
+    const verified = await request(server)
+      .post('/api/auth/mfa/verify')
+      .set(withSession(await fetchCsrf(server, { token: pending })))
+      .send({ code: authenticator.code() });
+    expect(verified.status).toBe(200);
+    expect(await lastSignIn(user.email)).toEqual(clock.now());
   });
 
   it('is empty for an anonymous pre-session', async () => {

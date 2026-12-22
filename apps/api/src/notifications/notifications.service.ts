@@ -1,10 +1,11 @@
 import {
+  type AdminNotificationEvent,
   type BankKey,
   type GoalEvent,
   type HouseholdActivityChange,
   type HouseholdRole,
   NOTIFICATIONS_KEPT,
-  type NotificationKind,
+  type HouseholdNotificationKind,
   type NotificationParams,
   type NotificationTarget,
   canSeeNotification,
@@ -26,7 +27,7 @@ import type { Rate } from '../rates/rate.entity.js';
 
 /** A notification to make for the members of one household; who gets it is decided here. */
 export interface NotificationDraft {
-  kind: NotificationKind;
+  kind: HouseholdNotificationKind;
   /**
    * The rate, goal or account it is about, or for the household activity the change itself; with
    * `kind` and `aboutDate` the dedupe key.
@@ -241,6 +242,27 @@ export class NotificationsService {
         };
       }),
     );
+  }
+
+  /**
+   * `admin`: what the administrator of the instance did with this account (ADR 0030). It needs no
+   * household and no right and cannot be turned off, because it protects the person: somebody could
+   * now sign in as them. It does not say who the administrator is. Call it in the transaction of
+   * the change; every change is told, also the same one twice on a day.
+   */
+  async adminActivity(
+    manager: EntityManager,
+    userId: string,
+    event: AdminNotificationEvent,
+  ): Promise<void> {
+    const now = this.clock.now();
+    await manager.query(
+      `INSERT INTO notification (id, user_id, household_id, kind, subject_id, about_date, params,
+                                 target, created_at)
+       VALUES ($1, $2, NULL, 'admin', $3, $4, $5, '{}', $6)`,
+      [uuidv7(now), userId, uuidv7(now), rateToday(now), { event }, now],
+    );
+    await this.prune(manager, [userId]);
   }
 
   /**

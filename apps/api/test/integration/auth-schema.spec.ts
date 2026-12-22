@@ -142,6 +142,8 @@ describe('authentication schema', () => {
       'password_changed_at timestamp with time zone null',
       'photo bytea null',
       'created_at timestamp with time zone',
+      'deactivated_at timestamp with time zone null',
+      'last_sign_in_at timestamp with time zone null',
     ]);
     expect(await constraintNames('app_user')).toEqual([
       'ck_app_user_name_not_blank',

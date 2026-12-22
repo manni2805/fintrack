@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ADMIN_NOTIFICATION_EVENTS,
   LANGUAGES,
   MAIL_TEXTS,
   mailSafeText,
+  renderAdminNoticeMail,
   renderHouseholdInvitationMail,
   renderPasswordResetMail,
 } from './index.js';
@@ -27,6 +29,53 @@ describe('mail texts (ADR 0001)', () => {
         const { subject } = MAIL_TEXTS[language][kind];
         expect(subject).not.toMatch(/[\r\n{}]/);
       }
+    }
+  });
+});
+
+describe('renderAdminNoticeMail (ADR 0030)', () => {
+  const at = new Date('2026-12-22T09:05:00.000Z');
+
+  it.each([
+    [
+      'de',
+      'passwordLinkCreated',
+      'FinTrack: Ein Link zum Zurücksetzen deines Passworts wurde erstellt',
+      /^am 22\. Dezember 2026 um 10:05 MEZ hat der Administrator/m,
+      'Wenn du nicht darum gebeten hast, sprich mit der Person, die dieses FinTrack betreibt.',
+    ],
+    [
+      'de',
+      'secondFactorReset',
+      'FinTrack: Deine Zwei-Faktor-Anmeldung wurde zurückgesetzt',
+      /^am 22\. Dezember 2026 um 10:05 MEZ hat der Administrator/m,
+      'Wenn du nicht darum gebeten hast, sprich mit der Person, die dieses FinTrack betreibt.',
+    ],
+    [
+      'en',
+      'passwordLinkCreated',
+      'FinTrack: a link to reset your password was created',
+      /^On 22 December 2026(,| at) 10:05 CET the administrator/m,
+      'If you did not ask for this, talk to the person who runs this FinTrack.',
+    ],
+    [
+      'en',
+      'secondFactorReset',
+      'FinTrack: your two-factor sign-in was reset',
+      /^On 22 December 2026(,| at) 10:05 CET the administrator/m,
+      'If you did not ask for this, talk to the person who runs this FinTrack.',
+    ],
+  ] as const)('says in %s what happened and when: %s', (language, event, subject, when, advice) => {
+    const mail = renderAdminNoticeMail(language, { event, at });
+    expect(mail.subject).toBe(subject);
+    expect(mail.body).toMatch(when);
+    expect(mail.body).toContain(advice);
+    expect(mail.body).not.toMatch(/https?:|\{\w+\}/);
+  });
+
+  it('has both languages for every event', () => {
+    for (const language of LANGUAGES) {
+      expect(Object.keys(MAIL_TEXTS[language].adminNotice)).toEqual([...ADMIN_NOTIFICATION_EVENTS]);
     }
   });
 });

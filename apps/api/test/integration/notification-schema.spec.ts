@@ -88,7 +88,7 @@ describe('notification schema', () => {
     ).toEqual([
       'id uuid',
       'user_id uuid',
-      'household_id uuid',
+      'household_id uuid null',
       'kind text',
       'subject_id uuid',
       'about_date date',
@@ -109,6 +109,7 @@ describe('notification schema', () => {
     );
     expect(rows.map((row) => row.name)).toEqual([
       'ck_notification_about_date_range',
+      'ck_notification_household_id',
       'ck_notification_kind',
       'ck_notification_params',
       'ck_notification_target',

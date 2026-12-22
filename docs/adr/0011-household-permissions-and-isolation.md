@@ -107,6 +107,15 @@ Tax exemption data (E2, [ADR 0002](0002-tax-exemption-per-person.md)) is the one
 - **Locks in one order.** The deletion locks all households of the user by id, then the user, and then reads the memberships again in a new statement. From then on no membership can begin, because it would have to refer to the locked user. If one began during the wait, the transaction starts again, since locking that household now would break the order.
 - Requests that write rows of the user (sessions, preferences, accepting an invitation) lock the user first and answer `401` if the account is gone.
 
+### Implementation (deactivated accounts, 2026-12-22)
+
+- **Only an active admin looks after a household.** The administrator of the instance can deactivate an account ([ADR 0030](0030-instance-administration.md)); an admin who cannot sign in does not count. The rule of the last admin therefore asks: would the household have other members, but no active admin? Then leaving, being removed and becoming a member answer `409 LAST_ADMIN`. A deactivated admin can be removed or made a member by an active one.
+- **Deactivating the only active admin makes the longest-standing active member an admin as well,** in the same transaction. The deactivated one stays an admin, and activating takes nothing back. If nobody else is active, nothing changes. Then nobody can join either, because the invitations are revoked. Consequence: that member now sees areas that were hidden from members.
+- **Activating somebody makes them an admin where nobody active is one,** in every shared household they belong to; `can_edit` stays. The others are told, and the event has `meta.reason` `accountActivated`. So every household with an active member has an active admin. `make-admin`, which activates an account as well, does the same.
+- **Deactivating revokes the open invitations the person sent,** in every shared household and in the same transaction, whether or not somebody is promoted. The person may still know a link and could come back in with a new account. The administrator is the actor in the log. Activating brings none back. A request to create or renew an invitation that was waiting for the lock of the household reads the membership only after it, and a deactivated account has none, so nothing slips in behind.
+- **When an account is deleted, active members come first** in the hand-over. Only if all others are deactivated does the longest-standing of them become admin, and only if none of them is one.
+- The others are told that the role passed on, with the same notification as at a deletion. Nothing says that somebody is deactivated; only the event in the log has `meta.reason` `accountDeactivated`.
+
 ### Implementation (invitations end with the admin, 2026-12-15)
 
 - **Only admins invite, so an invitation ends when its sender is no longer an admin.** Leaving, being removed, becoming a member and deleting the account revoke the sender's open invitations into that household, by link and by e-mail, in the same transaction and under the same lock. Otherwise an admin who was removed could come back in with a link they still have.

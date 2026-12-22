@@ -943,6 +943,7 @@
       "INVITATION_EMAIL_MISMATCH": "This invitation is for a different email address.",
       "EMAIL_TAKEN": "There is already an account for this email.",
       "RESET_TOKEN_INVALID": "This link is no longer valid.",
+      "ACCOUNT_DEACTIVATED": "This user account is deactivated. Contact the administrator of this FinTrack.",
       "LAST_ADMIN": "Make someone else a manager first.",
       "LAST_INSTANCE_ADMIN": "You’re the administrator of this FinTrack. Transfer the role to another person first.",
       "ALREADY_MEMBER": "You’re already a member of this household.",
@@ -950,6 +951,8 @@
       "MFA_SIGN_IN_EXPIRED": "The sign-in has expired. Sign in again.",
       "MFA_ALREADY_ENABLED": "The second factor is already set up.",
       "MFA_NOT_ENABLED": "No second factor is set up.",
+      "USER_DEACTIVATED": "This user account is deactivated.",
+      "USER_HAS_NO_PASSWORD": "This user account has no password.",
       "MFA_ENROLMENT_EXPIRED": "The set-up has expired. Start again.",
       "ID_CONFLICT": "This may already be saved. Check the list before you enter it again.",
       "ACCOUNT_LIMIT_REACHED": "A household can have at most {limit} accounts.",
@@ -1048,6 +1051,16 @@
       "canEditOn": "{who, select, self {You may now edit.} other {{name} may now edit.}}",
       "canEditOff": "{who, select, self {You may no longer edit.} other {{name} may no longer edit.}}",
       "deletedPerson": "A deleted person"
+    },
+    "admin": {
+      "passwordLinkCreated": {
+        "title": "Password link created",
+        "body": "The administrator created a link to reset your password."
+      },
+      "secondFactorReset": {
+        "title": "Second factor reset",
+        "body": "The administrator reset your two-factor sign-in. Set it up again in your profile."
+      }
     },
     "unknown": {
       "title": "Notification",

@@ -104,7 +104,10 @@ export class SignInCompletionService {
     return { status };
   }
 
-  /** The sign-in is complete: clears the account's sign-in counters, records it, starts the session. */
+  /**
+   * The sign-in is complete, under the lock of the user: clears the account's sign-in counters,
+   * records it and when it was, and starts the session.
+   */
   private async signIn(
     { user, method, request }: SignIn,
     mfaVerifiedAt: Date | null,
@@ -116,6 +119,10 @@ export class SignInCompletionService {
       { action: 'auth.signIn.succeeded', actorUserId: user.id, meta: { ip } },
       manager,
     );
+    await manager.query('UPDATE app_user SET last_sign_in_at = $2 WHERE id = $1', [
+      user.id,
+      this.clock.now(),
+    ]);
     const session = await this.sessions.startSignedIn(
       {
         userId: user.id,

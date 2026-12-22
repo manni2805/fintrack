@@ -20,7 +20,10 @@ import { configureApp } from '../../src/app.setup.js';
 import { CLOCK, type Clock } from '../../src/common/clock.js';
 import { uuidv7 } from '../../src/common/uuid.js';
 import type { AppConfig, DatabaseConfig } from '../../src/config/app-config.js';
-import { createDataSourceOptions } from '../../src/database/data-source-options.js';
+import {
+  MIGRATIONS_TABLE,
+  createDataSourceOptions,
+} from '../../src/database/data-source-options.js';
 import { Booking } from '../../src/bookings/booking.entity.js';
 import { Goal } from '../../src/goals/goal.entity.js';
 import { Rate } from '../../src/rates/rate.entity.js';
@@ -80,6 +83,15 @@ export async function publicTables(dataSource: DataSource): Promise<string[]> {
     `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`,
   );
   return rows.map((row) => row.table_name);
+}
+
+/** Reverts migrations, newest first, up to and including `name`. */
+export async function undoThrough(dataSource: DataSource, name: string): Promise<void> {
+  const applied = () =>
+    dataSource.query(`SELECT 1 FROM ${MIGRATIONS_TABLE} WHERE name = $1`, [name]);
+  while (((await applied()) as unknown[]).length > 0) {
+    await dataSource.undoLastMigration({ transaction: 'each' });
+  }
 }
 
 /** The tiny list of common passwords of the tests (`passwordpassword`, `qwertyuiopasdf`, …). */
@@ -273,6 +285,18 @@ export async function seedUser(
     );
   });
   return { id, householdId, email: options.email, password };
+}
+
+/** Marks an account as deactivated, or not, and nothing else: its sessions and links stay. */
+export async function setDeactivated(
+  dataSource: DataSource,
+  userId: string,
+  deactivated = true,
+): Promise<void> {
+  await dataSource.query('UPDATE app_user SET deactivated_at = $2 WHERE id = $1', [
+    userId,
+    deactivated ? new Date() : null,
+  ]);
 }
 
 /** Makes a user the administrator of an instance that is set up, without a transfer (ADR 0030). */

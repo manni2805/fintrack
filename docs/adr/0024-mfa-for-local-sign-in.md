@@ -31,7 +31,7 @@ FinTrack holds financial data and is often reachable from the internet. Until no
 - After a right password the browser gets a pre-session with `pending_user_id` and `pending_purpose` (`verify` or `enrol`). Its `user_id` is null, so every endpoint that needs a user answers `401` without knowing about MFA; only the endpoints below `/api/auth/mfa` read the pending columns. Database constraints keep a row from being signed in and pending at once.
 - It lives 10 minutes, absolutely. One that waits for a code (`verify`) ends after 5 codes.
 - A password reset or change, a change or reset of the second factor and "sign out everywhere" delete the pending sign-ins of the user as well.
-- A password is checked without a lock, because Argon2 takes a while. Before a session or a pending sign-in starts, the user's row is locked and `password_changed_at` compared: if a reset or change committed in between, the sign-in is refused like a wrong password.
+- A password is checked without a lock, because Argon2 takes a while. Before a session or a pending sign-in starts, the user's row is locked and `password_changed_at` compared: if a reset or change committed in between, the sign-in is refused like a wrong password. Every change of an existing second factor does the same, and looks at its session again (since 2026-12-22, `IdentityProof`, [ADR 0030](0030-instance-administration.md#the-proof)).
 
 ### TOTP
 

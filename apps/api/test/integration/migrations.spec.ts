@@ -6,7 +6,7 @@ import {
 } from '../../src/database/data-source-options.js';
 import { assertSchemaUpToDate, runMigrationCommand } from '../../src/database/migrate.js';
 import { migrations } from '../../src/database/migrations/index.js';
-import { createTestDatabase, publicTables } from './support.js';
+import { createTestDatabase, publicTables, undoThrough as undo } from './support.js';
 
 describe('database migrations', () => {
   let dataSource: DataSource;
@@ -21,13 +21,7 @@ describe('database migrations', () => {
   });
 
   /** Reverts migrations, newest first, up to and including `name`. */
-  const undoThrough = async (name: string) => {
-    const applied = () =>
-      dataSource.query(`SELECT 1 FROM ${MIGRATIONS_TABLE} WHERE name = $1`, [name]);
-    while ((await applied()).length > 0) {
-      await dataSource.undoLastMigration({ transaction: 'each' });
-    }
-  };
+  const undoThrough = (name: string) => undo(dataSource, name);
 
   it('runs the baseline first, then the slices in order', () => {
     expect(migrations.map((migration) => migration.name)).toEqual([
@@ -51,6 +45,8 @@ describe('database migrations', () => {
       'ExemptionShares1797340000000',
       'BankLogos1797350000000',
       'SingleAdministrator1797360000000',
+      'UserAdministration1797370000000',
+      'AdminNotifications1797380000000',
     ]);
   });
 
@@ -390,8 +386,10 @@ describe('migration command', () => {
       'Applied migration ExemptionShares1797340000000',
       'Applied migration BankLogos1797350000000',
       'Applied migration SingleAdministrator1797360000000',
-      'Database schema is up to date (20 migrations applied)',
-      'Reverted migration SingleAdministrator1797360000000',
+      'Applied migration UserAdministration1797370000000',
+      'Applied migration AdminNotifications1797380000000',
+      'Database schema is up to date (22 migrations applied)',
+      'Reverted migration AdminNotifications1797380000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

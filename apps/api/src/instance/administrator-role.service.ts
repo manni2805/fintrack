@@ -1,16 +1,25 @@
-import type { DataSource } from 'typeorm';
+import type { DataSource, EntityManager } from 'typeorm';
+import { withAccountLocked } from '../account/account-lock.js';
 import type { AuditService } from '../audit/audit.service.js';
 import { endSessionsOfUser } from '../auth/session/end-sessions.js';
 import type { Clock } from '../common/clock.js';
+import type { MembershipEnding } from '../households/membership-ending.service.js';
 
 export type OperatorTransfer =
   | { result: 'notSetUp' | 'unknownAccount' | 'alreadyAdministrator' }
-  | { result: 'transferred'; endedSessions: number; hasSecondFactor: boolean };
+  | {
+      result: 'transferred';
+      endedSessions: number;
+      hasSecondFactor: boolean;
+      /** The account was deactivated until now. */
+      activated: boolean;
+    };
 
 /** Moves the role of the one administrator (ADR 0030). Only the CLI does so far. */
 export class AdministratorRole {
   constructor(
     private readonly dataSource: DataSource,
+    private readonly memberships: MembershipEnding,
     private readonly audit: AuditService,
     private readonly clock: Clock,
   ) {}
@@ -19,25 +28,31 @@ export class AdministratorRole {
    * The emergency exit of the CLI (`make-admin`): no proof, because whoever runs it has the server.
    * `userId` is `null` for an unknown address; an instance that is not set up is reported first.
    *
-   * One transaction with the locks in the documented order: the settings, then both users by id. The
-   * previous administrator is signed out everywhere, because somebody else may be using that account.
+   * One transaction with the locks in the documented order (`withAccountLocked`), with both users.
+   * The previous administrator is signed out everywhere, because somebody else may be using that
+   * account. A deactivated account becomes active again: only the administrator could do that
+   * otherwise. It has the same result in its households as an activation in the app.
    */
   async transferByOperator(userId: string | null): Promise<OperatorTransfer> {
-    return this.dataSource.transaction(async (manager): Promise<OperatorTransfer> => {
-      const [settings] = (await manager.query(
-        `SELECT admin_user_id FROM instance_settings
-          WHERE id = 1 AND setup_completed_at IS NOT NULL FOR UPDATE`,
-      )) as { admin_user_id: string }[];
-      if (settings === undefined) return { result: 'notSetUp' };
-      if (userId === null) return { result: 'unknownAccount' };
-      const previousAdminId = settings.admin_user_id;
+    if (userId === null) {
+      const previous = await currentAdministrator(this.dataSource.manager);
+      return { result: previous === null ? 'notSetUp' : 'unknownAccount' };
+    }
+    const involved = async (manager: EntityManager) => {
+      const previous = await currentAdministrator(manager);
+      return previous === null ? [] : [previous];
+    };
+    return withAccountLocked(this.dataSource, { userId, involved }, async (manager, users) => {
+      const previousAdminId = await currentAdministrator(manager);
+      if (previousAdminId === null) return { result: 'notSetUp' };
       if (previousAdminId === userId) return { result: 'alreadyAdministrator' };
-
-      const locked = (await manager.query(
-        'SELECT id FROM app_user WHERE id = ANY($1::uuid[]) ORDER BY id FOR NO KEY UPDATE',
-        [[previousAdminId, userId]],
-      )) as { id: string }[];
-      if (!locked.some(({ id }) => id === userId)) return { result: 'unknownAccount' };
+      const target = users.get(userId);
+      if (target === undefined) return { result: 'unknownAccount' };
+      const activated = target.deactivated;
+      if (activated) {
+        await manager.query('UPDATE app_user SET deactivated_at = NULL WHERE id = $1', [userId]);
+        await this.memberships.takeOverForActivated(manager, userId);
+      }
 
       await manager.query(
         'UPDATE instance_settings SET admin_user_id = $1, updated_at = $2, updated_by = NULL WHERE id = 1',
@@ -48,7 +63,12 @@ export class AdministratorRole {
         {
           action: 'admin.role.transferred',
           target: { type: 'app_user', id: userId },
-          meta: { origin: 'cli', endedSessions, previousAdminId },
+          meta: {
+            origin: 'cli',
+            endedSessions,
+            previousAdminId,
+            ...(activated ? { activated: true } : {}),
+          },
         },
         manager,
       );
@@ -56,7 +76,20 @@ export class AdministratorRole {
         'SELECT 1 FROM user_totp WHERE user_id = $1 AND confirmed_at IS NOT NULL',
         [userId],
       )) as unknown[];
-      return { result: 'transferred', endedSessions, hasSecondFactor: secondFactor.length === 1 };
+      return {
+        result: 'transferred',
+        endedSessions,
+        hasSecondFactor: secondFactor.length === 1,
+        activated,
+      };
     });
   }
+}
+
+/** The administrator, or `null` before the setup. */
+async function currentAdministrator(manager: EntityManager): Promise<string | null> {
+  const [settings] = (await manager.query(
+    'SELECT admin_user_id FROM instance_settings WHERE id = 1 AND setup_completed_at IS NOT NULL',
+  )) as { admin_user_id: string }[];
+  return settings?.admin_user_id ?? null;
 }

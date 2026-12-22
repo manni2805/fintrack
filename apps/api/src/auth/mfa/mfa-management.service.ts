@@ -6,22 +6,16 @@ import { AuditService } from '../../audit/audit.service.js';
 import { CLOCK, type Clock } from '../../common/clock.js';
 import { ApiException } from '../../http/api-exception.js';
 import { clientAddress } from '../../http/client-address.js';
-import { CurrentPasswordService } from '../password/current-password.service.js';
+import { IdentityProof } from '../proof/identity-proof.service.js';
 import { RateLimiter } from '../rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../rate-limit/rate-limits.js';
 import type { SignedInSession } from '../session/auth.guard.js';
 import { SessionService, type StartedSession } from '../session/session.service.js';
 import { lockUser } from '../sign-in/lock-user.js';
 import { type MfaStep, mfaChanged, mfaFailed } from './mfa-audit.js';
-import { codeInvalid, enrolmentExpired, notEnabled, passwordIncorrect } from './mfa-errors.js';
-import { MfaCodeCheck } from './mfa-code-check.service.js';
-import { MfaCodeLimiter } from './mfa-code-limiter.js';
+import { codeInvalid, enrolmentExpired, notEnabled } from './mfa-errors.js';
 import { MfaPolicyService } from './mfa-policy.service.js';
-import {
-  type CodeFailure,
-  SecondFactorService,
-  type TotpEnrolment,
-} from './second-factor.service.js';
+import { SecondFactorService, type TotpEnrolment } from './second-factor.service.js';
 
 /** What every change of an existing second factor asks for. */
 export interface MfaProof {
@@ -41,10 +35,8 @@ export class MfaManagementService {
     private readonly sessions: SessionService,
     private readonly factors: SecondFactorService,
     private readonly policy: MfaPolicyService,
-    private readonly currentPassword: CurrentPasswordService,
+    private readonly proof: IdentityProof,
     private readonly limiter: RateLimiter,
-    private readonly codes: MfaCodeLimiter,
-    private readonly codeCheck: MfaCodeCheck,
     private readonly audit: AuditService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -120,8 +112,9 @@ export class MfaManagementService {
   }
 
   /**
-   * Runs `change` after the password and then the code were right. The code is checked only with the
-   * right password, so a wrong one does not use it up.
+   * Runs `change` after the proof (`IdentityProof`): the password, then the code, and under the lock
+   * of the user again that the session and the password are the same. A second factor that was
+   * removed meanwhile answers as if there never was one.
    */
   private async proven<T>(
     proof: MfaProof,
@@ -132,26 +125,26 @@ export class MfaManagementService {
   ): Promise<T> {
     const { userId } = session;
     if ((await this.factors.status(userId)) === null) throw notEnabled();
-    const { valid } = await this.currentPassword.check(userId, proof.currentPassword, ip);
-    if (!valid) {
-      await this.audit.record(mfaFailed(userId, ip, 'wrong_password', step));
-      throw passwordIncorrect();
-    }
-    await this.currentPassword.clear(userId);
-    const counted = await this.codes.count(userId, proof.code, ip, 'change');
-
-    type Outcome = { refused: CodeFailure } | { result: T };
-    const outcome = await this.dataSource.transaction(async (manager): Promise<Outcome> => {
-      const user = await lockUser(userId, manager);
-      if (user === null) throw notEnabled();
-      const refused = await this.codeCheck.use(proof.code, counted, ip, manager);
-      if (refused !== null) return { refused };
-      return { result: await change(user, manager) };
-    });
-    if ('refused' in outcome) {
-      await this.audit.record(mfaFailed(userId, ip, outcome.refused, step));
-      throw codeInvalid();
-    }
-    return outcome.result;
+    let done: { result: T } | undefined;
+    await this.proof.require(
+      {
+        proof,
+        session,
+        ip,
+        recordFailure: (reason) => this.audit.record(mfaFailed(userId, ip, reason, step)),
+      },
+      (confirm) =>
+        this.dataSource.transaction(async (manager) => {
+          const user = await lockUser(userId, manager);
+          const refused = await confirm(manager);
+          if (user === null || (await this.factors.status(userId, manager)) === null) {
+            throw notEnabled();
+          }
+          if (refused === null) done = { result: await change(user, manager) };
+          return refused;
+        }),
+    );
+    if (done === undefined) throw new Error('The change ended without a result');
+    return done.result;
   }
 }

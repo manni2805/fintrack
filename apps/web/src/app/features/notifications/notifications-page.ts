@@ -197,7 +197,7 @@ export class NotificationsPage {
         day = { key, title: this.format.relativeDay(key), rows: [] };
         days.push(day);
       }
-      const household = names?.get(item.householdId);
+      const household = item.householdId === null ? undefined : names?.get(item.householdId);
       const time = this.format.time(item.createdAt);
       day.rows.push({
         item,

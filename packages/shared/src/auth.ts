@@ -178,12 +178,15 @@ export interface PasswordChangeRequest {
   newPassword: string;
 }
 
-/** Body of `POST /api/auth/account/deletion` (B26). */
-export interface AccountDeletionRequest {
+/** What a sensitive action asks the signed-in user for again (ADR 0030). */
+export interface IdentityProofRequest {
   currentPassword: string;
   /** Only with a second factor, and then needed: a code of the app or a recovery code. */
   code?: string;
 }
+
+/** Body of `POST /api/auth/account/deletion` (B26). */
+export type AccountDeletionRequest = IdentityProofRequest;
 
 /** One entry of `GET /api/me/sessions` (S15); the current session first. */
 export interface SessionInfo {

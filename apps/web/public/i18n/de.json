@@ -943,6 +943,7 @@
       "INVITATION_EMAIL_MISMATCH": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
       "EMAIL_TAKEN": "Für diese E-Mail gibt es bereits ein Konto.",
       "RESET_TOKEN_INVALID": "Dieser Link ist nicht mehr gültig.",
+      "ACCOUNT_DEACTIVATED": "Dieses Benutzerkonto ist deaktiviert. Wende dich an den Administrator dieses FinTrack.",
       "LAST_ADMIN": "Mach zuerst eine andere Person zum Verwalter.",
       "LAST_INSTANCE_ADMIN": "Du bist der Administrator dieses FinTrack. Übertrage die Rolle zuerst an eine andere Person.",
       "ALREADY_MEMBER": "Du bist bereits Mitglied in diesem Haushalt.",
@@ -950,6 +951,8 @@
       "MFA_SIGN_IN_EXPIRED": "Die Anmeldung ist abgelaufen. Melde dich noch einmal an.",
       "MFA_ALREADY_ENABLED": "Der zweite Faktor ist bereits eingerichtet.",
       "MFA_NOT_ENABLED": "Es ist kein zweiter Faktor eingerichtet.",
+      "USER_DEACTIVATED": "Dieses Benutzerkonto ist deaktiviert.",
+      "USER_HAS_NO_PASSWORD": "Dieses Benutzerkonto hat kein Passwort.",
       "MFA_ENROLMENT_EXPIRED": "Die Einrichtung ist abgelaufen. Beginne noch einmal.",
       "ID_CONFLICT": "Das ist vielleicht schon gespeichert. Sieh in der Liste nach, bevor du es noch einmal eingibst.",
       "ACCOUNT_LIMIT_REACHED": "Ein Haushalt kann höchstens {limit} Konten haben.",
@@ -1048,6 +1051,16 @@
       "canEditOn": "{who, select, self {Du darfst jetzt bearbeiten.} other {{name} darf jetzt bearbeiten.}}",
       "canEditOff": "{who, select, self {Du darfst nicht mehr bearbeiten.} other {{name} darf nicht mehr bearbeiten.}}",
       "deletedPerson": "Eine gelöschte Person"
+    },
+    "admin": {
+      "passwordLinkCreated": {
+        "title": "Passwort-Link erstellt",
+        "body": "Der Administrator hat einen Link zum Zurücksetzen deines Passworts erstellt."
+      },
+      "secondFactorReset": {
+        "title": "Zweiter Faktor zurückgesetzt",
+        "body": "Der Administrator hat deine Zwei-Faktor-Anmeldung zurückgesetzt. Richte sie in deinem Profil neu ein."
+      }
     },
     "unknown": {
       "title": "Mitteilung",

@@ -36,6 +36,15 @@ Which notifications are made, when and for whom; how are they kept from repeatin
 
 **`exemption80` is now written** (tax exemption API part 2, [ADR 0027](0027-tax-exemption-screens-and-first-scope.md) point 7): when a new, edited or restored usage or a lower order amount takes an order from below 80 % used to 80 % or more (`used × 100 ≥ amount × 80`, in integers). Staying above writes nothing; dropping below and reaching 80 % again writes a new one, so every crossing is a subject of its own (a new id), like a change of a membership. It goes to the managing user, the member of the private household that holds the order, even though they made the change: the notification is the point, not news about someone else. Params: tax year, bank key or own bank name, the names of the holder's persons and the percent rounded down; target the order. Deleting an order deletes its notifications. The test notification and Web Push come later. **`householdActivity` reports memberships only** (owner decision): someone joins, leaves or is removed, or a role or “Can edit” changes; no bookings and no amounts. A choice per household between “memberships only” and “memberships and transactions” is in the owner’s backlog for the next UI update.
 
+**The administration** (added on 2026-12-22, [ADR 0030](0030-instance-administration.md)). The kind `admin` tells a person what the administrator of the instance did with their account: `passwordLinkCreated` (somebody could now set a new password) and `secondFactorReset`. It differs from the other kinds, because it protects the account and is not about a household:
+
+- it has no household: `householdId` is null exactly for this kind, which a check constraint enforces. No right and no membership is needed to read it, and it goes with the account;
+- it cannot be turned off, so it is not in the settings (S19);
+- `params` is `{ event }`, without the name of the administrator; `target` is empty;
+- it is made in the transaction of the change, and every change is a subject of its own.
+
+Whoever signs in as the person could mark it as read, so with SMTP a mail goes to the person as well.
+
 **Household activity.** It is made in the transaction of the change, under the household lock, after the change, and goes to every member who has it switched on – no area is needed (`members.read`), and only while they are a member, by the foreign key below – except the user who made the change:
 
 - joined (a household invitation accepted, also at sign-up) → the other members;
@@ -88,7 +97,7 @@ The log of the run holds counts and error names only ([ADR 0019](0019-structured
 - Bad: names in `params` are those at creation; a renamed goal keeps its old name in older notifications.
 - Bad: after a catch-up, the single `rateExecuted` names only the last date; the bookings list shows each deposit.
 - Bad: a check of “Check balance” that became due while the API was down for more than a week is not notified; the account still shows it.
-- Bad: `household_id` is not null for now; the test notification of the push PR needs a migration that allows null.
+- Good: `household_id` may be null since the kind `admin` (`AdminNotifications1797380000000`). The test notification of the push PR has to be added to the check that allows it.
 - Good: two changes of a member on one day both arrive, without a change of the dedupe key; only the check constraint of `kind` needed a migration (`HouseholdActivityNotifications1797310000000`).
 - Bad: the dedupe key does not guard the household activity; it relies on being told only in the transaction of a real change. A future caller that tells something without changing it could repeat it.
 - Bad: finding what was told about a deleted user reads `target ->> 'memberId'` without an index; with at most 80 notifications per user that is a small scan, once per account deletion.

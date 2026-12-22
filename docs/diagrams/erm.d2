@@ -49,6 +49,8 @@ identity: Users and sessions {
     password_changed_at: timestamptz null
     photo: bytea null
     created_at: timestamptz
+    deactivated_at: timestamptz null
+    last_sign_in_at: timestamptz null
   }
 
   user_session: {
@@ -123,8 +125,8 @@ identity: Users and sessions {
     shape: sql_table
     id: uuid {constraint: primary_key}
     user_id: uuid {constraint: foreign_key}
-    household_id: uuid {constraint: foreign_key}
-    kind: "text (rateReminder | rateExecuted | goalDue | goalReached | accountAttention)"
+    household_id: uuid null {constraint: foreign_key}
+    kind: "text (rateReminder | rateExecuted | goalDue | goalReached | accountAttention | householdActivity | exemption80 | admin)"
     subject_id: uuid
     about_date: date
     params: jsonb
@@ -397,7 +399,7 @@ tenancy.household_member -> tenancy.household: {class: flow; source-arrowhead.sh
 tenancy.household_invitation -> tenancy.household: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 tenancy.bank_logo -> tenancy.household: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 identity.user_preferences -> tenancy.household: active {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
-identity.notification -> tenancy.household_member: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+identity.notification -> tenancy.household_member: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
 
 saving.account -> tenancy.household: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 saving.account -> identity.app_user: owner {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}

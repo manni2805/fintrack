@@ -134,6 +134,14 @@ describe('removing an account', () => {
         [user.id, householdId, goalId, { goalId }],
       );
     }
+    // What the administrator did with the account; it belongs to no household.
+    await dataSource.query(
+      `INSERT INTO notification (id, user_id, household_id, kind, subject_id, about_date, params,
+                                 target, created_at)
+       VALUES (gen_random_uuid(), $1, NULL, 'admin', gen_random_uuid(), '2026-12-14',
+               '{"event":"secondFactorReset"}', '{}', now())`,
+      [user.id],
+    );
     // The tax exemption data the user manages, in the private household only (ADR 0027).
     const [ownPerson, child, holder] = [randomUUID(), randomUUID(), randomUUID()];
     await dataSource.query(

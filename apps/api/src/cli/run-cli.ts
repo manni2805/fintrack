@@ -3,6 +3,7 @@ import { isEmail } from 'class-validator';
 import { DataSource } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import {
+  AccountDeactivatedError,
   AccountWithoutPasswordError,
   type CreatedResetLink,
   PasswordResetLinks,
@@ -12,9 +13,12 @@ import type { Clock } from '../common/clock.js';
 import { ConfigError, type DatabaseConfig } from '../config/app-config.js';
 import { createDataSourceOptions } from '../database/data-source-options.js';
 import { SchemaMismatchError, assertSchemaUpToDate } from '../database/migrate.js';
+import { InvitationRevocation } from '../households/invitation-revocation.service.js';
+import { MembershipEnding } from '../households/membership-ending.service.js';
 import { isNewEmail, normalizeEmail } from '../identity/email.js';
 import { AdministratorRole } from '../instance/administrator-role.service.js';
 import { AppInvitationService } from '../invitations/app-invitation.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 /**
  * Admin commands of the API image (ADR 0001, ADR 0010, ADR 0030): `node dist/cli.js <command>`, run in the
@@ -33,7 +37,8 @@ export const CLI_USAGE = [
   '  mfa-reset <email>           Remove the second factor and the recovery codes of an account and',
   '                              end its sessions, for someone who lost both. Prints no link.',
   '  make-admin <email>          Make an account the administrator, if nobody can sign in as the',
-  '                              administrator any more. Signs the previous one out.',
+  '                              administrator any more. Signs the previous one out and activates',
+  '                              the account if it is deactivated.',
   '  help                        Show this text.',
 ].join('\n');
 
@@ -162,7 +167,13 @@ export async function runCli(
     }
     const userId = await userIdOf(command.email, dataSource);
     if (command.name === 'make-admin') {
-      return await makeAdmin(userId, new AdministratorRole(dataSource, audit, context.clock), io);
+      const memberships = new MembershipEnding(
+        new InvitationRevocation(audit, context.clock),
+        audit,
+        new NotificationsService(context.clock),
+      );
+      const role = new AdministratorRole(dataSource, memberships, audit, context.clock);
+      return await makeAdmin(userId, role, io);
     }
     if (userId === null) {
       io.err(UNKNOWN_ACCOUNT);
@@ -224,6 +235,12 @@ async function resetLink(
   try {
     created = await links.create({ userId, origin: 'cli' });
   } catch (error) {
+    if (error instanceof AccountDeactivatedError) {
+      io.err(
+        'This account is deactivated, so it cannot sign in. The administrator can activate it in FinTrack. No link was created.',
+      );
+      return 1;
+    }
     if (!(error instanceof AccountWithoutPasswordError)) throw error;
     io.err(
       'This account signs in without a password, so there is nothing to reset. No link was created.',
@@ -279,6 +296,7 @@ async function makeAdmin(
       io.err(
         `This account is the administrator now. The previous administrator was signed out: ${transfer.endedSessions} ${transfer.endedSessions === 1 ? 'session' : 'sessions'} ended.`,
       );
+      if (transfer.activated) io.err('The account was deactivated and is active again.');
       if (!transfer.hasSecondFactor) {
         io.err(
           'Note: this account has no second factor. The administrator should set up two-factor sign-in in the profile.',

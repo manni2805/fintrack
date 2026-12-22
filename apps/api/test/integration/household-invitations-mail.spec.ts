@@ -19,6 +19,7 @@ import {
   fetchCsrf,
   seedHousehold,
   seedUser,
+  setDeactivated,
   signIn,
   testConfig,
   withSession,
@@ -402,10 +403,11 @@ describe('household invitations by e-mail when delivery fails', () => {
   });
 
   it.each([
-    ['is still an admin: theirs again', 'admin', true],
-    ['is an admin no longer: stays with the one who renewed it', 'member', false],
-  ])('gives the old link back when the first sender %s', async (_, role, returned) => {
-    const sender = await seedUser(app, { email: `hh-first-${role}@example.test` });
+    ['is still an admin: theirs again', 'admin', false, true],
+    ['is an admin no longer: stays with the one who renewed it', 'member', false, false],
+    ['is deactivated: stays with the one who renewed it', 'admin', true, false],
+  ])('gives the old link back when the first sender %s', async (_, role, gone, returned) => {
+    const sender = await seedUser(app, { email: `hh-first-${role}-${gone}@example.test` });
     const hid = await seedHousehold(app, {
       members: [
         { userId: admin.id, role: 'admin' },
@@ -424,6 +426,7 @@ describe('household invitations by e-mail when delivery fails', () => {
       'UPDATE household_member SET role = $3 WHERE household_id = $1 AND user_id = $2',
       [hid, sender.id, role],
     );
+    await setDeactivated(dataSource, sender.id, gone);
     const response = await request(server)
       .post(`/api/households/${hid}/invitations/${id}/renew`)
       .set(withSession(token))

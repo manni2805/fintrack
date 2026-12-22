@@ -19,6 +19,14 @@ export const RESET_LINK_LIFETIME_MS: Readonly<Record<ResetTokenOrigin, number>> 
   cli: 24 * 60 * MINUTE_MS,
 };
 
+export interface NewResetLink {
+  userId: string;
+  origin: ResetTokenOrigin;
+  createdBy?: string | null;
+  /** The address of the administrator who makes it, for the log. */
+  ip?: string;
+}
+
 export interface CreatedResetLink {
   /** `APP_URL/reset-password#token=…`; the plain token exists only here. */
   link: string;
@@ -31,6 +39,15 @@ export class AccountWithoutPasswordError extends Error {
 
   constructor() {
     super('The account has no password to reset');
+  }
+}
+
+/** A link was asked for an account that the administrator has deactivated (ADR 0030). */
+export class AccountDeactivatedError extends Error {
+  override name = 'AccountDeactivatedError';
+
+  constructor() {
+    super('The account is deactivated');
   }
 }
 
@@ -60,58 +77,60 @@ export class PasswordResetLinks {
    * Creates a link for a user and deletes the user's older unused link **of the same class** in the
    * same transaction (a mailed request never replaces an issued link). Audited without the token.
    * Throws `AccountWithoutPasswordError` for an account without a password, whoever asks: a reset
-   * would give it a first one (ADR 0024).
+   * would give it a first one (ADR 0024), and `AccountDeactivatedError` for a deactivated one, read
+   * under the lock of the user (ADR 0030).
    */
-  async create(input: {
-    userId: string;
-    origin: ResetTokenOrigin;
-    createdBy?: string | null;
-  }): Promise<CreatedResetLink> {
+  async create(input: NewResetLink): Promise<CreatedResetLink> {
+    return this.dataSource.transaction((manager) => this.createIn(input, manager));
+  }
+
+  /** `create` as a part of the caller's transaction. */
+  async createIn(input: NewResetLink, manager: EntityManager): Promise<CreatedResetLink> {
     const now = this.clock.now();
     const token = newLinkToken();
     const expiresAt = new Date(now.getTime() + RESET_LINK_LIFETIME_MS[input.origin]);
     const createdBy = input.createdBy ?? null;
-    await this.dataSource.transaction(async (manager) => {
-      // As `lockUser`: one link after the other. With a shared lock two requests at the same time
-      // both deleted the older link and then both inserted one, and the second failed.
-      const [user] = (await manager.query(
-        'SELECT password_hash IS NOT NULL AS has_password FROM app_user WHERE id = $1 FOR NO KEY UPDATE',
-        [input.userId],
-      )) as { has_password: boolean }[];
-      if (user?.has_password === false) throw new AccountWithoutPasswordError();
-      await manager.query(
-        `DELETE FROM password_reset_token
-          WHERE user_id = $1 AND used_at IS NULL AND (origin = 'self') = $2`,
-        [input.userId, input.origin === 'self'],
-      );
-      await manager.query(
-        `INSERT INTO password_reset_token (id, user_id, token_hash, origin, created_by, created_at, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [uuidv7(now), input.userId, sha256(token), input.origin, createdBy, now, expiresAt],
-      );
-      await this.audit.record(
-        {
-          action: 'auth.password.resetLinkCreated',
-          actorUserId: createdBy,
-          target: { type: 'app_user', id: input.userId },
-          meta: { origin: input.origin },
-        },
-        manager,
-      );
-    });
+    // As `lockUser`: one link after the other. With a shared lock two requests at the same time
+    // both deleted the older link and then both inserted one, and the second failed.
+    const [user] = (await manager.query(
+      `SELECT password_hash IS NOT NULL AS has_password, deactivated_at IS NOT NULL AS deactivated
+         FROM app_user WHERE id = $1 FOR NO KEY UPDATE`,
+      [input.userId],
+    )) as { has_password: boolean; deactivated: boolean }[];
+    if (user?.deactivated === true) throw new AccountDeactivatedError();
+    if (user?.has_password === false) throw new AccountWithoutPasswordError();
+    await manager.query(
+      `DELETE FROM password_reset_token
+        WHERE user_id = $1 AND used_at IS NULL AND (origin = 'self') = $2`,
+      [input.userId, input.origin === 'self'],
+    );
+    await manager.query(
+      `INSERT INTO password_reset_token (id, user_id, token_hash, origin, created_by, created_at, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [uuidv7(now), input.userId, sha256(token), input.origin, createdBy, now, expiresAt],
+    );
+    await this.audit.record(
+      {
+        action: 'auth.password.resetLinkCreated',
+        actorUserId: createdBy,
+        target: { type: 'app_user', id: input.userId },
+        meta: { origin: input.origin, ...(input.ip === undefined ? {} : { ip: input.ip }) },
+      },
+      manager,
+    );
     return { link: `${this.config.appOrigin}/reset-password#token=${token}`, expiresAt };
   }
 
   /**
    * The unused, unexpired token of an account with a password, or `null`; unknown, used, expired
-   * and "the account no longer has a password" look the same.
+   * and "the account no longer has a password" or "is deactivated" look the same.
    */
   async findUsable(token: string): Promise<UsableResetToken | null> {
     const [row] = (await this.dataSource.query(
       `SELECT t.id, t.user_id, t.origin
          FROM password_reset_token t JOIN app_user u ON u.id = t.user_id
         WHERE t.token_hash = $1 AND t.used_at IS NULL AND t.expires_at > $2
-          AND u.password_hash IS NOT NULL`,
+          AND u.password_hash IS NOT NULL AND u.deactivated_at IS NULL`,
       [sha256(token), this.clock.now()],
     )) as { id: string; user_id: string; origin: ResetTokenOrigin }[];
     return row === undefined ? null : { id: row.id, userId: row.user_id, origin: row.origin };

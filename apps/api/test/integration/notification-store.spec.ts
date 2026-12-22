@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { NOTIFICATIONS_KEPT, type NotificationKind } from '@fintrack/shared';
+import { NOTIFICATIONS_KEPT, type HouseholdNotificationKind } from '@fintrack/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { lockHousehold } from '../../src/households/access/household-access.js';
 import type { Notification } from '../../src/notifications/notification.entity.js';
@@ -20,7 +20,7 @@ describe('making notifications', () => {
   });
   afterAll(() => t.stop());
 
-  const draft = (kind: NotificationKind, values: Partial<NotificationDraft> = {}) => ({
+  const draft = (kind: HouseholdNotificationKind, values: Partial<NotificationDraft> = {}) => ({
     kind,
     subjectId: randomUUID(),
     aboutDate: '2026-12-14',
@@ -70,7 +70,7 @@ describe('making notifications', () => {
     expect(await recipients(hid, reached.subjectId)).toEqual(['admin', 'viewer']);
   });
 
-  it.each<[string, Parameters<NotificationsTestApp['household']>[0], NotificationKind]>([
+  it.each<[string, Parameters<NotificationsTestApp['household']>[0], HouseholdNotificationKind]>([
     ['goals', { goals: false }, 'goalDue'],
     ['goals', { goals: false }, 'goalReached'],
     ['goals', { goals: false }, 'rateExecuted'],

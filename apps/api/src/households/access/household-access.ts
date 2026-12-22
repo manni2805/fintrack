@@ -139,6 +139,9 @@ export class HouseholdAccess {
    * The user's membership in the household, or `null` if the user is not a member (or the id is
    * not a UUID). With `lock`, the household row is locked until the caller's transaction ends, and
    * the membership is read after the lock is held.
+   *
+   * A deactivated account has none (ADR 0030). No session lets it in, but a request that waited for
+   * the lock while the account was deactivated must not change anything behind that.
    */
   async membership(
     userId: string,
@@ -152,6 +155,7 @@ export class HouseholdAccess {
       `SELECT ${MEMBERSHIP_COLUMNS}
          FROM household h
          JOIN household_member m ON m.household_id = h.id AND m.user_id = $2
+         JOIN app_user u ON u.id = m.user_id AND u.deactivated_at IS NULL
         WHERE h.id = $1`,
       [householdId, userId],
     )) as MembershipRow[];

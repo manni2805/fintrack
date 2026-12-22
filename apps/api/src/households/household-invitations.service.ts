@@ -308,15 +308,15 @@ export class HouseholdInvitationsService {
     if (to !== null && mail !== null && previous !== undefined) {
       await this.deliver(to, renewed.canEdit, token, mail, context, () =>
         // The new link never arrived: the old one works again, unless the invitation changed. It is
-        // the first sender's again only if they are still an admin.
+        // the first sender's again only if they are still an active admin.
         this.undo(householdId, invitationId, userId, true, (manager) =>
           manager.query(
             `UPDATE household_invitation i
                 SET token_hash = $3, expires_at = $4,
                     created_by = COALESCE(
-                      (SELECT m.user_id FROM household_member m
+                      (SELECT m.user_id FROM household_member m JOIN app_user u ON u.id = m.user_id
                         WHERE m.household_id = i.household_id AND m.user_id = $5
-                          AND m.role = 'admin'),
+                          AND m.role = 'admin' AND u.deactivated_at IS NULL),
                       i.created_by)
               WHERE id = $1 AND token_hash = $2 AND accepted_at IS NULL AND revoked_at IS NULL`,
             [

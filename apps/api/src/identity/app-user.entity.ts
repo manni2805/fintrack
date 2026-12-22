@@ -32,6 +32,14 @@ export class AppUser {
   @Column('timestamptz', { nullable: true })
   passwordChangedAt!: Date | null;
 
+  /** Since when the administrator keeps the account from being used, or null (ADR 0030). */
+  @Column('timestamptz', { nullable: true })
+  deactivatedAt!: Date | null;
+
+  /** The last completed sign-in, after the second factor; only the administration shows it. */
+  @Column('timestamptz', { nullable: true })
+  lastSignInAt!: Date | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 }

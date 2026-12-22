@@ -28,6 +28,11 @@ export const ErrorCode = Object.freeze({
    * not reveal whether an account exists.
    */
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  /**
+   * 403: the password is right, but the administrator has deactivated the account (ADR 0030). A wrong
+   * password answers INVALID_CREDENTIALS, so strangers do not learn it.
+   */
+  ACCOUNT_DEACTIVATED: 'ACCOUNT_DEACTIVATED',
   /** `POST /api/setup` after a user exists: the instance is already set up. */
   SETUP_ALREADY_COMPLETED: 'SETUP_ALREADY_COMPLETED',
   /**
@@ -74,6 +79,10 @@ export const ErrorCode = Object.freeze({
   MFA_ALREADY_ENABLED: 'MFA_ALREADY_ENABLED',
   /** Changing a second factor the user does not have. */
   MFA_NOT_ENABLED: 'MFA_NOT_ENABLED',
+  /** The administrator asked for a password link of a deactivated account (ADR 0030). */
+  USER_DEACTIVATED: 'USER_DEACTIVATED',
+  /** The administrator asked for a password link of an account without a password (ADR 0024). */
+  USER_HAS_NO_PASSWORD: 'USER_HAS_NO_PASSWORD',
   /**
    * There is no new authenticator to confirm: none was started, it is older than one hour, or it was
    * confirmed meanwhile.

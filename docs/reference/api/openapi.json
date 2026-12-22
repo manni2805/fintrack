@@ -126,7 +126,7 @@
             }
           },
           "403": {
-            "description": "CSRF_INVALID: wrong origin or missing CSRF token.",
+            "description": "CSRF_INVALID: wrong origin or missing CSRF token. ACCOUNT_DEACTIVATED: the password is right, but the administrator has deactivated the account.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7494,6 +7494,567 @@
           "exemption"
         ]
       }
+    },
+    "/api/admin/users": {
+      "get": {
+        "description": "The active ones first, then in the order they were created. All of them at once: the app searches and sorts, so no name gets into an access log.",
+        "operationId": "list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUserSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every account of the instance",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/users/{userId}": {
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no account has this id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One account",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/users/{userId}/deactivate": {
+      "post": {
+        "description": "Ends every session, pending sign-in and unused reset link, and revokes the open household invitations the person sent. Data and memberships stay. Where nobody active looks after a shared household any more, the longest-standing active member becomes an admin as well. Repeating it changes nothing.",
+        "operationId": "deactivate",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The account is deactivated."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more), or the own account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no account has this id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Keep an account from being used",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/users/{userId}/activate": {
+      "post": {
+        "description": "No session, no link and no invitation comes back, and nobody loses a role in a household. In a shared household that nobody active looks after, the person becomes an admin. Repeating it changes nothing.",
+        "operationId": "activate",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The account is active."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more), or the own account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no account has this id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Let a deactivated account sign in again",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/users/{userId}/sign-out": {
+      "post": {
+        "description": "Ends sign-ins that wait for a code as well. The person can sign in again.",
+        "operationId": "signOut",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The person is signed in nowhere."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more), or the own account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no account has this id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign somebody out on every device",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/users/{userId}/password-reset-link": {
+      "post": {
+        "description": "For 24 hours, to pass on in person or by another channel; it replaces an older one of the administrator. The current password keeps working until then. The person is told in the app and, with SMTP, by mail.",
+        "operationId": "createPasswordLink",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityProofRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPasswordLinkDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED. `currentPassword`: `CURRENT_PASSWORD_INCORRECT`; `code`: `IS_STRING` if the administrator has a second factor and it is missing, `MFA_CODE_INVALID`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: not signed in, or the session ended while the password was checked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more), or the own account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no account has this id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "USER_DEACTIVATED: activate the account first. USER_HAS_NO_PASSWORD: there is none to reset.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many wrong passwords or codes, or too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a one-time link to set a new password",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/users/{userId}/mfa-reset": {
+      "post": {
+        "description": "Removes authenticator and recovery codes and ends every session. The password stays. The person is told in the app and, with SMTP, by mail.",
+        "operationId": "resetSecondFactor",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityProofRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The password alone is enough to sign in."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED. `currentPassword`: `CURRENT_PASSWORD_INCORRECT`; `code`: `IS_STRING` if the administrator has a second factor and it is missing, `MFA_CODE_INVALID`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: not signed in, or the session ended while the password was checked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more), or the own account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no account has this id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA_NOT_ENABLED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many wrong passwords or codes, or too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove the second factor of somebody who lost it",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/users/{userId}/deletion": {
+      "post": {
+        "description": "Cannot be undone, and has the same result as when the person does it (`POST /api/auth/account/deletion`): the private household goes with everything in it, records in shared households stay without a name.",
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityProofRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The account is gone."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED. `currentPassword`: `CURRENT_PASSWORD_INCORRECT`; `code`: `IS_STRING` if the administrator has a second factor and it is missing, `MFA_CODE_INVALID`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: not signed in, or the session ended while the password was checked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more), or the own account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no account has this id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many wrong passwords or codes, or too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete the account of somebody else for good",
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -8507,7 +9068,8 @@
         "properties": {
           "currentPassword": {
             "type": "string",
-            "format": "password"
+            "format": "password",
+            "description": "The password of the signed-in user."
           },
           "code": {
             "type": "string",
@@ -10224,6 +10786,14 @@
           "percent": {
             "type": "integer",
             "description": "exemption80: how much of the order was used, in whole percent rounded down."
+          },
+          "event": {
+            "type": "string",
+            "enum": [
+              "passwordLinkCreated",
+              "secondFactorReset"
+            ],
+            "description": "admin: what the administrator of this instance did with the account of the reader."
           }
         }
       },
@@ -10260,7 +10830,8 @@
           "householdId": {
             "type": "string",
             "format": "uuid",
-            "description": "The household the target is in."
+            "nullable": true,
+            "description": "The household the target is in; `null` exactly for the kind `admin`, which is about the account."
           },
           "kind": {
             "type": "string",
@@ -10271,7 +10842,8 @@
               "goalReached",
               "accountAttention",
               "householdActivity",
-              "exemption80"
+              "exemption80",
+              "admin"
             ]
           },
           "params": {
@@ -11387,6 +11959,157 @@
           "createdAt"
         ]
       },
+      "AdminUserSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "email": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSignInAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The last completed sign-in, after the second factor. `null` if there was none, or none in the audit log when this column was added."
+          },
+          "mfaEnabled": {
+            "type": "boolean",
+            "description": "Whether the account has a confirmed second factor."
+          },
+          "isInstanceAdmin": {
+            "type": "boolean",
+            "description": "The one administrator of this instance."
+          },
+          "deactivated": {
+            "type": "boolean",
+            "description": "The administrator keeps the account from being used."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "createdAt",
+          "lastSignInAt",
+          "mfaEnabled",
+          "isInstanceAdmin",
+          "deactivated"
+        ]
+      },
+      "AdminUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "email": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSignInAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The last completed sign-in, after the second factor. `null` if there was none, or none in the audit log when this column was added."
+          },
+          "mfaEnabled": {
+            "type": "boolean",
+            "description": "Whether the account has a confirmed second factor."
+          },
+          "isInstanceAdmin": {
+            "type": "boolean",
+            "description": "The one administrator of this instance."
+          },
+          "deactivated": {
+            "type": "boolean",
+            "description": "The administrator keeps the account from being used."
+          },
+          "signInMethod": {
+            "type": "string",
+            "enum": [
+              "password"
+            ],
+            "nullable": true,
+            "description": "`null` for an account without a password."
+          },
+          "sessionCount": {
+            "type": "integer",
+            "description": "Signed-in sessions that have not expired."
+          },
+          "householdCount": {
+            "type": "integer",
+            "description": "With the private household; never which ones."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "createdAt",
+          "lastSignInAt",
+          "mfaEnabled",
+          "isInstanceAdmin",
+          "deactivated",
+          "signInMethod",
+          "sessionCount",
+          "householdCount"
+        ]
+      },
+      "IdentityProofRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password",
+            "description": "The password of the signed-in user."
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Needed with a second factor (field error `IS_STRING` if it is missing), ignored without: six digits of the authenticator app or a recovery code."
+          }
+        },
+        "required": [
+          "currentPassword"
+        ]
+      },
+      "AdminPasswordLinkDto": {
+        "type": "object",
+        "properties": {
+          "link": {
+            "type": "string",
+            "description": "`APP_URL/reset-password#token=…`; works once and is only in this answer."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "24 hours from now."
+          }
+        },
+        "required": [
+          "link",
+          "expiresAt"
+        ]
+      },
       "ProblemDetails": {
         "type": "object",
         "required": [
@@ -11422,6 +12145,7 @@
               "BAD_REQUEST",
               "INTERNAL_ERROR",
               "INVALID_CREDENTIALS",
+              "ACCOUNT_DEACTIVATED",
               "SETUP_ALREADY_COMPLETED",
               "REGISTRATION_CLOSED",
               "INVITATION_INVALID",
@@ -11435,6 +12159,8 @@
               "MFA_SIGN_IN_EXPIRED",
               "MFA_ALREADY_ENABLED",
               "MFA_NOT_ENABLED",
+              "USER_DEACTIVATED",
+              "USER_HAS_NO_PASSWORD",
               "MFA_ENROLMENT_EXPIRED",
               "ID_CONFLICT",
               "ACCOUNT_LIMIT_REACHED",

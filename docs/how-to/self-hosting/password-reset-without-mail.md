@@ -27,6 +27,10 @@ The invitation is used up when the account is created. If the command notes that
 
 ## Reset a forgotten password
 
+The administrator can create this link in FinTrack as well, with their own password (and code); the person is then told about it in the app and, with SMTP, by mail. The command below does the same from the server and tells nobody.
+
+Whoever may create such a link and remove a second factor could sign in as that person. FinTrack cannot prevent it, because the operator has the database anyway. It records both.
+
 1. Make sure the request really comes from the account's owner – the link lets whoever has it take over the account.
 2. Create the reset link for the account's e-mail address:
 
@@ -37,7 +41,7 @@ The invitation is used up when the account is created. If the command notes that
 3. The command prints the link, for example `https://fintrack.example.org/reset-password#token=…`. It works **once** and for **24 hours**; creating another link for the same account makes the older one stop working.
 4. Send the link to the person. They choose a new password; afterwards **every** session of the account is signed out, on all devices, and they sign in with the new password.
 
-If the address has no account, the command says so and creates nothing.
+If the address has no account or the account is deactivated, the command says so and creates nothing.
 
 A new password does not remove a second factor. If the person also lost the phone and the recovery codes, see [A user lost the phone](two-factor-sign-in.md#a-user-lost-the-phone).
 

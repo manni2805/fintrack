@@ -120,6 +120,21 @@ describe('NotificationLink', () => {
     });
   });
 
+  it('marks one of the administration as read and stays: it belongs to no household', async () => {
+    await onS18();
+    const opening = link().open(
+      notificationInfo({
+        householdId: null,
+        kind: 'admin',
+        params: { event: 'secondFactorReset' },
+        target: {},
+      }),
+    );
+    await answerRead();
+    await opening;
+    expect(router().url).toBe('/notifications');
+  });
+
   it('opens the household (S13) without a target', async () => {
     await onS18();
     const opening = link().open(notificationInfo({ target: {} }));

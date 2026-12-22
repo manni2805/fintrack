@@ -20,7 +20,7 @@ import type { NotificationDto, NotificationListResponseDto } from './dto/notific
 
 interface NotificationRow extends MembershipRow {
   id: string;
-  household_id: string;
+  household_id: string | null;
   kind: NotificationKind;
   params: NotificationParams;
   target: NotificationTarget;
@@ -43,8 +43,8 @@ const toDto = (row: NotificationRow): NotificationDto => ({
 /**
  * The notifications of the signed-in user (S18). The rights are checked again at read time: a user
  * sees a notification only while they may see its area in its household (ADR 0011, ADR 0026); the
- * join with the membership leaves out every household they left. Another user's notification is
- * like one that does not exist (404).
+ * join with the membership leaves out every household they left. One of the administration has no
+ * household and is always seen. Another user's notification is like one that does not exist (404).
  */
 @Injectable()
 export class NotificationInbox {
@@ -101,12 +101,15 @@ export class NotificationInbox {
       `SELECT n.id, n.household_id, n.kind, n.params, n.target, n.created_at, n.read_at,
               ${MEMBERSHIP_COLUMNS}
          FROM notification n
-         JOIN household h ON h.id = n.household_id
-         JOIN household_member m ON m.household_id = n.household_id AND m.user_id = n.user_id
+         LEFT JOIN household h ON h.id = n.household_id
+         LEFT JOIN household_member m ON m.household_id = n.household_id AND m.user_id = n.user_id
         WHERE n.user_id = $1 AND ($2::uuid IS NULL OR n.id = $2)
+          AND (n.household_id IS NULL OR m.user_id IS NOT NULL)
         ORDER BY n.created_at DESC, n.id DESC`,
       [userId, id ?? null],
     )) as NotificationRow[];
-    return rows.filter((row) => canSeeNotification(membershipOf(row), row.kind));
+    return rows.filter(
+      (row) => row.kind === 'admin' || canSeeNotification(membershipOf(row), row.kind),
+    );
   }
 }

@@ -65,13 +65,16 @@ describe('notificationPreferences (S19)', () => {
   });
 });
 
+/** Every kind but `admin`, which is about the account: it needs no right and is always on. */
+const HOUSEHOLD_KINDS = NOTIFICATION_KINDS.filter((kind) => kind !== 'admin');
+
 describe('isNotificationOn', () => {
   it('reads the switch of plain kinds and of kinds with a lead time', () => {
     const preferences = notificationPreferences({
       rateReminder: { on: false, lead: 1 },
       goalReached: false,
     });
-    expect(NOTIFICATION_KINDS.filter((kind) => isNotificationOn(preferences, kind))).toEqual([
+    expect(HOUSEHOLD_KINDS.filter((kind) => isNotificationOn(preferences, kind))).toEqual([
       'rateExecuted',
       'goalDue',
       'accountAttention',
@@ -96,10 +99,10 @@ describe('canSeeNotification (ADR 0011)', () => {
     ...change,
   });
   const visible = (membership: HouseholdMembership) =>
-    NOTIFICATION_KINDS.filter((kind) => canSeeNotification(membership, kind));
+    HOUSEHOLD_KINDS.filter((kind) => canSeeNotification(membership, kind));
 
   it('shows every kind while every area is shared', () => {
-    expect(visible(member())).toEqual([...NOTIFICATION_KINDS]);
+    expect(visible(member())).toEqual(HOUSEHOLD_KINDS);
   });
 
   it('needs the goals for goals and savings rates, and the rates for savings rates', () => {
@@ -150,7 +153,7 @@ describe('canSeeNotification (ADR 0011)', () => {
       shareRates: false,
       shareBalances: false,
     });
-    expect(visible(admin)).toEqual([...NOTIFICATION_KINDS]);
+    expect(visible(admin)).toEqual(HOUSEHOLD_KINDS);
   });
 });
 

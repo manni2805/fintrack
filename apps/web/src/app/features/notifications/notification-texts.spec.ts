@@ -35,6 +35,27 @@ describe('NotificationTexts', () => {
   it.each<[AppLang, string, NotificationInfo['params'], string, string]>([
     [
       'en',
+      'admin',
+      { event: 'passwordLinkCreated' },
+      'Password link created',
+      'The administrator created a link to reset your password.',
+    ],
+    [
+      'de',
+      'admin',
+      { event: 'secondFactorReset' },
+      'Zweiter Faktor zurückgesetzt',
+      'Der Administrator hat deine Zwei-Faktor-Anmeldung zurückgesetzt. Richte sie in deinem Profil neu ein.',
+    ],
+    [
+      'en',
+      'admin',
+      { event: 'roleReceived' as never },
+      'Notification',
+      'There is something new in your household.',
+    ],
+    [
+      'en',
       'rateReminder',
       { goalName: 'Urlaub', amountCents: 25_000, date: '2026-12-19' },
       'Upcoming savings rate',

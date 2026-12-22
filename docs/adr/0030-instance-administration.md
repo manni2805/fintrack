@@ -44,18 +44,19 @@ Chosen: exactly one administrator as a reference in `instance_settings` (option 
 **Follows**
 
 - The transfer in the app always needs the current password **and** a code. The target must be active and have a second factor. One transaction moves the role, so there is never a moment with two administrators or none. The previous administrator gets a new session; the new one needs none.
-- `make-admin` activates a deactivated account, and both people are notified.
+- After `make-admin` both people are notified.
 
 ### The proof
 
-**Built:** one service (`IdentityProof`) proves that a request comes from the signed-in user, in the order of [ADR 0024](0024-mfa-for-local-sign-in.md): a missing code first, which is not counted; then the password with the shared counters; only then the code, counted. In the transaction of the action, under the lock of the user, it checks the session and the password again and uses up the code. Deleting the own account uses it.
-
-**Follows:** the administrator proves it for four actions:
+**Built:** one service (`IdentityProof`) proves that a request comes from the signed-in user, in the order of [ADR 0024](0024-mfa-for-local-sign-in.md): a missing code first, which is not counted; then the password with the shared counters; only then the code, counted. In the transaction of the action, under the lock of the user, it checks the session and the password again and uses up the code. Deleting the own account and the changes of the own second factor (turn it off, new recovery codes, new authenticator) use it. The administrator proves it for:
 
 - creating a password reset link,
 - removing a second factor,
-- deleting an account,
-- transferring the role.
+- deleting an account, with the same result as when the person deletes it, but with the administrator as the actor in the log.
+
+What can never succeed (the own account, no such account, deactivated, nothing to reset) is answered before the password, so no attempt is counted, and again under the locks. A refused proof is recorded as `admin.proof.failed`, without an actor. The counters are the shared ones: there is no extra limit for the administrator.
+
+**Follows:** the same for transferring the role.
 
 Deactivating, activating, signing somebody out, invitations and the settings of the sign-up need no proof. They can be undone and give nobody access to data.
 
@@ -63,19 +64,30 @@ Deactivating, activating, signing somebody out, invitations and the settings of 
 
 ### Privacy
 
-**Follows**, with every endpoint:
+**Built** with the users of the instance, and to be kept with every endpoint that follows:
 
 - About a person the administrator sees the name, the e-mail address, when the account was created, the last sign-in, the way of signing in, whether a second factor is on, the number of sessions and the number of households. Ids and states the screens need come with it (administrator, deactivated). Nothing else.
-- No answer of the administration has amounts, accounts, savings goals or names of households. A test guards it.
+- No answer of the administration has amounts, accounts, savings goals or names of households. A test guards it (`admin-privacy.spec.ts`): it walks every `GET` below `/api/admin` and fails for a field that is not on its list.
 - Answers of the administration are never kept on the device: `no-store`, and not in the offline cache ([ADR 0028](0028-offline-cache-in-the-app.md)).
 
 ### Deactivation
 
-**Follows**
+**Built**
 
-- `app_user.deactivated_at` is checked at the sign-in and on every session lookup. Deactivating ends all sessions and pending sign-ins and blocks reset links, by mail and by link. Data and memberships stay.
-- The sign-in says that the account is deactivated only after the right password. Otherwise it would tell strangers which accounts exist.
-- If the only active manager of a shared household is deactivated, the longest-standing active member becomes a manager as well. The deactivated one keeps the role. Consequence: that member now sees areas that were hidden from members.
+- `app_user.deactivated_at` is checked at the sign-in, under the lock of the user, and in the query of every session lookup. Deactivating ends all sessions and pending sign-ins and blocks reset links, by mail and by link. It revokes the open household invitations the person sent, because a known link would let them in again with a new account. Data and memberships stay, and savings rates keep booking. Activating brings no session and no link back.
+- The sign-in says that the account is deactivated only after the right password. Otherwise it would tell strangers which accounts exist. The attempt stays counted.
+- `make-admin` activates the account it chooses, because nobody else could.
+- If the only active manager of a shared household is deactivated, the longest-standing active member becomes a manager as well. The deactivated one keeps the role. Consequence: that member now sees areas that were hidden from members. Details: [ADR 0011](0011-household-permissions-and-isolation.md#implementation-deactivated-accounts-2026-12-22).
+- Somebody who is activated becomes a manager of the shared households that have no active one, also through `make-admin`.
+- Nobody else learns that somebody is deactivated, not even the members of a shared household.
+
+### Changes by the administrator
+
+**Built** for every change of another account:
+
+- The own account answers `403` before anything is counted. The profile has these actions for oneself.
+- The guard ran before a password that takes a while. So every change reads the role again in its transaction, under a lock of `instance_settings`, and answers `403` if it has moved.
+- The rows of the administrator and of the person are locked by id, before anything is checked again.
 
 ### The limit of the role
 
@@ -85,7 +97,9 @@ An administrator who creates a reset link for somebody and removes their second 
 - the person gets a notification in the app. Whoever signs in as them could mark it as read, so with SMTP a mail goes to the person as well;
 - the guide for self-hosters says so.
 
-The notifications and the mail **follow** with these actions.
+All of this is **built**. The notification is made in the transaction of the action ([ADR 0026](0026-notifications-in-the-app.md)); the mail is sent after the commit, to the stored address and in the language of the person. It says what happened, when, and whom to talk to, without a link and without the name of the administrator. A mail that fails is logged and changes nothing: without SMTP the notification is all there is.
+
+An account without a password gets no link (`409 USER_HAS_NO_PASSWORD`): the link would give it a first password ([ADR 0024](0024-mfa-for-local-sign-in.md)).
 
 ### The log
 
