@@ -10,6 +10,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Database newer than FinTrack:** no database migration, no new environment variables. From this version on, FinTrack refuses to start on a database that a newer version has migrated, and `migrate` and the admin commands refuse it as well; the log names the unknown migrations. To go back after an update that applied a migration, restore the backup from before it ([guide](docs/how-to/self-hosting/update.md#go-back-to-the-version-before)). Versions before this one do not have the check.
 - **Reading without a connection:** no database migration, no new environment variables. The browser of each user now keeps the data they have opened, for at most 30 days, until they sign out ([ADR 0028](docs/adr/0028-offline-cache-in-the-app.md)). A device that is offline when its session is ended on the server can go on reading that data until it is online again: for a lost device, use its own lock and remote wipe as well. A reverse proxy must answer with `502`, `503` or `504` while FinTrack is not running (the usual behaviour) and still must not cache anything below `/api/`.
 - **Sections of the overview:** no database migration, no new environment variables; the column for the choice exists since the first version. The API only gains fields.
 - **Savings rate filter and the savings rates of a household:** no database migration, no new environment variables. The API only gains an endpoint and two fields.
@@ -135,6 +136,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- The API writes the messages of its start to the log only after it has checked the database schema. If the schema does not fit, the log has one line with the reason for each attempt; if the database does not answer, the messages appear when the API gives up.
 - After a change of the page – tab bar, sidebar, links, Back and Forward – the title of the new page gets the focus, so screen readers say where the user is and Tab goes on from the top of the page; a focus the page sets itself, an open sheet or dialog, and changes of filters only are left alone.
 - Expected `503` answers – the PDF export is busy (`EXPORT_BUSY`) or an invitation mail could not be sent (`MAIL_DELIVERY_FAILED`, whose cause the mail service logs itself) – are logged as a warning `Answered with an expected server error` with status and code, no longer as `Unexpected error` with a stack trace. Alerts on `"level":"error"` now fire only for real faults.
 - A savings rate that runs “Until the goal” says “Ends because the goal is reached” once that is so, instead of announcing a next deposit that would not be booked (S03).

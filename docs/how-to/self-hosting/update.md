@@ -93,7 +93,11 @@ git checkout COMMIT
 docker compose up -d --build
 ```
 
-**If a migration was applied,** the old version does not fit the database any more. FinTrack does not notice this: the old API starts, but it can fail or write wrong data. Restore the backup from before the update as well. **Everything that users entered since that backup is lost.**
+**If a migration was applied,** the old version does not fit the database any more. Restore the backup from before the update as well. **Everything that users entered since that backup is lost.**
+
+If you start the old version without the backup, it refuses to work: `migrate` exits with code 1 and writes nothing, and Compose does not start the API. `docker compose logs --tail 20 migrate` then shows `The database is newer than this version of FinTrack` and the names of the migrations that the old version does not know. The API and its admin commands (`dist/cli.js`) check the same. You can still choose: check out the newer version again and start it, or go on with the steps below. There is no switch to skip the check.
+
+Versions from before this check was added (see "Database newer than FinTrack" in the [changelog](../../../CHANGELOG.md)) do not notice a newer database: they start, and can fail or write wrong data. With them, never leave out the backup.
 
 1. Stop FinTrack, but not the database, and check out the old version:
 
@@ -129,7 +133,7 @@ docker compose up -d --build
    docker compose exec postgres dropdb --username fintrack fintrack_after_update
    ```
 
-Do not use `migrate.js revert` to go back: it deletes the data in the tables that the update added.
+Do not use `migrate.js revert` to go back: in the new version it deletes the data in the tables that the update added, and the old version refuses it.
 
 ## A new major version of PostgreSQL
 

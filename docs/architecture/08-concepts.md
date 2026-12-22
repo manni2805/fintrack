@@ -48,6 +48,10 @@ For a new feature this means:
 
 The API answers `application/problem+json` with a code from `@fintrack/shared` and parameters; the client shows field errors at the field, "Not saved" banners in sheets and toasts for actions outside sheets ([states](../reference/screens/states.md)). A 401 during input opens the re-login dialog (E5).
 
+## Schema and version
+
+The database schema and the code must fit exactly. The API and the admin commands compare the applied migrations with their own list before they do anything else, and refuse a database with pending or unknown migrations; the migration command refuses unknown ones ([ADR 0022](../adr/0022-container-images-and-migrations.md)).
+
 ## Jobs
 
 pg-boss in PostgreSQL runs the daily savings-rate booking (06:00 Europe/Berlin, catching up missed dates), reminders, the "Check balance" check and clean-up of expired sessions and tokens. Jobs are idempotent (unique keys per rate and date). Until pg-boss arrives, the security clean-up (expired sessions, pre-sessions, rate-limit windows) runs at start and then hourly as a timer in the API process; it is enough for the single API instance. The savings-rate booking runs the same way until then ([ADR 0025](../adr/0025-savings-rates-run-in-the-api-process.md)): at start and daily at 06:00 Europe/Berlin, under a PostgreSQL advisory lock so a second API process skips it, each rate in its own transaction under the lock of its household; the unique key (`rate_id`, `booking_date`) keeps a date from being booked twice. The reminders (`rateReminder`, `goalDue`, `accountAttention`) run right after it on the same timer, under an advisory lock of their own, each household in its own transaction; the unique key (user, kind, subject, day) of `notification` keeps a reminder from being made twice ([ADR 0026](../adr/0026-notifications-in-the-app.md)).
