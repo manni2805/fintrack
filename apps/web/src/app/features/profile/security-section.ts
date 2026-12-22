@@ -33,37 +33,41 @@ import { ChangePasswordSheet } from './change-password-sheet';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <pn-list [header]="t('profile.security')">
-        <pn-list-row
-          icon="lock"
-          [title]="t('profile.changePassword')"
-          chevron
-          (click)="changePassword()"
-        />
-        @if (mfaError(); as error) {
-          <pn-banner tone="danger" [action]="{ label: t('common.retry'), onClick: loadMfa }">
-            {{ t(error.key, error.params) }}
-          </pn-banner>
-        } @else {
+      <div class="ft-stack">
+        <pn-list [header]="t('profile.security')">
           <pn-list-row
-            class="ft-mfa-row"
-            icon="check-circle"
-            [title]="t('profile.mfa')"
+            icon="lock"
+            [title]="t('profile.changePassword')"
             chevron
-            (click)="openMfa()"
-          >
-            @if (mfa(); as status) {
-              <span pnValue>{{ t(status.enabled ? 'profile.mfaOn' : 'profile.mfaOff') }}</span>
-            }
-          </pn-list-row>
+            (click)="changePassword()"
+          />
+          @if (mfaError(); as error) {
+            <pn-banner tone="danger" [action]="{ label: t('common.retry'), onClick: loadMfa }">
+              {{ t(error.key, error.params) }}
+            </pn-banner>
+          } @else {
+            <pn-list-row
+              class="ft-mfa-row"
+              icon="check-circle"
+              [title]="t('profile.mfa')"
+              chevron
+              (click)="openMfa()"
+            >
+              @if (mfa(); as status) {
+                <span pnValue>{{ t(status.enabled ? 'profile.mfaOn' : 'profile.mfaOff') }}</span>
+              }
+            </pn-list-row>
+          }
+        </pn-list>
+        @if (mfa(); as status) {
+          @if (fewCodes(status)) {
+            <pn-banner tone="warning">
+              {{ t('mfa.manage.fewCodes', { n: status.recoveryCodesLeft }) }}
+            </pn-banner>
+          }
         }
-      </pn-list>
+      </div>
       @if (mfa(); as status) {
-        @if (fewCodes(status)) {
-          <pn-banner tone="warning">
-            {{ t('mfa.manage.fewCodes', { n: status.recoveryCodesLeft }) }}
-          </pn-banner>
-        }
         <ft-mfa-set-up-sheet [(open)]="setUpOpen" (changed)="changedMfa()" />
         <ft-mfa-manage-sheet [(open)]="manageOpen" [status]="status" (changed)="changedMfa()" />
       }

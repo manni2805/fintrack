@@ -45,6 +45,7 @@ import { CLOCK } from '../../core/clock';
 import { WIDE_LAYOUT_QUERY } from '../../core/layout/wide-layout';
 import { SessionService } from '../../core/auth/session.service';
 import { routes } from '../../app.routes';
+import { NotificationHistory } from '../notifications/notification-history';
 
 const URL = `/api/accounts/${SAVINGS_ID}`;
 
@@ -96,16 +97,18 @@ describe('S07 account', () => {
     expect(root.querySelector('button[aria-label="Back"]')).not.toBeNull();
   });
 
-  it('leads Back to the page that opened it with its address (S18)', async () => {
-    const { root, refresh } = await openAccount(accountInfo());
+  it('leads Back to the notifications when one of them opened it (S18)', async () => {
+    const { root, refresh } = await openSignedIn('/notifications');
     const router = TestBed.inject(Router);
-    await router.navigateByUrl(router.url, {
-      state: { accountsUrl: '/settings' },
-      onSameUrlNavigation: 'reload',
-    });
+    await TestBed.inject(NotificationHistory).openAccount(accountInfo().id);
+    await refresh();
+    http().expectOne(`/api/accounts/${accountInfo().id}`).flush(accountInfo());
+    await settle();
+    answerAccountParts(accountInfo());
+    await refresh();
     root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
     await refresh();
-    expect(router.url).toBe('/settings');
+    expect(router.url).toBe('/notifications');
   });
 
   it('opens the tooltip of “More actions” into the window', async () => {

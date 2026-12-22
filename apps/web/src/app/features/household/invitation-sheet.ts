@@ -27,6 +27,8 @@ import { InvitationLink } from './invitation-link';
 export interface InvitationSheetData {
   household: HouseholdDetail;
   invitation: HouseholdInvitationInfo;
+  /** Whether somebody without an account may create one with it; `null` while unknown. */
+  signupAllowed: boolean | null;
 }
 
 let nextId = 0;
@@ -57,7 +59,11 @@ let nextId = 0;
   template: `
     <ng-container *transloco="let t">
       @if (link(); as renewed) {
-        <ft-invitation-link [link]="renewed" (done)="ref.close(true)" />
+        <ft-invitation-link
+          [link]="renewed"
+          [signupAllowed]="signupAllowed"
+          (done)="ref.close(true)"
+        />
       } @else {
         <div class="ft-form">
           <div class="ft-invitation-head">
@@ -146,6 +152,7 @@ export class InvitationSheet {
   protected readonly offlineId = `ft-invitation-offline-${++nextId}`;
 
   protected readonly invitation = this.data.invitation;
+  protected readonly signupAllowed = this.data.signupAllowed;
   protected readonly link = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);

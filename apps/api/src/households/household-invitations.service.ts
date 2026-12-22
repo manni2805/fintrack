@@ -159,7 +159,7 @@ export class HouseholdInvitationsService {
     householdId: string,
     page: number,
     pageSize: number,
-  ): Promise<HouseholdInvitationPageDto> {
+  ): Promise<Omit<HouseholdInvitationPageDto, 'signupAllowed'>> {
     const now = this.clock.now();
     const [count] = (await this.dataSource.query(
       'SELECT count(*)::int AS total FROM household_invitation WHERE household_id = $1',

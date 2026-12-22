@@ -1,4 +1,3 @@
-import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type { NotificationInfo } from '@fintrack/shared';
@@ -27,11 +26,6 @@ import { NotificationsService } from '../../core/notifications/notifications.ser
 import { LanguageService } from '../../i18n/language.service';
 import { NotificationLink } from './notification-link';
 import { NotificationTexts } from './notification-texts';
-
-/** Where S18 was opened from; its Back leads there. */
-export interface NotificationsPageState {
-  from?: string;
-}
 
 /** A row of S18. */
 interface Row {
@@ -171,7 +165,6 @@ export class NotificationsPage {
   private readonly toast = inject(PnToast);
   private readonly focus = inject(PageFocus);
   private readonly router = inject(Router);
-  private readonly location = inject(Location);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly language = inject(LanguageService);
   private marking = false;
@@ -218,9 +211,6 @@ export class NotificationsPage {
 
   constructor() {
     readAgain(() => void this.load());
-    // Back leads to the page that opened S18, also after the way to a target and back.
-    const { from } = (this.location.getState() ?? {}) as NotificationsPageState;
-    if (from) this.link.returnTo = from;
     void this.load();
   }
 

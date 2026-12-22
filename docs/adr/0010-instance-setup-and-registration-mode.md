@@ -66,6 +66,12 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 - `POST /api/invitations/preview` reports `kind: household` with the household's name, the inviter's name and the permission, and `signupAllowed` per the table above; `POST /api/invitations/accept` lets a signed-in user join.
 - Household invitations by e-mail need SMTP: without it they are refused (`400`, field error `email: MAIL_DISABLED`); links work without mail. With SMTP (2026-12-12) the invitation is bound to the address and its link is only mailed ([ADR 0001](0001-optional-smtp-mail.md#implementation-notes-2026-12-12-mail-slice)).
 
+### Addition: telling the inviting manager (2026-12-22)
+
+- With the defaults a household invitation does not let a person without an account sign up, and the manager who invites them learned it only when the person was stuck. `GET /api/households/:hid/invitations` therefore carries `signupAllowed`: whether somebody without an account may create one with a household invitation. The sign-up, the preview and this field ask the same function (`householdInviteAllowsSignup`), so they cannot differ.
+- Only this yes/no is given, not the two settings, and only to household admins. It stays out of the public `GET /api/config`: there a signed-out visitor sees the registration mode but not `household_invite_signup`, and would learn that a household link is a way in. For household admins it is nothing new, because they can preview a link of their own.
+- The web app shows a hint in B20 and next to a finished link when the value is `false`. A missing value shows no hint and never blocks the invitation; the server decides at the sign-up.
+
 ### Consequences
 
 - Good: zero-friction setup in a home lab; the default `invite` keeps an instance reachable from the internet closed to strangers.

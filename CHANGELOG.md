@@ -48,6 +48,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- “Invite person” says when an invitation to a household is not enough (ADR 0010, B20, B21): with the default settings a person without an account needs an invitation to FinTrack itself first. The sentence stands in the sheet before the invitation is made and next to the finished link; the administrator reads how to do it. `GET /api/households/:hid/invitations` has the new field `signupAllowed` for it, only for managers.
 - Own bank logos, API (ADR 0011, ADR 0029, S17, B27): admins of a household can upload a logo for each bank of the catalogue and remove it, and every member can see it. PNG, JPEG and WebP of at most 2 MB and 4096 × 4096 pixels, recognised by their content; the API draws them anew as a PNG of 128 × 128 pixels without metadata and does not keep the file.
 - Own bank logos in the app (S17, B27): “Settings → Banks & logos” lists all banks with the logo of the household or their initials; managers upload, replace and remove logos there. The logos are shown in the list of accounts, in the details of an account and on the tax exemption. Offline the initials are shown.
 - Guides for users: [your first savings goal](docs/tutorials/getting-started.md) step by step, [share a household](docs/how-to/share-a-household.md) and [manage tax exemption orders](docs/how-to/manage-tax-exemption.md). [Four pages](docs/explanation/README.md) explain why FinTrack works this way: tax exemption, households and sharing, offline use and a lost device, and the security of an instance.
@@ -157,6 +158,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - The API waits at most 10 seconds for a database connection from its pool of 10 (before: forever); a request that cannot get one answers `500` instead of hanging, and connecting to PostgreSQL gives up after 10 seconds too.
 - The web app's password rules use the limits and the character count (NFC code points) of `packages/shared`, as the API does.
 - Commits are small and focused: one concern each, about 400 changed lines at most without translation files, the lockfile and generated files (`CLAUDE.md` rule 2, `CONTRIBUTING.md`); the `prepare-commit` and `delegate-task` skills and the PR reviewer check it.
+- Node.js 26.14.0 → 26.15.0 (`.nvmrc`, `engines`, the `api` and `web` images), a security release of Node.js. Developers switch with `nvm install 26.15.0` and `nvm use 26.15.0`; with nvm-windows also `npm install -g pnpm@12.23.0`.
 - Node.js 26.13.1 → 26.14.0 (`.nvmrc`, `engines`, the `api` and `web` build images) and the `web` image from nginx 1.30.6 (stable) to 1.31.7 (mainline, see ADR 0022). Developers switch with `nvm install 26.14.0` and `nvm use 26.14.0`.
 - ADRs 0003 and 0013, S16: the appearance script that runs before the body renders is an inline script hashed by `autoCsp`, not an external file (`autoCsp` loads external scripts dynamically, so they would not block rendering). The palette values are Pane's `standard` / `soft` (data model, ADR 0003).
 
@@ -168,6 +170,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- **Profile:** the warning about few recovery codes no longer touches the list above it, and “Last used today” is written with a small letter in the list of active sessions.
 - Signing out without a connection failed in the installed app, because its service worker answers `504` then; the session now ends on the device as the dialog says.
 - The question before deleting a transaction (S05) says that the cycle before goes on also when that cycle had more than one withdrawal, and exactly for the payout that completed it.
 - Editing a savings rate (B07) no longer announces deposits that are not booked when the dates of the rate had been changed before.
@@ -200,6 +203,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - The development guide quotes the current commitlint rule for Dependabot headers (`[Bb]ump`).
 - Toasts from 840 px: next to the sidebar they keep Pane's distance from the bottom edge instead of the extra room for the tab bar, which only exists below 840 px.
 - Web app: an answer that arrives after the session has ended (sign-out, another user signed in) is dropped. Before, it could show the signed-out user again, or the next user of the same browser the households, profile or accounts of the previous one until the page was read again.
+- Back after a detour over the notifications: the page the bell was on still knows where it was opened from. A savings goal leads back to “Reached” (S02) and a transaction to its list with the filters (S04, S08), instead of the active goals and the savings goal.
 
 ### Security
 
