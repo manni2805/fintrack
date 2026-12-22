@@ -26,12 +26,12 @@ One exemption order with its usages.
 
 ## Rules
 
-- Used > order is possible (the bank credited more) and is shown as an overrun (`pn-badge tone="danger"` next to the full bar, as `ProgressBar.md` describes).
+- The usages of an order never exceed it: B13 and B14 refuse more (`422 EXEMPTION_ORDER_EXCEEDED`), and B12 refuses an amount below them (`422 EXEMPTION_ORDER_BELOW_USAGE`). There is no overrun to show.
 - Header shows the holder (person or couple) of the order’s exemption year.
 
 ## Data
 
-- `GET /api/exemption-orders/:id` (with usages)
+- `GET /api/exemption-orders/:id` (with its used sum), `GET /api/exemption-years/:id/usages?orderId=`
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 

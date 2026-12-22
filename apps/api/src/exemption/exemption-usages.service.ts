@@ -21,6 +21,7 @@ import type {
   ExemptionUsageListQueryDto,
   ExemptionUsagePageDto,
 } from './dto/usage.dto.js';
+import { ExemptionReading } from './exemption-reading.service.js';
 import { ExemptionYearsService } from './exemption-years.service.js';
 
 interface UsageRow {
@@ -47,6 +48,12 @@ const usageDto = (row: UsageRow): ExemptionUsageDto => ({
   accountId: row.account_id,
   createdAt: row.created_at.toISOString(),
 });
+
+/**
+ * A usage as a reader through a share sees it: the account is one of a private household they have
+ * no access to, so they do not learn that there is one (ADR 0011, exception).
+ */
+const forReader = (usage: ExemptionUsageDto): ExemptionUsageDto => ({ ...usage, accountId: null });
 
 /** What a usage is about: its order with the tax year of the order's year. */
 export interface UsageOrder {
@@ -78,6 +85,7 @@ export class ExemptionUsagesService {
     private readonly dataSource: DataSource,
     private readonly records: RecordAccess,
     private readonly years: ExemptionYearsService,
+    private readonly reading: ExemptionReading,
     private readonly notifications: NotificationsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -87,11 +95,20 @@ export class ExemptionUsagesService {
    * of all pages. The filters combine with AND, the values of one filter with OR; an order that is
    * not one of the year answers 404, like a path.
    */
-  async list(
+  list(year: RecordContext, filter: ExemptionUsageListQueryDto): Promise<ExemptionUsagePageDto> {
+    return this.reading.ofRecord(year, async (_, manager, current) => {
+      const page = await this.page(manager, current, filter);
+      return current.sharedInto === undefined
+        ? page
+        : { ...page, items: page.items.map(forReader) };
+    });
+  }
+
+  private async page(
+    manager: EntityManager,
     { householdId, recordId: yearId }: RecordContext,
     filter: ExemptionUsageListQueryDto,
   ): Promise<ExemptionUsagePageDto> {
-    const manager = this.dataSource.manager;
     const orderIds = [...new Set((filter.orderId ?? []).map((id) => id.toLowerCase()))];
     if (orderIds.length > 0) {
       const [known] = (await manager.query(
@@ -135,8 +152,14 @@ export class ExemptionUsagesService {
   }
 
   /** One usage; 404 if it was deleted since the guard found it. */
-  read({ householdId, recordId }: RecordContext): Promise<ExemptionUsageDto> {
-    return this.requireUsage(this.dataSource.manager, householdId, recordId);
+  read(record: RecordContext): Promise<ExemptionUsageDto> {
+    return this.reading.ofRecord(
+      record,
+      async (_, manager, { householdId, recordId, sharedInto }) => {
+        const usage = await this.requireUsage(manager, householdId, recordId);
+        return sharedInto === undefined ? usage : forReader(usage);
+      },
+    );
   }
 
   /**

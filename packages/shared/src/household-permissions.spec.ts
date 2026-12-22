@@ -77,6 +77,7 @@ describe('household permission policy (ADR 0011)', () => {
     ['balances.set', 'allow', 'allow', 'forbid'],
     ['exemption.read', 'allow', 'allow', 'allow'],
     ['exemption.write', 'hide', 'hide', 'hide'],
+    ['exemption.share', 'allow', 'allow', 'allow'],
   ];
 
   it('covers every action in the matrix test', () => {
@@ -132,6 +133,12 @@ describe('household permission policy (ADR 0011)', () => {
       }
     });
 
+    it('shareExemption off still lets a member share: the data appears once it is on (B33)', () => {
+      for (const membership of [admin, editor, viewer]) {
+        expect(decide({ ...membership, shareExemption: false }, 'exemption.share')).toBe('allow');
+      }
+    });
+
     it('does not touch the household itself, its members or invitations', () => {
       const switchedOff = { ...admin, ...nothingShared };
       for (const action of [
@@ -172,6 +179,10 @@ describe('household permission policy (ADR 0011)', () => {
     ] as const)('forbids %s: it cannot be shared, dissolved or left', (action) => {
       expect(decide(privateHousehold, action)).toBe('forbid');
     });
+  });
+
+  it('hides sharing into a private household', () => {
+    expect(decide(privateHousehold, 'exemption.share')).toBe('hide');
   });
 
   describe('helpers', () => {

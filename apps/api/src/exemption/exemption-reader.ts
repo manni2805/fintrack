@@ -80,25 +80,50 @@ export const orderDto = (row: OrderRow): ExemptionOrderDto => ({
   createdAt: row.created_at.toISOString(),
 });
 
+/** A holder that is read through a share, with the household that owns it (ADR 0011, exception). */
+export interface SharedHolder {
+  id: string;
+  householdId: string;
+  /** The managing user's name; `undefined` when they read their own holder. */
+  sharedByName: string | undefined;
+}
+
 /**
- * Reads the exemption data of one household for the responses (S09). Every query is scoped by
- * the household; the caller has checked the access.
+ * Reads exemption data for the responses (S09). Every query is scoped by the owning household, and
+ * for a read through a share also by the holders shared; the caller has checked the access.
  */
 export class ExemptionReader {
   private names?: Map<string, string>;
+  /** The owning households: one, or those of the shared holders. */
+  private readonly householdIds: string[];
+  /** `null`: every holder of the household. */
+  private readonly shared: ReadonlyMap<string, SharedHolder> | null;
 
+  /** `scope` is the owning household itself, or the holders that are shared. */
   constructor(
     private readonly manager: EntityManager,
-    private readonly householdId: string,
-  ) {}
+    scope: string | readonly SharedHolder[],
+  ) {
+    if (typeof scope === 'string') {
+      this.householdIds = [scope];
+      this.shared = null;
+    } else {
+      this.householdIds = [...new Set(scope.map((holder) => holder.householdId))];
+      this.shared = new Map(scope.map((holder) => [holder.id, holder]));
+    }
+  }
+
+  private get holderIds(): string[] | null {
+    return this.shared === null ? null : [...this.shared.keys()];
+  }
 
   /** The holders, oldest first, with the names of their persons. */
-  async holders(holderId?: string): Promise<ExemptionHolderDto[]> {
+  async holders(): Promise<ExemptionHolderDto[]> {
     const rows = (await this.manager.query(
       `SELECT id, household_id, person_id, partner_person_id FROM exemption_holder
-        WHERE household_id = $1 AND ($2::uuid IS NULL OR id = $2::uuid)
+        WHERE household_id = ANY($1::uuid[]) AND ($2::uuid[] IS NULL OR id = ANY($2::uuid[]))
         ORDER BY created_at, id`,
-      [this.householdId, holderId ?? null],
+      [this.householdIds, this.holderIds],
     )) as HolderRow[];
     const names = await this.personNames();
     return rows.map((row) => {
@@ -108,6 +133,7 @@ export class ExemptionReader {
         householdId: row.household_id,
         assessment: row.partner_person_id === null ? 'single' : 'joint',
         persons: ids.map((id) => ({ id, name: names.get(id) ?? '' })),
+        sharedByName: this.shared?.get(row.id)?.sharedByName,
       };
     });
   }
@@ -122,12 +148,13 @@ export class ExemptionReader {
          FROM exemption_year y
          LEFT JOIN exemption_order o
            ON o.household_id = y.household_id AND o.exemption_year_id = y.id
-        WHERE y.household_id = $1
+        WHERE y.household_id = ANY($1::uuid[])
+          AND ($4::uuid[] IS NULL OR y.holder_id = ANY($4::uuid[]))
           AND ($2::int IS NULL OR y.tax_year = $2::int)
           AND ($3::uuid IS NULL OR y.id = $3::uuid)
         GROUP BY y.id
         ORDER BY y.tax_year, y.created_at, y.id`,
-      [this.householdId, filter.taxYear ?? null, filter.id ?? null],
+      [this.householdIds, filter.taxYear ?? null, filter.id ?? null, this.holderIds],
     )) as YearRow[];
     if (rows.length === 0) return [];
     const holders = new Map((await this.holders()).map((holder) => [holder.id, holder]));
@@ -163,10 +190,10 @@ export class ExemptionReader {
       `SELECT o.id, o.household_id, o.exemption_year_id, o.bank_key, o.bank_name, o.amount_cents,
               ${USED_CENTS} AS used_cents, o.created_at
          FROM exemption_order o
-        WHERE o.household_id = $1 AND o.exemption_year_id = $2
+        WHERE o.household_id = ANY($1::uuid[]) AND o.exemption_year_id = $2
           AND ($3::uuid IS NULL OR o.id = $3::uuid)
         ORDER BY o.created_at, o.id`,
-      [this.householdId, yearId, orderId ?? null],
+      [this.householdIds, yearId, orderId ?? null],
     )) as OrderRow[];
     return rows.map(orderDto);
   }
@@ -177,8 +204,8 @@ export class ExemptionReader {
       const rows = (await this.manager.query(
         `SELECT p.id, coalesce(p.display_name, u.name, '') AS name
            FROM person p LEFT JOIN app_user u ON u.id = p.user_id
-          WHERE p.household_id = $1`,
-        [this.householdId],
+          WHERE p.household_id = ANY($1::uuid[])`,
+        [this.householdIds],
       )) as { id: string; name: string }[];
       this.names = new Map(rows.map((row) => [row.id, row.name]));
     }

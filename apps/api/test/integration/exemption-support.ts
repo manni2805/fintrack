@@ -135,6 +135,34 @@ export class ExemptionTestApp {
     return response.body.id as string;
   }
 
+  /** The holder of a year. */
+  async holderOf(yearId: string): Promise<string> {
+    const [row] = (await this.dataSource.query(
+      'SELECT holder_id FROM exemption_year WHERE id = $1',
+      [yearId],
+    )) as { holder_id: string }[];
+    if (row === undefined) throw new Error('no such year');
+    return row.holder_id;
+  }
+
+  /** Shares a holder into a household through the API. */
+  async share(holderId: string, householdId = this.sharedHouseholdId): Promise<void> {
+    const response = await this.send(
+      'manager',
+      'put',
+      `/exemption-holders/${holderId}/shares/${householdId}`,
+    );
+    if (response.status !== 204) throw new Error(`not shared: ${response.status}`);
+  }
+
+  /** Every share there is, as `[household, holder, who shared it]`. */
+  async storedShares(): Promise<[string, string, string | null][]> {
+    const rows = (await this.dataSource.query(
+      'SELECT household_id, holder_id, shared_by FROM exemption_share ORDER BY created_at, household_id',
+    )) as { household_id: string; holder_id: string; shared_by: string | null }[];
+    return rows.map((row) => [row.household_id, row.holder_id, row.shared_by]);
+  }
+
   /** Removes every exemption record (usages first: they keep their orders). */
   async clearExemption(): Promise<void> {
     await this.dataSource.query('DELETE FROM exemption_usage');

@@ -16,6 +16,7 @@ import { ApiException, fieldError } from '../http/api-exception.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import type { ExemptionOrderDto } from './dto/exemption.dto.js';
 import { ExemptionReader, allowanceOf, readAllowances } from './exemption-reader.js';
+import { ExemptionReading } from './exemption-reading.service.js';
 import { ExemptionYearsService, exemptionWriteError } from './exemption-years.service.js';
 
 type Bank = Pick<ExemptionOrderDto, 'bankKey' | 'bankName'>;
@@ -42,13 +43,16 @@ export class ExemptionOrdersService {
     private readonly dataSource: DataSource,
     private readonly records: RecordAccess,
     private readonly years: ExemptionYearsService,
+    private readonly reading: ExemptionReading,
     private readonly notifications: NotificationsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   /** One order; 404 if it was deleted since the guard found it. */
-  async read({ householdId, recordId }: RecordContext): Promise<ExemptionOrderDto> {
-    return this.requireOrder(this.dataSource.manager, householdId, recordId);
+  read(record: RecordContext): Promise<ExemptionOrderDto> {
+    return this.reading.ofRecord(record, (_, manager, { householdId, recordId }) =>
+      this.requireOrder(manager, householdId, recordId),
+    );
   }
 
   /**

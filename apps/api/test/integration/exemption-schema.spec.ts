@@ -12,6 +12,7 @@ const TABLES = [
   'exemption_year_person',
   'exemption_order',
   'exemption_usage',
+  'exemption_share',
 ] as const;
 
 /** The tables of the tax exemption (data model: tax exemption (E2)) and the rules of the database. */
@@ -146,6 +147,16 @@ describe('tax exemption schema', () => {
     );
     return id;
   };
+  const insertShare = (householdId: string, holderId: string, sharedBy: string | null = null) =>
+    dataSource.query(
+      `INSERT INTO exemption_share (household_id, holder_id, shared_by, created_at)
+       VALUES ($1, $2, $3, now())`,
+      [householdId, holderId, sharedBy],
+    );
+  const sharesOf = (holderId: string): Promise<unknown[]> =>
+    dataSource.query('SELECT household_id, shared_by FROM exemption_share WHERE holder_id = $1', [
+      holderId,
+    ]);
   /** A household with one person, its single holder and a year of 2026. */
   const singleYear = async () => {
     const householdId = await insertHousehold();
@@ -219,6 +230,12 @@ describe('tax exemption schema', () => {
         'created_at timestamp with time zone',
         'deleted_at timestamp with time zone null',
       ],
+      exemption_share: [
+        'household_id uuid',
+        'holder_id uuid',
+        'shared_by uuid null',
+        'created_at timestamp with time zone',
+      ],
     });
   });
 
@@ -251,6 +268,9 @@ describe('tax exemption schema', () => {
       'fk_exemption_holder_person_id',
       'fk_exemption_order_exemption_year_id',
       'fk_exemption_order_household_id',
+      'fk_exemption_share_holder_id',
+      'fk_exemption_share_household_id',
+      'fk_exemption_share_shared_by',
       'fk_exemption_usage_account_id',
       'fk_exemption_usage_created_by',
       'fk_exemption_usage_household_id',
@@ -267,6 +287,7 @@ describe('tax exemption schema', () => {
       'ix_exemption_holder_household_id_partner_person_id',
       'ix_exemption_holder_household_id_person_id',
       'ix_exemption_order_household_id_exemption_year_id',
+      'ix_exemption_share_holder_id',
       'ix_exemption_usage_created_by',
       'ix_exemption_usage_deleted_at',
       'ix_exemption_usage_household_id_account_id',
@@ -279,6 +300,7 @@ describe('tax exemption schema', () => {
       'pk_exemption_allowance',
       'pk_exemption_holder',
       'pk_exemption_order',
+      'pk_exemption_share',
       'pk_exemption_usage',
       'pk_exemption_year',
       'pk_exemption_year_person',
@@ -550,6 +572,54 @@ describe('tax exemption schema', () => {
           [usage],
         ),
       ).toEqual([{ household_id: householdId, order_id: order, account_id: null }]);
+    });
+  });
+
+  describe('shares', () => {
+    it('shares a holder once per household, the one reference across households', async () => {
+      const { holderId } = await singleYear();
+      const other = await insertHousehold();
+      await insertShare(other, holderId);
+      await expect(insertShare(other, holderId)).rejects.toThrow(/pk_exemption_share/);
+      await insertShare(await insertHousehold(), holderId);
+      expect(await sharesOf(holderId)).toHaveLength(2);
+      await expect(insertShare(other, randomUUID())).rejects.toThrow(
+        /fk_exemption_share_holder_id/,
+      );
+      await expect(insertShare(randomUUID(), holderId)).rejects.toThrow(
+        /fk_exemption_share_household_id/,
+      );
+    });
+
+    it('goes with the household it is shared into, and the holder stays', async () => {
+      const { holderId } = await singleYear();
+      const other = await insertHousehold();
+      await insertShare(other, holderId);
+      await dataSource.query('DELETE FROM household WHERE id = $1', [other]);
+      expect(await sharesOf(holderId)).toEqual([]);
+      expect(
+        await dataSource.query('SELECT 1 FROM exemption_holder WHERE id = $1', [holderId]),
+      ).toHaveLength(1);
+    });
+
+    it('goes with the holder and with the owning household', async () => {
+      const other = await insertHousehold();
+      const [first, second] = [await singleYear(), await singleYear()];
+      await insertShare(other, first.holderId);
+      await insertShare(other, second.holderId);
+      await dataSource.query('DELETE FROM exemption_holder WHERE id = $1', [first.holderId]);
+      await dataSource.query('DELETE FROM household WHERE id = $1', [second.householdId]);
+      expect(await sharesOf(first.holderId)).toEqual([]);
+      expect(await sharesOf(second.holderId)).toEqual([]);
+    });
+
+    it('forgets who shared it when that user goes', async () => {
+      const { holderId } = await singleYear();
+      const other = await insertHousehold();
+      const userId = await insertUser();
+      await insertShare(other, holderId, userId);
+      await dataSource.query('DELETE FROM app_user WHERE id = $1', [userId]);
+      expect(await sharesOf(holderId)).toEqual([{ household_id: other, shared_by: null }]);
     });
   });
 

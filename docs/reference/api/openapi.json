@@ -5159,7 +5159,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (persons and banks are never shared, and changes are made only there).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5249,7 +5249,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (persons and banks are never shared, and changes are made only there).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5431,7 +5431,7 @@
     },
     "/api/households/{hid}/exemption-holders": {
       "get": {
-        "description": "Holders are created with the years. Persons without a holder are in `GET …/persons`.",
+        "description": "In the own private household all of them, in a shared household those shared into it. Holders are created with the years. Persons without a holder are in `GET …/persons`.",
         "operationId": "listHolders",
         "parameters": [
           {
@@ -5468,7 +5468,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is a shared household whose `shareExemption` is off (also for its admins).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5478,7 +5478,7 @@
             }
           }
         },
-        "summary": "The holders of the household: one person or a couple, oldest first",
+        "summary": "The holders visible in the household: one person or a couple, oldest first",
         "tags": [
           "exemption"
         ]
@@ -5520,7 +5520,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (persons and banks are never shared, and changes are made only there).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5538,7 +5538,7 @@
     },
     "/api/households/{hid}/exemption-years": {
       "get": {
-        "description": "By tax year, then age. Not paged.",
+        "description": "By tax year, then age. Not paged. In a shared household the years of the holders shared into it.",
         "operationId": "listYears",
         "parameters": [
           {
@@ -5596,7 +5596,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is a shared household whose `shareExemption` is off (also for its admins).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5686,7 +5686,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (exemption data lives there; reading it through a shared household comes later).",
+            "description": "NOT_FOUND: no such household, the user is not a member, or it is not their private household (persons and banks are never shared, and changes are made only there).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5757,7 +5757,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption year, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption year, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5837,7 +5837,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption year, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption year, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5910,7 +5910,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption year, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption year, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6012,7 +6012,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption year, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption year, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6104,7 +6104,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption year, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption year, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6322,7 +6322,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption order, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption order, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6402,7 +6402,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption order, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption order, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6475,7 +6475,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption order, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption order, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6577,7 +6577,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such exemption order, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such exemption order, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6648,7 +6648,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such usage, a deleted one, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such usage, a deleted one, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6728,7 +6728,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such usage, a deleted one, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such usage, a deleted one, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6791,7 +6791,7 @@
             }
           },
           "404": {
-            "description": "NOT_FOUND: no such usage, a deleted one, or one of another household (never 403).",
+            "description": "NOT_FOUND: no such usage, a deleted one, or one the user cannot read (never 403); a change by anyone but the managing user.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6874,6 +6874,192 @@
           }
         },
         "summary": "Undo the delete of a usage within 10 minutes",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
+    "/api/exemption-holders/{id}/shares": {
+      "get": {
+        "description": "Also those whose `shareExemption` is off: the data appears there once it is on.",
+        "operationId": "listShares",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The holder.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExemptionShareDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such holder, or the user does not manage it (also if they can read it through a shared household).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The shared households the holder is shared into, oldest share first",
+        "tags": [
+          "exemption"
+        ]
+      }
+    },
+    "/api/exemption-holders/{id}/shares/{hid}": {
+      "put": {
+        "description": "Idempotent, without a body. Also while `shareExemption` of the household is off. The share ends with the membership of the user.",
+        "operationId": "createShare",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The holder.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "description": "The shared household.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such holder or household, a holder the user does not manage, a private household, or one the user is not a member of. The answer is the same for all of them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Show the holder in a shared household, read-only",
+        "tags": [
+          "exemption"
+        ]
+      },
+      "delete": {
+        "description": "Also 204 if it was not shared.",
+        "operationId": "deleteShare",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The holder.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "description": "The shared household.",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such holder or household, a holder the user does not manage, a private household, or one the user is not a member of. The answer is the same for all of them.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "No longer show the holder in a shared household",
         "tags": [
           "exemption"
         ]
@@ -9776,6 +9962,10 @@
             "items": {
               "$ref": "#/components/schemas/ExemptionHolderPersonDto"
             }
+          },
+          "sharedByName": {
+            "type": "string",
+            "description": "Who shares the holder: the name of the managing user, only for the other members of a household it is shared into (“Shared by …”). Missing for the managing user."
           }
         },
         "required": [
@@ -10131,7 +10321,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "The account the money came to; `null` once that account is deleted."
+            "description": "The account the money came to; `null` once that account is deleted, and always for somebody who reads the usage through a shared household."
           },
           "createdAt": {
             "type": "string",
@@ -10304,6 +10494,24 @@
             "description": "An account of the same household (ACCOUNT_UNKNOWN); `null` removes it."
           }
         }
+      },
+      "ExemptionShareDto": {
+        "type": "object",
+        "properties": {
+          "householdId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A shared household of the user; its name and switch are in `GET /api/households`."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "householdId",
+          "createdAt"
+        ]
       },
       "ProblemDetails": {
         "type": "object",
