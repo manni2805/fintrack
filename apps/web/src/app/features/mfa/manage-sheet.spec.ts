@@ -24,6 +24,7 @@ import {
   typeInto,
 } from '../../../testing/test-app';
 import { SessionService } from '../../core/auth/session.service';
+import { FINTRACK_ICONS, provideFinTrackIcons } from '../../core/icons/fintrack-icons';
 import { MfaManageSheet } from './manage-sheet';
 
 const CODES = '/api/me/mfa/recovery-codes';
@@ -45,9 +46,13 @@ class Host {
   changes = 0;
 }
 
+/** The path of a row's icon. */
+const iconOf = (row: HTMLElement) =>
+  row.querySelector('.pn-row-icon path')?.getAttribute('d') ?? undefined;
+
 describe('B30 two-factor sign-in', () => {
   let app: ReturnType<typeof setUpStepTest>;
-  beforeEach(() => (app = setUpStepTest()));
+  beforeEach(() => (app = setUpStepTest([provideFinTrackIcons()])));
   afterEach(() => {
     http().verify();
     vi.unstubAllGlobals();
@@ -84,20 +89,33 @@ describe('B30 two-factor sign-in', () => {
   it('shows since when it is on and how many codes are left', async () => {
     const { sheet, title } = await openSheet();
     expect(title()).toBe('Two-factor sign-in');
-    expect(textOf(sheet())).toContain('On since 1 December');
-    expect(textOf(sheet())).toContain('10 recovery codes left');
-    expect(sheet().querySelector('.pn-banner-warning')).toBeNull();
+    const [since, codes] = sheet().querySelectorAll<HTMLElement>('pn-list-row');
+    expect(textOf(since!.querySelector('.pn-row-title'))).toBe('On since');
+    expect(textOf(since!.querySelector('.pn-row-value'))).toBe('1 December');
+    expect(iconOf(since!)).toBe(FINTRACK_ICONS['shield']);
+    expect(textOf(codes)).toBe('10 recovery codes left');
+    expect(iconOf(codes!)).toBe(FINTRACK_ICONS['key']);
+    expect(codes!.querySelector<HTMLElement>('.pn-row-icon')!.style.background).toBe('');
     expect(button(sheet(), 'Turn off')).toBeDefined();
     expect(sheet().contains(document.activeElement)).toBe(true);
   });
 
   it.each([
-    [2, 'Only 2 recovery codes left.'],
-    [1, 'Only 1 recovery code left.'],
-    [0, 'No recovery codes left.'],
-  ])('warns at %i codes', async (recoveryCodesLeft, text) => {
+    [2, '2 recovery codes left'],
+    [1, '1 recovery code left'],
+    [0, 'No recovery codes left'],
+  ])('%i codes: the row of the codes warns, and nothing else', async (recoveryCodesLeft, text) => {
     const { sheet } = await openSheet(mfaStatus({ recoveryCodesLeft }));
-    expect(textOf(sheet().querySelector('.pn-banner-warning'))).toContain(text);
+    const codes = [...sheet().querySelectorAll<HTMLElement>('pn-list-row')].at(-1)!;
+    expect(textOf(codes.querySelector('.pn-row-title'))).toBe(text);
+    expect(textOf(codes.querySelector('.pn-row-sub'))).toBe(
+      'Create new ones before you need them.',
+    );
+    expect(codes.querySelector('.pn-row-sub > .ft-warning')).not.toBeNull();
+    expect(codes.querySelector<HTMLElement>('.pn-row-icon')!.style.background).toBe(
+      'var(--warning)',
+    );
+    expect(sheet().querySelector('pn-banner')).toBeNull();
   });
 
   it('cannot be turned off where the instance requires it, and says why', async () => {
@@ -111,6 +129,7 @@ describe('B30 two-factor sign-in', () => {
     const { sheet, title, choose, prove, refresh, host, dialog } = await openSheet();
     await choose('New recovery codes');
     expect(title()).toBe('New recovery codes');
+    expect(button(sheet(), 'Create new codes')!.classList).toContain('pn-btn-filled');
     expect(document.activeElement).toBe(sheet().querySelector('input[name="currentPassword"]'));
     await prove('Create new codes');
     await answerCsrf('old');
@@ -175,9 +194,13 @@ describe('B30 two-factor sign-in', () => {
 
   it('turns off only after a confirmation', async () => {
     const { sheet, choose, prove, refresh, host, dialog } = await openSheet();
+    const red = 'pn-btn-destructive';
+    expect(button(sheet(), 'Turn off')!.classList).toContain(red);
     await choose('Turn off');
+    expect(button(sheet(), 'Turn off')!.classList).toContain(red);
     await prove('Turn off');
     expect(textOf(dialog())).toContain('Turn off two-factor sign-in?');
+    expect(button(dialog(), 'Turn off')!.classList).toContain('pn-dialog-action-destructive');
     click(dialog(), 'Cancel');
     await refresh();
     http().expectNone(TURN_OFF);

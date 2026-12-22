@@ -457,8 +457,10 @@ body {
   margin: 0;
 }
 
-/* B23: the name of a section wraps next to its switch instead of being cut on a small phone. */
-.ft-view-section {
+/* The title of a list row that wraps instead of being cut on a small phone. B23: the name of a
+   section next to its switch; B30: the number of recovery codes. */
+.ft-view-section,
+.ft-row-title-wrap {
   display: block;
   white-space: normal;
 }
@@ -717,6 +719,11 @@ h1[tabindex='-1']:focus-visible {
 
 .ft-muted {
   color: var(--ink-muted);
+}
+
+/* A status in words that asks for something, on surface (6.1:1 in light, 9.6:1 in dark mode). */
+.ft-warning {
+  color: var(--warning);
 }
 
 .ft-invitation-card > p {

@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import type { MfaStatusResponse } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
@@ -25,35 +24,33 @@ export type MfaAction = 'newCodes' | 'replace' | 'turnOff';
 let nextId = 0;
 
 /**
- * The first step of B30: since when the second factor is on, how many recovery codes are left, and
- * the actions. "Turn off" is missing where the instance requires a second factor. Offline the state
+ * The first step of B30: since when the second factor is on, how many recovery codes are left (two
+ * or fewer: the row itself warns), and the actions. "Turn off" is missing where the instance requires a second factor. Offline the state
  * stays readable and the actions are disabled (ADR 0014).
  */
 @Component({
   selector: 'ft-mfa-overview-step',
-  imports: [PnBanner, PnButton, PnList, PnListRow, PnSheetOffline, TranslocoDirective],
+  imports: [PnButton, PnList, PnListRow, PnSheetOffline, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ft-form" *transloco="let t">
       <div #summary class="ft-focus-target" tabindex="-1">
         <pn-list>
           @if (status().enabledAt; as enabledAt) {
-            <pn-list-row
-              icon="check-circle"
-              [title]="t('mfa.manage.since', { date: format.date(enabledAt) })"
-            />
+            <pn-list-row icon="shield" [title]="t('mfa.manage.since')">
+              <span pnValue>{{ format.date(enabledAt) }}</span>
+            </pn-list-row>
           }
-          <pn-list-row
-            icon="lock"
-            [title]="t('mfa.manage.codesLeft', { n: status().recoveryCodesLeft })"
-          />
+          <pn-list-row icon="key" [iconColor]="fewCodes(status()) ? 'warning' : undefined">
+            <span pnTitle class="ft-row-title-wrap">{{
+              t('mfa.manage.codesLeft', { n: status().recoveryCodesLeft })
+            }}</span>
+            @if (fewCodes(status())) {
+              <span pnSubtitle class="ft-warning">{{ t('mfa.manage.createNew') }}</span>
+            }
+          </pn-list-row>
         </pn-list>
       </div>
-      @if (fewCodes(status())) {
-        <pn-banner tone="warning">
-          {{ t('mfa.manage.fewCodes', { n: status().recoveryCodesLeft }) }}
-        </pn-banner>
-      }
       @if (status().policy === 'required') {
         <p class="t-body">{{ t('mfa.manage.required') }}</p>
       }

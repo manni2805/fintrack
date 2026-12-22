@@ -1207,8 +1207,9 @@
     },
     "manage": {
       "title": "Zwei-Faktor-Anmeldung",
-      "since": "Aktiv seit {date}",
-      "codesLeft": "{n, plural, one {Noch # Wiederherstellungscode} other {Noch # Wiederherstellungscodes}}",
+      "since": "Aktiv seit",
+      "createNew": "Erstelle neue, bevor du sie brauchst.",
+      "codesLeft": "{n, plural, =0 {Keine Wieder­herstellungs­codes übrig} one {# Wieder­herstellungs­code übrig} other {# Wieder­herstellungs­codes übrig}}",
       "fewCodes": "{n, plural, =0 {Keine Wiederherstellungscodes mehr übrig.} one {Nur noch # Wiederherstellungscode übrig.} other {Nur noch # Wiederherstellungscodes übrig.}} Erstelle neue, bevor du sie brauchst.",
       "required": "Dieses FinTrack verlangt die Zwei-Faktor-Anmeldung, deshalb kannst du sie nicht ausschalten.",
       "newCodes": "Neue Wieder­herstellungs­codes",

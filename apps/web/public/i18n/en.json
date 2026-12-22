@@ -1207,8 +1207,9 @@
     },
     "manage": {
       "title": "Two-factor sign-in",
-      "since": "On since {date}",
-      "codesLeft": "{n, plural, one {# recovery code left} other {# recovery codes left}}",
+      "since": "On since",
+      "createNew": "Create new ones before you need them.",
+      "codesLeft": "{n, plural, =0 {No recovery codes left} one {# recovery code left} other {# recovery codes left}}",
       "fewCodes": "{n, plural, =0 {No recovery codes left.} one {Only # recovery code left.} other {Only # recovery codes left.}} Create new ones before you need them.",
       "required": "This FinTrack requires two-factor sign-in, so you cannot turn it off.",
       "newCodes": "New recovery codes",
