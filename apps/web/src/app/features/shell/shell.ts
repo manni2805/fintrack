@@ -21,6 +21,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { PushDevice } from '../../core/push/push-device';
 import { readAgain } from '../../core/network/read-again';
 import { SHOWS_UPDATES } from '../../core/update/app-update';
 import { HouseholdActions } from '../household/household-actions';
@@ -172,6 +173,8 @@ export class Shell {
   });
 
   constructor() {
+    // Registers this device for Web Push again whenever a session begins.
+    inject(PushDevice);
     inject(InstallOffer).watch(computed(() => this.active() === OVERVIEW));
     readAgain(() => {
       if (this.accounts.allowed()) void this.accounts.load();
