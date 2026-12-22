@@ -6,6 +6,7 @@ import {
   REGISTRATION_MODES,
   type RegistrationMode,
 } from '@fintrack/shared';
+import { base64urlBytes } from '../common/base64url.js';
 
 /**
  * Configuration of the API, read once from environment variables at startup (ADR 0018). Every
@@ -307,15 +308,6 @@ function readSmtp(reader: Reader): SmtpConfig | null {
     reader.problems.push('SMTP_USER and SMTP_PASSWORD must be set together');
   }
   return { host, port, tlsMode, user, password, from: from ?? '' };
-}
-
-const BASE64URL = /^[A-Za-z0-9_-]+$/;
-
-/** The bytes of an unpadded base64url value, or `null` if it is not one of `length` bytes. */
-function base64urlBytes(value: string, length: number): Buffer | null {
-  if (!BASE64URL.test(value)) return null;
-  const bytes = Buffer.from(value, 'base64url');
-  return bytes.length === length && bytes.toString('base64url') === value ? bytes : null;
 }
 
 /** The public key of a private P-256 key, base64url, or `null` if it is no private key. */
