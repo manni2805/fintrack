@@ -59,6 +59,14 @@ describe('index.html', () => {
     }
   });
 
+  it('lets the app use the whole screen, next to a notch as well', () => {
+    const viewport = /<meta name="viewport" content="([^"]*)"/.exec(indexHtml)[1];
+    expect(viewport.split(', ')).toContain('viewport-fit=cover');
+    expect(read('src/styles.css')).toMatch(
+      /body \{\s*padding-right: env\(safe-area-inset-right, 0px\);\s*padding-left: env\(safe-area-inset-left, 0px\);\s*\}/,
+    );
+  });
+
   it('uses every icon file somewhere', () => {
     const used = JSON.stringify(manifest) + indexHtml;
     for (const { file } of ICONS) expect(used).toContain(file.replace('apps/web/public/', ''));
