@@ -22,6 +22,7 @@ import { UserAdministration1797370000000 } from './1797370000000-UserAdministrat
 import { AdminNotifications1797380000000 } from './1797380000000-AdminNotifications.js';
 import { AppInvitationNote1797390000000 } from './1797390000000-AppInvitationNote.js';
 import { JobRun1797400000000 } from './1797400000000-JobRun.js';
+import { HouseholdTimeZone1797450000000 } from './1797450000000-HouseholdTimeZone.js';
 
 /**
  * Every migration in the order it runs. Listed explicitly instead of a file glob, so the API, the
@@ -53,4 +54,5 @@ export const migrations = [
   AdminNotifications1797380000000,
   AppInvitationNote1797390000000,
   JobRun1797400000000,
+  HouseholdTimeZone1797450000000,
 ];
