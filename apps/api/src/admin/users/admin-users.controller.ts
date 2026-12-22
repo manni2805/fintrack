@@ -99,7 +99,7 @@ export class AdminUsersController {
   @ApiOperation({
     summary: 'Let a deactivated account sign in again',
     description:
-      'No session and no link comes back, and nobody loses a role in a household. Repeating it changes nothing.',
+      'No session, no link and no invitation comes back, and nobody loses a role in a household. In a shared household that nobody active looks after, the person becomes an admin. Repeating it changes nothing.',
   })
   @ApiNoContentResponse({ description: 'The account is active.' })
   @ApiResponse({ status: 401, ...unauthenticated })

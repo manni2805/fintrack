@@ -258,7 +258,7 @@ Retention: 180 days (they hold client addresses); older events are deleted by `c
 
 ### household_member
 
-PK (`household_id`, `user_id`); `household_id` → `household` (`ON DELETE CASCADE`), `user_id` → `app_user` (`ON DELETE CASCADE`); `role` (`admin` | `member`), `can_edit` boolean, `joined_at`. Every shared household has at least one `admin`, and an active one while any member is active (checked in the service, in a transaction that holds the lock of the household row; answer `409 LAST_ADMIN`). If the only active admin is deleted or deactivated, the admin role passes to the longest-standing active member (`joined_at`, then `user_id`); `can_edit` stays, and a deactivated admin keeps the role ([ADR 0011](../adr/0011-household-permissions-and-isolation.md)). The last member's departure deletes the household. See [account deletion](#account-deletion).
+PK (`household_id`, `user_id`); `household_id` → `household` (`ON DELETE CASCADE`), `user_id` → `app_user` (`ON DELETE CASCADE`); `role` (`admin` | `member`), `can_edit` boolean, `joined_at`. Every shared household has at least one `admin`, and an active one while any member is active (checked in the service, in a transaction that holds the lock of the household row; answer `409 LAST_ADMIN`). If the only active admin is deleted or deactivated, the admin role passes to the longest-standing active member (`joined_at`, then `user_id`); `can_edit` stays, and a deactivated admin keeps the role. A member whose account is activated becomes an admin if no active one is there ([ADR 0011](../adr/0011-household-permissions-and-isolation.md)). The last member's departure deletes the household. See [account deletion](#account-deletion).
 
 ### household_invitation
 

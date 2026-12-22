@@ -7661,7 +7661,7 @@
     },
     "/api/admin/users/{userId}/activate": {
       "post": {
-        "description": "No session and no link comes back, and nobody loses a role in a household. Repeating it changes nothing.",
+        "description": "No session, no link and no invitation comes back, and nobody loses a role in a household. In a shared household that nobody active looks after, the person becomes an admin. Repeating it changes nothing.",
         "operationId": "activate",
         "parameters": [
           {

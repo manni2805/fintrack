@@ -10,6 +10,7 @@ import {
   type SeededUser,
   auditEvents,
   seedHousehold,
+  setDeactivated,
   withSession,
 } from './support.js';
 
@@ -40,6 +41,79 @@ describe('the shared households of a user', () => {
         [householdId],
       )) as { id: string }[]
     ).map(({ id }) => id);
+
+  describe('activating somebody', () => {
+    const managers = async (householdId: string) =>
+      (
+        (await t.dataSource.query(
+          `SELECT user_id FROM household_member WHERE household_id = $1 AND role = 'admin'`,
+          [householdId],
+        )) as { user_id: string }[]
+      )
+        .map(({ user_id }) => user_id)
+        .sort();
+    const ids = (...users: SeededUser[]) => users.map(({ id }) => id).sort();
+    const activate = async () => {
+      await setDeactivated(t.dataSource, person.id);
+      expect((await t.post(person.id, 'activate')).status).toBe(204);
+    };
+    const promotions = () => auditEvents(t.app, 'household.member.updated');
+
+    it('makes them a manager where nobody active is one', async () => {
+      const third = await t.newUser('third');
+      const hid = await household([other, 'admin'], [person, 'member'], [third, 'member']);
+      await setDeactivated(t.dataSource, other.id);
+      await setDeactivated(t.dataSource, third.id);
+      await t.dataSource.query(
+        'UPDATE household_member SET can_edit = false WHERE household_id = $1',
+        [hid],
+      );
+      await activate();
+      expect(await managers(hid)).toEqual(ids(other, person));
+      expect(await promotions()).toEqual([
+        {
+          actor_user_id: null,
+          household_id: hid,
+          target_type: 'app_user',
+          target_id: person.id,
+          meta: { role: 'admin', reason: 'accountActivated' },
+        },
+      ]);
+      expect(
+        await t.dataSource.query(
+          'SELECT can_edit FROM household_member WHERE household_id = $1 AND user_id = $2',
+          [hid, person.id],
+        ),
+      ).toEqual([{ can_edit: false }]);
+      const told = (await t.dataSource.query(
+        'SELECT user_id, params FROM notification WHERE household_id = $1 ORDER BY user_id',
+        [hid],
+      )) as { user_id: string; params: unknown }[];
+      expect(told.map(({ user_id }) => user_id)).toEqual(ids(other, third));
+      expect(told[0]!.params).toMatchObject({ change: 'role', role: 'admin' });
+      expect(JSON.stringify(told)).not.toMatch(/activated/i);
+    });
+
+    it('changes no role where somebody active manages, or where they are a manager', async () => {
+      const managed = await household([other, 'admin'], [person, 'member']);
+      const own = await household([person, 'admin']);
+      await activate();
+      expect(await managers(managed)).toEqual([other.id]);
+      expect(await managers(own)).toEqual([person.id]);
+      expect(await promotions()).toEqual([]);
+    });
+
+    it('leaves a manager when both members change at the same moment', async () => {
+      const hid = await household([other, 'admin'], [person, 'member']);
+      await setDeactivated(t.dataSource, person.id);
+      const statuses = await whileLocked(t.dataSource, householdLock(hid), [
+        async () => (await t.post(person.id, 'activate')).status,
+        async () => (await t.post(other.id, 'deactivate')).status,
+      ]);
+      expect(statuses).toEqual([204, 204]);
+      expect(await managers(hid)).toEqual(ids(other, person));
+    });
+  });
 
   describe('open invitations when the sender is deactivated', () => {
     it('are revoked in every shared household, and stay revoked', async () => {

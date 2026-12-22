@@ -68,22 +68,33 @@ export class AdminUserAccessService {
     );
   }
 
-  /** Lets the person sign in again. Nothing that the deactivation ended or changed comes back. */
+  /**
+   * Lets the person sign in again. Nothing that the deactivation ended or changed comes back. Where
+   * nobody active looks after a shared household, the person becomes an admin of it.
+   */
   async activate(userId: string, admin: SignedInSession, ip: string): Promise<void> {
     assertSomebodyElse(admin, userId);
-    await this.dataSource.transaction(async (manager) => {
-      if (!(await lockPerson(admin, userId, manager)).deactivated) return;
-      await manager.query('UPDATE app_user SET deactivated_at = NULL WHERE id = $1', [userId]);
-      await this.audit.record(
-        {
-          action: 'admin.user.activated',
-          actorUserId: admin.userId,
-          target: { type: 'app_user', id: userId },
-          meta: { ip },
-        },
-        manager,
-      );
-    });
+    await withAccountLocked(
+      this.dataSource,
+      { userId, involved: [admin.userId] },
+      async (manager, users) => {
+        await requireAdministrator(admin, manager);
+        const person = users.get(userId);
+        if (person === undefined) throw userNotFound();
+        if (!person.deactivated) return;
+        await manager.query('UPDATE app_user SET deactivated_at = NULL WHERE id = $1', [userId]);
+        await this.memberships.takeOverForActivated(manager, userId);
+        await this.audit.record(
+          {
+            action: 'admin.user.activated',
+            actorUserId: admin.userId,
+            target: { type: 'app_user', id: userId },
+            meta: { ip },
+          },
+          manager,
+        );
+      },
+    );
   }
 
   /** Ends every session and pending sign-in of the person; nothing is recorded if there is none. */

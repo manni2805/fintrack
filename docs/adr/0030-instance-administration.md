@@ -78,6 +78,7 @@ Deactivating, activating, signing somebody out, invitations and the settings of 
 - The sign-in says that the account is deactivated only after the right password. Otherwise it would tell strangers which accounts exist. The attempt stays counted.
 - `make-admin` activates the account it chooses, because nobody else could.
 - If the only active manager of a shared household is deactivated, the longest-standing active member becomes a manager as well. The deactivated one keeps the role. Consequence: that member now sees areas that were hidden from members. Details: [ADR 0011](0011-household-permissions-and-isolation.md#implementation-deactivated-accounts-2026-12-22).
+- Somebody who is activated becomes a manager of the shared households that have no active one, also through `make-admin`.
 - Nobody else learns that somebody is deactivated, not even the members of a shared household.
 
 ### Changes by the administrator
