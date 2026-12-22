@@ -7771,6 +7771,157 @@
         ]
       }
     },
+    "/api/admin/overview": {
+      "get": {
+        "operationId": "get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The numbers of the administration, in one request",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/status": {
+      "get": {
+        "description": "Only to look at: the values come from environment variables and the database. Never a secret, nor whether one is set.",
+        "operationId": "get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Whether FinTrack is set up correctly",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/test-mail": {
+      "post": {
+        "description": "No body: the mail goes to the stored address of the administrator, with a fixed text in their language. The answer waits for the mail server.",
+        "operationId": "send",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The mail server accepted the mail."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MAIL_DISABLED: no mail server is set.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After: 5 per hour, failed ones too.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "MAIL_DELIVERY_FAILED: the mail server did not take it. The log of the API has the cause.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send a test mail to the own address",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/transfer": {
       "post": {
         "description": "Needs the current password and a valid code, or a recovery code. The person becomes the administrator at once and both are told in the app. Replaces this session: a new `__Host-fintrack_session` is set, fetch the new CSRF token afterwards. All other sessions of both stay.",
@@ -12513,6 +12664,147 @@
           "expiresAt"
         ]
       },
+      "AdminUserCountsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Every account, the deactivated ones too."
+          },
+          "deactivated": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "deactivated"
+        ]
+      },
+      "AdminOverviewNotesDto": {
+        "type": "object",
+        "properties": {
+          "clientAddress": {
+            "type": "boolean",
+            "description": "`clientAddressIsGateway` of `GET /api/admin/status`."
+          },
+          "mailDisabled": {
+            "type": "boolean",
+            "description": "No mail server is set."
+          }
+        },
+        "required": [
+          "clientAddress",
+          "mailDisabled"
+        ]
+      },
+      "AdminOverviewDto": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "$ref": "#/components/schemas/AdminUserCountsDto"
+          },
+          "registrationMode": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite",
+              "closed"
+            ]
+          },
+          "openInvitations": {
+            "type": "integer",
+            "description": "Not used, withdrawn or expired; in every registration mode."
+          },
+          "notes": {
+            "description": "What the status has a note about.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminOverviewNotesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "users",
+          "registrationMode",
+          "openInvitations",
+          "notes"
+        ]
+      },
+      "AdminMailServerDto": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string",
+            "example": "smtp.example.org:587",
+            "description": "`SMTP_HOST` and `SMTP_PORT`."
+          },
+          "sender": {
+            "type": "string",
+            "example": "fintrack@example.org",
+            "description": "The address of `SMTP_FROM`, without a name."
+          }
+        },
+        "required": [
+          "server",
+          "sender"
+        ]
+      },
+      "AdminStatusDto": {
+        "type": "object",
+        "properties": {
+          "localMfa": {
+            "type": "string",
+            "enum": [
+              "optional",
+              "required"
+            ],
+            "description": "`AUTH_LOCAL_MFA`: whether every account with a password needs a second factor."
+          },
+          "mail": {
+            "nullable": true,
+            "description": "`null` without `SMTP_HOST`: FinTrack sends no mail.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminMailServerDto"
+              }
+            ]
+          },
+          "appUrl": {
+            "type": "string",
+            "example": "https://fintrack.example.org",
+            "description": "The origin of `APP_URL`."
+          },
+          "clientAddress": {
+            "type": "string",
+            "description": "The client address of this request, as FinTrack sees it."
+          },
+          "clientAddressIsGateway": {
+            "type": "boolean",
+            "description": "Whether that is the gateway of the container: then the reverse proxy on the same host is missing in `TRUSTED_PROXIES`. `false` also if the gateway is unknown."
+          },
+          "databaseSizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastRatesRunAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The end of the last run of the savings rates in which none failed; `null` before the first."
+          }
+        },
+        "required": [
+          "localMfa",
+          "mail",
+          "appUrl",
+          "clientAddress",
+          "clientAddressIsGateway",
+          "databaseSizeBytes",
+          "lastRatesRunAt"
+        ]
+      },
       "AdminTransferRequestDto": {
         "type": "object",
         "properties": {
@@ -12911,6 +13203,7 @@
               "LAST_INSTANCE_ADMIN",
               "ALREADY_MEMBER",
               "MAIL_DELIVERY_FAILED",
+              "MAIL_DISABLED",
               "MFA_SIGN_IN_EXPIRED",
               "MFA_ALREADY_ENABLED",
               "MFA_NOT_ENABLED",

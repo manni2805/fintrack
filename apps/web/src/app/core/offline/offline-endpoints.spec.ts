@@ -22,7 +22,9 @@ const LEFT_OUT: Readonly<Record<string, string>> = {
   '/api/admin/audit-events':
     'who signed in and from which address, for everybody; online only (ADR 0030)',
   '/api/admin/invitations': 'notes and e-mail addresses of invited people; online only (ADR 0030)',
+  '/api/admin/overview': 'numbers for the administrator; online only (ADR 0030)',
   '/api/admin/registration': 'settings of the administrator; online only (ADR 0030)',
+  '/api/admin/status': 'how FinTrack is set up; online only (ADR 0030)',
   '/api/admin/users': 'names and e-mail addresses of everybody; online only (ADR 0030)',
   '/api/admin/users/*': 'names and e-mail addresses of everybody; online only (ADR 0030)',
 };

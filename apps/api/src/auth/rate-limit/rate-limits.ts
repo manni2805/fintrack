@@ -104,6 +104,8 @@ export const RATE_LIMITS = {
   invitationAcceptAccount: { name: 'invitationAccept.account', limit: 20, windowMs: 15 * MINUTE },
   /** `POST /api/admin/invitations` per account (B35), apart from the invitations to households. */
   adminInvitationAccount: { name: 'adminInvitation.account', limit: 20, windowMs: 15 * MINUTE },
+  /** `POST /api/admin/test-mail` per account (S34); every attempt counts, also a failed one. */
+  adminTestMailAccount: { name: 'adminTestMail.account', limit: 5, windowMs: 60 * MINUTE },
   /** Creating and renewing household invitations per account, together (B20, B21). */
   householdInvitationAccount: {
     name: 'householdInvitation.account',

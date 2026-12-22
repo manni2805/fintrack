@@ -1,4 +1,4 @@
-import type { RegistrationMode } from './auth.js';
+import type { LocalMfaPolicy, RegistrationMode } from './auth.js';
 import type { MfaProofRequest } from './mfa.js';
 
 /** A user in the administration of the instance (S31, ADR 0030). Nothing about their money. */
@@ -44,6 +44,52 @@ export interface AdminRegistration {
   registrationMode: RegistrationMode;
   /** Whether an invitation to a household may create an account in `invite` and `closed` mode. */
   householdInviteSignup: boolean;
+}
+
+/** The mail server as the administrator sees it: never the user, nor whether there is a password. */
+export interface AdminMailServer {
+  /** `host:port` */
+  server: string;
+  /** The address FinTrack sends from. */
+  sender: string;
+}
+
+/** Whether FinTrack is set up correctly (S34); answer of `GET /api/admin/status`. Only to look at. */
+export interface AdminStatus {
+  localMfa: LocalMfaPolicy;
+  /** `null` if FinTrack sends no mail. */
+  mail: AdminMailServer | null;
+  /** The origin of the instance. */
+  appUrl: string;
+  /** The address of this request, as FinTrack sees it. */
+  clientAddress: string;
+  /** Then every request has this address: the reverse proxy is missing in `TRUSTED_PROXIES`. */
+  clientAddressIsGateway: boolean;
+  databaseSizeBytes: number;
+  /** ISO 8601, the last run in which no savings rate failed; `null` before the first. */
+  lastRatesRunAt: string | null;
+}
+
+export interface AdminUserCounts {
+  /** Every account, the deactivated ones too. */
+  total: number;
+  deactivated: number;
+}
+
+/** What the status (S34) has a note about. */
+export interface AdminOverviewNotes {
+  /** `clientAddressIsGateway` of the status. */
+  clientAddress: boolean;
+  mailDisabled: boolean;
+}
+
+/** The start page of the administration (S30); answer of `GET /api/admin/overview`. */
+export interface AdminOverview {
+  users: AdminUserCounts;
+  registrationMode: RegistrationMode;
+  /** In every registration mode; the app decides when to show it. */
+  openInvitations: number;
+  notes: AdminOverviewNotes;
 }
 
 /** Only what changes. */

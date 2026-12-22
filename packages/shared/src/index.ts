@@ -25,9 +25,14 @@ export type {
   AdminLogGroup,
   AdminLogPage,
   AdminLogPerson,
+  AdminMailServer,
+  AdminOverview,
+  AdminOverviewNotes,
   AdminPasswordLink,
   AdminRegistration,
   AdminRegistrationUpdateRequest,
+  AdminStatus,
+  AdminUserCounts,
   AdminTransferRequest,
   AdminUserInfo,
   AdminUserSummary,
@@ -312,6 +317,7 @@ export {
   renderAdminNoticeMail,
   renderHouseholdInvitationMail,
   renderPasswordResetMail,
+  renderTestMail,
 } from './mail.js';
 export type {
   AdminNoticeEvent,

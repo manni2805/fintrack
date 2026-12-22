@@ -14,6 +14,13 @@ import { AdminLogController } from './log/admin-log.controller.js';
 import { AdminLogService } from './log/admin-log.service.js';
 import { AdminRegistrationController } from './registration/admin-registration.controller.js';
 import { AdminRegistrationService } from './registration/admin-registration.service.js';
+import { AdminOverviewController } from './status/admin-overview.controller.js';
+import { AdminOverviewService } from './status/admin-overview.service.js';
+import { AdminStatusController } from './status/admin-status.controller.js';
+import { AdminStatusService } from './status/admin-status.service.js';
+import { AdminTestMailController } from './status/admin-test-mail.controller.js';
+import { AdminTestMailService } from './status/admin-test-mail.service.js';
+import { GatewayCheck } from './status/container-gateways.js';
 import { AdminTransferController } from './transfer/admin-transfer.controller.js';
 import { AdminTransferService } from './transfer/admin-transfer.service.js';
 import { AdminNotices } from './users/admin-notices.service.js';
@@ -39,6 +46,9 @@ import { AdminUsersService } from './users/admin-users.service.js';
   controllers: [
     AdminRegistrationController,
     AdminInvitationsController,
+    AdminOverviewController,
+    AdminStatusController,
+    AdminTestMailController,
     AdminTransferController,
     AdminUsersController,
     AdminLogController,
@@ -46,6 +56,10 @@ import { AdminUsersService } from './users/admin-users.service.js';
   providers: [
     AdminRegistrationService,
     AdminInvitationsService,
+    AdminOverviewService,
+    AdminStatusService,
+    AdminTestMailService,
+    GatewayCheck,
     AdministratorRole,
     AdminTransferService,
     AdminUsersService,

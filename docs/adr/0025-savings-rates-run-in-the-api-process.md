@@ -22,6 +22,7 @@ How and where does the daily run work until pg-boss arrives, and which day is to
 - It runs once at the start of the API, which catches up on everything missed while it was down, and then every day at **06:00 Europe/Berlin**. The next 06:00 is computed with `Intl` from the planned time, so the days of 23 and 25 hours at the change to and from summer time keep the hour, and a clock that is a little behind does not run twice in one morning.
 - The whole run holds a PostgreSQL **advisory lock** with a fixed key (`pg_try_advisory_lock`); a second API process that starts its run meanwhile skips it.
 - Each due rate is booked in **its own transaction under the lock of its household**, like a write of a user, and is read again there. A rate that fails leaves nothing half booked, does not stop the others, and is retried by the next run. The log holds counts and error names only ([ADR 0019](0019-structured-logging-without-personal-data.md)).
+- A run in which no rate failed writes its end into `job_run` (added on 2026-12-22, [ADR 0030](0030-instance-administration.md#the-status)), so the administrator can see that the savings rates are booked. That is a statement of its own after the bookings: if it fails, it is logged and the bookings stay.
 - The job table keeps the row `rates.run`; it says that the job is a timer until pg-boss.
 
 **Today is the calendar date in Europe/Berlin** (`rateToday()` in `packages/shared`), for every rule of the rates:
