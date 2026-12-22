@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import {
   type ExemptionOrderInfo,
+  type ExemptionSection,
   type ExemptionYearDetail,
   exemptionUsedPercent,
 } from '@fintrack/shared';
@@ -34,7 +35,8 @@ import { orderBadge } from './order-badge';
 
 /**
  * The sections of S09 for a year with orders: how the allowance is distributed among the banks, how
- * much of it is used, and the orders. The sums are those of the API.
+ * much of it is used, and the orders. The user can switch each of them off (B23). The sums are those
+ * of the API.
  */
 @Component({
   selector: 'ft-exemption-year',
@@ -57,90 +59,97 @@ import { orderBadge } from './order-badge';
     <ng-container *transloco="let t">
       @let shown = year();
       @let allowance = format.money(shown.allowanceCents);
-      <section>
-        <pn-section-header [title]="t('exemption.distribution')" />
-        <pn-card class="ft-exemption-card">
-          <div>
-            <pn-amount class="t-numeral" [value]="format.money(shown.distributedCents)" />
-            <p class="t-footnote ft-muted">
-              {{ t('exemption.distributedOf', { amount: allowance }) }}
-            </p>
-          </div>
-          <pn-share-bar
-            [label]="t('exemption.distributionOf', { year: shown.taxYear })"
-            [parts]="parts()"
-            [format]="money"
+      @if (visible().distribution) {
+        <section>
+          <pn-section-header [title]="t('exemption.distribution')" />
+          <pn-card class="ft-exemption-card">
+            <div>
+              <pn-amount class="t-numeral" [value]="format.money(shown.distributedCents)" />
+              <p class="t-footnote ft-muted">
+                {{ t('exemption.distributedOf', { amount: allowance }) }}
+              </p>
+            </div>
+            <pn-share-bar
+              [label]="t('exemption.distributionOf', { year: shown.taxYear })"
+              [parts]="parts()"
+              [format]="money"
+            />
+          </pn-card>
+        </section>
+      }
+      @if (visible().usage) {
+        <section>
+          <pn-section-header
+            [title]="t('exemption.usage')"
+            [showAll]="shown.usedCents > 0 ? t('exemption.usages') : undefined"
+            (showAllClick)="openUsages.emit()"
           />
-        </pn-card>
-      </section>
-      <section>
-        <pn-section-header
-          [title]="t('exemption.usage')"
-          [showAll]="shown.usedCents > 0 ? t('exemption.usages') : undefined"
-          (showAllClick)="openUsages.emit()"
-        />
-        <pn-stat-group>
-          <pn-stat
-            [label]="t('exemption.used')"
-            [hint]="t('exemption.ofAmount', { amount: allowance })"
-          >
-            <span pnValue>{{ format.money(shown.usedCents) }}</span>
-          </pn-stat>
-          <pn-stat [label]="t('exemption.remaining')" [hint]="t('exemption.ofAllowance')">
-            <span pnValue>{{ format.money(shown.allowanceCents - shown.usedCents) }}</span>
-          </pn-stat>
-          <pn-stat [label]="t('exemption.share')" [hint]="t('exemption.ofAllowance')">
-            <span pnValue>{{ share() }}</span>
-          </pn-stat>
-        </pn-stat-group>
-      </section>
-      <section>
-        <pn-section-header [title]="t('exemption.orders')">
-          @if (!readOnly()) {
-            <button
-              pnButton
-              pnAction
-              variant="tinted"
-              size="sm"
-              type="button"
-              aria-haspopup="dialog"
-              [disabled]="!online()"
-              (click)="addOrder.emit()"
+          <pn-stat-group>
+            <pn-stat
+              [label]="t('exemption.used')"
+              [hint]="t('exemption.ofAmount', { amount: allowance })"
             >
-              {{ t('exemption.orderForm.add') }}
-            </button>
-          }
-        </pn-section-header>
-        <pn-list>
-          @for (order of shown.orders; track order.id) {
-            @let bank = bankOf(order) ?? '';
-            <pn-list-row chevron [title]="bank" (click)="openOrder.emit(order)">
-              <pn-avatar
-                pnIcon
-                shape="square"
-                [initials]="initials(bank)"
-                [src]="logos.logoOf(order.bankKey)"
-              />
-              <span pnSubtitle class="ft-exemption-order">
-                <span class="ft-exemption-used">{{
-                  t('exemption.usedOf', {
-                    used: format.money(order.usedCents),
-                    amount: format.money(order.amountCents),
-                  })
-                }}</span>
-                @if (badge(order); as key) {
-                  <pn-badge tone="warning">{{ t(key) }}</pn-badge>
-                }
-              </span>
-            </pn-list-row>
-          }
-        </pn-list>
-      </section>
+              <span pnValue>{{ format.money(shown.usedCents) }}</span>
+            </pn-stat>
+            <pn-stat [label]="t('exemption.remaining')" [hint]="t('exemption.ofAllowance')">
+              <span pnValue>{{ format.money(shown.allowanceCents - shown.usedCents) }}</span>
+            </pn-stat>
+            <pn-stat [label]="t('exemption.share')" [hint]="t('exemption.ofAllowance')">
+              <span pnValue>{{ share() }}</span>
+            </pn-stat>
+          </pn-stat-group>
+        </section>
+      }
+      @if (visible().orders) {
+        <section>
+          <pn-section-header [title]="t('exemption.orders')">
+            @if (!readOnly()) {
+              <button
+                pnButton
+                pnAction
+                variant="tinted"
+                size="sm"
+                type="button"
+                aria-haspopup="dialog"
+                [disabled]="!online()"
+                (click)="addOrder.emit()"
+              >
+                {{ t('exemption.orderForm.add') }}
+              </button>
+            }
+          </pn-section-header>
+          <pn-list>
+            @for (order of shown.orders; track order.id) {
+              @let bank = bankOf(order) ?? '';
+              <pn-list-row chevron [title]="bank" (click)="openOrder.emit(order)">
+                <pn-avatar
+                  pnIcon
+                  shape="square"
+                  [initials]="initials(bank)"
+                  [src]="logos.logoOf(order.bankKey)"
+                />
+                <span pnSubtitle class="ft-exemption-order">
+                  <span class="ft-exemption-used">{{
+                    t('exemption.usedOf', {
+                      used: format.money(order.usedCents),
+                      amount: format.money(order.amountCents),
+                    })
+                  }}</span>
+                  @if (badge(order); as key) {
+                    <pn-badge tone="warning">{{ t(key) }}</pn-badge>
+                  }
+                </span>
+              </pn-list-row>
+            }
+          </pn-list>
+        </section>
+      }
     </ng-container>
   `,
 })
 export class ExemptionYear {
   readonly year = input.required<ExemptionYearDetail>();
+  readonly visible = input.required<Readonly<Record<ExemptionSection, boolean>>>();
   /** Without “Add order”: the year is shown in a shared household. */
   readonly readOnly = input(false, { transform: booleanAttribute });
   readonly addOrder = output();

@@ -22,6 +22,7 @@ import type {
   MfaStatusResponse,
   NotificationListResponse,
   OverviewResponse,
+  PreferencesResponse,
   RateInfo,
   SessionInfo,
 } from '@fintrack/shared';
@@ -98,6 +99,12 @@ export interface TestAppOptions {
    * itself.
    */
   notifications?: NotificationListResponse | 'backend';
+  /**
+   * What the API answers for the visible sections of the pages (B23), which S07 and S09 read in
+   * `GET /api/me/preferences` (the defaults for every household by default). With `backend` the spec
+   * answers the request itself, also for what else is in the preferences.
+   */
+  pageViews?: PreferencesResponse['pageViews'] | 'backend';
 }
 
 const ACCOUNTS_URL = /^\/api\/households\/[^/]+\/accounts$/;
@@ -106,6 +113,7 @@ const YEARS_URL = /^\/api\/households\/[^/]+\/bookings\/years$/;
 const RATES_URL = /^\/api\/households\/[^/]+\/rates$/;
 const OVERVIEW_URL = /^\/api\/households\/[^/]+\/overview$/;
 const NOTIFICATIONS_URL = /^\/api\/notifications$/;
+const PREFERENCES_URL = /^\/api\/me\/preferences$/;
 const NO_NOTIFICATIONS: NotificationListResponse = { items: [], unreadCount: 0 };
 /** Nothing for `backend`; otherwise answers every GET of `url` with `body`. */
 const answering = (url: RegExp, body: unknown): HttpInterceptorFn[] =>
@@ -131,6 +139,10 @@ export function provideTestApp(options: TestAppOptions = {}): (Provider | Enviro
         ...answering(RATES_URL, options.rates ?? []),
         ...answering(OVERVIEW_URL, options.overview ?? nothingShared),
         ...answering(NOTIFICATIONS_URL, options.notifications ?? NO_NOTIFICATIONS),
+        ...answering(
+          PREFERENCES_URL,
+          options.pageViews === 'backend' ? 'backend' : { pageViews: options.pageViews ?? {} },
+        ),
       ]),
     ),
     provideHttpClientTesting(),

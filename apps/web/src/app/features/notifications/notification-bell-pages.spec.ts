@@ -84,17 +84,19 @@ describe('Notification bell of the pages', () => {
         await settle();
         answerAccountParts(accountInfo());
       },
+      // “View” (B23) is for everybody.
+      viewerIcons: [BELL, 'More actions'],
     },
-  ])('$page', ({ name, open, answer }) => {
+  ])('$page', ({ name, open, answer, viewerIcons = [BELL] }) => {
     it('has the bell before “More actions”', async () => {
       const { root } = await open();
       expect(icons(root)).toEqual([BELL, 'More actions']);
       expect(label(root)).toBe(name);
     });
 
-    it('has the bell alone for a member who may only view', async () => {
+    it(`has ${viewerIcons.join(' and ')} for a member who may only view`, async () => {
       const { root } = await open(viewer);
-      expect(icons(root)).toEqual([BELL]);
+      expect(icons(root)).toEqual(viewerIcons);
     });
 
     it('is where Back on S18 leads, with the focus on the bell', async () => {

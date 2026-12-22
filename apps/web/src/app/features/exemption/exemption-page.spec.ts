@@ -230,7 +230,7 @@ describe('S09 tax exemption', () => {
       more(page.root)?.click();
       await page.refresh();
       const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-      expect(items.map(textOf)).toEqual(['Assessment', 'Edit Mia']);
+      expect(items.map(textOf)).toEqual(['Assessment', 'Edit Mia', 'View']);
       items[1]?.click();
       await page.refresh();
       return page;
@@ -240,7 +240,12 @@ describe('S09 tax exemption', () => {
       const lou = { ...mia, id: '0193c000-0000-7000-8000-00000000000d', name: 'Lou' };
       const years = [yearInfo(2026, [alex, sam]), yearInfo(2026, [mia, lou])];
       const { root, refresh } = await open([alex, sam, mia, lou], years);
-      expect(await menu(root, refresh)).toEqual(['Assessment', 'Show in households', 'Edit Sam']);
+      expect(await menu(root, refresh)).toEqual([
+        'Assessment',
+        'Show in households',
+        'Edit Sam',
+        'View',
+      ]);
       choose(root, 'For', 'Mia & Lou · joint');
       await refresh();
       expect(await menu(root, refresh)).toEqual([
@@ -248,6 +253,7 @@ describe('S09 tax exemption', () => {
         'Show in households',
         'Edit Mia',
         'Edit Lou',
+        'View',
       ]);
     });
 
@@ -278,7 +284,7 @@ describe('S09 tax exemption', () => {
       expect(chosen(root, 'For')).toBe('Alex · single');
       expect(url()).toBe('/exemption?year=2026');
       expect(toast).toHaveBeenCalledWith('“Mia” deleted', { tone: 'success' });
-      expect(await menu(root, refresh)).toEqual(['Assessment']);
+      expect(await menu(root, refresh)).toEqual(['Assessment', 'View']);
       await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
     });
   });
@@ -364,7 +370,7 @@ describe('S09 tax exemption', () => {
 
     it('is missing for a person without a year, who has nothing to show', async () => {
       const { root, refresh } = await open([alex], []);
-      expect((await items(root, refresh)).map(textOf)).toEqual(['Assessment']);
+      expect((await items(root, refresh)).map(textOf)).toEqual(['Assessment', 'View']);
     });
   });
 
@@ -752,7 +758,7 @@ describe('S09 tax exemption', () => {
       it('has no “Add usage” without an order', async () => {
         const empty = await open([alex], []);
         await openMenu(empty.root, empty.refresh);
-        expect(items().map(textOf)).toEqual(['Assessment']);
+        expect(items().map(textOf)).toEqual(['Assessment', 'View']);
       });
 
       it('has no “Add usage” before the year has started', async () => {
@@ -760,7 +766,7 @@ describe('S09 tax exemption', () => {
         const next = withOrders(yearInfo(2027), [orderInfo()]);
         const { root, refresh } = await show(next, '?year=2027');
         await openMenu(root, refresh);
-        expect(items().map(textOf)).toEqual(['Assessment', 'Show in households']);
+        expect(items().map(textOf)).toEqual(['Assessment', 'Show in households', 'View']);
       });
     });
 

@@ -18,6 +18,7 @@ One account: keep the balance up to date, see its savings goals and bookings.
 - Section “Details”: account type with its icon, bank with its logo or initials (as on [S06](S06-accounts.md)).
 - Section “Savings goals using this account”: per goal saved of target. Missing for a member who cannot see the goals.
 - Section “Recent transactions” with “Show all”.
+- Which of these sections are there is chosen under “View” (B23), all by default; the warning “Check balance” is no section and always there. With every section switched off: “Nothing selected” with “View”.
 
 ## Actions
 
@@ -37,19 +38,21 @@ One account: keep the balance up to date, see its savings goals and bookings.
 
 - Built in `features/accounts/account-page.ts`; `AccountActions` opens the sheets and says in a toast how an action ended.
 - An account of another household makes that household active first (online only). Switching the household while the page is open leads to S06.
-- “More actions” lists only what the user may do; without any item the button is missing. A member who may only view still sees the warning “Check balance”, without its actions.
+- “More actions” lists only what the user may do. “View” is there for everybody, as it changes only what they see themselves. A member who may only view still sees the warning “Check balance”, without its actions.
 - A savings goal opens [S03](S03-savings-goal-detail.md), a booking opens [S05](S05-transaction.md). The page is read again when a deleted booking comes back (“Undo”).
 - Goals and bookings are left out, and not asked for, when the goals are not shared with the user; also when the API answers `404` for them.
 - Deleting while savings goals use the account: the dialog lists the goals the user can see; without any it says to ask a manager.
 - “Show all” opens [S08](S08-all-transactions.md) with this account chosen; it is missing without transactions.
-- The header has the bell first and “More actions” after it; a member who may only view has the bell alone. Back on [S18](S18-notifications.md) leads here again.
-- Not built yet: “View” (B23) and “Layout” (B24).
+- The header has the bell first and “More actions” after it, also for a member who may only view (with “View” alone). Back on [S18](S18-notifications.md) leads here again.
+- “View” opens [B23](B23-view-overview.md) with “Balance”, “Details”, “Savings goals using this account” and “Recent transactions”, the last two only for a member who can see the goals. The choice applies to all accounts of the household. Until it is known (`PageViewsService`) the page shows no section, only its loading state; if it cannot be read, all of them. Without “Balance” the button “Change balance” is gone as well; the action stays in “More actions” and in the warning.
+- Not built yet: “Layout” (B24) and charts of the balance.
 
 ## Data
 
 - `GET /api/accounts/:id`, `GET /api/accounts/:id/goals`, `GET /api/households/:hid/bookings?accountId=…&pageSize=5`
 - `PUT /api/accounts/:id/balance`
 - `POST /api/accounts/:id/attention/ignore`
+- `GET /api/me/preferences` → `pageViews[householdId].account`, the sections that are switched on
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).
 

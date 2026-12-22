@@ -1,8 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
+  ACCOUNT_SECTIONS,
   type AccountInfo,
+  type AccountSection,
   BALANCE_CHECK_DAYS,
   type BookingInfo,
   type GoalInfo,
@@ -32,10 +42,14 @@ import { BanksService } from '../../core/banks/banks.service';
 import { BookingsService } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
+import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readPageViews } from '../../core/page-views/page-views.service';
 import { LanguageService } from '../../i18n/language.service';
 import { BookingLink } from '../bookings/booking-link';
 import { NotificationBell } from '../notifications/notification-bell';
+import { NothingSelected } from '../view/nothing-selected';
+import { ViewActions } from '../view/view-actions';
 import { AccountActions, type AccountInUse } from './account-actions';
 import { ACCOUNT_ICONS, accountBank } from './account-view';
 
@@ -47,13 +61,15 @@ interface AccountGoals {
 
 /**
  * S07 · Account: the balance, details, savings goals and last bookings of one account. An account
- * the user cannot see does not exist (404, ADR 0011).
+ * the user cannot see does not exist (404, ADR 0011). “View” (B23) chooses the sections for all
+ * accounts of the household; until that choice is known the page shows none of them.
  */
 @Component({
   selector: 'ft-account-page',
   imports: [
     BookingRows,
     LoadProblem,
+    NothingSelected,
     NotificationBell,
     OfflineBanner,
     PageHeader,
@@ -82,6 +98,7 @@ interface AccountGoals {
           @if (menuItems().length > 0) {
             <pn-tooltip side="start" [label]="t('common.moreActions')">
               <button
+                #more
                 pnIconButton
                 variant="plain"
                 icon="more"
@@ -112,7 +129,9 @@ interface AccountGoals {
         }
       </pn-dialog>
       <div class="ft-page">
-        @if (account(); as current) {
+        @let view = visible();
+        @let current = account();
+        @if (view && current) {
           @if (!online()) {
             <ft-offline-banner />
           }
@@ -132,49 +151,57 @@ interface AccountGoals {
               {{ t('account.checkBalanceText', { days: checkDays }) }}
             </pn-banner>
           }
-          <div class="ft-stack">
-            <pn-stat
-              [label]="t('account.balance')"
-              [hint]="
-                t('account.lastChanged', { when: format.relativeDay(current.balanceUpdatedAt) })
-              "
-            >
-              <span pnValue>{{ format.money(current.balanceCents) }}</span>
-            </pn-stat>
-            @if (mayChangeBalance()) {
-              <button
-                pnButton
-                variant="filled"
-                size="lg"
-                block
-                type="button"
-                aria-haspopup="dialog"
-                (click)="changeBalance()"
+          @if (nothingChosen()) {
+            <ft-nothing-selected (choose)="chooseSections()" />
+          }
+          @if (view.balance) {
+            <div class="ft-stack">
+              <pn-stat
+                [label]="t('account.balance')"
+                [hint]="
+                  t('account.lastChanged', { when: format.relativeDay(current.balanceUpdatedAt) })
+                "
               >
-                {{ t('account.changeBalance') }}
-              </button>
-            }
-          </div>
-          <section>
-            <pn-section-header [title]="t('account.details')" />
-            <pn-list>
-              <pn-list-row [icon]="icons[current.type]" [title]="t('account.field.type')">
-                <span pnValue>{{ t('account.type.' + current.type) }}</span>
-              </pn-list-row>
-              @if (bankOf(current); as bank) {
-                <pn-list-row [title]="t('account.field.bank')">
-                  <pn-avatar
-                    pnIcon
-                    shape="square"
-                    [initials]="initials(bank)"
-                    [src]="logos.logoOf(current.bankKey)"
-                  />
-                  <span pnValue>{{ bank }}</span>
-                </pn-list-row>
+                <span pnValue>{{ format.money(current.balanceCents) }}</span>
+              </pn-stat>
+              @if (mayChangeBalance()) {
+                <button
+                  pnButton
+                  variant="filled"
+                  size="lg"
+                  block
+                  type="button"
+                  aria-haspopup="dialog"
+                  (click)="changeBalance()"
+                >
+                  {{ t('account.changeBalance') }}
+                </button>
               }
-            </pn-list>
-          </section>
-          @if (parts(); as shown) {
+            </div>
+          }
+          @if (view.details) {
+            <section>
+              <pn-section-header [title]="t('account.details')" />
+              <pn-list>
+                <pn-list-row [icon]="icons[current.type]" [title]="t('account.field.type')">
+                  <span pnValue>{{ t('account.type.' + current.type) }}</span>
+                </pn-list-row>
+                @if (bankOf(current); as bank) {
+                  <pn-list-row [title]="t('account.field.bank')">
+                    <pn-avatar
+                      pnIcon
+                      shape="square"
+                      [initials]="initials(bank)"
+                      [src]="logos.logoOf(current.bankKey)"
+                    />
+                    <span pnValue>{{ bank }}</span>
+                  </pn-list-row>
+                }
+              </pn-list>
+            </section>
+          }
+          @let shown = parts();
+          @if (shown && view.goals) {
             <section>
               <pn-section-header [title]="t('account.goals')" />
               <pn-list [footer]="shown.goals.length ? undefined : t('account.noGoals')">
@@ -194,6 +221,8 @@ interface AccountGoals {
                 }
               </pn-list>
             </section>
+          }
+          @if (shown && view.recentBookings) {
             <section>
               <pn-section-header
                 [title]="t('account.recent')"
@@ -231,6 +260,10 @@ export class AccountPage {
   protected readonly link = inject(BookingLink);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
+  private readonly households = inject(HouseholdsService);
+  private readonly views = readPageViews();
+  private readonly view = inject(ViewActions);
+  private readonly more = viewChild('more', { read: ElementRef<HTMLElement> });
   private readonly page = new HouseholdRecordPage<AccountInfo, AccountGoals>({
     get: (id) => this.accounts.get(id),
     parts: async (account) => {
@@ -252,12 +285,29 @@ export class AccountPage {
   /** `null` until they are loaded, and for a member who cannot see the goals. */
   protected readonly parts = this.page.parts;
   protected readonly error = this.page.error;
+  /** Which sections the user switched on (B23); `null` until that and the account are known. */
+  protected readonly visible = computed(() => {
+    const account = this.account();
+    return account && this.views.of(account.householdId, 'account');
+  });
+  /** The sections “View” offers: those of the goals only to a member who can see them. */
+  private readonly offered = computed<readonly AccountSection[]>(() => {
+    const goals = this.parts() !== null || this.households.can('goals.read');
+    return ACCOUNT_SECTIONS.filter((s) => goals || (s !== 'goals' && s !== 'recentBookings'));
+  });
+  protected readonly nothingChosen = computed(() => {
+    const visible = this.visible();
+    return visible !== null && this.offered().every((section) => !visible[section]);
+  });
   /** Actions without permission are missing (ADR 0011). */
   protected readonly mayChangeBalance = computed(() => {
     const account = this.account();
     return account !== null && this.accounts.can('balances.set', account);
   });
-  /** "More actions"; View (B23) and Layout (B24) follow with their sheets. */
+  /**
+   * “More actions”. “View” (B23) is there for everybody, as it changes only what they see themselves,
+   * once the household of the account is the active one. Layout (B24) follows with its sheet.
+   */
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
     this.language.lang();
     const account = this.account();
@@ -272,6 +322,13 @@ export class AccountPage {
         label: t('account.changeBalance'),
         icon: 'wallet',
         onSelect: () => void this.changeBalance(),
+      });
+    }
+    if (this.visible() && account.householdId === this.households.activeId()) {
+      items.push({
+        label: t('view.title'),
+        icon: 'eye',
+        onSelect: () => void this.chooseSections(),
       });
     }
     if (this.accounts.can('accounts.update', account)) {
@@ -290,7 +347,9 @@ export class AccountPage {
   /** Why the account cannot be deleted; kept while the dialog closes. */
   protected readonly inUse = signal<AccountInUse | null>(null);
   protected readonly inUseOpen = signal(false);
-  protected readonly skeleton = delayedLoading(this.page.loading);
+  protected readonly skeleton = delayedLoading(
+    computed(() => this.visible() === null && this.error() === null),
+  );
 
   constructor() {
     // “Undo” after a delete on S05, which led back here.
@@ -298,6 +357,21 @@ export class AccountPage {
     restored.pipe(takeUntilDestroyed()).subscribe(({ goals }) => {
       if (goals.some(({ accountId }) => accountId === this.account()?.id)) this.load();
     });
+  }
+
+  /** B23. */
+  protected async chooseSections(): Promise<void> {
+    const visible = this.visible();
+    if (!visible) return;
+    await this.view.open(
+      {
+        page: 'account',
+        offered: this.offered(),
+        visible: ACCOUNT_SECTIONS.filter((section) => visible[section]),
+        update: () => this.views.load(),
+      },
+      this.more,
+    );
   }
 
   protected open({ id }: GoalInfo): void {

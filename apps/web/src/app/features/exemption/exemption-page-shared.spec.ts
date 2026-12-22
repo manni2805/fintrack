@@ -75,9 +75,14 @@ describe('S09 tax exemption in a shared household', () => {
   const options = (root: HTMLElement) =>
     [...root.querySelectorAll('pn-select option')].map((option) => textOf(option));
 
-  /** Nothing on the page may lead to a change: the API would answer 404. */
-  function expectReadOnly(root: HTMLElement) {
-    expect(root.querySelector('button[aria-label="More actions"]')).toBeNull();
+  /**
+   * Nothing on the page may lead to a change: the API would answer 404. “View” (B23) changes only what
+   * the user sees.
+   */
+  async function expectReadOnly(root: HTMLElement, refresh: () => Promise<void>) {
+    root.querySelector<HTMLElement>('button[aria-label="More actions"]')?.click();
+    await refresh();
+    expect([...document.querySelectorAll('[role="menuitem"]')].map(textOf)).toEqual(['View']);
     expect(root.querySelector('[aria-haspopup="dialog"]:not(ft-household-switcher *)')).toBeNull();
     expect(button(root, 'Add order')).toBeUndefined();
     expect(textOf(root)).not.toContain('Add person');
@@ -85,11 +90,11 @@ describe('S09 tax exemption in a shared household', () => {
   }
 
   it('shows the orders and says who shares them, without a way to change anything', async () => {
-    const { root } = await open([theirs]);
+    const { root, refresh } = await open([theirs]);
     expect(textOf(root.querySelector('pn-banner'))).toBe('View only. Shared by Kim.');
     expect(textOf(root.querySelector('.ft-exemption-names'))).toBe('Sam & Mia');
     expect(textOf(root.querySelector('ft-exemption-year'))).toContain('€0.00 of €500.00');
-    expectReadOnly(root);
+    await expectReadOnly(root, refresh);
   });
 
   it('has no picker with only one choice', async () => {
@@ -98,9 +103,9 @@ describe('S09 tax exemption in a shared household', () => {
   });
 
   it('shows the user’s own as shared there, not as something to change', async () => {
-    const { root } = await open([own]);
+    const { root, refresh } = await open([own]);
     expect(textOf(root.querySelector('pn-banner'))).toContain('View only. Shared by you.');
-    expectReadOnly(root);
+    await expectReadOnly(root, refresh);
   });
 
   it('leads to an order and to the usages', async () => {
@@ -132,19 +137,22 @@ describe('S09 tax exemption in a shared household', () => {
   });
 
   it('says that a year has no orders, and offers none', async () => {
-    const { root } = await open([sharedBy('Kim', withOrders(yearInfo(2026, [sam]), []))], null);
+    const { root, refresh } = await open(
+      [sharedBy('Kim', withOrders(yearInfo(2026, [sam]), []))],
+      null,
+    );
     expect(textOf(root.querySelector('pn-empty-state'))).toBe('No orders for 2026 yet');
     expect(textOf(root.querySelector('pn-banner'))).toContain('Shared by Kim');
-    expectReadOnly(root);
+    await expectReadOnly(root, refresh);
   });
 
   it('says that nothing is shared, and where to share', async () => {
-    const { root } = await open([]);
+    const { root, refresh } = await open([]);
     expect(textOf(root.querySelector('pn-empty-state'))).toBe(
       'No tax exemption is shared here You can share yours from your private household.',
     );
     expect(root.querySelector('pn-banner')).toBeNull();
-    expectReadOnly(root);
+    await expectReadOnly(root, refresh);
   });
 
   it('shows what is left when a share ends while the page is open', async () => {

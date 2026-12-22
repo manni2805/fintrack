@@ -8569,15 +8569,72 @@
           "ratesPerMonth"
         ]
       },
+      "AccountViewDto": {
+        "type": "object",
+        "properties": {
+          "balance": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "details": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "goals": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "recentBookings": {
+            "type": "boolean",
+            "description": "Default `true`."
+          }
+        },
+        "required": [
+          "balance",
+          "details",
+          "goals",
+          "recentBookings"
+        ]
+      },
+      "ExemptionViewDto": {
+        "type": "object",
+        "properties": {
+          "distribution": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "usage": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "orders": {
+            "type": "boolean",
+            "description": "Default `true`."
+          }
+        },
+        "required": [
+          "distribution",
+          "usage",
+          "orders"
+        ]
+      },
       "PageViewsDto": {
         "type": "object",
         "properties": {
           "home": {
             "$ref": "#/components/schemas/HomeViewDto"
+          },
+          "account": {
+            "$ref": "#/components/schemas/AccountViewDto"
+          },
+          "exemption": {
+            "$ref": "#/components/schemas/ExemptionViewDto"
           }
         },
         "required": [
-          "home"
+          "home",
+          "account",
+          "exemption"
         ]
       },
       "LeadSettingDto": {
@@ -8747,6 +8804,37 @@
           }
         }
       },
+      "AccountViewUpdateDto": {
+        "type": "object",
+        "properties": {
+          "balance": {
+            "type": "boolean"
+          },
+          "details": {
+            "type": "boolean"
+          },
+          "goals": {
+            "type": "boolean"
+          },
+          "recentBookings": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ExemptionViewUpdateDto": {
+        "type": "object",
+        "properties": {
+          "distribution": {
+            "type": "boolean"
+          },
+          "usage": {
+            "type": "boolean"
+          },
+          "orders": {
+            "type": "boolean"
+          }
+        }
+      },
       "PageViewsUpdateDto": {
         "type": "object",
         "properties": {
@@ -8757,6 +8845,26 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/HomeViewUpdateDto"
+              }
+            ]
+          },
+          "account": {
+            "nullable": true,
+            "description": "`null` puts the page back to its defaults.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountViewUpdateDto"
+              }
+            ]
+          },
+          "exemption": {
+            "nullable": true,
+            "description": "`null` puts the page back to its defaults.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExemptionViewUpdateDto"
               }
             ]
           }

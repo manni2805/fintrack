@@ -223,16 +223,19 @@ Implemented (households API, part 1):
         "depositsPerMonth": false,
         "savedOverTime": false,
         "ratesPerMonth": false
-      }
+      },
+      "account": { "balance": true, "details": true, "goals": true, "recentBookings": true },
+      "exemption": { "distribution": true, "usage": true, "orders": true }
     }
   }
 }
 ```
 
-- **The answer** has every household the user is a member of and every section, with the defaults of `DEFAULT_PAGE_VIEWS` in `packages/shared` where the user chose nothing (the example shows them). `home` is the overview S01; the account and the exemption page follow. A section “Forecast” is not decided yet.
+- **The answer** has every household the user is a member of and every section, with the defaults of `DEFAULT_PAGE_VIEWS` in `packages/shared` where the user chose nothing (the example shows them). `home` is the overview S01, `account` every account page S07 and `exemption` the tax exemption S09 for every year and holder. A section “Forecast” is not decided yet; charts on the account page and the row “Annual review” are no sections yet.
+- **What is not shared** is not left out here: `account.goals` is there for a member who cannot see the savings goals too. The choice gives no access, it only hides.
 - **`PATCH`** takes only what changes: `{ "pageViews": { "<household id>": { "home": { "goalsDue": false } } } }` keeps the other sections, pages and households. `"home": null` puts the page back to the defaults (“Reset”).
 - Two devices that change different sections at the same time keep both: the merge runs under a lock of the row.
-- An unknown page or section is `400` (`UNKNOWN_FIELD` at `pageViews.<id>.home.<section>`), a value other than `true` or `false` `IS_BOOLEAN`, a key that is no UUID `pageViews: IS_UUID`. A household the user is not a member of is `404 NOT_FOUND`, and nothing of the request is stored.
+- An unknown page or section is `400` (`UNKNOWN_FIELD` at `pageViews.<id>.<page>.<section>`), a value other than `true` or `false` `IS_BOOLEAN`, a key that is no UUID `pageViews: IS_UUID`. A household the user is not a member of is `404 NOT_FOUND`, and nothing of the request is stored.
 - After leaving a household its views are in no answer, and the next change of a view removes them from the database.
 
 ### Overview

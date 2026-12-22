@@ -40,6 +40,7 @@ const NOTHING_ANSWERED = {
   rates: 'backend',
   overview: 'backend',
   notifications: 'backend',
+  pageViews: 'backend',
 } as const;
 
 /** Starts the app as a new tab; what the device keeps stays. */

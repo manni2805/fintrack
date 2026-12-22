@@ -36,16 +36,33 @@
     "chartFailed": "Das Diagramm ließ sich nicht laden. Lade die Seite neu.",
     "ratesPerMonth": "Sparraten pro Monat",
     "ratesTotal": "Zusammen",
-    "ratesHint": "Auf einen Monat umgerechnet",
-    "view": {
-      "title": "Ansicht",
-      "about": "Wähle, was in der Übersicht erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“.",
+    "ratesHint": "Auf einen Monat umgerechnet"
+  },
+  "view": {
+    "title": "Ansicht",
+    "about": {
+      "home": "Wähle, was in der Übersicht erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“.",
+      "account": "Wähle, was auf den Kontoseiten erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“.",
+      "exemption": "Wähle, was auf der Seite „Freistellung“ erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“."
+    },
+    "home": {
       "keyFigures": "Saldo, Angespartes und Einzahlungen",
       "goalsDue": "Die nächsten Sparziele mit Fortschritt",
       "recentBookings": "Die fünf neuesten Transaktionen",
       "depositsPerMonth": "Die letzten sechs Monate im Vergleich",
       "savedOverTime": "Die letzten zwölf Monate als Linie",
       "ratesPerMonth": "Was die Sparraten im Monat zurücklegen"
+    },
+    "account": {
+      "balance": "Aktueller Stand und letzte Änderung",
+      "details": "Kontoart und Bank",
+      "goals": "Zugeordnete Sparziele",
+      "recentBookings": "Die fünf neuesten Transaktionen dieses Kontos"
+    },
+    "exemption": {
+      "distribution": "Pauschbetrag auf deine Banken verteilt",
+      "usage": "Genutzter Anteil gesamt",
+      "orders": "Freistellungsaufträge je Bank"
     }
   },
   "common": {
@@ -1076,7 +1093,7 @@
       "title": "Willkommen bei FinTrack",
       "body": "Füge ein Konto hinzu, um deinen Gesamtsaldo zu sehen, und lege dein erstes Sparziel an."
     },
-    "overviewView": {
+    "view": {
       "title": "Nichts ausgewählt",
       "body": "Wähle unter „Ansicht“, was hier erscheint."
     },

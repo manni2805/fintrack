@@ -30,6 +30,7 @@ import {
   textOf,
 } from '../../../testing/test-app';
 import { SessionService } from '../../core/auth/session.service';
+import { OverviewService } from '../../core/overview/overview.service';
 import { ViewSheet, type ViewSheetData } from './view-sheet';
 
 const PATCH = { method: 'PATCH', url: '/api/me/preferences' };
@@ -48,15 +49,17 @@ describe('B23 view of the overview', () => {
 
   const user = withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], PRIVATE_ID);
 
-  async function open(data: Partial<ViewSheetData> = {}, session: MeResponse = user) {
+  async function open(data: Partial<ViewSheetData<'home'>> = {}, session: MeResponse = user) {
     await startSession({}, session);
     return openSheet<true>(ViewSheet, {
+      page: 'home',
       householdId: PRIVATE_ID,
       householdName: 'Private',
       offered: HOME_SECTIONS,
       visible: DEFAULTS,
+      update: () => TestBed.inject(OverviewService).load(),
       ...data,
-    } satisfies ViewSheetData);
+    } satisfies ViewSheetData<'home'>);
   }
   const switches = (sheet: HTMLElement) => [
     ...sheet.querySelectorAll<HTMLButtonElement>('[role="switch"]'),
