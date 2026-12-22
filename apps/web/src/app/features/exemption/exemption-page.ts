@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { ExemptionOrderInfo, ExemptionYearInfo, PersonInfo } from '@fintrack/shared';
+import type { ExemptionYearInfo, PersonInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnFieldGroup } from '@manni2805/pane/field-group';
@@ -45,6 +45,7 @@ import {
   yearChoices,
 } from './exemption-choice';
 import { ExemptionEmpty } from './exemption-empty';
+import { ExemptionLink } from './exemption-link';
 import { ExemptionYear } from './exemption-year';
 
 /** Up to this many years are segments; more are a select. */
@@ -172,7 +173,7 @@ const ADD_PERSON = 'add-person';
               <ft-exemption-year
                 [year]="year"
                 (addOrder)="openOrder(shown)"
-                (openOrder)="openOrder(shown, $event)"
+                (openOrder)="link.openOrder($event.id)"
               />
             }
           } @else if (yearError(); as error) {
@@ -203,6 +204,7 @@ export class ExemptionPage {
   protected readonly actions = inject(HouseholdActions);
   protected readonly online = inject(Connectivity).online;
   private readonly persons = inject(ExemptionActions);
+  protected readonly link = inject(ExemptionLink);
   private readonly destroyRef = inject(DestroyRef);
   private readonly focus = inject(PageFocus);
   private readonly now = inject(CLOCK);
@@ -340,9 +342,9 @@ export class ExemptionPage {
     this.focus.keep();
   }
 
-  /** B12, to add an order or to edit one. */
-  protected openOrder({ persons }: HolderChoice, order?: ExemptionOrderInfo): void {
-    void this.persons.openOrder({ persons, taxYear: this.taxYear(), order });
+  /** B12, to add an order. */
+  protected openOrder({ persons }: HolderChoice): void {
+    void this.persons.openOrder({ persons, taxYear: this.taxYear() });
   }
 
   /** B15; afterwards the page shows the holder the year has moved to. */

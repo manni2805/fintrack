@@ -717,7 +717,16 @@
         "done": "Usage deleted",
         "final": "This can’t be undone anymore because the order has changed."
       }
-    }
+    },
+    "usedIn": "Used {year}",
+    "ofOrder": "of the {amountCents} order",
+    "orderAmount": "Order",
+    "usedShare": "Used in %",
+    "usedLabel": "Used of the order at {bank}",
+    "moreActions": "More actions",
+    "usageCount": "{n, plural, one {# usage} other {# usages}} · {sumCents}",
+    "usageOne": "Usage",
+    "usageLine": "{date} · {bank}"
   },
   "settings": {
     "appearance": {
@@ -971,6 +980,11 @@
     "filter": {
       "title": "No results",
       "action": "Reset filters"
+    },
+    "usage": {
+      "title": "No usage yet",
+      "body": "Enter the interest and dividends the bank has offset against the order. You find them on your account statement, for example.",
+      "notStarted": "You can enter usages from {date}."
     }
   },
   "profile": {

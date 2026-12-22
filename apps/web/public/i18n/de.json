@@ -717,7 +717,16 @@
         "done": "Nutzung gelöscht",
         "final": "Das lässt sich nicht mehr rückgängig machen, weil sich der Auftrag geändert hat."
       }
-    }
+    },
+    "usedIn": "Genutzt {year}",
+    "ofOrder": "vom Auftrag über {amountCents}",
+    "orderAmount": "Auftrag",
+    "usedShare": "Genutzt in %",
+    "usedLabel": "Vom Auftrag bei {bank} genutzt",
+    "moreActions": "Mehr Aktionen",
+    "usageCount": "{n, plural, one {# Nutzung} other {# Nutzungen}} · {sumCents}",
+    "usageOne": "Nutzung",
+    "usageLine": "{date} · {bank}"
   },
   "settings": {
     "appearance": {
@@ -971,6 +980,11 @@
     "filter": {
       "title": "Keine Treffer",
       "action": "Filter zurücksetzen"
+    },
+    "usage": {
+      "title": "Noch keine Nutzung",
+      "body": "Trage ein, welche Zinsen und Dividenden die Bank auf den Auftrag angerechnet hat. Das steht zum Beispiel auf dem Kontoauszug.",
+      "notStarted": "Nutzungen kannst du ab {date} eintragen."
     }
   },
   "profile": {

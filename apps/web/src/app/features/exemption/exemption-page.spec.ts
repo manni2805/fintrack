@@ -650,17 +650,15 @@ describe('S09 tax exemption', () => {
       await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
     });
 
-    it('opens one to edit it', async () => {
+    it('opens the page of one', async () => {
       const { root, refresh } = await open([alex], [summaryOf(year)]);
       http().expectOne(yearUrl(year.id)).flush(year);
       await refresh();
       root.querySelector<HTMLElement>('ft-exemption-year pn-list-row button')?.click();
       await refresh();
-      http().expectOne(BANKS_URL).flush({ bankKeys: [] });
-      http().expectOne(yearUrl(year.id)).flush(year);
-      await refresh();
-      expect(textOf(sheet())).toContain('Edit order');
-      expect(button(sheet(), 'Delete order')).toBeDefined();
+      expect(url()).toBe('/exemption/orders/order-ing');
+      // S10 reads the order and everything again.
+      http().match(() => true);
     });
 
     it('cannot be added offline', async () => {

@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import {
-  EXEMPTION_NOTICE_PERCENT,
   type ExemptionOrderInfo,
   type ExemptionYearDetail,
   exemptionUsedPercent,
@@ -22,6 +21,7 @@ import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { accountBank } from '../accounts/account-view';
+import { orderBadge } from './order-badge';
 
 /**
  * The sections of S09 for a year with orders: how the allowance is distributed among the banks, how
@@ -128,15 +128,9 @@ export class ExemptionYear {
   protected readonly online = inject(Connectivity).online;
   protected readonly bankOf = accountBank;
   protected readonly initials = bankInitials;
+  protected readonly badge = orderBadge;
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
-
-  /** Compared in cents: a percentage would be rounded. */
-  protected badge({ usedCents, amountCents }: ExemptionOrderInfo): string | null {
-    if (usedCents >= amountCents) return 'exemption.usedUp';
-    const almost = usedCents * 100 >= amountCents * EXEMPTION_NOTICE_PERCENT;
-    return almost ? 'exemption.almostUsedUp' : null;
-  }
 
   /** Read by the share bar, which follows a language switch by itself. */
   protected readonly money = (cents: number): string => this.format.money(cents);
