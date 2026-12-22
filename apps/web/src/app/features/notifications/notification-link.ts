@@ -10,6 +10,7 @@ import { HOME_URL } from '../../core/auth/session.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { NotificationsService } from '../../core/notifications/notifications.service';
+import { AdminLink } from '../admin/admin-link';
 import { ExemptionLink } from '../exemption/exemption-link';
 import { HouseholdActions } from '../household/household-actions';
 import { NotificationHistory } from './notification-history';
@@ -33,8 +34,9 @@ interface Opened {
  * stays. A target in a household that is not active switches the household first (B17, which says
  * itself why it failed). Offline nothing is marked; a target in the active household opens as any
  * page does offline, one in another household is “Not available offline”, as switching clears the
- * cache (ADR 0014). One of the administration belongs to no household: it opens the profile (S15),
- * where password, second factor and devices are; an event this app does not know leads nowhere.
+ * cache (ADR 0014). One of the administration belongs to no household: what was done with the account
+ * opens the profile (S15), where password, second factor and devices are; whoever got the role of the
+ * administrator goes to S30. That the role was lost leads nowhere, as an event this app does not know.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationLink {
@@ -45,6 +47,7 @@ export class NotificationLink {
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
   private readonly exemption = inject(ExemptionLink);
+  private readonly admin = inject(AdminLink);
   private readonly history = inject(NotificationHistory);
   private readonly focus = inject(PageFocus);
   private readonly router = inject(Router);
@@ -52,6 +55,11 @@ export class NotificationLink {
   private readonly injector = inject(Injector);
   private opened: Opened | null = null;
   private opening = false;
+
+  /** Whether a tap leads to another page, and does not only mark the notification as read. */
+  leads({ kind, params }: NotificationInfo): boolean {
+    return kind !== 'admin' || params.event === 'roleReceived' || ABOUT_ACCESS.has(params.event);
+  }
 
   /** Opens the target of a notification; a second tap while the first is on its way does nothing. */
   async open(notification: NotificationInfo): Promise<void> {
@@ -131,9 +139,9 @@ export class NotificationLink {
   }
 
   private async navigateAccount({ kind, params }: NotificationInfo): Promise<void> {
-    if (kind === 'admin' && ABOUT_ACCESS.has(params.event)) {
-      await this.router.navigateByUrl('/profile');
-    }
+    if (kind !== 'admin') return;
+    if (params.event === 'roleReceived') await this.admin.open();
+    else if (ABOUT_ACCESS.has(params.event)) await this.router.navigateByUrl('/profile');
   }
 
   private async navigate({ id, target }: NotificationInfo): Promise<void> {

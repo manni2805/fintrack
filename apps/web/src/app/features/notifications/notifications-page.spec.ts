@@ -107,6 +107,28 @@ describe('S18 notifications', () => {
     expect(textOf(second)).not.toContain('Administration');
   });
 
+  it('shows a chevron only where a tap leads somewhere, and the icon for both about the role', async () => {
+    const about = (event: string) =>
+      notificationInfo({
+        id: event,
+        householdId: null,
+        kind: 'admin',
+        params: { event: event as never },
+        target: {},
+      });
+    const { root } = await open(notificationList([about('roleReceived'), about('roleLost')]));
+    const [received, lost] = [...root.querySelectorAll('pn-list-row')];
+    expect(received?.querySelector('.pn-row-chev')).not.toBeNull();
+    expect(lost?.querySelector('.pn-row-chev')).toBeNull();
+    // It can still be marked as read.
+    expect(lost?.querySelector('button.pn-row')).not.toBeNull();
+    for (const row of [received, lost]) {
+      expect(row?.querySelector('.pn-row-icon path')?.getAttribute('d')).toBe(
+        FINTRACK_ICONS['sliders'],
+      );
+    }
+  });
+
   it('lists the notifications by day, with what is unread', async () => {
     const { root } = await open(notificationList([today, yesterday, earlier]));
     expect(root.querySelectorAll(LEVEL_1)).toHaveLength(1);

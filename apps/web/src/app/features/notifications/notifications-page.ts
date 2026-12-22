@@ -116,8 +116,8 @@ const dayOf = (moment: string): string => {
                 <pn-list>
                   @for (row of day.rows; track row.item.id) {
                     <pn-list-row
-                      chevron
                       class="ft-notification-row"
+                      [chevron]="link.leads(row.item)"
                       [icon]="row.item.kind === 'admin' ? 'sliders' : undefined"
                       [title]="row.title"
                       [attr.data-id]="row.item.id"
