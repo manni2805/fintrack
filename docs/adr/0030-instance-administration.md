@@ -48,7 +48,7 @@ Chosen: exactly one administrator as a reference in `instance_settings` (option 
 
 ### The proof
 
-**Built:** one service (`IdentityProof`) proves that a request comes from the signed-in user, in the order of [ADR 0024](0024-mfa-for-local-sign-in.md): a missing code first, which is not counted; then the password with the shared counters; only then the code, counted. In the transaction of the action, under the lock of the user, it checks the session and the password again and uses up the code. Deleting the own account uses it. The administrator proves it for:
+**Built:** one service (`IdentityProof`) proves that a request comes from the signed-in user, in the order of [ADR 0024](0024-mfa-for-local-sign-in.md): a missing code first, which is not counted; then the password with the shared counters; only then the code, counted. In the transaction of the action, under the lock of the user, it checks the session and the password again and uses up the code. Deleting the own account and the changes of the own second factor (turn it off, new recovery codes, new authenticator) use it. The administrator proves it for:
 
 - creating a password reset link,
 - removing a second factor,

@@ -3,8 +3,9 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SecondFactorService } from '../../src/auth/mfa/second-factor.service.js';
+import { PasswordHasher } from '../../src/auth/password/password-hasher.js';
 import { type Authenticator, authenticatorApp, enrolAuthenticator } from './mfa-support.js';
 import {
   type BrowserSession,
@@ -175,6 +176,51 @@ describe('managing the second factor (ADR 0024)', () => {
       expect((await post(path, someone.session, { ...proof(someone), code })).status).toBeLessThan(
         300,
       );
+    });
+
+    it.each([
+      [
+        'the session ended',
+        'DELETE FROM user_session WHERE user_id = $1',
+        401,
+        { code: ErrorCode.UNAUTHENTICATED },
+      ],
+      [
+        'the password changed',
+        `UPDATE app_user SET password_changed_at = password_changed_at + interval '1 second'
+          WHERE id = $1`,
+        400,
+        { errors: { currentPassword: { code: CURRENT_PASSWORD_INCORRECT } } },
+      ],
+      [
+        'the second factor was removed',
+        'DELETE FROM user_totp WHERE user_id = $1',
+        409,
+        { code: ErrorCode.MFA_NOT_ENABLED },
+      ],
+    ])('changes nothing if %s while the password was checked', async (_, change, code, body) => {
+      const someone = await person();
+      const hasher = optional.get(PasswordHasher);
+      const verify = hasher.verify.bind(hasher);
+      const spy = vi.spyOn(hasher, 'verify').mockImplementationOnce(async (...args) => {
+        await dataSource.query(change, [someone.user.id]);
+        return verify(...args);
+      });
+      const secondFactor = () =>
+        dataSource.query(
+          `SELECT code_hash::text AS value, used_at FROM user_recovery_code WHERE user_id = $1
+           UNION ALL SELECT replacement_secret::text, NULL FROM user_totp WHERE user_id = $1
+           ORDER BY value`,
+          [someone.user.id],
+        );
+      const before = (await secondFactor()) as unknown[];
+      const response = await post(path, someone.session, proof(someone));
+      spy.mockRestore();
+      expect(response.status).toBe(code);
+      expect(response.body).toMatchObject(body);
+      const gone = code === 409 ? 1 : 0;
+      expect(await secondFactor()).toHaveLength(before.length - gone);
+      if (gone === 0) expect(await secondFactor()).toEqual(before);
     });
 
     it('shares the limit of 5 codes per account with the sign-in', async () => {
