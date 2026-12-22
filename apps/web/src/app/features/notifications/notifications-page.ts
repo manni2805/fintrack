@@ -54,8 +54,8 @@ const dayOf = (moment: string): string => {
 /**
  * S18 · Notifications: the notifications of all the user's households, newest first, grouped by day
  * (Today, Yesterday, then the date), with “n unread” above them. A row shows the title, the text,
- * the time with the household and “New” while unread; it opens what the notification is about
- * (`NotificationLink`). “Mark all as read” sits in the header while something is unread; offline it
+ * the time with the household and “New” while unread, and one of the administration also its icon. It
+ * opens what the notification is about (`NotificationLink`). “Mark all as read” sits in the header while something is unread; offline it
  * is disabled and the banner says why (ADR 0014). Empty: Z13 with “Set up notifications” (S19).
  * The list is the one of `NotificationsService`, which the bell shares; it is read again when the
  * page opens and is not kept for offline reading beyond the session.
@@ -118,14 +118,21 @@ const dayOf = (moment: string): string => {
                     <pn-list-row
                       chevron
                       class="ft-notification-row"
+                      [icon]="row.item.kind === 'admin' ? 'sliders' : undefined"
                       [title]="row.title"
                       [attr.data-id]="row.item.id"
                       (click)="link.open(row.item)"
                     >
                       <!-- Spaces Angular keeps, so the name of the row reads “title text time New”. -->
                       <span pnSubtitle
-                        >&ngsp;<span class="ft-notification-text">{{ row.body }}</span
-                        >&ngsp;<span class="ft-notification-meta">{{ row.meta }}</span></span
+                        >&ngsp;
+                        @if (row.item.kind === 'admin') {
+                          <span class="ft-visually-hidden">{{ t('admin.title') }}</span>&ngsp;
+                        }
+                        <span class="ft-notification-text">{{ row.body }}</span>&ngsp;<span
+                          class="ft-notification-meta"
+                          >{{ row.meta }}</span
+                        ></span
                       >
                       @if (row.unread) {
                         <span pnValue

@@ -27,6 +27,7 @@ import {
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
 import { CLOCK } from '../../core/clock';
+import { FINTRACK_ICONS, provideFinTrackIcons } from '../../core/icons/fintrack-icons';
 
 const LIST = '/api/notifications';
 /** “Now”: Friday, 18 December 2026, 10:00 local time. */
@@ -57,6 +58,7 @@ describe('S18 notifications', () => {
     TestBed.configureTestingModule({
       providers: [
         ...provideTestApp({ routes, notifications: 'backend' }),
+        provideFinTrackIcons(),
         { provide: CLOCK, useValue: () => NOW },
       ],
     }),
@@ -83,6 +85,27 @@ describe('S18 notifications', () => {
       ),
     }));
   const twoHouseholds = () => withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()]);
+
+  it('marks one of the administration with its icon and its name, and shows only the time', async () => {
+    const admin = notificationInfo({
+      id: 'admin',
+      householdId: null,
+      kind: 'admin',
+      params: { event: 'secondFactorReset' },
+      target: {},
+      createdAt: at(18, 9),
+    });
+    const { root } = await open(notificationList([admin, today]), twoHouseholds());
+    const [first, second] = [...root.querySelectorAll('pn-list-row')];
+    expect(first?.querySelector('.pn-row-icon path')?.getAttribute('d')).toBe(
+      FINTRACK_ICONS['sliders'],
+    );
+    expect(textOf(first?.querySelector('.ft-notification-meta'))).toBe('09:00');
+    expect(textOf(first?.querySelector('.ft-visually-hidden'))).toBe('Administration');
+    expect(textOf(first?.querySelector('button.pn-row'))).toContain('reset Administration ');
+    expect(second?.querySelector('.pn-row-icon path')).toBeNull();
+    expect(textOf(second)).not.toContain('Administration');
+  });
 
   it('lists the notifications by day, with what is unread', async () => {
     const { root } = await open(notificationList([today, yesterday, earlier]));
