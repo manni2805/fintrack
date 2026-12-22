@@ -1,13 +1,32 @@
 import { Injectable, inject } from '@angular/core';
-import type { PersonInfo } from '@fintrack/shared';
+import { ErrorCode, type ExemptionYearInfo, type PersonInfo } from '@fintrack/shared';
 import { TranslocoService } from '@jsverse/transloco';
 import { PnSheet } from '@manni2805/pane/sheet';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
+import {
+  type ApiError,
+  SessionOverError,
+  hasErrorCode,
+  toApiError,
+} from '../../core/api/api-error';
+import type { Message } from '../../core/api/error-message';
 import { ExemptionService } from '../../core/exemption/exemption.service';
 import { HouseholdsService } from '../../core/households/households.service';
-import { HouseholdFeedback } from '../household/household-feedback';
+import { HouseholdFeedback, isGone, sheetError } from '../household/household-feedback';
 import { OrderSheet, type OrderSheetData } from './order-sheet';
 import { PersonSheet, type PersonSheetData, type PersonSheetResult } from './person-sheet';
+
+/** Why the orders were not taken over, and what to do next. */
+function takeOverMessage(error: ApiError, { taxYear }: ExemptionYearInfo): Message {
+  const year = taxYear + 1;
+  if (hasErrorCode(error, ErrorCode.EXEMPTION_ALLOWANCE_EXCEEDED)) {
+    return { key: 'exemption.takeOver.tooMuch', params: { ...error.params, year, from: taxYear } };
+  }
+  if (hasErrorCode(error, ErrorCode.EXEMPTION_YEAR_EXISTS)) {
+    return { key: 'exemption.takeOver.otherHolder', params: { year } };
+  }
+  return sheetError(error);
+}
 
 /** What S09 does with persons and orders: opens the sheets, and a toast says how it ended. */
 @Injectable({ providedIn: 'root' })
@@ -55,6 +74,37 @@ export class ExemptionActions {
     await this.sheet.open(OrderSheet, { ...data, householdId }, { title }).closed;
     // The button or the row that opened it may be gone.
     this.focus.keep();
+  }
+
+  /**
+   * Copies the orders of a year into the next one. If the user can do something about a refusal, the
+   * answer is what to say on the page. After a lost answer the years tell whether it was done.
+   */
+  async takeOver(source: ExemptionYearInfo): Promise<Message | null> {
+    const year = source.taxYear + 1;
+    try {
+      await this.exemption.takeOver(source.id);
+    } catch (thrown) {
+      const error = toApiError(thrown);
+      if (error instanceof SessionOverError) return null;
+      await this.exemption.refresh();
+      const [person] = source.holder.persons;
+      const next = person && this.exemption.yearWith(person.id, year);
+      const filled = next?.holder.id === source.holder.id && next.orderCount > 0;
+      if (!filled && !isGone(error)) return takeOverMessage(error, source);
+      const stored = error.status === 0 || error.status >= 500;
+      if (!filled) this.feedback.notice('exemption.takeOver.gone', { year: source.taxYear });
+      else if (!stored) this.feedback.notice('exemption.takeOver.notEmpty', { year });
+      if (!filled || !stored) return this.keepFocus();
+    }
+    this.feedback.done('exemption.takeOver.done', { year });
+    return this.keepFocus();
+  }
+
+  /** The button that was pressed is gone. */
+  private keepFocus(): null {
+    this.focus.keep();
+    return null;
   }
 
   private open(data: PersonSheetData, title: string): Promise<PersonSheetResult | undefined> {

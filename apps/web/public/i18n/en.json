@@ -667,6 +667,15 @@
         "done": "Order deleted"
       },
       "edit": "Edit order"
+    },
+    "takeOver": {
+      "action": "Take over orders from {year}",
+      "done": "Orders taken over into {year}",
+      "failed": "Orders not taken over",
+      "notEmpty": "{year} already has orders. Here they are.",
+      "gone": "There are no orders from {year} any more.",
+      "otherHolder": "There’s already a tax exemption for {year} with another assessment. Choose it under “For”.",
+      "tooMuch": "The orders from {from} add up to {distributedCents}, but at most {allowanceCents} is possible for {year}. Add them one by one with lower amounts."
     }
   },
   "settings": {

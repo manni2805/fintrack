@@ -667,6 +667,15 @@
         "done": "Auftrag gelöscht"
       },
       "edit": "Auftrag bearbeiten"
+    },
+    "takeOver": {
+      "action": "Aufträge aus {year} übernehmen",
+      "done": "Aufträge für {year} übernommen",
+      "failed": "Aufträge nicht übernommen",
+      "notEmpty": "{year} hat schon Aufträge. Hier sind sie.",
+      "gone": "Es gibt keine Aufträge aus {year} mehr.",
+      "otherHolder": "Für {year} gibt es schon eine Freistellung mit einer anderen Veranlagung. Wähle sie unter „Für“.",
+      "tooMuch": "Die Aufträge aus {from} ergeben zusammen {distributedCents}, für {year} sind aber höchstens {allowanceCents} möglich. Füge sie einzeln mit niedrigeren Beträgen hinzu."
     }
   },
   "settings": {

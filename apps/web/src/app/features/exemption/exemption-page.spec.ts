@@ -43,6 +43,7 @@ import {
   http,
   me,
   openSignedIn,
+  problem,
   provideTestApp,
   settle,
   textOf,
@@ -453,6 +454,109 @@ describe('S09 tax exemption', () => {
       expect(textOf(empty(root))).toContain('No orders for 2026 yet');
       expect(textOf(empty(root))).not.toContain('stay valid');
       expect(root.querySelector('pn-list-row')).toBeNull();
+    });
+  });
+
+  describe('“Take over orders”', () => {
+    const last = withOrders(yearInfo(2025), [orderInfo({ usedCents: 1_000 })]);
+    const next = withOrders(yearInfo(2026), [orderInfo()]);
+    const TAKE = 'Take over orders from 2025';
+    const POST = { method: 'POST', url: `${yearUrl(last.id)}/rollover` };
+    const banner = (root: HTMLElement) =>
+      textOf(root.querySelector('ft-exemption-empty pn-banner'));
+
+    async function take() {
+      const show = vi.spyOn(TestBed.inject(PnToast), 'show');
+      const page = await open([alex], [summaryOf(last)]);
+      http().expectOne(yearUrl(last.id)).flush(last);
+      await page.refresh();
+      button(page.root, TAKE)?.focus();
+      click(page.root, TAKE);
+      await answerCsrf();
+      return { ...page, show };
+    }
+    const fail = (status: number, code: ErrorCode, params = {}) =>
+      http()
+        .expectOne(POST)
+        .flush({ ...problem(status, code), params }, { status, statusText: 'Error' });
+
+    it('fills the year with one tap and shows it', async () => {
+      const { root, refresh, show } = await take();
+      http().expectOne(POST).flush(next);
+      await refresh();
+      http().expectOne(yearUrl(next.id)).flush(next);
+      await refresh();
+      expect(textOf(root.querySelector('ft-exemption-year'))).toContain('€0.00 of €500.00');
+      expect(show).toHaveBeenCalledWith('Orders taken over into 2026', { tone: 'success' });
+      await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    });
+
+    it('is sent once for a double tap', async () => {
+      const { root, refresh } = await take();
+      await refresh();
+      expect(button(root, TAKE)?.disabled).toBe(true);
+      button(root, TAKE)?.click();
+      await settle();
+      http().expectOne(POST);
+    });
+
+    it.each([
+      ['a lost answer', 0, 'Orders taken over into 2026', 'success'],
+      ['orders made elsewhere', 409, '2026 already has orders. Here they are.', 'warning'],
+    ])('shows the year that is filled after %s', async (_, status, text, tone) => {
+      const { root, refresh, show } = await take();
+      if (status === 0) http().expectOne(POST).error(new ProgressEvent('error'));
+      else fail(status, ErrorCode.EXEMPTION_YEAR_HAS_ORDERS);
+      await settle();
+      answer([alex], [summaryOf(last), summaryOf(next)]);
+      await refresh();
+      http().expectOne(yearUrl(next.id)).flush(next);
+      await refresh();
+      expect(root.querySelector('ft-exemption-year')).not.toBeNull();
+      expect(show).toHaveBeenCalledWith(text, { tone });
+    });
+
+    it('says what to do when the orders do not fit, and keeps the focus', async () => {
+      const { root, refresh } = await take();
+      fail(422, ErrorCode.EXEMPTION_ALLOWANCE_EXCEEDED, {
+        allowanceCents: 100_000,
+        distributedCents: 120_000,
+      });
+      await settle();
+      answer([alex], [summaryOf(last)]);
+      await refresh();
+      expect(banner(root)).toContain('€1,200.00');
+      expect(banner(root)).toContain('Add them one by one with lower amounts.');
+      await vi.waitFor(() => expect(textOf(document.activeElement)).toBe(TAKE));
+    });
+
+    it('can be tried again when nothing was stored', async () => {
+      const { root, refresh } = await take();
+      http().expectOne(POST).error(new ProgressEvent('error'));
+      await settle();
+      answer([alex], [summaryOf(last)]);
+      await refresh();
+      expect(banner(root)).toContain('No connection');
+      click(root, TAKE);
+      await settle();
+      http().expectOne(POST);
+      await refresh();
+      expect(banner(root)).toBe('');
+    });
+
+    it('says so when the orders are gone', async () => {
+      const { root, refresh, show } = await take();
+      failWith(POST, 404, ErrorCode.NOT_FOUND);
+      await settle();
+      http().expectOne('/api/auth/me').flush(me({}, 'en'));
+      answer([alex], []);
+      await settle();
+      http().expectOne('/api/households').flush([privateSummary()]);
+      await refresh();
+      expect(button(root, TAKE)).toBeUndefined();
+      expect(show).toHaveBeenCalledWith('There are no orders from 2025 any more.', {
+        tone: 'warning',
+      });
     });
   });
 
