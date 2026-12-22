@@ -16,6 +16,7 @@ import {
   type HouseholdInvitationInfo,
   type HouseholdMemberInfo,
   canPerform,
+  knownTimeZone,
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBadge } from '@manni2805/pane/badge';
@@ -38,10 +39,12 @@ import { OfflineBanner } from '../../building-blocks/offline-banner/offline-bann
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { type ApiError, hasErrorCode, isUnanswered, toApiError } from '../../core/api/api-error';
 import { HOME_URL, SessionService } from '../../core/auth/session.service';
+import { CLOCK } from '../../core/clock';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { readAgain } from '../../core/network/read-again';
+import { TimeZones } from '../../core/time-zone/time-zones';
 import { NotificationBell } from '../notifications/notification-bell';
 import { HouseholdActions } from './household-actions';
 import { HouseholdFeedback, isGone } from './household-feedback';
@@ -50,6 +53,7 @@ import { HouseholdSharingSettings } from './household-sharing';
 import { InvitationSheet, type InvitationSheetData } from './invitation-sheet';
 import { InviteSheet, type InviteSheetData } from './invite-sheet';
 import { MemberSheet, type MemberSheetData } from './member-sheet';
+import { TimeZoneSheet, type TimeZoneSheetData } from './time-zone-sheet';
 import { LanguageService } from '../../i18n/language.service';
 
 /** What S13 shows of the active household. */
@@ -238,6 +242,25 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
               <ft-household-sharing [household]="detail" (changed)="updated($event)" />
             </section>
           }
+
+          <section>
+            <pn-section-header [title]="t('timeZone.section')" />
+            <pn-list
+              class="ft-household-general"
+              [footer]="
+                t('timeZone.footer') + (canChangeTimeZone() ? '' : ' ' + t('timeZone.onlyAdmins'))
+              "
+            >
+              <pn-list-row
+                icon="globe"
+                chevron
+                [disabled]="!canChangeTimeZone() || !online()"
+                [title]="t('timeZone.title')"
+                [subtitle]="zoneText(detail.timeZone)"
+                (click)="chooseTimeZone()"
+              />
+            </pn-list>
+          </section>
         } @else {
           <div [attr.aria-busy]="true">
             @if (skeleton()) {
@@ -257,6 +280,8 @@ export class HouseholdPage {
   private readonly router = inject(Router);
   protected readonly homeUrl = HOME_URL;
   protected readonly format = inject(FormatService);
+  private readonly zones = inject(TimeZones);
+  private readonly now = inject(CLOCK);
   protected readonly online = inject(Connectivity).online;
 
   protected readonly data = signal<HouseholdData | null>(null);
@@ -277,6 +302,8 @@ export class HouseholdPage {
     return detail ? canPerform(detail, action) : false;
   }
   protected readonly canChangeSharing = computed(() => this.allows('household.changeSharing'));
+  /** The same right as the name: an admin, also in the private household (ADR 0032). */
+  protected readonly canChangeTimeZone = computed(() => this.allows('household.rename'));
   protected readonly canManageMembers = computed(() => this.allows('members.update'));
   /** "More actions": what the user may do here; actions without permission are missing. */
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
@@ -350,6 +377,19 @@ export class HouseholdPage {
       { title: this.transloco.translate('household.rename') },
     );
     if (await ref.closed) this.retry();
+  }
+
+  /** B39, then the household as the server returned it. */
+  protected async chooseTimeZone(): Promise<void> {
+    const household = this.data()?.detail;
+    if (!household) return;
+    const data: TimeZoneSheetData = { household };
+    const ref = this.sheet.open<HouseholdDetail>(TimeZoneSheet, data, {
+      title: this.transloco.translate('timeZone.title'),
+    });
+    const detail = await ref.closed;
+    // Not when another household is shown by now.
+    if (detail && this.data()?.detail.id === detail.id) this.updated(detail);
   }
 
   /** Leave or dissolve after confirming (PnDialog.confirm), then the start page. */
@@ -462,6 +502,15 @@ export class HouseholdPage {
 
   protected go(url: string): void {
     void this.router.navigateByUrl(url);
+  }
+
+  /**
+   * “Tokyo, UTC+9” of the time zone that counts; an answer kept for offline by an older version has
+   * none.
+   */
+  protected zoneText(stored: string | undefined): string {
+    const { city, offset } = this.zones.option(knownTimeZone(stored), this.now());
+    return `${city}, ${offset}`;
   }
 
   /** "Manager", or "Member · Can edit" / "Member · View only". */
