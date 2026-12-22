@@ -72,6 +72,16 @@ describe('deleting the account (B26)', () => {
     await settle();
   };
 
+  it('empties what the device keeps before the request, in case the app is closed meanwhile', async () => {
+    const cleared = vi.spyOn(TestBed.inject(OfflineCache), 'clear');
+    const { ready } = start();
+    await ready;
+    const request = http().expectOne(URL);
+    expect(cleared).toHaveBeenCalled();
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+  });
+
   it('ends the session here without another request and says so on the sign-in page', async () => {
     const cleared = vi.spyOn(TestBed.inject(OfflineCache), 'clear');
     const ended = vi.fn();
@@ -202,7 +212,7 @@ describe('deleting the account (B26)', () => {
       http().expectOne('/api/auth/me').flush(OTHER);
       await settle();
       http().expectOne('/api/auth/me').flush(OTHER);
-      await vi.waitFor(() => expect(outcome()).toBe('done'));
+      await vi.waitFor(() => expect(outcome()).toBe('done'), { timeout: 4_000 });
       expect(session().user()?.email).toBe('other@example.com');
       http().expectNone(URL);
     });

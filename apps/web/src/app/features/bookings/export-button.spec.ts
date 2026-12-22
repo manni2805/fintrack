@@ -160,7 +160,9 @@ describe('the export icon of S08 and S04', () => {
       const icon = exportIcon(root);
       expect(icon?.disabled).toBe(true);
       const hint = root.querySelector(`#${icon?.getAttribute('aria-describedby')}`);
-      expect(textOf(hint)).toBe('You are offline. You can make changes again once you are online.');
+      expect(textOf(hint)).toMatch(
+        /^As of: today, .+ You can make changes again once you are online\.$/,
+      );
     });
   });
 
@@ -222,7 +224,9 @@ describe('the export icon of S08 and S04', () => {
       const icon = exportIcon(root);
       expect(icon?.disabled).toBe(true);
       const hint = root.querySelector(`#${icon?.getAttribute('aria-describedby')}`);
-      expect(textOf(hint)).toBe('You are offline. You can make changes again once you are online.');
+      expect(textOf(hint)).toMatch(
+        /^As of: today, .+ You can make changes again once you are online\.$/,
+      );
     });
   });
 });

@@ -121,7 +121,7 @@ type YearFilter = UsageFilter & { yearId: string };
       }
       <!-- Below the entries: there the next ones are missing. -->
       @if (reader.error(); as error) {
-        <ft-load-problem [error]="error" (retry)="read()" (back)="back.emit()" />
+        <ft-load-problem entries [error]="error" (retry)="read()" (back)="back.emit()" />
       }
       @if (reader.shown(); as list) {
         @if (list.paged) {

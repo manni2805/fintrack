@@ -21,7 +21,6 @@ import {
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnAmount } from '@manni2805/pane/amount';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnCard } from '@manni2805/pane/card';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
@@ -39,6 +38,7 @@ import { GoalList } from '../../building-blocks/goal/goal-list';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageFocus, isFocusLost } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
@@ -47,6 +47,7 @@ import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
 import { OverviewService } from '../../core/overview/overview.service';
 import { LanguageService } from '../../i18n/language.service';
 import { AccountActions } from '../accounts/account-actions';
@@ -102,9 +103,9 @@ const showsNothing = (overview: OverviewResponse): boolean =>
     HouseholdSwitcher,
     LoadProblem,
     NotificationBell,
+    OfflineBanner,
     PageHeader,
     PnAmount,
-    PnBanner,
     PnButton,
     PnCard,
     PnEmptyState,
@@ -155,9 +156,7 @@ const showsNothing = (overview: OverviewResponse): boolean =>
       <div class="ft-page">
         @if (overview(); as shown) {
           @if (!online()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              {{ t('offline.sheetHint') }}
-            </pn-banner>
+            <ft-offline-banner />
           } @else if (error(); as problem) {
             <ft-load-problem [error]="problem" (retry)="load()" />
           }
@@ -275,7 +274,7 @@ const showsNothing = (overview: OverviewResponse): boolean =>
             }
           }
         } @else if (problem(); as problem) {
-          <ft-load-problem [error]="problem" (retry)="load()" />
+          <ft-load-problem noBack [error]="problem" (retry)="load()" />
         } @else {
           <div [attr.aria-busy]="true">
             @if (skeleton()) {
@@ -395,6 +394,7 @@ export class OverviewPage {
   private shown = false;
 
   constructor() {
+    readAgain(() => void this.load());
     effect(() => {
       this.rights();
       if (this.households.activeId()) untracked(() => this.load());

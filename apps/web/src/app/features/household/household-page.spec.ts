@@ -370,7 +370,7 @@ describe('S13 household', () => {
       expect(confirm.mock.lastCall?.[0].text).toContain(shares);
 
       await choose(root, refresh, 'Leave household');
-      http().expectOne(MEMBERS).error(new ProgressEvent('error'));
+      failWith(MEMBERS, 500, ErrorCode.INTERNAL_ERROR);
       await refresh();
       expect(confirm.mock.lastCall?.[0].text).toContain(shares);
     });
@@ -399,11 +399,22 @@ describe('S13 household', () => {
       const { root, refresh } = await openShared('admin', []);
       const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
       await choose(root, refresh, 'Leave household');
-      http().expectOne(MEMBERS).error(new ProgressEvent('error'));
+      failWith(MEMBERS, 500, ErrorCode.INTERNAL_ERROR);
       await refresh();
       const text = confirm.mock.calls[0]?.[0].text;
       expect(text).toContain('If you are the last member, the household and all its data');
       expect(text).toContain('deleted for good');
+    });
+
+    it('asks nothing when FinTrack cannot be reached', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      await choose(root, refresh, 'Leave household');
+      http().expectOne(MEMBERS).error(new ProgressEvent('error'));
+      await refresh();
+      expect(confirm).not.toHaveBeenCalled();
+      expect(toast.mock.calls[0]?.[0]).toContain('once you are online');
     });
 
     it('asks nothing when the page was left while the members were read', async () => {
@@ -504,7 +515,7 @@ describe('S13 household', () => {
       ] as const)('is not sent again by itself: %s', async (_, request, action, members, text) => {
         const { toast } = await confirmed(async ({ root, refresh }) => {
           await choose(root, refresh, action);
-          if (members === 'unknown') http().expectOne(MEMBERS).error(new ProgressEvent('error'));
+          if (members === 'unknown') failWith(MEMBERS, 500, ErrorCode.INTERNAL_ERROR);
           else if (members)
             http()
               .expectOne(MEMBERS)

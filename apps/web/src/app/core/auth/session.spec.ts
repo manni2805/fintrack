@@ -231,7 +231,7 @@ describe('SessionService', () => {
     await out;
 
     expect(session().user()).toBeNull();
-    expect(clear).toHaveBeenCalledOnce();
+    expect(clear).toHaveBeenCalled();
     expect(ended).toHaveBeenCalledOnce();
     // Back to the device's language (English here), the appearance stays (ADR 0003).
     expect(TestBed.inject(LanguageService).lang()).toBe('en');

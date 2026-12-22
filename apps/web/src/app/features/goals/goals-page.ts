@@ -10,7 +10,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { type GoalInfo, goalProgress } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnIconButton } from '@manni2805/pane/icon-button';
@@ -22,12 +21,14 @@ import { GoalCard } from '../../building-blocks/goal/goal-card';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { HOME_URL } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
 import { LanguageService } from '../../i18n/language.service';
 import { HouseholdActions } from '../household/household-actions';
 import { NotificationBell } from '../notifications/notification-bell';
@@ -52,8 +53,8 @@ export interface GoalsPageState {
     HouseholdSwitcher,
     LoadProblem,
     NotificationBell,
+    OfflineBanner,
     PageHeader,
-    PnBanner,
     PnButton,
     PnEmptyState,
     PnIconButton,
@@ -95,9 +96,7 @@ export interface GoalsPageState {
       <div class="ft-page">
         @if (goals.list(); as list) {
           @if (!online()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              {{ t('offline.sheetHint') }}
-            </pn-banner>
+            <ft-offline-banner />
           } @else if (goals.error(); as error) {
             <ft-load-problem [error]="error" (retry)="load()" />
           }
@@ -190,6 +189,7 @@ export class GoalsPage {
   );
 
   constructor() {
+    readAgain(() => this.load());
     let household = this.households.activeId();
     effect(() => {
       const active = this.households.activeId();

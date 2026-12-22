@@ -35,7 +35,14 @@ Structured JSON logs with a request id. No personal data, amounts, notes, tokens
 
 ## Offline
 
-Read-only, cache per user, at most 30 days, cleared on sign-out, session expiry and user change; no write queue; export online-only ([ADR 0014](../adr/0014-offline-read-only.md)).
+Read-only, cache per user, at most 30 days, cleared on sign-out, session expiry and user change; no write queue; export online-only ([ADR 0014](../adr/0014-offline-read-only.md)). The app keeps the answers itself, in IndexedDB; the service worker only has the files of the app ([ADR 0028](../adr/0028-offline-cache-in-the-app.md)).
+
+For a new feature this means:
+
+- Every new `GET` needs a decision: on the allowlist in `core/offline/offline-endpoints.ts`, or with a reason in its spec, which fails otherwise.
+- `Connectivity.online()` is false without a network **and** while FinTrack does not answer; it is all a page needs to disable a write. The page shows `ft-offline-banner`, which takes the time from `DataAge`.
+- A page or service that reads calls `readAgain()`, so that it reads again when FinTrack is back.
+- A read that a decision depends on carries `NO_COPY`.
 
 ## Error handling
 

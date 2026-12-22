@@ -49,6 +49,10 @@ describe('startProxy', () => {
     expect((await post({})).headers['x-seen']).toBe('POST /api/x?y=1 127.0.0.1');
   });
 
+  it('hides the API from a browser that asks for it', async () => {
+    expect((await post({ 'X-E2E-Unreachable': '1' })).status).toBe(502);
+  });
+
   it('answers 502 while the web server is away', async () => {
     proxy.forwardTo(1);
     expect((await post({})).status).toBe(502);

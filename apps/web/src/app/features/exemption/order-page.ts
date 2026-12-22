@@ -17,7 +17,6 @@ import {
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnAmount } from '@manni2805/pane/amount';
 import { PnBadge } from '@manni2805/pane/badge';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnCard } from '@manni2805/pane/card';
 import { PnIconButton } from '@manni2805/pane/icon-button';
@@ -33,6 +32,7 @@ import { PnStatGroup } from '@manni2805/pane/stat-group';
 import { PnTooltip } from '@manni2805/pane/tooltip';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { ApiError } from '../../core/api/api-error';
@@ -43,6 +43,7 @@ import { FormatService } from '../../core/format/format.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
 import { LanguageService } from '../../i18n/language.service';
 import { accountBank } from '../accounts/account-view';
 import { NotificationBell } from '../notifications/notification-bell';
@@ -65,10 +66,10 @@ import { UsageList } from './usage-list';
   imports: [
     LoadProblem,
     NotificationBell,
+    OfflineBanner,
     PageHeader,
     PnAmount,
     PnBadge,
-    PnBanner,
     PnButton,
     PnCard,
     PnIconButton,
@@ -111,9 +112,7 @@ import { UsageList } from './usage-list';
         @if (order(); as current) {
           @if (year(); as shown) {
             @if (!online()) {
-              <pn-banner tone="warning" [title]="t('offline.title')">
-                {{ t('offline.sheetHint') }}
-              </pn-banner>
+              <ft-offline-banner />
             }
             @if (!canChange()) {
               <ft-shared-banner [holder]="shown.holder" />
@@ -306,6 +305,7 @@ export class OrderPage {
   private readonly editing = signal(false);
 
   constructor() {
+    readAgain(() => void this.exemption.load());
     leaveWhenHidden();
     effect(() => {
       if (this.households.activeId() && this.exemption.available()) {

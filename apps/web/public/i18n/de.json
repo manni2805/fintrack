@@ -225,6 +225,7 @@
     "viewOnly": "Nur ansehen",
     "invitationsTitle": "Einladungen",
     "noInvitations": "Keine offenen Einladungen.",
+    "invitationsOffline": "Einladungen sind offline nicht verfügbar.",
     "invitation": {
       "byLink": "Einladung per Link",
       "validUntil": "Gültig bis {date}",
@@ -821,7 +822,13 @@
     "sheetHint": "Du bist offline. Ändern geht wieder, sobald du online bist.",
     "notAvailable": {
       "title": "Offline nicht verfügbar",
-      "body": "Diese Seite wurde noch nicht geöffnet."
+      "body": "Diese Seite wurde noch nicht geöffnet.",
+      "entries": "Diese Einträge wurden noch nicht geöffnet."
+    },
+    "unreachable": {
+      "title": "FinTrack ist nicht erreichbar",
+      "asOf": "Stand: {when}. Ändern geht wieder, sobald FinTrack antwortet.",
+      "hint": "Ändern geht wieder, sobald FinTrack antwortet."
     }
   },
   "error": {

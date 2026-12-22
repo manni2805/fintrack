@@ -29,6 +29,7 @@ import { of } from 'rxjs';
 import de from '../../public/i18n/de.json';
 import en from '../../public/i18n/en.json';
 import { apiInterceptor } from '../app/core/api/api.interceptor';
+import { offlineInterceptor } from '../app/core/offline/offline.interceptor';
 import { SessionService } from '../app/core/auth/session.service';
 import { APPEARANCE_STORAGE, COLOR_SCHEME_QUERY } from '../app/core/theme/theme.service';
 import { provideIcuTranspiler } from '../app/i18n/icu-transpiler';
@@ -115,6 +116,7 @@ export function provideTestApp(options: TestAppOptions = {}): (Provider | Enviro
     provideHttpClient(
       withInterceptors([
         apiInterceptor,
+        offlineInterceptor,
         ...answering(ACCOUNTS_URL, options.accounts ?? []),
         ...answering(YEARS_URL, options.years ?? []),
         ...answering(RATES_URL, options.rates ?? []),
