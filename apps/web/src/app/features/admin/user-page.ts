@@ -23,7 +23,7 @@ import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PnToast } from '@manni2805/pane/toast';
 import { bankInitials } from '../../building-blocks/bank-logo/bank-logo';
-import { errorFocus } from '../../building-blocks/error-focus/error-focus';
+import { focusBack } from '../../building-blocks/error-focus/focus-back';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
@@ -259,7 +259,7 @@ export class UserPage {
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
   private readonly focus = inject(PageFocus);
-  private readonly focusAgain = errorFocus();
+  private readonly focusBack = focusBack();
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
   protected readonly format = inject(FormatService);
@@ -357,9 +357,7 @@ export class UserPage {
       await this.settle(action, user);
     } finally {
       this.busy.set(null);
-      // Back to what was pressed; if it is gone, to the title.
-      if (pressed instanceof HTMLElement && pressed.isConnected) this.focusAgain(pressed);
-      this.focus.keep();
+      this.focusBack(pressed);
     }
   }
 

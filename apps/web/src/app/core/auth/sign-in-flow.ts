@@ -17,7 +17,7 @@ export class SignInFlow {
   /** This tab has created the first account, and nobody has seen A08 yet. In memory only. */
   private setUp = false;
 
-  /** After A00: A08 comes before anything else, once the administrator is signed in. */
+  /** A00 has created the account: A08 comes before anything else, once the administrator is signed in. */
   setupCompleted(): void {
     this.setUp = true;
   }
