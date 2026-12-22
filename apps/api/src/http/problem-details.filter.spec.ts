@@ -1,6 +1,7 @@
 import { ErrorCode } from '@fintrack/shared';
 import { type ArgumentsHost, Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { redactSensitive } from '../logging/redact.js';
 import { ApiException } from './api-exception.js';
 import { ProblemDetailsFilter } from './problem-details.filter.js';
 
@@ -52,7 +53,7 @@ describe('ProblemDetailsFilter logging (ADR 0019)', () => {
     vi.restoreAllMocks();
   });
 
-  it('logs an expected server error as one warning with status and code only', () => {
+  it('logs an expected server error as one warning with status and code only, neither masked', () => {
     const exception = new ApiException(
       503,
       ErrorCode.EXPORT_BUSY,
@@ -62,10 +63,10 @@ describe('ProblemDetailsFilter logging (ADR 0019)', () => {
     );
     const response = answer(exception);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith('Answered with an expected server error', {
-      status: 503,
-      code: ErrorCode.EXPORT_BUSY,
-    });
+    const [message, params] = warn.mock.calls[0] ?? [];
+    expect(message).toBe('Answered with an expected server error');
+    // As the log writes it: it masks a field called `code`.
+    expect(redactSensitive(params)).toEqual({ status: 503, errorCode: ErrorCode.EXPORT_BUSY });
     expect(error).not.toHaveBeenCalled();
     expect(response.statusCode).toBe(503);
     expect(response.headers).toEqual({ 'Retry-After': '15' });
