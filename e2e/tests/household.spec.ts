@@ -55,7 +55,7 @@ test('a member invited to view reads everything and is offered no change', async
 
   const pages = [
     // Everyone chooses for themselves what the overview shows (B23).
-    { path: '/', shows: money(150_000), menu: [t('overview.view.title')] },
+    { path: '/', shows: money(150_000), menu: [t('view.title')] },
     { path: '/goals', shows: goal.name },
     { path: `/goals/${goal.id}`, shows: money(25_000) },
     { path: '/accounts', shows: account.name },

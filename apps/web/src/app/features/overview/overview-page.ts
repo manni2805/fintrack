@@ -28,7 +28,7 @@ import { PnIconButton } from '@manni2805/pane/icon-button';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { type PnMenuItem, PnMenu, PnMenuTrigger } from '@manni2805/pane/menu';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
-import { PnSheet } from '@manni2805/pane/sheet';
+
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnStat } from '@manni2805/pane/stat';
 import { PnStatGroup } from '@manni2805/pane/stat-group';
@@ -58,10 +58,10 @@ import type { GoalsPageState } from '../goals/goals-page';
 import { HouseholdActions } from '../household/household-actions';
 import { HouseholdFeedback } from '../household/household-feedback';
 import { NotificationBell } from '../notifications/notification-bell';
+import { ViewActions } from '../view/view-actions';
 import { DepositsSection } from './deposits-section';
 import { RatesSection } from './rates-section';
 import { SavedSection } from './saved-section';
-import { ViewSheet, type ViewSheetData } from './view-sheet';
 
 /** Whether the household shares nothing of what the overview shows with the user. */
 const sharesNothing = ({ facts }: OverviewResponse): boolean =>
@@ -181,8 +181,8 @@ const showsNothing = (overview: OverviewResponse): boolean =>
               }
             </pn-empty-state>
           } @else if (nothingChosen()) {
-            <pn-empty-state icon="eye" [title]="t('empty.overviewView.title')">
-              {{ t('empty.overviewView.body') }}
+            <pn-empty-state icon="eye" [title]="t('empty.view.title')">
+              {{ t('empty.view.body') }}
               <button
                 pnButton
                 pnAction
@@ -191,7 +191,7 @@ const showsNothing = (overview: OverviewResponse): boolean =>
                 aria-haspopup="dialog"
                 (click)="chooseSections()"
               >
-                {{ t('overview.view.title') }}
+                {{ t('view.title') }}
               </button>
             </pn-empty-state>
           } @else {
@@ -309,7 +309,7 @@ export class OverviewPage {
   private readonly rows = viewChild(BookingRows);
   private readonly bookingSheet = viewChild(BookingSheet);
   private readonly more = viewChild('more', { read: ElementRef<HTMLElement> });
-  private readonly sheet = inject(PnSheet);
+  private readonly view = inject(ViewActions);
 
   protected readonly overview = this.service.overview;
   protected readonly error = this.service.error;
@@ -382,7 +382,7 @@ export class OverviewPage {
       });
     }
     items.push({
-      label: t('overview.view.title'),
+      label: t('view.title'),
       icon: 'eye',
       onSelect: () => void this.chooseSections(),
     });
@@ -458,18 +458,15 @@ export class OverviewPage {
 
   /** B23; the sheet has read the overview again when it closes with a change. */
   protected async chooseSections(): Promise<void> {
-    const household = this.households.active();
     const overview = this.overview();
-    if (!household || !overview) return;
-    const t = (key: string) => this.transloco.translate<string>(key);
-    const data: ViewSheetData = {
-      householdId: household.id,
-      householdName: household.name ?? t('household.privateName'),
+    if (!overview) return;
+    const saved = await this.view.open({
+      page: 'home',
       offered: this.sharedSections(overview),
       visible: overview.sections ?? [],
-    };
-    const { closed } = this.sheet.open<true>(ViewSheet, data, { title: t('overview.view.title') });
-    if (await closed) this.focusMore();
+      update: () => this.service.load(),
+    });
+    if (saved) this.focusMore();
   }
 
   /** The sections that the household shares with the user, whether they are switched on or not. */

@@ -5,7 +5,7 @@ import { HouseholdsService } from '../../core/households/households.service';
 import { HouseholdFeedback } from '../household/household-feedback';
 
 /**
- * How a sheet that writes ends (the tax exemption, B12 and B15, and the view of the overview, B23),
+ * How a sheet that writes ends (the tax exemption, B12 and B15, and the view of a page, B23),
  * for a component opened with `PnSheet.open()`: create it in a field, as it uses `inject()`.
  *
  * What is on its way when the user closes the sheet still ends in a toast. `reload` reads what the

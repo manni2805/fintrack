@@ -116,32 +116,6 @@ describe('OverviewService', () => {
     expect(service().error()).toBeNull();
   });
 
-  describe('the visible sections (B23)', () => {
-    const PATCH = { method: 'PATCH', url: '/api/me/preferences' };
-
-    it('saves only what is given, for the household it is about', async () => {
-      await startSession({}, inShared());
-      const saving = service().saveSections(PRIVATE_ID, { goalsDue: false });
-      await answerCsrf();
-      const request = http().expectOne(PATCH);
-      expect(request.request.body).toEqual({
-        pageViews: { [PRIVATE_ID]: { home: { goalsDue: false } } },
-      });
-      request.flush({});
-      await saving;
-    });
-
-    it('reads the rights again when the household is gone', async () => {
-      await startSession({}, me());
-      const saving = service().saveSections(PRIVATE_ID, null);
-      const refused = expect(saving).rejects.toMatchObject({ status: 404 });
-      await answerCsrf();
-      failWith(PATCH, 404, ErrorCode.NOT_FOUND);
-      await refused;
-      await answerRefresh(me());
-    });
-  });
-
   it('asks nothing without an active household', async () => {
     await startSession({}, { ...me(), activeHouseholdId: null, activeMembership: null });
     expect(await service().load()).toBeNull();
