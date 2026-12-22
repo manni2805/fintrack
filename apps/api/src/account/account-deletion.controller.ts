@@ -31,7 +31,7 @@ export class AccountDeletionController {
   @ApiResponse({ status: 403, ...problemResponse('CSRF_INVALID') })
   @ApiResponse({
     status: 409,
-    ...problemResponse('LAST_INSTANCE_ADMIN: the only instance admin cannot delete the account.'),
+    ...problemResponse('LAST_INSTANCE_ADMIN: the administrator has to pass the role on first.'),
   })
   @ApiResponse({ status: 429, ...problemResponse('RATE_LIMITED, with Retry-After.') })
   async delete(

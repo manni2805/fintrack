@@ -17,6 +17,7 @@ instance: Instance {
     household_invite_signup: boolean
     updated_at: timestamptz
     updated_by: uuid null {constraint: foreign_key}
+    admin_user_id: uuid null {constraint: foreign_key}
   }
 
   app_invitation: {
@@ -46,7 +47,6 @@ identity: Users and sessions {
     password_hash: text null
     password_pepper_id: smallint null
     password_changed_at: timestamptz null
-    is_instance_admin: boolean
     photo: bytea null
     created_at: timestamptz
   }

@@ -1,6 +1,6 @@
 # 0012 – Passwords, sessions, CSRF and one-time tokens (ASVS L2)
 
-- Status: accepted
+- Status: accepted, amended by [ADR 0030](0030-instance-administration.md) (which actions of the administrator need the password)
 - Date: 2026-12-08
 - Deciders: Claude Code (security decisions delegated by the owner on 2026-12-07)
 
@@ -38,7 +38,7 @@ FinTrack holds financial data of several people and targets OWASP ASVS 5.0 Level
 - On sign-in the server creates a 256-bit random token and stores only its SHA-256 (`user_session.token_hash`). The cookie is `__Host-fintrack_session` with `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`.
 - A new session (new token) on sign-in, after a password change or reset and after role changes; a client-supplied token is never adopted. Sign-out deletes the row.
 - The session list (S15) identifies sessions by `user_session.public_id`, a random UUID; the internal id and the token hash are never sent.
-- Lifetime: 14 days idle, 30 days absolute (`idle_expires_at`, `absolute_expires_at`). A password change or reset ends all other sessions. Sensitive actions (password or e-mail change, account deletion, export of all data, instance-admin actions) need the current password.
+- Lifetime: 14 days idle, 30 days absolute (`idle_expires_at`, `absolute_expires_at`). A password change or reset ends all other sessions. Sensitive actions (password or e-mail change, account deletion, export of all data) need the current password. Of the administrator's actions four need it: creating a reset link, removing a second factor, deleting an account and transferring the role, with a second factor also a code ([ADR 0030](0030-instance-administration.md)).
 
 **CSRF**
 
@@ -91,7 +91,7 @@ Sign-up, app invitations, password reset by link, password change, the session l
 - `POST /api/auth/account/deletion` needs the current password and, with a second factor, a code, with the rules of turning the factor off ([ADR 0024](0024-mfa-for-local-sign-in.md)). It is a `POST`, because a body on `DELETE` has no defined meaning. An account without a password cannot be deleted this way yet.
 - It shares the limits of the current password and of the codes with the password change and the changes of the second factor, so it gives nobody additional attempts.
 - The checks run before the locks of the deletion are taken. Once they are held, the session and the password are checked again and the code is used up in the same transaction: a password change or a sign-out everywhere else that came first wins.
-- The only instance admin is refused (`409 LAST_INSTANCE_ADMIN`). Deletions run one after the other, so two admins cannot both go. The instance setup stays closed in any case: it opens only while no user exists **and** it never ran ([ADR 0010](0010-instance-setup-and-registration-mode.md)).
+- The administrator is refused (`409 LAST_INSTANCE_ADMIN`) and has to pass the role on first ([ADR 0030](0030-instance-administration.md)). The instance setup stays closed in any case: it opens only while no user exists **and** it never ran ([ADR 0010](0010-instance-setup-and-registration-mode.md)).
 - **Finished invitations** (accepted, revoked or expired) are deleted 30 days after they ended, because they hold the address they were bound to; those of a deleted account at once.
 - **Audit events** added: `auth.account.deleted` and `auth.account.deletionFailed`, both without an actor and with the user id as target. What remains in the database afterwards: [data model](../reference/data-model.md#account-deletion).
 

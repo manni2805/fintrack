@@ -543,10 +543,10 @@ describe('sign-up before the instance setup (ADR 0010)', () => {
   };
 
   const users = async () =>
-    (await dataSource.query('SELECT email, is_instance_admin FROM app_user')) as {
-      email: string;
-      is_instance_admin: boolean;
-    }[];
+    (await dataSource.query(
+      `SELECT u.email, s.admin_user_id IS NOT NULL AS administrator
+         FROM app_user u LEFT JOIN instance_settings s ON s.admin_user_id = u.id`,
+    )) as { email: string; administrator: boolean }[];
 
   it('refuses sign-up in open mode, so the setup still creates the instance admin', async () => {
     await dataSource.query(`UPDATE instance_settings SET registration_mode = 'open'`);
@@ -581,7 +581,7 @@ describe('sign-up before the instance setup (ADR 0010)', () => {
 
     const setup = await post('/api/setup', person('admin-first@example.org'));
     expect(setup.status).toBe(200);
-    expect(await users()).toEqual([{ email: 'admin-first@example.org', is_instance_admin: true }]);
+    expect(await users()).toEqual([{ email: 'admin-first@example.org', administrator: true }]);
     const later = await post('/api/invitations/preview', { token });
     expect(later.body).toMatchObject({ signupAllowed: true });
   });

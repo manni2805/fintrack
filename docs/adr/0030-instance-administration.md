@@ -1,0 +1,122 @@
+# 0030 – Instance administration
+
+- Status: accepted
+- Date: 2026-12-22
+- Deciders: the owner (scope and screens of the administration, Design 1.2.0); security and architecture by Claude Code (delegated by the owner on 2026-12-07)
+
+## Context and problem statement
+
+FinTrack gets screens for the person who runs an instance: users, sign-up, status and a log. Until now the role was a mark on the user (`app_user.is_instance_admin`), set once by the setup ([ADR 0010](0010-instance-setup-and-registration-mode.md)). Nothing prevented two administrators or none, nobody could pass the role on, and a lost administrator could only be replaced with SQL. The administration also reaches into the accounts of other people, who keep financial data in FinTrack.
+
+Who is the administrator, what may this person see and do, and what protects everybody else?
+
+This ADR covers the whole administration. It is built in several pull requests; every section says what exists and what follows.
+
+## Considered options
+
+For the role:
+
+1. Several administrators, as before
+2. Exactly one, enforced by a partial unique index on the mark in `app_user`
+3. Exactly one, as a reference in the single row of `instance_settings`
+
+For the proof of sensitive actions:
+
+1. The current password for every action of the administrator, as [ADR 0012](0012-passwords-and-sessions.md) said
+2. The current password and, with a second factor, a code, but only for what gives access to an account or cannot be undone
+3. No proof beyond the session
+
+## Decision outcome
+
+Chosen: exactly one administrator as a reference in `instance_settings` (option 3), and a proof for the four actions that need it (option 2).
+
+### The role
+
+**Built with this ADR**
+
+- `instance_settings.admin_user_id` refers to the administrator. A check requires it as soon as the setup is completed, and the foreign key has no delete action, so the administrator cannot be deleted. One column in one row cannot hold two people. A partial unique index would prevent two administrators, but not none.
+- The setup writes it in the statement that records its completion.
+- The role is read from the database on every request and is never kept in the session. Whoever loses it loses it at once, and whoever gets it needs no new sign-in. One function answers the question for everybody (`isAdministrator`). `user.isInstanceAdmin` in `GET /api/auth/me` only controls what the app shows.
+- `@AdminOnly()` protects a controller below `/api/admin`: `401` without a session, `403 FORBIDDEN` for everybody else, `Cache-Control: no-store` on what it lets through and what it refuses. A test walks all routes and fails if one below `/api/admin` lacks it.
+- The administrator cannot delete the own account before the role has moved (`409 LAST_INSTANCE_ADMIN`).
+- `make-admin <email>` in the CLI is the emergency exit when nobody can get in as the administrator any more. It moves the role in one transaction, ends every session of the previous administrator and records `admin.role.transferred`. Access to the container is the authentication, as for the other commands. It accepts an account without a second factor and recommends one: in an emergency a strict rule would only lead to SQL.
+
+**Follows**
+
+- The transfer in the app always needs the current password **and** a code. The target must be active and have a second factor. One transaction moves the role, so there is never a moment with two administrators or none. The previous administrator gets a new session; the new one needs none.
+- `make-admin` activates a deactivated account, and both people are notified.
+
+### The proof
+
+**Built:** one service (`IdentityProof`) proves that a request comes from the signed-in user, in the order of [ADR 0024](0024-mfa-for-local-sign-in.md): a missing code first, which is not counted; then the password with the shared counters; only then the code, counted. In the transaction of the action, under the lock of the user, it checks the session and the password again and uses up the code. Deleting the own account uses it.
+
+**Follows:** the administrator proves it for four actions:
+
+- creating a password reset link,
+- removing a second factor,
+- deleting an account,
+- transferring the role.
+
+Deactivating, activating, signing somebody out, invitations and the settings of the sign-up need no proof. They can be undone and give nobody access to data.
+
+**Remaining risk:** somebody at an unlocked device with an open administrator session can lock users out or open the sign-up. That is recorded in the log and can be undone. It is accepted, because a password for every switch would train people to type it without thinking.
+
+### Privacy
+
+**Follows**, with every endpoint:
+
+- About a person the administrator sees the name, the e-mail address, when the account was created, the last sign-in, the way of signing in, whether a second factor is on, the number of sessions and the number of households. Ids and states the screens need come with it (administrator, deactivated). Nothing else.
+- No answer of the administration has amounts, accounts, savings goals or names of households. A test guards it.
+- Answers of the administration are never kept on the device: `no-store`, and not in the offline cache ([ADR 0028](0028-offline-cache-in-the-app.md)).
+
+### Deactivation
+
+**Follows**
+
+- `app_user.deactivated_at` is checked at the sign-in and on every session lookup. Deactivating ends all sessions and pending sign-ins and blocks reset links, by mail and by link. Data and memberships stay.
+- The sign-in says that the account is deactivated only after the right password. Otherwise it would tell strangers which accounts exist.
+- If the only active manager of a shared household is deactivated, the longest-standing active member becomes a manager as well. The deactivated one keeps the role. Consequence: that member now sees areas that were hidden from members.
+
+### The limit of the role
+
+An administrator who creates a reset link for somebody and removes their second factor can sign in as that person. FinTrack does not prevent it, because whoever runs the server has the database anyway. It is recorded and told:
+
+- both actions are in the log, with the administrator as the actor;
+- the person gets a notification in the app. Whoever signs in as them could mark it as read, so with SMTP a mail goes to the person as well;
+- the guide for self-hosters says so.
+
+The notifications and the mail **follow** with these actions.
+
+### The log
+
+**Follows.** The source is `audit_event`, which is kept for 180 days. The API has a list of the actions it shows; everything else stays hidden, above all what tells who shares a household or uses which area. An entry has no device and no user agent. A deleted account appears without a name. Pages go on from the last entry (cursor), because new entries would move numbered pages.
+
+### The status
+
+**Follows**
+
+- Values that come from environment variables are only shown, never changed ([ADR 0018](0018-configuration-from-the-environment.md)). That includes `AUTH_LOCAL_MFA`. Secrets are never shown, not even shortened or as “set”.
+- The test mail goes only to the administrator's own address, at most 5 per hour.
+- The check of the client address ([ADR 0020](0020-client-address-and-rate-limits.md)) compares it with the gateway of the container's own network, because a self-hoster can change that network. If it cannot find the gateway, it says nothing.
+
+### Not in version 1
+
+- An update check: it would ask a server outside of the instance.
+- Signing in with an identity provider, and a role that comes from one.
+- Switching the policy for the second factor in the app.
+
+### Consequences
+
+- Good: the database guarantees exactly one administrator; no code path has to remember it.
+- Good: a transfer or `make-admin` works on the next request, without ending the sessions of the new administrator.
+- Good: later endpoints get the guard, the header and the proof from one place each.
+- Bad: one person is a single point of failure. `make-admin` is the way out and needs access to the server.
+- Bad: every request to `/api/admin` and `GET /api/auth/me` runs one more query, on a table with one row.
+- Bad: an instance where somebody removed the mark in the database cannot be updated before a person is chosen. The migration stops and says how.
+
+## More information
+
+- Amends [ADR 0010](0010-instance-setup-and-registration-mode.md) and [ADR 0012](0012-passwords-and-sessions.md).
+- Data model: [`instance_settings`](../reference/data-model.md#instance_settings); API: [CLI](../reference/api.md#cli)
+- Guide: [The administrator is gone](../how-to/self-hosting/administrator-is-gone.md)
+- Risk: [arc42 §11](../architecture/11-risks.md)

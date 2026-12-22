@@ -108,10 +108,13 @@ describe('authentication schema', () => {
       'household_invite_signup boolean',
       'updated_at timestamp with time zone',
       'updated_by uuid null',
+      'admin_user_id uuid null',
     ]);
     expect(await constraintNames('instance_settings')).toEqual([
       'ck_instance_settings_registration_mode',
+      'ck_instance_settings_setup_has_admin',
       'ck_instance_settings_single_row',
+      'fk_instance_settings_admin_user_id',
       'fk_instance_settings_updated_by',
       'pk_instance_settings',
     ]);
@@ -137,7 +140,6 @@ describe('authentication schema', () => {
       'password_hash text null',
       'password_pepper_id smallint null',
       'password_changed_at timestamp with time zone null',
-      'is_instance_admin boolean',
       'photo bytea null',
       'created_at timestamp with time zone',
     ]);

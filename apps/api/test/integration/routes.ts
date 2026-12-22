@@ -1,7 +1,13 @@
 import { RequestMethod, type Type } from '@nestjs/common';
-import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
+import {
+  GUARDS_METADATA,
+  HEADERS_METADATA,
+  METHOD_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants.js';
 import { ModulesContainer, Reflector } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { AdminGuard } from '../../src/admin/admin.guard.js';
 import { IS_PUBLIC } from '../../src/auth/session/public.decorator.js';
 import { HOUSEHOLD_ACTION } from '../../src/households/access/household-access.js';
 import { RECORD_ACTION } from '../../src/households/access/record-access.js';
@@ -13,10 +19,26 @@ export interface Route {
   isPublic: boolean;
   hasHouseholdAction: boolean;
   hasRecordAction: boolean;
+  /** `@AdminOnly()`, on the controller or on the handler. */
+  isAdminOnly: boolean;
+  /**
+   * Below `/api/admin` without the guard, or with a `Cache-Control` of its own that replaces the
+   * `no-store` of the guard.
+   */
+  isOpenAdminRoute: boolean;
 }
 
 const pathsOf = (target: object): string[] =>
   [Reflect.getMetadata(PATH_METADATA, target) as string | string[] | undefined].flat().map(String);
+
+const hasAdminGuard = (target: object) =>
+  ((Reflect.getMetadata(GUARDS_METADATA, target) as unknown[] | undefined) ?? []).includes(
+    AdminGuard,
+  );
+const setsCacheControl = (handler: object) =>
+  (
+    (Reflect.getMetadata(HEADERS_METADATA, handler) as { name: string; value: unknown }[]) ?? []
+  ).some(({ name, value }) => name.toLowerCase() === 'cache-control' && value !== 'no-store');
 
 /** Every handler of every controller in the running app. */
 export function controllerRoutes(app: NestExpressApplication): Route[] {
@@ -40,11 +62,15 @@ export function controllerRoutes(app: NestExpressApplication): Route[] {
       for (const base of pathsOf(controller)) {
         for (const path of pathsOf(handler)) {
           const segments = [...base.split('/'), ...path.split('/')].filter((part) => part !== '');
+          const isAdminOnly = hasAdminGuard(controller) || hasAdminGuard(handler);
           routes.push({
             name: `${RequestMethod[method]} /api/${segments.join('/')}`,
             isPublic: marked(IS_PUBLIC),
             hasHouseholdAction: marked(HOUSEHOLD_ACTION),
             hasRecordAction: marked(RECORD_ACTION),
+            isAdminOnly,
+            isOpenAdminRoute:
+              segments[0] === 'admin' && (!isAdminOnly || setsCacheControl(handler)),
           });
         }
       }

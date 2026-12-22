@@ -21,7 +21,7 @@ import { InstanceSettingsService } from './instance-settings.service.js';
 
 const alreadyCompleted = () => new ApiException(409, ErrorCode.SETUP_ALREADY_COMPLETED);
 
-/** Creating the first user, the instance admin (ADR 0010, A00). */
+/** Creating the first user, the administrator (ADR 0010, ADR 0030, A00). */
 @Injectable()
 export class SetupService {
   constructor(
@@ -36,7 +36,7 @@ export class SetupService {
   ) {}
 
   /**
-   * Creates the instance admin with its private household, membership and preferences, records
+   * Creates the administrator with its private household, membership and preferences, records
    * the setup and signs the admin in with a new session – all in one transaction that holds a lock
    * on `instance_settings`, so of two concurrent requests exactly one succeeds. Answers 409
    * SETUP_ALREADY_COMPLETED as soon as any user exists, and ever after. Rate-limited per client address.
@@ -66,12 +66,12 @@ export class SetupService {
           email: dto.email,
           password: stored,
           language: dto.language,
-          isInstanceAdmin: true,
         },
         now,
       );
       await manager.query(
-        `UPDATE instance_settings SET setup_completed_at = $1, updated_at = $1, updated_by = $2
+        `UPDATE instance_settings
+            SET setup_completed_at = $1, admin_user_id = $2, updated_at = $1, updated_by = $2
           WHERE id = 1`,
         [now, userId],
       );

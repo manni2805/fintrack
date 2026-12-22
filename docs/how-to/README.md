@@ -20,3 +20,4 @@ Step-by-step answers to one task each. Pages are added in the pull request that 
 | [Update FinTrack](self-hosting/update.md): migrations, check the result, go back, open apps on phones                                  |
 | [Invite people and reset passwords without mail](self-hosting/password-reset-without-mail.md) (CLI in the `api` container)             |
 | [Two-factor sign-in](self-hosting/two-factor-sign-in.md): make it mandatory, a user lost the phone                                     |
+| [The administrator is gone](self-hosting/administrator-is-gone.md): somebody else takes over the role                                  |

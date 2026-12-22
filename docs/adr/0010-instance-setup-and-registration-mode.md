@@ -1,6 +1,6 @@
 # 0010 – Instance setup by the first visitor and a registration mode
 
-- Status: accepted
+- Status: accepted, amended by [ADR 0030](0030-instance-administration.md) (exactly one administrator)
 - Date: 2026-12-08
 - Deciders: the owner (setup without one-time code, registration modes, sign-in, household invitations and `household_invite_signup` on 2026-12-08); details by Claude Code
 
@@ -25,7 +25,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 **Setup**
 
 - While no user exists, every page of the web app redirects to the setup page (A00); `GET /api/config` reports `setupRequired: true`.
-- `POST /api/setup` creates the first user with `is_instance_admin = true` and its private household, signs it in and records `instance_settings.setup_completed_at`. It runs in one transaction with a lock on `instance_settings`; a second request after a user exists answers 409 `SETUP_ALREADY_COMPLETED`. Afterwards the endpoint is closed for good.
+- `POST /api/setup` creates the first user and its private household, signs it in and records `instance_settings.setup_completed_at` and `admin_user_id` (until 2026-12-22 the mark `is_instance_admin` on the user). It runs in one transaction with a lock on `instance_settings`; a second request after a user exists answers 409 `SETUP_ALREADY_COMPLETED`. Afterwards the endpoint is closed for good.
 - No one-time code. **Risk:** whoever reaches a fresh instance first becomes its admin. The self-hosting guide tells the self-hoster to finish the setup before the instance is reachable by others (for example before opening the reverse proxy or port forwarding). Listed in [arc42 §11](../architecture/11-risks.md).
 
 **Registration mode**
@@ -58,7 +58,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 - `POST /api/auth/register` implements `open` and `invite` with app invitations; household invitations have a seam in the sign-up (`SignUpGrant`) and arrive with the households API. In `closed` mode an app invitation does not allow sign-up either (the rule above names only household invitations as the exception); `POST /api/invitations/preview` then reports `signupAllowed: false`. Before the setup no sign-up is possible in any mode (`403 REGISTRATION_CLOSED`, checked again under the lock of `instance_settings` that the setup takes), so the first account is always the instance admin created on A00.
 - App invitations are created with the CLI for now: `docker compose exec api node dist/cli.js invite [--email <address>]`; the admin endpoints and screens come later. The CLI warns when the mode is not `invite`.
 - An address bound to an app invitation is compared like the sign-in address (trimmed, NFC, `citext`); a mismatch answers `403 INVITATION_EMAIL_MISMATCH` and leaves the invitation usable. The address is never returned by the preview nor written to the audit log.
-- No CLI command to make further instance admins: neither this ADR nor `CLAUDE.md` asks for one (the data model mentions it); it stays open until admin screens are planned.
+- No CLI command to make further instance admins: neither this ADR nor `CLAUDE.md` asks for one (the data model mentions it); it stays open until admin screens are planned. Answered on 2026-12-22: there is exactly one administrator, and `make-admin <email>` moves the role in an emergency ([ADR 0030](0030-instance-administration.md)).
 
 ### Implementation (households API, part 1, 2026-12-10)
 

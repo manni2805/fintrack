@@ -17,6 +17,7 @@ import { TaxExemption1797320000000 } from './1797320000000-TaxExemption.js';
 import { ExemptionUsages1797330000000 } from './1797330000000-ExemptionUsages.js';
 import { ExemptionShares1797340000000 } from './1797340000000-ExemptionShares.js';
 import { BankLogos1797350000000 } from './1797350000000-BankLogos.js';
+import { SingleAdministrator1797360000000 } from './1797360000000-SingleAdministrator.js';
 
 /**
  * Every migration in the order it runs. Listed explicitly instead of a file glob, so the API, the
@@ -43,4 +44,5 @@ export const migrations = [
   ExemptionUsages1797330000000,
   ExemptionShares1797340000000,
   BankLogos1797350000000,
+  SingleAdministrator1797360000000,
 ];

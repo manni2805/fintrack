@@ -245,10 +245,11 @@ describe('own preferences and profile (S15, S16, B17)', () => {
         errors: { [field]: { code } },
       });
       const [row] = await dataSource.query(
-        'SELECT name, is_instance_admin FROM app_user WHERE id = $1',
+        `SELECT name, EXISTS (SELECT 1 FROM instance_settings WHERE admin_user_id = $1) AS administrator
+           FROM app_user WHERE id = $1`,
         [user.id],
       );
-      expect(row).toEqual({ name: 'Max Mustermann', is_instance_admin: false });
+      expect(row).toEqual({ name: 'Max Mustermann', administrator: false });
     });
 
     it('needs a signed-in session and the CSRF token', async () => {

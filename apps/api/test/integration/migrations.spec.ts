@@ -50,6 +50,7 @@ describe('database migrations', () => {
       'ExemptionUsages1797330000000',
       'ExemptionShares1797340000000',
       'BankLogos1797350000000',
+      'SingleAdministrator1797360000000',
     ]);
   });
 
@@ -78,6 +79,18 @@ describe('database migrations', () => {
 
     const reapplied = await dataSource.runMigrations({ transaction: 'each' });
     expect(reapplied.map((migration) => migration.name)).toEqual(names);
+
+    // The tests below revert and run migrations on an instance that is set up.
+    const [admin] = (await dataSource.query(
+      `INSERT INTO app_user (id, email, name, password_hash, password_pepper_id, password_changed_at)
+       VALUES (gen_random_uuid(), 'migration-admin@example.test', 'Max Mustermann', 'not-a-hash', 1, now())
+       RETURNING id`,
+    )) as { id: string }[];
+    await dataSource.query(
+      `INSERT INTO instance_settings (id, registration_mode, household_invite_signup, setup_completed_at, admin_user_id)
+       VALUES (1, 'invite', false, now(), $1)`,
+      [admin!.id],
+    );
   });
 
   it('keeps the issued reset link over a mailed one when going back to one link per user', async () => {
@@ -376,8 +389,9 @@ describe('migration command', () => {
       'Applied migration ExemptionUsages1797330000000',
       'Applied migration ExemptionShares1797340000000',
       'Applied migration BankLogos1797350000000',
-      'Database schema is up to date (19 migrations applied)',
-      'Reverted migration BankLogos1797350000000',
+      'Applied migration SingleAdministrator1797360000000',
+      'Database schema is up to date (20 migrations applied)',
+      'Reverted migration SingleAdministrator1797360000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

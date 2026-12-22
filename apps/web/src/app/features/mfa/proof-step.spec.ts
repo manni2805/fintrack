@@ -75,7 +75,9 @@ describe('password and code step', () => {
     host.answer = () => Promise.reject(new ApiError(409, ErrorCode.LAST_INSTANCE_ADMIN));
     await sendFrom(root);
     await refresh();
-    expect(textOf(root.querySelector('.pn-banner-danger'))).toContain('only administrator');
+    expect(textOf(root.querySelector('.pn-banner-danger'))).toContain(
+      'the administrator of this FinTrack',
+    );
     expect(document.activeElement).toBe(button(root, 'Delete'));
   });
 

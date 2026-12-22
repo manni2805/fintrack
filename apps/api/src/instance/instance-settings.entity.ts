@@ -14,6 +14,10 @@ export class InstanceSettings {
   @Column('timestamptz', { nullable: true })
   setupCompletedAt!: Date | null;
 
+  /** The one administrator (ADR 0030); null only before the setup. Ask `isAdministrator()`. */
+  @Column('uuid', { nullable: true })
+  adminUserId!: string | null;
+
   @Column('boolean')
   householdInviteSignup!: boolean;
 

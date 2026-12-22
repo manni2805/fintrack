@@ -111,7 +111,6 @@ export class RegistrationService {
             email: dto.email,
             password: stored,
             language: dto.language,
-            isInstanceAdmin: false,
           },
           now,
         );

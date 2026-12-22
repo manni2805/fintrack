@@ -165,8 +165,9 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
       ).toEqual([{ household_id: me.households[0]?.id, user_id: me.user.id, display_name: null }]);
 
       const [settings] = await dataSource.query(
-        'SELECT setup_completed_at, updated_by FROM instance_settings',
+        'SELECT setup_completed_at, updated_by, admin_user_id FROM instance_settings',
       );
+      expect(settings.admin_user_id).toBe(me.user.id);
       expect(settings.setup_completed_at).toBeInstanceOf(Date);
       expect(settings.updated_by).toBe(me.user.id);
       const [user] = await dataSource.query(
@@ -196,13 +197,30 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
       expect(users).toEqual([{ count: 1 }]);
     });
 
-    // The last test of this database: it takes the admin, then the users away.
     it.each([
-      ['no instance admin exists', 'UPDATE app_user SET is_instance_admin = false'],
+      [
+        'no administrator',
+        'UPDATE instance_settings SET admin_user_id = NULL',
+        'ck_instance_settings_setup_has_admin',
+      ],
       // As an account deletion does it: the private household first, with the user's own person.
-      ['no user exists any more', 'DELETE FROM household; DELETE FROM app_user'],
-    ])('stays closed when %s', async (_, change) => {
-      await dataSource.query(change);
+      [
+        'no user',
+        'DELETE FROM household; DELETE FROM app_user',
+        'fk_instance_settings_admin_user_id',
+      ],
+    ])('is never left with %s: the database refuses it', async (_, change, constraint) => {
+      await expect(dataSource.query(change)).rejects.toThrow(constraint);
+    });
+
+    // The last test of this database: only somebody who removes the constraint gets this far.
+    it('stays closed when no user exists any more', async () => {
+      await dataSource.query(
+        `ALTER TABLE instance_settings DROP CONSTRAINT ck_instance_settings_setup_has_admin;
+         UPDATE instance_settings SET admin_user_id = NULL;
+         DELETE FROM household;
+         DELETE FROM app_user`,
+      );
       const config = await request(server).get('/api/config');
       expect(config.body).toMatchObject({ setupRequired: false });
       const before = await dataSource.query('SELECT id FROM app_user');

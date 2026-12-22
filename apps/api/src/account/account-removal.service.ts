@@ -5,11 +5,12 @@ import { AuditService } from '../audit/audit.service.js';
 import { SessionService } from '../auth/session/session.service.js';
 import { MembershipEnding } from '../households/membership-ending.service.js';
 import { ApiException } from '../http/api-exception.js';
+import { isAdministrator } from '../instance/administrator.js';
 import { InvitationRetention } from '../invitations/invitation-retention.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 
-/** 409: nobody could look after the instance any more (B26, ADR 0010). */
-export const lastInstanceAdmin = () => new ApiException(409, ErrorCode.LAST_INSTANCE_ADMIN);
+/** 409: the administrator has to pass the role on first (B26, ADR 0030). */
+export const stillAdministrator = () => new ApiException(409, ErrorCode.LAST_INSTANCE_ADMIN);
 
 /**
  * Every household whose row a deletion changes or deletes: those the user belongs to, and those
@@ -40,19 +41,9 @@ export class AccountRemoval {
     private readonly notifications: NotificationsService,
   ) {}
 
-  /** Whether the user is the only instance admin, who cannot delete the account. */
-  async isLastInstanceAdmin(
-    userId: string,
-    manager: EntityManager = this.dataSource.manager,
-  ): Promise<boolean> {
-    const [row] = (await manager.query(
-      `SELECT u.is_instance_admin AND NOT EXISTS (
-                SELECT 1 FROM app_user o WHERE o.is_instance_admin AND o.id <> u.id
-              ) AS last
-         FROM app_user u WHERE u.id = $1`,
-      [userId],
-    )) as { last: boolean }[];
-    return row?.last === true;
+  /** Whether the user is the administrator, who cannot delete the account. */
+  isAdministrator(userId: string): Promise<boolean> {
+    return isAdministrator(userId, this.dataSource.manager);
   }
 
   /**
@@ -83,8 +74,7 @@ export class AccountRemoval {
    * membership begins any more. Returns false if one began while this waited: its household comes
    * too late for the order, so the caller lets all locks go and starts again.
    *
-   * The lock of the settings also lets deletions run one after the other, so two instance admins
-   * cannot both go.
+   * The lock of the settings also keeps the role of the administrator where it is.
    */
   private async lock(userId: string, manager: EntityManager): Promise<boolean> {
     await manager.query('SELECT 1 FROM instance_settings WHERE id = 1 FOR UPDATE');
@@ -104,7 +94,7 @@ export class AccountRemoval {
 
   /** Under all locks. What is not named here goes or loses the user by its foreign key. */
   private async delete(userId: string, ip: string, manager: EntityManager): Promise<void> {
-    if (await this.isLastInstanceAdmin(userId, manager)) throw lastInstanceAdmin();
+    if (await isAdministrator(userId, manager)) throw stillAdministrator();
     const memberships = (await manager.query(
       `SELECT h.id, h.is_private
          FROM household_member m JOIN household h ON h.id = m.household_id
