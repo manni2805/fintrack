@@ -1,0 +1,372 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import type { ExemptionYearInfo, PersonInfo } from '@fintrack/shared';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { PnBanner } from '@manni2805/pane/banner';
+import { PnFieldGroup } from '@manni2805/pane/field-group';
+import { PnIconButton } from '@manni2805/pane/icon-button';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
+import { type PnMenuItem, PnMenu, PnMenuTrigger } from '@manni2805/pane/menu';
+import { PnSegmented } from '@manni2805/pane/segmented';
+import { PnSelect } from '@manni2805/pane/select';
+import { PnSkeleton } from '@manni2805/pane/skeleton';
+import { PnTooltip } from '@manni2805/pane/tooltip';
+import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
+import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
+import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { PageFocus } from '../../building-blocks/page-focus/page-focus';
+import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { type ApiError, toApiError } from '../../core/api/api-error';
+import { HOME_URL } from '../../core/auth/session.service';
+import { CLOCK } from '../../core/clock';
+import { ExemptionService } from '../../core/exemption/exemption.service';
+import { HouseholdsService } from '../../core/households/households.service';
+import { Connectivity } from '../../core/network/connectivity';
+import { LanguageService } from '../../i18n/language.service';
+import { HouseholdActions } from '../household/household-actions';
+import { NotificationBell } from '../notifications/notification-bell';
+import { ExemptionActions } from './exemption-actions';
+import {
+  type HolderChoice,
+  chooseHolder,
+  chooseYear,
+  currentTaxYear,
+  holderChoices,
+  readYear,
+  yearChoices,
+} from './exemption-choice';
+import { ExemptionEmpty } from './exemption-empty';
+import { ExemptionYear } from './exemption-year';
+
+/** Up to this many years are segments; more are a select. */
+const MAX_SEGMENTS = 3;
+/** The value of the last option of “For”, which opens B32; no id looks like it. */
+const ADD_PERSON = 'add-person';
+
+/**
+ * S09 · Tax exemption: the exemption orders of a person or a couple in one tax year, in the private
+ * household of the user. Whom and which year it shows lives in the address (`holder`, `year`); what
+ * does not exist there falls back to the user and the current year. Looking at somebody without a year
+ * creates nothing.
+ */
+@Component({
+  selector: 'ft-exemption-page',
+  imports: [
+    ExemptionEmpty,
+    ExemptionYear,
+    HouseholdSwitcher,
+    LoadProblem,
+    NotificationBell,
+    PageHeader,
+    PnBanner,
+    PnFieldGroup,
+    PnIconButton,
+    PnIconGroup,
+    PnMenu,
+    PnMenuTrigger,
+    PnSegmented,
+    PnSelect,
+    PnSkeleton,
+    PnTooltip,
+    TranslocoDirective,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ng-container *transloco="let t">
+      <ft-page-header large [title]="t('nav.exemption')">
+        @if (holder(); as shown) {
+          <p pnSubtitle class="ft-exemption-sub">
+            <span
+              >{{ t('exemption.allowance', { year: taxYear() }) }} ·
+              {{ t('exemption.mode.' + shown.assessment) }}</span
+            >
+            <span class="ft-exemption-names ft-long-name">{{ names(shown) }}</span>
+          </p>
+        }
+        <ft-household-switcher
+          pnSubtitle
+          [households]="households.households()"
+          [activeId]="households.activeId() ?? ''"
+          [offline]="!online()"
+          (opened)="actions.loadList()"
+          (choose)="actions.switchTo($event)"
+          (create)="actions.create()"
+        />
+        <pn-icon-group pnTrailing [label]="t('nav.exemption')">
+          <ft-notification-bell />
+          @if (menuItems().length > 0) {
+            <pn-tooltip side="start" [label]="t('common.moreActions')">
+              <button
+                pnIconButton
+                variant="plain"
+                icon="more"
+                [label]="t('common.moreActions')"
+                [pnMenuTrigger]="menu"
+              ></button>
+              <!-- Only with its trigger: without one Pane shows a menu in place. -->
+              <pn-menu #menu [label]="t('nav.exemption')" [items]="menuItems()" />
+            </pn-tooltip>
+          }
+        </pn-icon-group>
+      </ft-page-header>
+      <div class="ft-page">
+        @if (choices()) {
+          @if (!online()) {
+            <pn-banner tone="warning" [title]="t('offline.title')">
+              {{ t('offline.sheetHint') }}
+            </pn-banner>
+          } @else if (outdated(); as error) {
+            <ft-load-problem [error]="error" (retry)="retry()" />
+          }
+          <div class="ft-exemption-pickers">
+            <pn-select
+              #holderSelect
+              name="holder"
+              [label]="t('exemption.for')"
+              [options]="holderOptions()"
+              [value]="holder()?.id"
+              (valueChange)="showHolder($event)"
+            />
+            @if (yearOptions().length > maxSegments) {
+              <pn-select
+                name="year"
+                [label]="t('filter.year')"
+                [options]="yearOptions()"
+                [value]="'' + taxYear()"
+                (valueChange)="showYear($event)"
+              />
+            } @else if (yearOptions().length > 1) {
+              <pn-field-group [label]="t('filter.year')">
+                <pn-segmented
+                  [label]="t('filter.year')"
+                  [options]="yearOptions()"
+                  [value]="'' + taxYear()"
+                  (valueChange)="showYear($event)"
+                />
+              </pn-field-group>
+            }
+          </div>
+          @if (holder(); as shown) {
+            @if (!current()) {
+              <ft-exemption-empty
+                [holder]="shown"
+                [taxYear]="taxYear()"
+                [before]="before()"
+                [previous]="detail()"
+              />
+            }
+          }
+          @if (detail(); as year) {
+            @if (current()) {
+              <ft-exemption-year [year]="year" />
+            }
+          } @else if (yearError(); as error) {
+            <ft-load-problem [error]="error" (retry)="retry()" (back)="go(homeUrl)" />
+          } @else if (yearId()) {
+            <div [attr.aria-busy]="true">
+              @if (yearSkeleton()) {
+                <pn-skeleton variant="block" height="240" />
+              }
+            </div>
+          }
+        } @else if (exemption.error(); as error) {
+          <ft-load-problem [error]="error" (retry)="retry()" (back)="go(homeUrl)" />
+        } @else {
+          <div [attr.aria-busy]="true">
+            @if (skeleton()) {
+              <pn-skeleton variant="block" height="160" />
+            }
+          </div>
+        }
+      </div>
+    </ng-container>
+  `,
+})
+export class ExemptionPage {
+  protected readonly exemption = inject(ExemptionService);
+  protected readonly households = inject(HouseholdsService);
+  protected readonly actions = inject(HouseholdActions);
+  protected readonly online = inject(Connectivity).online;
+  private readonly persons = inject(ExemptionActions);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly focus = inject(PageFocus);
+  private readonly now = inject(CLOCK);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly transloco = inject(TranslocoService);
+  private readonly language = inject(LanguageService);
+  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
+
+  protected readonly homeUrl = HOME_URL;
+  protected readonly maxSegments = MAX_SEGMENTS;
+
+  /** Whom the page can show; `null` until the persons and the years are known. */
+  protected readonly choices = computed(() => {
+    const persons = this.exemption.persons();
+    const years = this.exemption.years();
+    return persons && years ? holderChoices(persons, years) : null;
+  });
+  protected readonly holder = computed(() => {
+    const query = this.query();
+    const year = readYear(query.get('year')) ?? currentTaxYear(this.now());
+    return chooseHolder(this.choices() ?? [], query.get('holder'), year);
+  });
+  private readonly years = computed(() =>
+    yearChoices(this.holder(), this.exemption.years() ?? [], this.now()),
+  );
+  protected readonly taxYear = computed(() =>
+    chooseYear(this.years(), this.query().get('year'), this.now()),
+  );
+  /** The chosen year if it has orders, and else the year before if that one has. */
+  protected readonly current = computed(() => this.withOrders(this.taxYear()));
+  protected readonly before = computed(() =>
+    this.current() ? null : this.withOrders(this.taxYear() - 1),
+  );
+  /** The year whose orders the page shows; `null` when there are none. */
+  protected readonly yearId = computed(() => (this.current() ?? this.before())?.id ?? null);
+  protected readonly detail = computed(() => {
+    const id = this.yearId();
+    return id === null ? null : this.exemption.year(id);
+  });
+  /** Why a year could not be read; only the one that is shown counts. */
+  private readonly failed = signal<{ id: string; error: ApiError } | null>(null);
+  protected readonly yearError = computed(() => {
+    const failed = this.failed();
+    return failed && failed.id === this.yearId() ? failed.error : null;
+  });
+  /** Why what the page shows may not be up to date. */
+  protected readonly outdated = computed(
+    () => this.exemption.error() ?? (this.detail() && this.yearError()),
+  );
+  protected readonly yearSkeleton = delayedLoading(
+    computed(() => this.yearId() !== null && !this.detail() && !this.yearError()),
+  );
+  protected readonly holderOptions = computed(() => [
+    ...(this.choices() ?? []).map((choice) => ({
+      value: choice.id,
+      label: this.text(`exemption.option.${choice.assessment}`, { name: this.names(choice) }),
+    })),
+    { value: ADD_PERSON, label: this.text('exemption.person.addOption') },
+  ]);
+  /** Everything that can be done with the holder; without an entry there is no menu. */
+  protected readonly menuItems = computed<PnMenuItem[]>(() => {
+    const holder = this.holder();
+    const person = holder?.assessment === 'single' ? holder.persons[0] : undefined;
+    // The name of the user is that of their account.
+    if (!person || person.hasAccount) return [];
+    return [
+      {
+        label: this.text('exemption.person.edit'),
+        icon: 'edit',
+        onSelect: () => void this.editPerson(person),
+      },
+    ];
+  });
+  private readonly holderSelect = viewChild<PnSelect>('holderSelect');
+  protected readonly yearOptions = computed(() =>
+    this.years().map((year) => ({ value: `${year}`, label: `${year}` })),
+  );
+  protected readonly skeleton = delayedLoading(
+    computed(() => this.choices() === null && this.exemption.error() === null),
+  );
+
+  constructor() {
+    effect(() => {
+      if (this.households.activeId() && this.exemption.available()) {
+        untracked(() => void this.exemption.load());
+      }
+    });
+    effect(() => {
+      const id = this.yearId();
+      if (id !== null) untracked(() => void this.readYear(id));
+    });
+  }
+
+  private withOrders(taxYear: number): ExemptionYearInfo | null {
+    const year = this.holder()?.years.find((one) => one.taxYear === taxYear);
+    return year && year.orderCount > 0 ? year : null;
+  }
+
+  private async readYear(id: string): Promise<void> {
+    if (this.failed()?.id === id) this.failed.set(null);
+    try {
+      await this.exemption.loadYear(id);
+      const listed = this.exemption.years()?.find((year) => year.id === id);
+      const read = this.exemption.year(id);
+      // Changed meanwhile, e.g. on another device: whether the year is empty depends on the list.
+      if (listed && read && listed.orderCount !== read.orderCount) await this.exemption.load();
+    } catch (thrown) {
+      const error = toApiError(thrown);
+      this.failed.set({ id, error });
+      // Deleted meanwhile, e.g. on another device: the list no longer has it.
+      if (error.status === 404) await this.exemption.load();
+    }
+  }
+
+  protected async retry(): Promise<void> {
+    const id = this.yearId();
+    await Promise.all([this.exemption.load(), id === null ? undefined : this.readYear(id)]);
+    // “Retry” had the focus and is gone.
+    this.focus.keep();
+  }
+
+  /** “Alex”, or “Alex & Sam”. */
+  protected names({ persons }: HolderChoice): string {
+    return persons.map(({ name }) => name).join(' & ');
+  }
+
+  protected showHolder(id: string | undefined): void {
+    if (id === ADD_PERSON) return void this.addPerson();
+    const holder = this.choices()?.find((choice) => choice.id === id);
+    if (!holder || holder.id === this.holder()?.id) return;
+    const years = yearChoices(holder, this.exemption.years() ?? [], this.now());
+    this.show(holder.id, chooseYear(years, `${this.taxYear()}`, this.now()));
+  }
+
+  /** “Add person …” is no choice: the select goes back at once to whom the page shows. */
+  private async addPerson(): Promise<void> {
+    this.holderSelect()?.value.set(this.holder()?.id);
+    const person = await this.persons.addPerson();
+    if (person && !this.destroyRef.destroyed) this.showHolder(person.id);
+  }
+
+  private async editPerson(person: PersonInfo): Promise<void> {
+    if ((await this.persons.editPerson(person)) || this.destroyRef.destroyed) return;
+    // Without the person the page shows the user; the menu is gone with them.
+    this.show(undefined, this.taxYear());
+    this.focus.keep();
+  }
+
+  protected showYear(year: string | undefined): void {
+    this.show(this.holder()?.id, Number(year));
+  }
+
+  /** The choice is no step of the history: Back leaves the page. */
+  private show(holder: string | undefined, year: number): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { year, holder },
+      replaceUrl: true,
+    });
+  }
+
+  protected go(url: string): void {
+    void this.router.navigateByUrl(url);
+  }
+
+  private text(key: string, params: Record<string, unknown> = {}): string {
+    this.language.lang();
+    return this.transloco.translate(key, params);
+  }
+}

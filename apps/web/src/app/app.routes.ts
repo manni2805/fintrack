@@ -109,6 +109,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/accounts/account-page').then((m) => m.AccountPage),
       },
       {
+        path: 'exemption',
+        loadComponent: () =>
+          import('./features/exemption/exemption-page').then((m) => m.ExemptionPage),
+      },
+      {
         path: 'more',
         loadComponent: () => import('./features/more/more-page').then((m) => m.MorePage),
       },

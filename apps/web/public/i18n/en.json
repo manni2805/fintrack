@@ -599,8 +599,43 @@
     }
   },
   "exemption": {
+    "allowance": "Saver’s allowance {year}",
+    "for": "For",
+    "option": {
+      "single": "{name} · single",
+      "joint": "{name} · joint"
+    },
+    "distribution": "Distribution",
+    "distributionOf": "Distribution of the allowance {year}",
+    "distributedOf": "of {amount} distributed",
+    "stillFree": "Still free",
+    "person": {
+      "add": "Add person",
+      "addOption": "Add person …",
+      "added": "“{name}” added",
+      "edit": "Edit person",
+      "updated": "Person saved",
+      "gone": "This person no longer exists.",
+      "delete": {
+        "action": "Delete person",
+        "title": "Delete “{name}”?",
+        "text": "The person will be permanently deleted. This can’t be undone.",
+        "blocked": "{name} has exemption orders and can’t be deleted.",
+        "done": "“{name}” deleted"
+      },
+      "name": "Name",
+      "hint": "For a child or someone without their own FinTrack account. Only you see and keep their tax exemption."
+    },
+    "orders": "Orders",
+    "ordersFrom": "Orders from {year}",
+    "usedOf": "{used} of {amount}",
     "order": "Tax exemption order",
     "usage": "Usage",
+    "used": "Used",
+    "remaining": "Remaining",
+    "share": "Share",
+    "ofAmount": "of {amount}",
+    "ofAllowance": "of the allowance",
     "almostUsedUp": "Almost used up",
     "mode": {
       "single": "Single assessment",
@@ -819,6 +854,16 @@
     "notSaved": "Not saved: {why}"
   },
   "empty": {
+    "exemption": {
+      "title": "No tax exemption orders yet",
+      "yearTitle": "No orders for {year} yet",
+      "body": "With an exemption order (Freistellungsauftrag) your bank pays interest and dividends without deducting tax, up to the amount of the order.",
+      "allowance": {
+        "single": "All orders of one person for {year} can add up to {amount}.",
+        "joint": "All orders of a couple for {year} can add up to {amount}."
+      },
+      "stayValid": "Your orders stay valid at the banks until you change them."
+    },
     "overview": {
       "title": "Welcome to FinTrack",
       "body": "Add an account to see your total balance, and create your first savings goal."
