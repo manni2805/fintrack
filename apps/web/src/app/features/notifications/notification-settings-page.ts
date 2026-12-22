@@ -27,6 +27,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { readAgain } from '../../core/network/read-again';
 import { LanguageService } from '../../i18n/language.service';
+import { DeviceNotifications } from './device-notifications';
 
 const PREFERENCES_URL = '/api/me/preferences';
 
@@ -75,13 +76,15 @@ const isOn = (preferences: NotificationPreferences, key: Key): boolean => {
  * the app and how many days ahead a reminder comes. The settings are read fresh from
  * `GET /api/me/preferences`; every switch and lead time is saved at once with `PATCH`, only its key
  * (a lead setting whole, ADR 0026). A failed save turns the switch back and says why; offline the
- * controls are disabled and the banner says why (ADR 0014). The lock screen, the test notification
- * and the device permission hint belong to Web Push and come later. The household activity is members
- * joining, leaving, removed, roles and “Can edit”.
+ * controls are disabled and the banner says why (ADR 0014). The household activity is members joining,
+ * leaving, removed, roles and “Can edit”.
+ *
+ * With Web Push (ADR 0031) this device comes first.
  */
 @Component({
   selector: 'ft-notification-settings-page',
   imports: [
+    DeviceNotifications,
     LoadProblem,
     OfflineBanner,
     PageHeader,
@@ -101,6 +104,9 @@ const isOn = (preferences: NotificationPreferences, key: Key): boolean => {
         @if (preferences(); as current) {
           @if (!online()) {
             <ft-offline-banner />
+          }
+          @if (push()) {
+            <ft-device-notifications />
           }
           @for (group of groups; track group.title) {
             @let section = t('notificationSettings.' + group.title);
@@ -158,6 +164,8 @@ export class NotificationSettingsPage {
   protected readonly online = inject(Connectivity).online;
 
   protected readonly groups = GROUPS;
+  /** This FinTrack has the keys for Web Push. */
+  protected readonly push = computed(() => this.session.config()?.pushEnabled === true);
   protected readonly preferences = signal<NotificationPreferences | null>(null);
   protected readonly error = signal<ApiError | null>(null);
   protected readonly skeleton = delayedLoading(
