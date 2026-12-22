@@ -7494,6 +7494,114 @@
           "exemption"
         ]
       }
+    },
+    "/api/admin/users": {
+      "get": {
+        "description": "The active ones first, then in the order they were created. All of them at once: the app searches and sorts, so no name gets into an access log.",
+        "operationId": "list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUserSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every account of the instance",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/users/{userId}": {
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no account has this id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One account",
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -11385,6 +11493,121 @@
         "required": [
           "householdId",
           "createdAt"
+        ]
+      },
+      "AdminUserSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "email": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSignInAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The last completed sign-in, after the second factor. `null` if there was none, or none in the audit log when this column was added."
+          },
+          "mfaEnabled": {
+            "type": "boolean",
+            "description": "Whether the account has a confirmed second factor."
+          },
+          "isInstanceAdmin": {
+            "type": "boolean",
+            "description": "The one administrator of this instance."
+          },
+          "deactivated": {
+            "type": "boolean",
+            "description": "The administrator keeps the account from being used."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "createdAt",
+          "lastSignInAt",
+          "mfaEnabled",
+          "isInstanceAdmin",
+          "deactivated"
+        ]
+      },
+      "AdminUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "email": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSignInAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The last completed sign-in, after the second factor. `null` if there was none, or none in the audit log when this column was added."
+          },
+          "mfaEnabled": {
+            "type": "boolean",
+            "description": "Whether the account has a confirmed second factor."
+          },
+          "isInstanceAdmin": {
+            "type": "boolean",
+            "description": "The one administrator of this instance."
+          },
+          "deactivated": {
+            "type": "boolean",
+            "description": "The administrator keeps the account from being used."
+          },
+          "signInMethod": {
+            "type": "string",
+            "enum": [
+              "password"
+            ],
+            "nullable": true,
+            "description": "`null` for an account without a password."
+          },
+          "sessionCount": {
+            "type": "integer",
+            "description": "Signed-in sessions that have not expired."
+          },
+          "householdCount": {
+            "type": "integer",
+            "description": "With the private household; never which ones."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "createdAt",
+          "lastSignInAt",
+          "mfaEnabled",
+          "isInstanceAdmin",
+          "deactivated",
+          "signInMethod",
+          "sessionCount",
+          "householdCount"
         ]
       },
       "ProblemDetails": {

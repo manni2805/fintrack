@@ -169,6 +169,16 @@ export class SessionService {
   }
 
   /**
+   * How many signed-in sessions of a user a request would find valid, by the rules of the lookup:
+   * none of a deactivated account, no expired one and none without a second factor that is required.
+   */
+  async countSignedIn(userId: string): Promise<number> {
+    const rows = await this.unlessDeactivated('session.user_id = :userId', { userId }).getMany();
+    const now = this.clock.now();
+    return rows.filter((row) => !this.hasEnded(row, now)).length;
+  }
+
+  /**
    * Replaces a signed-in session with a new one for the same user (password change, set-up of the
    * second factor): new token and lifetime, the same sign-in method. What `changes` does not name
    * stays as it was.
@@ -277,27 +287,39 @@ export class SessionService {
   private async lookUp(token: string | undefined): Promise<ActiveSession | null> {
     if (token === undefined) return null;
     const sessions = this.dataSource.getRepository(UserSession);
-    // Deactivating an account ends its sessions; one that is still there counts for nothing, nor does
-    // a sign-in that waits for its second factor (ADR 0030).
-    const row = await sessions
-      .createQueryBuilder('session')
-      .where('session.token_hash = :tokenHash', { tokenHash: sha256(token) })
-      .andWhere(
-        `NOT EXISTS (SELECT 1 FROM app_user u
-                      WHERE u.id = COALESCE(session.user_id, session.pending_user_id)
-                        AND u.deactivated_at IS NOT NULL)`,
-      )
-      .getOne();
+    const row = await this.unlessDeactivated('session.token_hash = :tokenHash', {
+      tokenHash: sha256(token),
+    }).getOne();
     if (row === null) return null;
     const now = this.clock.now();
-    // Checked on every request, so `AUTH_LOCAL_MFA=required` also ends sessions from before it.
-    if (isExpired(row, now) || lacksSecondFactor(row, this.policy.local)) {
+    if (this.hasEnded(row, now)) {
       await sessions.delete({ id: row.id });
       return null;
     }
     const touched = touchedTimes(row, now, row.userId !== null);
     if (touched !== null) await sessions.update({ id: row.id }, touched);
     return { id: row.id, userId: row.userId, token, csrfTokenHash: row.csrfTokenHash };
+  }
+
+  /**
+   * Sessions, but none of a deactivated account: deactivating ends them, and one that is still there
+   * counts for nothing, nor does a sign-in that waits for its second factor (ADR 0030).
+   */
+  private unlessDeactivated(condition: string, parameters: Record<string, unknown>) {
+    return this.dataSource
+      .getRepository(UserSession)
+      .createQueryBuilder('session')
+      .where(condition, parameters)
+      .andWhere(
+        `NOT EXISTS (SELECT 1 FROM app_user u
+                      WHERE u.id = COALESCE(session.user_id, session.pending_user_id)
+                        AND u.deactivated_at IS NOT NULL)`,
+      );
+  }
+
+  /** Checked on every request, so `AUTH_LOCAL_MFA=required` also ends sessions from before it. */
+  private hasEnded(session: UserSession, now: Date): boolean {
+    return isExpired(session, now) || lacksSecondFactor(session, this.policy.local);
   }
 }
 

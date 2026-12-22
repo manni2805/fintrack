@@ -15,6 +15,7 @@ export type {
   AccountType,
   AccountUpdateRequest,
 } from './accounts.js';
+export type { AdminUserInfo, AdminUserSummary } from './admin.js';
 export { MAX_AMOUNT_CENTS } from './amounts.js';
 export {
   ACCENTS,

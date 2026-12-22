@@ -51,6 +51,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- Users of the instance, API (ADR 0030, S31, S32): the administrator can list every account and see one – name, e-mail address, creation, last sign-in, second factor, number of sessions and of households, and nothing about money.
 - Foundation of the instance administration, API (ADR 0030): exactly one administrator, a guard for the coming endpoints below `/api/admin`, one shared proof for sensitive actions and `make-admin` in the CLI. Deleting the account of the administrator now says that the role has to go to another person first.
 - “Add order” in “More actions” of the tax exemption (S09), so that an order can be added while “View” hides the section “Orders”.
 - “View” for the account pages and the tax exemption (B23, S07, S09): “More actions” → “View” chooses which sections these pages show, as on the overview – only for the user and the household, for all of its accounts, and for every year and holder. A member who may only view can choose too, and so can everybody in a shared household. `pageViews` in `GET`/`PATCH /api/me/preferences` has the pages `account` and `exemption`; everything is on by default.

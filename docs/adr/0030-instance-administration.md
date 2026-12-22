@@ -63,10 +63,10 @@ Deactivating, activating, signing somebody out, invitations and the settings of 
 
 ### Privacy
 
-**Follows**, with every endpoint:
+**Built** with the users of the instance, and to be kept with every endpoint that follows:
 
 - About a person the administrator sees the name, the e-mail address, when the account was created, the last sign-in, the way of signing in, whether a second factor is on, the number of sessions and the number of households. Ids and states the screens need come with it (administrator, deactivated). Nothing else.
-- No answer of the administration has amounts, accounts, savings goals or names of households. A test guards it.
+- No answer of the administration has amounts, accounts, savings goals or names of households. A test guards it (`admin-privacy.spec.ts`): it walks every `GET` below `/api/admin` and fails for a field that is not on its list.
 - Answers of the administration are never kept on the device: `no-store`, and not in the offline cache ([ADR 0028](0028-offline-cache-in-the-app.md)).
 
 ### Deactivation

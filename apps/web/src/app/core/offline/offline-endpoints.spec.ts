@@ -19,6 +19,8 @@ const LEFT_OUT: Readonly<Record<string, string>> = {
   '/api/households/*/bank-logos/*': 'an image; offline the initials are shown',
   '/api/exemption-holders/*/shares': 'the sheet B33 asks what is stored after a lost answer',
   '/api/exemption-usages/*': 'the sheet B14 asks what is stored after a lost answer',
+  '/api/admin/users': 'names and e-mail addresses of everybody; online only (ADR 0030)',
+  '/api/admin/users/*': 'names and e-mail addresses of everybody; online only (ADR 0030)',
 };
 
 const ID = '0190a1b2-c3d4-7e5f-8a6b-1c2d3e4f5a6b';

@@ -423,6 +423,17 @@ Implemented: persons, holders, allowances, exemption years with the assessment a
 | Any write by U (or through B) on the shared data        | 404, nothing changed                             |
 | Share created or removed by anyone but M                | 404                                              |
 
+### Administration of the instance
+
+For the administrator only ([ADR 0030](../adr/0030-instance-administration.md)): see [permissions](#permissions) for what holds for every route below `/api/admin`. An unknown or malformed `:userId` answers `404 NOT_FOUND`.
+
+| Method | Path                       | Purpose                                                                                                                                                                                                                                                      | Screen |
+| ------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| GET    | `/api/admin/users`         | every account as `[{ id, name, email, createdAt, lastSignInAt, mfaEnabled, isInstanceAdmin, deactivated }]`: the active ones first, then by creation. No paging and no search parameter, so that no name gets into an access log; the app searches and sorts | S31    |
+| GET    | `/api/admin/users/:userId` | those fields and `signInMethod` (`password`, or `null` without a password), `sessionCount` (signed in, not expired) and `householdCount` (with the private one)                                                                                              | S32    |
+
+No answer has amounts, accounts, savings goals or names of households; `admin-privacy.spec.ts` has the list of the allowed fields.
+
 ### Notifications, banks, operations
 
 | Method      | Path                                       | Purpose                                                                                                                                                                                                                                                             | Who    | Page          |
