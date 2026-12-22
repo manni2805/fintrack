@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { InstanceModule } from '../instance/instance.module.js';
 import { MailModule } from '../mail/mail.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { HouseholdAccessModule } from './access/household-access.module.js';
@@ -15,7 +16,14 @@ import { MembershipEnding } from './membership-ending.service.js';
 
 /** Shared households, their members and invitations (ADR 0011, ADR 0010). */
 @Module({
-  imports: [AuditModule, AuthModule, HouseholdAccessModule, MailModule, NotificationsModule],
+  imports: [
+    AuditModule,
+    AuthModule,
+    HouseholdAccessModule,
+    InstanceModule,
+    MailModule,
+    NotificationsModule,
+  ],
   controllers: [HouseholdsController, MembersController, HouseholdInvitationsController],
   providers: [
     HouseholdsService,
