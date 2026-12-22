@@ -8152,6 +8152,54 @@
           "name"
         ]
       },
+      "HomeViewDto": {
+        "type": "object",
+        "properties": {
+          "keyFigures": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "goalsDue": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "recentBookings": {
+            "type": "boolean",
+            "description": "Default `true`."
+          },
+          "depositsPerMonth": {
+            "type": "boolean",
+            "description": "Default `false`."
+          },
+          "savedOverTime": {
+            "type": "boolean",
+            "description": "Default `false`."
+          },
+          "ratesPerMonth": {
+            "type": "boolean",
+            "description": "Default `false`."
+          }
+        },
+        "required": [
+          "keyFigures",
+          "goalsDue",
+          "recentBookings",
+          "depositsPerMonth",
+          "savedOverTime",
+          "ratesPerMonth"
+        ]
+      },
+      "PageViewsDto": {
+        "type": "object",
+        "properties": {
+          "home": {
+            "$ref": "#/components/schemas/HomeViewDto"
+          }
+        },
+        "required": [
+          "home"
+        ]
+      },
       "LeadSettingDto": {
         "type": "object",
         "properties": {
@@ -8277,6 +8325,13 @@
           },
           "notifications": {
             "$ref": "#/components/schemas/NotificationPreferencesDto"
+          },
+          "pageViews": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PageViewsDto"
+            },
+            "description": "The visible sections by household id: every household of the user, with the defaults filled in."
           }
         },
         "required": [
@@ -8285,8 +8340,47 @@
           "accent",
           "palette",
           "language",
-          "notifications"
+          "notifications",
+          "pageViews"
         ]
+      },
+      "HomeViewUpdateDto": {
+        "type": "object",
+        "properties": {
+          "keyFigures": {
+            "type": "boolean"
+          },
+          "goalsDue": {
+            "type": "boolean"
+          },
+          "recentBookings": {
+            "type": "boolean"
+          },
+          "depositsPerMonth": {
+            "type": "boolean"
+          },
+          "savedOverTime": {
+            "type": "boolean"
+          },
+          "ratesPerMonth": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageViewsUpdateDto": {
+        "type": "object",
+        "properties": {
+          "home": {
+            "nullable": true,
+            "description": "`null` puts the page back to its defaults.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HomeViewUpdateDto"
+              }
+            ]
+          }
+        }
       },
       "NotificationPreferencesUpdateDto": {
         "type": "object",
@@ -8368,6 +8462,13 @@
                 "$ref": "#/components/schemas/NotificationPreferencesUpdateDto"
               }
             ]
+          },
+          "pageViews": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PageViewsUpdateDto"
+            },
+            "description": "By household id, only what changes. A household the user is not a member of: 404 NOT_FOUND. Unknown pages and sections are refused (UNKNOWN_FIELD)."
           }
         }
       },
