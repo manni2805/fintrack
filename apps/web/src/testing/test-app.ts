@@ -35,6 +35,7 @@ import { APPEARANCE_STORAGE, COLOR_SCHEME_QUERY } from '../app/core/theme/theme.
 import { provideIcuTranspiler } from '../app/i18n/icu-transpiler';
 import { DEVICE_LANGUAGE, LANGUAGE_STORAGE, LanguageService } from '../app/i18n/language.service';
 import { translocoConfig } from '../app/i18n/transloco-config';
+import { nothingShared } from './overview';
 
 /** A `Storage` in memory, so tests can check what the app writes to the device. */
 export class MemoryStorage implements Storage {
@@ -92,14 +93,6 @@ export interface TestAppOptions {
   notifications?: NotificationListResponse | 'backend';
 }
 
-const NOTHING_SHARED: OverviewResponse = {
-  balance: null,
-  saved: null,
-  paidIn: null,
-  goalsDue: null,
-  recentBookings: null,
-};
-
 const ACCOUNTS_URL = /^\/api\/households\/[^/]+\/accounts$/;
 const YEARS_URL = /^\/api\/households\/[^/]+\/bookings\/years$/;
 const RATES_URL = /^\/api\/households\/[^/]+\/rates$/;
@@ -127,7 +120,7 @@ export function provideTestApp(options: TestAppOptions = {}): (Provider | Enviro
         ...answering(ACCOUNTS_URL, options.accounts ?? []),
         ...answering(YEARS_URL, options.years ?? []),
         ...answering(RATES_URL, options.rates ?? []),
-        ...answering(OVERVIEW_URL, options.overview ?? NOTHING_SHARED),
+        ...answering(OVERVIEW_URL, options.overview ?? nothingShared),
         ...answering(NOTIFICATIONS_URL, options.notifications ?? NO_NOTIFICATIONS),
       ]),
     ),

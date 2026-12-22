@@ -11,13 +11,13 @@ Show or hide sections of the overview (or account/exemption page).
 ## Content
 
 - Text “Choose what appears on the overview. The selection applies only to you and the household “Private”.”
-- Groups with one switch per section (key figures, goals coming due, recent transactions, charts …)
+- One switch per section, in the order of the page, with a line that says what the section shows. A section the household does not share with the user is not offered: without the savings goals only “Key figures” is left, and “Savings rates per month” needs the right to see the savings rates.
 
 ## Action
 
 Primary action: “Done” (`filled lg block`).
 
-- “Reset” (`tinted`, `lg block`).
+- “Reset” (`tinted`, `lg block`) sets the switches to the defaults; it is saved with “Done” like any other change.
 
 ## Rules
 
@@ -26,7 +26,14 @@ Primary action: “Done” (`filled lg block`).
 
 ## Data
 
-- `PATCH /api/me/preferences` (pageViews, merged per household and page)
+- What is switched on comes from `sections` of the overview that is on the screen, so the sheet opens without a request; what is shared comes from its `facts` and the rights of the member. `GET /api/me/preferences` → `pageViews[householdId].home` has the same choice.
+- `PATCH /api/me/preferences` with `{ pageViews: { [householdId]: { home: { … } } } }`: only the sections that change, so a change from another device stays. After “Reset” `home` is `null`, or every section if the user changed one afterwards. Fields and errors: [API](../api.md#visible-sections).
+
+## Implementation status
+
+- Built in the API: the choice per user, household and page, and the data of the sections in the [overview](../api.md#overview). Sections of the overview, in this order: `keyFigures`, `goalsDue`, `recentBookings` (on by default), `depositsPerMonth`, `savedOverTime`, `ratesPerMonth` (off by default); list and defaults are `HOME_SECTIONS` and `DEFAULT_PAGE_VIEWS` in `packages/shared`.
+- Built in the web app: `features/overview/view-sheet.ts`, opened from “…” on [S01](S01-overview.md) and from the page itself when nothing is selected. “Done” without a change only closes. After saving, the sheet reads the overview again and then closes, so the page shows the new sections at once. After a lost answer the sections that were sent are sent again with the next “Done”, even if they were switched back, and closing the sheet reads the overview again. If the household is gone, the sheet closes with a toast; a switch of the household or the end of the session closes it too.
+- Not built yet: the views of the account and the exemption page. The section “Forecast” is open: what it shows is not decided.
 
 ## Pane components
 

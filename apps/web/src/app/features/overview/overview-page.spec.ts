@@ -13,7 +13,14 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
-import { nothingShared, overviewInfo } from '../../../testing/overview';
+import {
+  depositMonths,
+  emptyOverview,
+  nothingShared,
+  overviewInfo,
+  ratesPerMonth,
+  savedMonths,
+} from '../../../testing/overview';
 import {
   LEVEL_1,
   answerCsrf,
@@ -164,9 +171,46 @@ describe('S01 overview', () => {
     expect(url()).toBe('/transactions');
   });
 
-  it('leaves out a section without entries', async () => {
+  it('says that a section has no data yet, without “Show all”', async () => {
     const { root } = await open(overviewInfo({ goalsDue: [], recentBookings: [] }));
-    expect(headings(root)).toEqual(['Key figures']);
+    expect(headings(root)).toEqual(['Key figures', 'Goals coming due', 'Recent transactions']);
+    for (const title of ['Goals coming due', 'Recent transactions']) {
+      expect(textOf(section(root, title)?.querySelector('p'))).toBe('No data yet');
+      expect(showAll(section(root, title))).toBeNull();
+    }
+  });
+
+  it('shows the further sections that the user switched on, after the others', async () => {
+    const { root, refresh } = await open(
+      overviewInfo({
+        depositsPerMonth: depositMonths({ 5: [4_500, 0] }),
+        savedOverTime: savedMonths([163_000]),
+        ratesPerMonth: ratesPerMonth(),
+      }),
+    );
+    expect(headings(root).slice(2)).toEqual([
+      'Recent transactions',
+      'Deposits per month',
+      'Saved over time',
+      'Savings rates per month',
+    ]);
+    section(root, 'Savings rates per month')
+      ?.querySelector<HTMLElement>('pn-list-row button')
+      ?.click();
+    await refresh();
+    expect(url()).toBe('/goals/g1');
+  });
+
+  it('leaves out what the user switched off', async () => {
+    const { root } = await open(
+      overviewInfo({
+        sections: ['goalsDue', 'recentBookings'],
+        balance: null,
+        saved: null,
+        paidIn: null,
+      }),
+    );
+    expect(headings(root)).toEqual(['Goals coming due', 'Recent transactions']);
   });
 
   it('leaves out the total balance when the household does not share the accounts', async () => {
@@ -196,14 +240,7 @@ describe('S01 overview', () => {
   });
 
   it('welcomes the user to a household without accounts', async () => {
-    const { root } = await open(
-      overviewInfo({
-        balance: { totalCents: 0, accountCount: 0, oldestUpdatedAt: null },
-        saved: { totalCents: 0, goalCount: 0 },
-        goalsDue: [],
-        recentBookings: [],
-      }),
-    );
+    const { root } = await open(emptyOverview());
     expect(headings(root)).toEqual([]);
     expect(textOf(root.querySelector('pn-empty-state'))).toBe(
       'Welcome to FinTrack Add an account to see your total balance, and create your first savings goal. Add account',

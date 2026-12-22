@@ -116,6 +116,7 @@ describe('S16 Settings', () => {
     palette: 'standard',
     language: 'en',
     notifications: DEFAULT_NOTIFICATION_PREFERENCES,
+    pageViews: {},
     ...change,
   });
 

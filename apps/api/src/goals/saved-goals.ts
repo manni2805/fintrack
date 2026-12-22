@@ -96,6 +96,39 @@ export async function readSavedGoals(
   }));
 }
 
+/** How many goals a household has, and whether one of them has something saved. */
+export interface GoalFacts {
+  goalCount: number;
+  hasSavings: boolean;
+}
+
+/** The same facts of goals that are read already, as `readSavedGoals()` answers all of a household. */
+export const goalFacts = (goals: readonly SavedGoal[]): GoalFacts => ({
+  goalCount: goals.length,
+  hasSavings: goals.some(({ savedCents }) => savedCents > 0),
+});
+
+/** The facts without reading the goals; what is saved is defined as in `readSavedGoals()`. */
+export async function readGoalFacts(
+  manager: EntityManager,
+  householdId: string,
+): Promise<GoalFacts> {
+  const [facts] = (await manager.query(
+    `SELECT count(*)::int AS "goalCount",
+            EXISTS (SELECT FROM booking
+                      JOIN goal ON goal.household_id = booking.household_id
+                               AND goal.id = booking.goal_id
+                               AND goal.cycle_no = booking.cycle_no
+                     WHERE booking.household_id = $1 AND booking.deleted_at IS NULL
+                     GROUP BY goal.id
+                    HAVING sum(CASE WHEN booking.type = 'in' THEN booking.amount_cents
+                                    ELSE -booking.amount_cents END) > 0) AS "hasSavings"
+       FROM goal WHERE household_id = $1`,
+    [householdId],
+  )) as GoalFacts[];
+  return facts ?? { goalCount: 0, hasSavings: false };
+}
+
 /** One goal that the caller knows to exist, e.g. under the lock of its household. */
 export async function readSavedGoal(
   manager: EntityManager,

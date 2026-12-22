@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { DEFAULT_NOTIFICATION_PREFERENCES, ErrorCode } from '@fintrack/shared';
+import { DEFAULT_NOTIFICATION_PREFERENCES, DEFAULT_PAGE_VIEWS, ErrorCode } from '@fintrack/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -76,6 +76,7 @@ describe('own preferences and profile (S15, S16, B17)', () => {
         palette: 'standard',
         language: null,
         notifications: DEFAULT_NOTIFICATION_PREFERENCES,
+        pageViews: { [user.householdId]: DEFAULT_PAGE_VIEWS },
       });
     });
 
@@ -100,6 +101,7 @@ describe('own preferences and profile (S15, S16, B17)', () => {
         palette: 'standard',
         language: null,
         notifications: DEFAULT_NOTIFICATION_PREFERENCES,
+        pageViews: { [user.householdId]: DEFAULT_PAGE_VIEWS },
       });
       const second = await patchPreferences(session, { palette: 'soft', language: 'en' });
       expect(second.body).toEqual({
@@ -109,6 +111,7 @@ describe('own preferences and profile (S15, S16, B17)', () => {
         palette: 'soft',
         language: 'en',
         notifications: DEFAULT_NOTIFICATION_PREFERENCES,
+        pageViews: { [user.householdId]: DEFAULT_PAGE_VIEWS },
       });
       expect((await getPreferences(session)).body).toEqual(second.body);
       const me = await request(server)

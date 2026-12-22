@@ -1,4 +1,4 @@
-import type { OverviewResponse } from '@fintrack/shared';
+import { HOME_SECTIONS, type OverviewResponse } from '@fintrack/shared';
 import type { QueryRunner } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingsTestApp } from './booking-support.js';
@@ -18,6 +18,11 @@ describe('how the overview reads the database', () => {
   beforeEach(async () => {
     hid = await t.household();
     account = await seedAccount(t.app, hid, { balanceCents: 10_000 });
+    const home = Object.fromEntries(HOME_SECTIONS.map((section) => [section, true]));
+    await t.dataSource.query('UPDATE user_preferences SET page_views = $2 WHERE user_id = $1', [
+      t.users.viewer.id,
+      { [hid]: { home } },
+    ]);
   });
 
   const read = async (): Promise<OverviewResponse> => {
@@ -29,6 +34,7 @@ describe('how the overview reads the database', () => {
   it('shows one moment, and a write in between neither waits nor shows in a part of it', async () => {
     const goal = await seedGoal(t.app, hid, account, { name: 'Urlaub', dueDate: '2027-07-01' });
     await seedBooking(t.app, hid, goal, { amountCents: 10_000 });
+    await seedRate(t.app, hid, goal, { amountCents: 100 });
     const before = await read();
 
     const [during] = await whileLocked(t.dataSource, BOOKINGS_LOCK, [read], async (writer) => {
@@ -37,6 +43,7 @@ describe('how the overview reads the database', () => {
       await writer.query('UPDATE account SET balance_cents = 15000 WHERE id = $1', [account]);
       await writer.query(`UPDATE goal SET name = 'Reise' WHERE id = $1`, [goal]);
       await writer.query('UPDATE booking SET amount_cents = 15000 WHERE goal_id = $1', [goal]);
+      await writer.query('UPDATE rate SET amount_cents = 200 WHERE goal_id = $1', [goal]);
     });
     expect(during).toEqual(before);
 
@@ -46,7 +53,11 @@ describe('how the overview reads the database', () => {
       paidIn: { totalCents: 15_000 },
       goalsDue: [{ name: 'Reise', savedCents: 15_000 }],
       recentBookings: [{ goalName: 'Reise', amountCents: 15_000 }],
+      ratesPerMonth: { totalCents: 200, goals: [{ goalName: 'Reise' }] },
     });
+    const { depositsPerMonth, savedOverTime } = await read();
+    expect(depositsPerMonth?.at(-1)?.depositCents).toBe(15_000);
+    expect(savedOverTime?.at(-1)?.totalCents).toBe(15_000);
   });
 
   it('takes as many queries for ten accounts and goals as for one', async () => {
