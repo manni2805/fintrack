@@ -121,7 +121,7 @@ describe('the message about a new version', () => {
     const { root, refresh } = await openSignedIn('/reset-password#token=abc');
     updates.ready();
     await refresh();
-    expect(root.querySelector('ft-page-header')).not.toBeNull();
+    expect(root.querySelector('ft-auth-header')).not.toBeNull();
     expect(root.querySelector('ft-update-banner')).toBeNull();
   });
 });

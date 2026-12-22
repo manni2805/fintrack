@@ -88,6 +88,7 @@ interface SessionRow {
           @let nameError = errors()['name'];
           <pn-text-field
             name="name"
+            icon="user"
             autocomplete="name"
             [label]="t('auth.field.name')"
             [error]="nameError ? t(nameError.key, nameError.params) : undefined"
@@ -95,6 +96,7 @@ interface SessionRow {
           />
           <pn-text-field
             name="email"
+            icon="mail"
             type="email"
             readonly
             [label]="t('auth.field.email')"
@@ -138,11 +140,13 @@ interface SessionRow {
             @for (row of rows(); track row.id) {
               <pn-list-row
                 icon="globe"
-                [title]="t(row.device.key, row.device.params)"
                 [subtitle]="
                   row.current ? t('profile.thisDevice') : t(row.lastUsed.key, row.lastUsed.params)
                 "
               >
+                <span pnTitle class="ft-row-title-wrap">{{
+                  t(row.device.key, row.device.params)
+                }}</span>
                 @if (!row.current) {
                   <button
                     pnButton

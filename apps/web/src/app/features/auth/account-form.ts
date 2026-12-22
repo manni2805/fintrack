@@ -29,6 +29,7 @@ import { Connectivity } from '../../core/network/connectivity';
       @let nameError = errors()['name'];
       <pn-text-field
         name="name"
+        icon="user"
         autocomplete="name"
         [label]="t('auth.field.name')"
         [placeholder]="t('auth.field.namePlaceholder')"
@@ -38,6 +39,7 @@ import { Connectivity } from '../../core/network/connectivity';
       @let emailError = errors()['email'];
       <pn-text-field
         name="email"
+        icon="mail"
         type="email"
         autocomplete="email"
         [label]="t('auth.field.email')"
@@ -48,6 +50,7 @@ import { Connectivity } from '../../core/network/connectivity';
       @let passwordError = errors()['password'];
       <pn-text-field
         name="password"
+        icon="lock"
         autocomplete="new-password"
         [type]="showPassword() ? 'text' : 'password'"
         [label]="t('auth.field.password')"

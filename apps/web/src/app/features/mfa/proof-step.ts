@@ -21,6 +21,7 @@ import type { Message } from '../../core/api/error-message';
 import { Connectivity } from '../../core/network/connectivity';
 import { MfaCodeField } from './code-field';
 import { focusStep } from './focus-step';
+import { MfaLimitedBanner } from './limited-banner';
 import { StepErrors, StepFailure } from './step-errors';
 
 let nextId = 0;
@@ -29,14 +30,14 @@ let nextId = 0;
  * Proving who sits here before the second factor changes or the account goes (B26): the current
  * password with "Show password" (B29) and, with `askCode`, a code of the authenticator app or a
  * recovery code (B30). The parent passes what happens with it; a thrown `ApiError` or
- * `StepFailure` is shown here. Further buttons go into the content, above the bottom edge that only
- * the primary action keeps, or with `ftProofAction` below that action; `ftProofSubject` is the place
- * for whom it is about above the text, `ftProofDetails` for more below it. Password and code live in this step only.
+ * `StepFailure` is shown here. `ftProofAction` is the place for a second button below the primary
+ * action, `ftProofSubject` for whom it is about above the text, `ftProofDetails` for more below it. Password and code live in this step only.
  */
 @Component({
   selector: 'ft-mfa-proof-step',
   imports: [
     MfaCodeField,
+    MfaLimitedBanner,
     PnBanner,
     PnButton,
     PnCheckbox,
@@ -50,10 +51,12 @@ let nextId = 0;
       <ng-content select="[ftProofSubject]" />
       <p class="t-body">{{ text() }}</p>
       <ng-content select="[ftProofDetails]" />
+      <ft-mfa-limited [message]="errors.limited()" [recoveryHelps]="askCode() && !recovery()" />
       @let passwordError = errors.fields()['currentPassword'];
       <pn-text-field
         #passwordField
         name="currentPassword"
+        icon="lock"
         autocomplete="current-password"
         [type]="showPassword() ? 'text' : 'password'"
         [label]="t('auth.field.currentPassword')"
@@ -76,18 +79,12 @@ let nextId = 0;
           {{ t(recovery() ? 'mfa.code.useApp' : 'mfa.code.useRecovery') }}
         </button>
       }
-      <ng-content />
       <div class="pn-sheet-actions">
         @if (!online()) {
           <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
         }
         @if (banner(); as message) {
-          <pn-banner tone="danger">
-            {{ t(message.key, message.params) }}
-            @if (askCode() && errors.limited() && !recovery()) {
-              {{ t('mfa.code.recoveryStillWorks') }}
-            }
-          </pn-banner>
+          <pn-banner tone="danger">{{ t(message.key, message.params) }}</pn-banner>
         }
         <button
           pnButton
@@ -132,7 +129,7 @@ export class MfaProofStep {
   protected readonly code = signal('');
   protected readonly recovery = signal(false);
   protected readonly showPassword = signal(false);
-  protected readonly errors = new StepErrors();
+  protected readonly errors = new StepErrors(true);
   private readonly tried = signal(false);
   protected readonly banner = computed(
     () => this.errors.form() ?? (this.tried() ? undefined : this.reason()),

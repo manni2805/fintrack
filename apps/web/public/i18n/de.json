@@ -148,16 +148,26 @@
       "continue": "Weiter"
     },
     "welcome": {
-      "tagline": "Spare gezielt für das, was dir wichtig ist – allein oder gemeinsam als Haushalt.",
-      "benefitGoals": "Sparziele mit Fortschritt",
-      "benefitRates": "Sparraten, die sich selbst buchen",
-      "benefitExemption": "Freistellung im Blick"
+      "tagline": "Spar gezielt auf das, was dir wichtig ist – allein oder gemeinsam im Haushalt.",
+      "goals": {
+        "title": "Sparziele mit Fortschritt",
+        "text": "Du siehst jederzeit, was noch fehlt und bis wann."
+      },
+      "rates": {
+        "title": "Sparraten, die sich selbst buchen",
+        "text": "Einmal einrichten, pünktlich eingezahlt."
+      },
+      "exemption": {
+        "title": "Freistellung im Blick",
+        "text": "Damit keine Zinsen unnötig versteuert werden."
+      }
     },
     "signUp": {
       "intro": "Mit E-Mail und Passwort. Dein privater Haushalt wird automatisch angelegt.",
       "haveAccount": "Ich habe schon ein Konto"
     },
     "signInPage": {
+      "intro": "Schön, dass du da bist.",
       "forgot": "Passwort vergessen?",
       "createNew": "Neues Konto erstellen",
       "note": {
@@ -1647,6 +1657,11 @@
     }
   },
   "mfa": {
+    "limited": {
+      "title": "Zu viele Versuche",
+      "text": "Versuch es in {unit, select, seconds {{n, plural, one {# Sekunde} other {# Sekunden}}} hours {etwa {n, plural, one {# Stunde} other {# Stunden}}} other {{n, plural, one {# Minute} other {# Minuten}}}} noch einmal.",
+      "later": "Versuch es später noch einmal."
+    },
     "setUp": {
       "qrFailed": "Der QR-Code lässt sich nicht anzeigen. Gib den Schlüssel stattdessen von Hand ein.",
       "scanTitle": "Authenticator-App verbinden",

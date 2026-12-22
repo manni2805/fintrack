@@ -91,3 +91,11 @@ export async function renderStep<T>(component: Type<T>) {
   await refresh();
   return { root, refresh, host: fixture.componentInstance };
 }
+
+/** The first match of `before` stands before the first match of `after` in the document. */
+export function expectBefore(root: ParentNode, before: string, after: string): void {
+  const first = root.querySelector(before);
+  const second = root.querySelector(after);
+  if (!first || !second) throw new Error(`no ${first ? after : before}`);
+  expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+}

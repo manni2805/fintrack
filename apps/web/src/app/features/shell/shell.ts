@@ -139,7 +139,7 @@ export class Shell {
     const household: PnNavItem = {
       value: 'household',
       label: t('nav.household'),
-      icon: 'home',
+      icon: 'users',
       mobile: false,
     };
     const admin: PnNavItem = {
@@ -148,7 +148,7 @@ export class Shell {
       icon: 'sliders',
       mobile: false,
     };
-    const overview: PnNavItem = { value: OVERVIEW, label: t('nav.overview'), icon: 'grid' };
+    const overview: PnNavItem = { value: OVERVIEW, label: t('nav.overview'), icon: 'home' };
     const areas = [
       overview,
       ...(this.goals.visible() ? goals : []),
@@ -164,7 +164,7 @@ export class Shell {
       {
         title: t('more.app'),
         items: [
-          { value: 'more', label: t('nav.more'), icon: 'more', desktop: false },
+          { value: 'more', label: t('nav.more'), icon: 'menu', desktop: false },
           { value: 'settings', label: t('nav.settings'), icon: 'settings', mobile: false },
         ],
       },

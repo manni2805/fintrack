@@ -21,6 +21,7 @@ import { Connectivity } from '../../core/network/connectivity';
 import { MfaCodeField } from './code-field';
 import { CopyText } from './copy-text';
 import { focusStep } from './focus-step';
+import { MfaLimitedBanner } from './limited-banner';
 import { StepErrors } from './step-errors';
 
 let nextId = 0;
@@ -30,13 +31,22 @@ let nextId = 0;
  * "Copy key", the QR code, the field for the first code and the primary action. Below 840 px the app
  * is usually on the same phone, which cannot scan its own screen: the key comes first and the QR
  * code only on demand; from 840 px the QR code comes first. The parent passes
- * what happens with the code; a thrown `ApiError` is shown here. Further buttons go into the
- * content, above the bottom edge that only the primary action keeps. The key is only an input of
+ * what happens with the code; a thrown `ApiError` is shown here. `ftStepAction` is the place for a
+ * second button below the primary action. The key is only an input of
  * this step and gone with it.
  */
 @Component({
   selector: 'ft-mfa-authenticator-step',
-  imports: [MfaCodeField, PnBanner, PnButton, PnCard, PnSheetOffline, QrCode, TranslocoDirective],
+  imports: [
+    MfaCodeField,
+    MfaLimitedBanner,
+    PnBanner,
+    PnButton,
+    PnCard,
+    PnSheetOffline,
+    QrCode,
+    TranslocoDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="ft-form" novalidate (submit)="send($event)" *transloco="let t">
@@ -88,11 +98,11 @@ let nextId = 0;
         </div>
       }
       <p class="t-body">{{ t('mfa.setUp.enterCode') }}</p>
+      <ft-mfa-limited [message]="errors.limited()" />
       <ft-mfa-code-field [error]="errors.fields()['code']" [(value)]="code" />
       @if (note(); as text) {
         <p class="t-footnote ft-muted">{{ text }}</p>
       }
-      <ng-content />
       <div class="pn-sheet-actions">
         @if (!online()) {
           <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
@@ -112,6 +122,7 @@ let nextId = 0;
         >
           {{ submitLabel() }}
         </button>
+        <ng-content select="[ftStepAction]" />
       </div>
     </form>
   `,
@@ -143,7 +154,7 @@ export class MfaAuthenticatorStep {
     ),
   );
   protected readonly code = signal('');
-  protected readonly errors = new StepErrors();
+  protected readonly errors = new StepErrors(true);
   readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
 
