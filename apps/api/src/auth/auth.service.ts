@@ -27,6 +27,7 @@ import {
 import { signInAccountChecks } from './sign-in/sign-in-limits.js';
 
 const invalidCredentials = () => new ApiException(401, ErrorCode.INVALID_CREDENTIALS);
+const accountDeactivated = () => new ApiException(403, ErrorCode.ACCOUNT_DEACTIVATED);
 
 const failureReason = (result: VerifyResult): SignInFailure => {
   if (result.noPassword === true) return 'no_password';
@@ -51,6 +52,10 @@ export class AuthService {
    * pepper all answer 401 INVALID_CREDENTIALS after the same amount of hashing work, and so does a
    * password that was replaced while it was checked. Rate-limited per client address first, then
    * per account; an attempt refused for its address does not count for the account.
+   *
+   * Only the right password learns that the account is deactivated (403 ACCOUNT_DEACTIVATED), before
+   * the second factor. That is read under the lock of the user, so a deactivation at the same moment
+   * wins; the attempt stays counted.
    */
   async login(dto: LoginRequestDto, request: Request): Promise<SignInResult> {
     const ip = clientAddress(request);
@@ -70,20 +75,19 @@ export class AuthService {
       throw invalidCredentials();
     }
 
-    if (stored !== null && result.needsRehash) {
+    if (stored !== null && result.needsRehash && user.deactivatedAt === null) {
       await this.rehash(user, stored.pepperId, dto.password);
     }
 
-    const completed = await this.dataSource.transaction(async (manager) =>
-      (await lockUserWithPassword(user.id, user.passwordChangedAt, manager))
-        ? this.signIn.complete({ user, method: 'password', request }, manager)
-        : null,
-    );
-    if (completed === null) {
-      await this.recordFailure('wrong_password', user.id, ip);
-      throw invalidCredentials();
-    }
-    return completed;
+    const outcome = await this.dataSource.transaction(async (manager) => {
+      const locked = await lockUserWithPassword(user.id, user.passwordChangedAt, manager);
+      if (locked === null) return 'wrong_password';
+      if (locked.deactivated) return 'deactivated';
+      return this.signIn.complete({ user, method: 'password', request }, manager);
+    });
+    if (typeof outcome !== 'string') return outcome;
+    await this.recordFailure(outcome, user.id, ip);
+    throw outcome === 'deactivated' ? accountDeactivated() : invalidCredentials();
   }
 
   /**
@@ -103,7 +107,7 @@ export class AuthService {
   private async rehash(user: AppUser, oldPepperId: number, password: string): Promise<void> {
     const { hash, pepperId } = await this.hasher.hash(password);
     await this.dataSource.transaction(async (manager) => {
-      if (!(await lockUserWithPassword(user.id, user.passwordChangedAt, manager))) return;
+      if ((await lockUserWithPassword(user.id, user.passwordChangedAt, manager)) === null) return;
       await manager
         .getRepository(AppUser)
         .update({ id: user.id }, { passwordHash: hash, passwordPepperId: pepperId });

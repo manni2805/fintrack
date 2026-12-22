@@ -55,8 +55,9 @@ export type AuditTargetType =
   | 'household_invitation'
   | 'exemption_holder';
 
-/** Why a sign-in failed; only in the audit log, never in the answer. */
-export type SignInFailure = 'unknown_account' | 'wrong_password' | 'unknown_pepper' | 'no_password';
+/** Why a sign-in failed; the answer tells `deactivated` only, and only after the right password. */
+export type SignInFailure =
+  'unknown_account' | 'wrong_password' | 'unknown_pepper' | 'no_password' | 'deactivated';
 
 export interface AuditEntry {
   action: AuditAction;

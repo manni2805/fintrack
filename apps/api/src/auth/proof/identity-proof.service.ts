@@ -100,7 +100,7 @@ export class IdentityProof {
     if (!(await this.sessions.isSignedIn(session, manager))) {
       throw new ApiException(401, ErrorCode.UNAUTHENTICATED);
     }
-    if (!(await lockUserWithPassword(session.userId, passwordChangedAt, manager))) {
+    if ((await lockUserWithPassword(session.userId, passwordChangedAt, manager)) === null) {
       throw passwordIncorrect();
     }
   }

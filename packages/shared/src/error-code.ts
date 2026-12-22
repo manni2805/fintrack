@@ -28,6 +28,11 @@ export const ErrorCode = Object.freeze({
    * not reveal whether an account exists.
    */
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  /**
+   * 403: the password is right, but the administrator has deactivated the account (ADR 0030). A wrong
+   * password answers INVALID_CREDENTIALS, so strangers do not learn it.
+   */
+  ACCOUNT_DEACTIVATED: 'ACCOUNT_DEACTIVATED',
   /** `POST /api/setup` after a user exists: the instance is already set up. */
   SETUP_ALREADY_COMPLETED: 'SETUP_ALREADY_COMPLETED',
   /**

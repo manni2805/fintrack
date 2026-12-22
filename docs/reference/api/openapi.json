@@ -126,7 +126,7 @@
             }
           },
           "403": {
-            "description": "CSRF_INVALID: wrong origin or missing CSRF token.",
+            "description": "CSRF_INVALID: wrong origin or missing CSRF token. ACCOUNT_DEACTIVATED: the password is right, but the administrator has deactivated the account.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11422,6 +11422,7 @@
               "BAD_REQUEST",
               "INTERNAL_ERROR",
               "INVALID_CREDENTIALS",
+              "ACCOUNT_DEACTIVATED",
               "SETUP_ALREADY_COMPLETED",
               "REGISTRATION_CLOSED",
               "INVITATION_INVALID",

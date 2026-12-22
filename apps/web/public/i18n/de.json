@@ -942,6 +942,7 @@
       "INVITATION_EMAIL_MISMATCH": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
       "EMAIL_TAKEN": "Für diese E-Mail gibt es bereits ein Konto.",
       "RESET_TOKEN_INVALID": "Dieser Link ist nicht mehr gültig.",
+      "ACCOUNT_DEACTIVATED": "Dieses Benutzerkonto ist deaktiviert. Wende dich an den Administrator dieses FinTrack.",
       "LAST_ADMIN": "Mach zuerst eine andere Person zum Verwalter.",
       "LAST_INSTANCE_ADMIN": "Du bist der Administrator dieses FinTrack. Übertrage die Rolle zuerst an eine andere Person.",
       "ALREADY_MEMBER": "Du bist bereits Mitglied in diesem Haushalt.",

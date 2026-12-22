@@ -287,6 +287,18 @@ export async function seedUser(
   return { id, householdId, email: options.email, password };
 }
 
+/** Marks an account as deactivated, or not, and nothing else: its sessions and links stay. */
+export async function setDeactivated(
+  dataSource: DataSource,
+  userId: string,
+  deactivated = true,
+): Promise<void> {
+  await dataSource.query('UPDATE app_user SET deactivated_at = $2 WHERE id = $1', [
+    userId,
+    deactivated ? new Date() : null,
+  ]);
+}
+
 /** Makes a user the administrator of an instance that is set up, without a transfer (ADR 0030). */
 export async function makeAdministrator(dataSource: DataSource, userId: string): Promise<void> {
   await dataSource.query(

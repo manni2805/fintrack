@@ -277,7 +277,17 @@ export class SessionService {
   private async lookUp(token: string | undefined): Promise<ActiveSession | null> {
     if (token === undefined) return null;
     const sessions = this.dataSource.getRepository(UserSession);
-    const row = await sessions.findOneBy({ tokenHash: sha256(token) });
+    // Deactivating an account ends its sessions; one that is still there counts for nothing, nor does
+    // a sign-in that waits for its second factor (ADR 0030).
+    const row = await sessions
+      .createQueryBuilder('session')
+      .where('session.token_hash = :tokenHash', { tokenHash: sha256(token) })
+      .andWhere(
+        `NOT EXISTS (SELECT 1 FROM app_user u
+                      WHERE u.id = COALESCE(session.user_id, session.pending_user_id)
+                        AND u.deactivated_at IS NOT NULL)`,
+      )
+      .getOne();
     if (row === null) return null;
     const now = this.clock.now();
     // Checked on every request, so `AUTH_LOCAL_MFA=required` also ends sessions from before it.

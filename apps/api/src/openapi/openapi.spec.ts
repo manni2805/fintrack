@@ -46,6 +46,7 @@ describe('createOpenApiDocument', () => {
             'BAD_REQUEST',
             'INTERNAL_ERROR',
             'INVALID_CREDENTIALS',
+            'ACCOUNT_DEACTIVATED',
             'SETUP_ALREADY_COMPLETED',
             'REGISTRATION_CLOSED',
             'INVITATION_INVALID',

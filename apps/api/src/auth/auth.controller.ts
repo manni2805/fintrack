@@ -103,7 +103,12 @@ export class AuthController {
     status: 401,
     ...problemResponse('INVALID_CREDENTIALS: the same answer for any wrong e-mail or password.'),
   })
-  @ApiResponse({ status: 403, ...csrfInvalid })
+  @ApiResponse({
+    status: 403,
+    ...problemResponse(
+      'CSRF_INVALID: wrong origin or missing CSRF token. ACCOUNT_DEACTIVATED: the password is right, but the administrator has deactivated the account.',
+    ),
+  })
   @ApiResponse({ status: 429, ...problemResponse('RATE_LIMITED, with Retry-After.') })
   async login(
     @Body() dto: LoginRequestDto,
