@@ -11,12 +11,13 @@ FinTrack is the first app of a collection of self-hostable everyday apps and use
 - **Savings goals** with progress, deposits and withdrawals, and savings rates that book themselves
 - **Accounts** that you maintain by hand, without online banking
 - **Transactions** of all goals with filters, and an export as CSV or PDF
+- **Tax exemption orders** for one person or a couple: what each bank may use, what it has used, and what is still free
 - **Households**: invite people, and decide what they may see and change
 - **Notifications** in the app, for example when a savings rate was booked
 - **Sign-in** with a password and, if you want, an authenticator app; the admin can make it mandatory
+- **An overview** whose sections everyone chooses for themselves
+- **Reading without a connection** what you have opened before
 - **German and English**, light and dark
-
-Tax exemption orders are ready in the API; their pages in the web app are still missing.
 
 ## Run it yourself
 
