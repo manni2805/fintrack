@@ -11,7 +11,9 @@ Turn on two-factor sign-in: connect an authenticator app and keep the recovery c
 ## Content
 
 1. **Password** – one sentence on what happens, field “Current password”, “Show password”.
-2. **Authenticator app** – “Scan the QR code with your authenticator app.”, the QR code, “Or enter this key by hand” with the key in groups of four and “Copy key”, then the field “6-digit code”.
+2. **Authenticator app** – the key in groups of four with “Copy key” on a card, the QR code, then the field “6-digit code”. The order depends on the width:
+   - Below 840 px, where the authenticator app is usually on the same phone: “Copy the key and add it to your authenticator app as a new account.”, the card, then “Show QR code” (`plain`, chevron, closed at first; open: “Hide QR code”), then the field, which is visible without scrolling at 390 × 844.
+   - From 840 px: “Scan the QR code with your authenticator app.”, the QR code, “Or enter this key by hand”, the card, then the field.
 3. **Recovery codes** – the ten codes, shown once, with “Copy” and “Download”, and the note “Keep these codes outside your phone, for example on paper or in a password manager. Without them you cannot sign in if you lose the phone. Each code works once, and FinTrack shows them only now.”
 
 ## Action
@@ -24,7 +26,8 @@ Primary action (`filled lg block`): “Continue” → “Turn on” → “I ha
 - The last step closes only with “I have saved the codes”. X, Escape, a swipe, a tap outside and browser Back ask first: “Close without saving the codes?” – “Back to the codes” / “Close anyway”. Reloading or closing the tab shows the browser's own question.
 - Turning it on replaces this session (new CSRF token) and signs out every other device; the sheet says so before “Turn on”, and S15 reads its sessions again.
 - Key, QR code content and recovery codes live in this sheet only: never in storage, the service-worker cache, the address or a log. They are dropped when the step ends or the sheet closes.
-- QR code: computed in the browser (library `qr`, loaded when the step opens) and drawn as SVG, black on a white quiet zone in light **and** dark mode, because apps read dark on light. It has an accessible name; the key as text is the alternative. If the library cannot be loaded, the key stays and a note says so.
+- Crossing 840 px (rotating a tablet) keeps what was typed and the focus in the code field. The order on the screen is the order in the DOM.
+- QR code: computed in the browser (library `qr`, loaded when the code is shown) and drawn as SVG, black on a white quiet zone in light **and** dark mode, because apps read dark on light. It has an accessible name; the key as text is the alternative. If the library cannot be loaded, the key stays and a note says so.
 - “Download” saves a text file (`fintrack-recovery-codes.txt`) made in the browser. “Copy” says so with a toast; if copying is not possible a toast asks to select the text.
 - Focus: the password step moves it to the field; the authenticator app and the recovery codes to their heading, so that a screen reader starts with what to do.
 - A field that gets the focus scrolls clear of the bottom edge with its label and error (WCAG 2.4.11), here and in every other sheet with one action at the bottom edge: a scroll margin in `src/styles.css`. A banner above the action takes up part of the room for the error.
@@ -41,7 +44,7 @@ Endpoints and fields: [API](../api.md).
 
 ## Pane components
 
-Pane 0.3.0: `pn-sheet` (declarative), `.pn-sheet-actions`, `PnSheetOffline`, `pn-code-field` (code of the app), `pn-text-field` (password, recovery code), `pn-checkbox`, `button[pnButton]`, `pn-banner`, `PnDialog.confirm()`, `PnToast.show()`.
+Pane 0.3.0: `pn-sheet` (declarative), `.pn-sheet-actions`, `PnSheetOffline`, `pn-code-field` (code of the app), `pn-text-field` (password, recovery code), `pn-checkbox`, `button[pnButton]`, `pn-card`, `pn-banner`, `PnDialog.confirm()`, `PnToast.show()`.
 
 FinTrack-own: the QR code (`ft-qr-code`, an SVG of the module matrix) and the steps in `features/mfa/`, shared with [A07](A07-required-two-factor-setup.md) and [B30](B30-two-factor-sign-in.md).
 

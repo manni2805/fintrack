@@ -839,6 +839,18 @@ h1[tabindex='-1']:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* The key and "Copy key" on one card, centred like the QR code. */
+.ft-mfa-key-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.ft-mfa-key-card > p {
+  margin: 0;
+}
+
 /* Four groups that stay together: one line on a phone, never a single group on the last one. */
 .ft-mfa-key > span {
   display: inline-block;

@@ -17,7 +17,7 @@ Look after the second factor: new recovery codes, another authenticator app, or 
 ## Actions
 
 - New recovery codes (`tinted`) → password and code → the new codes as in B29, step 3
-- Replace authenticator (`tinted`) → password and code → QR code and key as in B29, step 2 → toast “Authenticator app replaced.”
+- Replace authenticator (`tinted`) → password and code → key and QR code as in B29, step 2 → toast “Authenticator app replaced.”
 - Turn off (`destructive`) → password and code → confirmation “Turn off two-factor sign-in?” (`PnDialog.confirm()`, `kind: 'destructive'`) → toast “Two-factor sign-in is off.”
 
 ## Rules

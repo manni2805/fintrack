@@ -12,9 +12,11 @@ import type { MfaEnrolmentResponse } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
+import { PnCard } from '@manni2805/pane/card';
 import { PnSheetOffline } from '@manni2805/pane/sheet';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { QrCode } from '../../building-blocks/qr-code/qr-code';
+import { WideLayout } from '../../core/layout/wide-layout';
 import { Connectivity } from '../../core/network/connectivity';
 import { MfaCodeField } from './code-field';
 import { CopyText } from './copy-text';
@@ -24,15 +26,17 @@ import { StepErrors } from './step-errors';
 let nextId = 0;
 
 /**
- * Connecting an authenticator app (A07, B29, replacing it in B30): the QR code, the key in groups
- * of four with "Copy key", the field for the first code and the primary action. The parent passes
+ * Connecting an authenticator app (A07, B29, replacing it in B30): the key in groups of four with
+ * "Copy key", the QR code, the field for the first code and the primary action. Below 840 px the app
+ * is usually on the same phone, which cannot scan its own screen: the key comes first and the QR
+ * code only on demand; from 840 px the QR code comes first. The parent passes
  * what happens with the code; a thrown `ApiError` is shown here. Further buttons go into the
  * content, above the bottom edge that only the primary action keeps. The key is only an input of
  * this step and gone with it.
  */
 @Component({
   selector: 'ft-mfa-authenticator-step',
-  imports: [MfaCodeField, PnBanner, PnButton, PnSheetOffline, QrCode, TranslocoDirective],
+  imports: [MfaCodeField, PnBanner, PnButton, PnCard, PnSheetOffline, QrCode, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="ft-form" novalidate (submit)="send($event)" *transloco="let t">
@@ -45,17 +49,44 @@ let nextId = 0;
       >
         {{ t('mfa.setUp.scanTitle') }}
       </p>
-      <p class="t-body">{{ t('mfa.setUp.scan') }}</p>
-      <ft-qr-code [text]="enrolment().otpauthUri" [label]="t('mfa.setUp.qrLabel')" />
-      <p class="t-body">{{ t('mfa.setUp.key') }}</p>
-      <p class="ft-mfa-key">
-        @for (line of key(); track $index) {
-          <span>{{ line }}</span>&ngsp;
-        }
-      </p>
-      <button pnButton variant="tinted" icon="copy" type="button" (click)="copyKey()">
-        {{ t('mfa.setUp.copyKey') }}
-      </button>
+      <!-- The card and the code field stay in place when the width crosses 840 px, so what was typed
+           and the focus stay too; only what stands around the card changes. -->
+      @if (wide()) {
+        <p class="t-body">{{ t('mfa.setUp.scan') }}</p>
+        <ft-qr-code [text]="enrolment().otpauthUri" [label]="t('mfa.setUp.qrLabel')" />
+        <p class="t-body">{{ t('mfa.setUp.key') }}</p>
+      } @else {
+        <p class="t-body">{{ t('mfa.setUp.copyIntro') }}</p>
+      }
+      <pn-card class="ft-mfa-key-card">
+        <p class="t-body ft-mfa-key">
+          @for (line of key(); track $index) {
+            <span>{{ line }}</span>&ngsp;
+          }
+        </p>
+        <button pnButton variant="tinted" icon="copy" block type="button" (click)="copyKey()">
+          {{ t('mfa.setUp.copyKey') }}
+        </button>
+      </pn-card>
+      @if (!wide()) {
+        <button
+          pnButton
+          variant="plain"
+          block
+          type="button"
+          [icon]="qrOpen() ? 'chevron-up' : 'chevron-down'"
+          [attr.aria-expanded]="qrOpen()"
+          [attr.aria-controls]="qrId"
+          (click)="qrOpen.set(!qrOpen())"
+        >
+          {{ t(qrOpen() ? 'mfa.setUp.hideQr' : 'mfa.setUp.showQr') }}
+        </button>
+        <div [id]="qrId" [hidden]="!qrOpen()">
+          @if (qrOpen()) {
+            <ft-qr-code [text]="enrolment().otpauthUri" [label]="t('mfa.setUp.qrLabel')" />
+          }
+        </div>
+      }
       <p class="t-body">{{ t('mfa.setUp.enterCode') }}</p>
       <ft-mfa-code-field [error]="errors.fields()['code']" [(value)]="code" />
       @if (note(); as text) {
@@ -100,6 +131,10 @@ export class MfaAuthenticatorStep {
   private readonly field = viewChild(MfaCodeField);
   protected readonly online = inject(Connectivity).online;
   protected readonly offlineId = `ft-mfa-authenticator-offline-${++nextId}`;
+  protected readonly wide = inject(WideLayout).wide;
+  protected readonly qrId = `ft-mfa-authenticator-qr-${nextId}`;
+  /** Below 840 px: whether the QR code is shown. */
+  protected readonly qrOpen = signal(false);
 
   /** Groups of four characters, four of them to a line. */
   protected readonly key = computed(() =>
@@ -113,7 +148,7 @@ export class MfaAuthenticatorStep {
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
 
   constructor() {
-    // The heading, not the field: on a phone the keyboard would cover the QR code and the key.
+    // The heading, not the field: on a phone the keyboard would cover the key.
     focusStep(() => this.heading()?.nativeElement);
   }
 

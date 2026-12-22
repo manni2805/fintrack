@@ -1,5 +1,5 @@
 // Fixtures and helpers for the second factor (ADR 0024). Used by specs only.
-import { type Type, signal } from '@angular/core';
+import { type Provider, type Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { MfaEnrolmentResponse, MfaStatusResponse } from '@fintrack/shared';
 import { NEVER } from 'rxjs';
@@ -46,7 +46,7 @@ export async function keptByBrowser(): Promise<string> {
 }
 
 /** For the specs of the steps: English texts, a switchable connection, clipboard and toasts. */
-export function setUpStepTest() {
+export function setUpStepTest(providers: Provider[] = []) {
   const online = signal(true);
   const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
   vi.stubGlobal('navigator', { clipboard: { writeText } });
@@ -61,7 +61,7 @@ export function setUpStepTest() {
     reached: () => undefined,
   };
   TestBed.configureTestingModule({
-    providers: [provideTestApp(), { provide: Connectivity, useValue: connectivity }],
+    providers: [provideTestApp(), { provide: Connectivity, useValue: connectivity }, ...providers],
   });
   TestBed.inject(LanguageService).use('en');
   return { online, writeText, toast: vi.spyOn(TestBed.inject(PnToast), 'show') };
