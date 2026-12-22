@@ -1206,6 +1206,37 @@
       "body": "As the administrator you should turn on two-factor sign-in.",
       "action": "Set up"
     },
+    "log": {
+      "title": "Log",
+      "hint": "Sign-ins and changes",
+      "note": "Entries are deleted after 180 days. The log never contains financial data.",
+      "none": {
+        "title": "No entries",
+        "body": "No entries match these filters."
+      },
+      "who": {
+        "deleted": "Deleted account",
+        "unknown": "Unknown account",
+        "commandLine": "Command line"
+      },
+      "event": {
+        "signIn": "Sign-in",
+        "signInFailed": "Sign-in failed",
+        "wrongCode": "Wrong code",
+        "accountCreated": "User account created",
+        "accountDeleted": "User account deleted",
+        "accountDeactivated": "User account deactivated",
+        "accountActivated": "User account activated",
+        "passwordLinkCreated": "Password link created",
+        "secondFactorReset": "Second factor reset",
+        "signedOutEverywhere": "Signed out everywhere",
+        "signUpChanged": "Sign-up changed",
+        "invitationCreated": "Invitation created",
+        "invitationWithdrawn": "Invitation withdrawn",
+        "administratorChanged": "Administrator changed",
+        "testMailSent": "Test mail sent"
+      }
+    },
     "users": {
       "title": "Users",
       "search": "Search users",

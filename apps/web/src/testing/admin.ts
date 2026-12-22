@@ -1,6 +1,12 @@
 // Fixtures and helpers for the administration of the instance (ADR 0030). Used by specs only.
 import { TestBed } from '@angular/core/testing';
-import type { AdminUserInfo, AdminUserSummary, MeResponse } from '@fintrack/shared';
+import type {
+  AdminLogEntry,
+  AdminLogPage,
+  AdminUserInfo,
+  AdminUserSummary,
+  MeResponse,
+} from '@fintrack/shared';
 import { ReloginService } from '../app/core/auth/relogin.service';
 import { Connectivity } from '../app/core/network/connectivity';
 import { answerCsrf, failWith, http, me, openSignedIn, settle } from './test-app';
@@ -8,6 +14,8 @@ import { answerCsrf, failWith, http, me, openSignedIn, settle } from './test-app
 export const USERS_URL = '/api/admin/users';
 export const MIA_ID = '66666666-6666-4666-8666-666666666666';
 export const MIA_URL = `${USERS_URL}/${MIA_ID}`;
+
+export const LOG_URL = '/api/admin/audit-events';
 
 /** The administrator as `GET /api/auth/me` returns them. */
 export const adminMe = (language: 'de' | 'en' = 'en'): MeResponse =>
@@ -32,6 +40,24 @@ export const userInfo = (overrides: Partial<AdminUserInfo> = {}): AdminUserInfo 
   householdCount: 2,
   ...overrides,
 });
+
+/** A sign-in at noon of 21 December 2026, local time, unless told otherwise. */
+export const logEntry = (overrides: Partial<AdminLogEntry> = {}): AdminLogEntry => ({
+  id: '88888888-8888-4888-8888-888888888888',
+  occurredAt: new Date(2026, 11, 21, 12, 0).toISOString(),
+  action: 'auth.signIn.succeeded',
+  subject: null,
+  actor: null,
+  origin: null,
+  ip: null,
+  changes: null,
+  ...overrides,
+});
+
+export const logPage = (
+  items: AdminLogEntry[],
+  nextCursor: string | null = null,
+): AdminLogPage => ({ items, nextCursor });
 
 /** Opens a page of the administration as the administrator, unless another user is given. */
 export const openAdmin = (url: string, user = adminMe()) => openSignedIn(url, null, user);
