@@ -13,6 +13,14 @@ export interface AdminUserSummary {
   deactivated: boolean;
 }
 
+/** Answer of `POST /api/admin/users/:userId/password-reset-link`; the only place with the link. */
+export interface AdminPasswordLink {
+  /** `APP_URL/reset-password#token=…`, works once. */
+  link: string;
+  /** ISO 8601, 24 hours from now. */
+  expiresAt: string;
+}
+
 /** One user (S32): what the list has, and what is only asked for one. */
 export interface AdminUserInfo extends AdminUserSummary {
   /** `null` for an account without a password. */

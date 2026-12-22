@@ -15,7 +15,7 @@ export type {
   AccountType,
   AccountUpdateRequest,
 } from './accounts.js';
-export type { AdminUserInfo, AdminUserSummary } from './admin.js';
+export type { AdminPasswordLink, AdminUserInfo, AdminUserSummary } from './admin.js';
 export { MAX_AMOUNT_CENTS } from './amounts.js';
 export {
   ACCENTS,
@@ -29,6 +29,7 @@ export {
 export type {
   Accent,
   AccountDeletionRequest,
+  IdentityProofRequest,
   ActiveMembership,
   ConfigResponse,
   CsrfResponse,
@@ -291,10 +292,12 @@ export type { FieldError, ProblemDetails } from './problem.js';
 export {
   MAIL_TEXTS,
   mailSafeText,
+  renderAdminNoticeMail,
   renderHouseholdInvitationMail,
   renderPasswordResetMail,
 } from './mail.js';
 export type {
+  AdminNoticeMailParams,
   HouseholdInvitationMailParams,
   MailTemplate,
   PasswordResetMailParams,

@@ -60,6 +60,8 @@ describe('createOpenApiDocument', () => {
             'MFA_SIGN_IN_EXPIRED',
             'MFA_ALREADY_ENABLED',
             'MFA_NOT_ENABLED',
+            'USER_DEACTIVATED',
+            'USER_HAS_NO_PASSWORD',
             'MFA_ENROLMENT_EXPIRED',
             'ID_CONFLICT',
             'ACCOUNT_LIMIT_REACHED',

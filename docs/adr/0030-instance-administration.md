@@ -48,14 +48,14 @@ Chosen: exactly one administrator as a reference in `instance_settings` (option 
 
 ### The proof
 
-**Built:** one service (`IdentityProof`) proves that a request comes from the signed-in user, in the order of [ADR 0024](0024-mfa-for-local-sign-in.md): a missing code first, which is not counted; then the password with the shared counters; only then the code, counted. In the transaction of the action, under the lock of the user, it checks the session and the password again and uses up the code. Deleting the own account uses it.
-
-**Follows:** the administrator proves it for four actions:
+**Built:** one service (`IdentityProof`) proves that a request comes from the signed-in user, in the order of [ADR 0024](0024-mfa-for-local-sign-in.md): a missing code first, which is not counted; then the password with the shared counters; only then the code, counted. In the transaction of the action, under the lock of the user, it checks the session and the password again and uses up the code. Deleting the own account uses it. The administrator proves it for:
 
 - creating a password reset link,
-- removing a second factor,
-- deleting an account,
-- transferring the role.
+- removing a second factor.
+
+What can never succeed (the own account, no such account, deactivated, nothing to reset) is answered before the password, so no attempt is counted, and again under the locks. A refused proof is recorded as `admin.proof.failed`, without an actor. The counters are the shared ones: there is no extra limit for the administrator.
+
+**Follows:** the same for deleting an account and for transferring the role.
 
 Deactivating, activating, signing somebody out, invitations and the settings of the sign-up need no proof. They can be undone and give nobody access to data.
 
@@ -95,7 +95,9 @@ An administrator who creates a reset link for somebody and removes their second 
 - the person gets a notification in the app. Whoever signs in as them could mark it as read, so with SMTP a mail goes to the person as well;
 - the guide for self-hosters says so.
 
-The notifications and the mail **follow** with these actions.
+All of this is **built**. The notification is made in the transaction of the action ([ADR 0026](0026-notifications-in-the-app.md)); the mail is sent after the commit, to the stored address and in the language of the person. It says what happened, when, and whom to talk to, without a link and without the name of the administrator. A mail that fails is logged and changes nothing: without SMTP the notification is all there is.
+
+An account without a password gets no link (`409 USER_HAS_NO_PASSWORD`): the link would give it a first password ([ADR 0024](0024-mfa-for-local-sign-in.md)).
 
 ### The log
 

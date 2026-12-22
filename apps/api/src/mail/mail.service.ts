@@ -1,8 +1,10 @@
 import {
+  type AdminNoticeMailParams,
   type HouseholdInvitationMailParams,
   type Language,
   type MailTemplate,
   type PasswordResetMailParams,
+  renderAdminNoticeMail,
   renderHouseholdInvitationMail,
   renderPasswordResetMail,
 } from '@fintrack/shared';
@@ -70,6 +72,10 @@ export class MailService {
 
   sendHouseholdInvitation(to: string, language: Language, params: HouseholdInvitationMailParams) {
     return this.send('householdInvitation', to, renderHouseholdInvitationMail(language, params));
+  }
+
+  sendAdminNotice(to: string, language: Language, params: AdminNoticeMailParams) {
+    return this.send('adminNotice', to, renderAdminNoticeMail(language, params));
   }
 
   private async send(kind: string, to: string, mail: MailTemplate): Promise<void> {

@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AdminTestApp } from './admin-support.js';
 import { type RowLock, whileLocked } from './locks.js';
+import { enrolAuthenticator } from './mfa-support.js';
 import { controllerRoutes } from './routes.js';
 import {
   SAME_ORIGIN,
@@ -16,7 +17,9 @@ import {
 const SETTINGS_LOCK: RowLock = ['SELECT 1 FROM instance_settings WHERE id = 1 FOR UPDATE', []];
 
 /** Every change of a user by the administrator, by the last part of its path. */
-const CHANGES = ['activate', 'deactivate', 'sign-out'];
+const CHANGES = ['activate', 'deactivate', 'mfa-reset', 'password-reset-link', 'sign-out'];
+/** Those that need the password of the administrator. */
+const PROVEN = ['mfa-reset', 'password-reset-link'];
 
 /** What holds for every change, whatever it does (ADR 0030). */
 describe('the changes of the administrator', () => {
@@ -50,7 +53,11 @@ describe('the changes of the administrator', () => {
   describe.each(CHANGES)('%s', (action) => {
     const body = { currentPassword: 'a long and quiet morning by the lake' };
     const send = (userId = person.id, session = t.session) =>
-      t.post(userId, action, action.includes('-') || action === 'deletion' ? body : {}, session);
+      t.post(userId, action, PROVEN.includes(action) ? body : {}, session);
+    // Without it there is nothing to reset, which is answered first.
+    beforeEach(async () => {
+      if (action === 'mfa-reset') await enrolAuthenticator(t.app, t.clock, person);
+    });
     const expectError = (
       response: { status: number; body: unknown },
       status: number,
@@ -93,6 +100,8 @@ describe('the changes of the administrator', () => {
     });
 
     it('is refused for the own account, and nothing is counted', async () => {
+      // The first request may note that the session is in use.
+      await send(t.admin.id);
       await t.dataSource.query('DELETE FROM rate_limit_counter');
       const before = await everything(t.admin.id);
       expectError(await send(t.admin.id), 403, ErrorCode.FORBIDDEN);

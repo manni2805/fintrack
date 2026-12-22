@@ -7770,6 +7770,205 @@
           "admin"
         ]
       }
+    },
+    "/api/admin/users/{userId}/password-reset-link": {
+      "post": {
+        "description": "For 24 hours, to pass on in person or by another channel; it replaces an older one of the administrator. The current password keeps working until then. The person is told in the app and, with SMTP, by mail.",
+        "operationId": "createPasswordLink",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityProofRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPasswordLinkDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED. `currentPassword`: `CURRENT_PASSWORD_INCORRECT`; `code`: `IS_STRING` if the administrator has a second factor and it is missing, `MFA_CODE_INVALID`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: not signed in, or the session ended while the password was checked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more), or the own account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no account has this id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "USER_DEACTIVATED: activate the account first. USER_HAS_NO_PASSWORD: there is none to reset.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many wrong passwords or codes, or too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a one-time link to set a new password",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/users/{userId}/mfa-reset": {
+      "post": {
+        "description": "Removes authenticator and recovery codes and ends every session. The password stays. The person is told in the app and, with SMTP, by mail.",
+        "operationId": "resetSecondFactor",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityProofRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The password alone is enough to sign in."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED. `currentPassword`: `CURRENT_PASSWORD_INCORRECT`; `code`: `IS_STRING` if the administrator has a second factor and it is missing, `MFA_CODE_INVALID`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: not signed in, or the session ended while the password was checked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more), or the own account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no account has this id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA_NOT_ENABLED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many wrong passwords or codes, or too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove the second factor of somebody who lost it",
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -8783,7 +8982,8 @@
         "properties": {
           "currentPassword": {
             "type": "string",
-            "format": "password"
+            "format": "password",
+            "description": "The password of the signed-in user."
           },
           "code": {
             "type": "string",
@@ -11788,6 +11988,42 @@
           "householdCount"
         ]
       },
+      "IdentityProofRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password",
+            "description": "The password of the signed-in user."
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Needed with a second factor (field error `IS_STRING` if it is missing), ignored without: six digits of the authenticator app or a recovery code."
+          }
+        },
+        "required": [
+          "currentPassword"
+        ]
+      },
+      "AdminPasswordLinkDto": {
+        "type": "object",
+        "properties": {
+          "link": {
+            "type": "string",
+            "description": "`APP_URL/reset-password#token=…`; works once and is only in this answer."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "24 hours from now."
+          }
+        },
+        "required": [
+          "link",
+          "expiresAt"
+        ]
+      },
       "ProblemDetails": {
         "type": "object",
         "required": [
@@ -11837,6 +12073,8 @@
               "MFA_SIGN_IN_EXPIRED",
               "MFA_ALREADY_ENABLED",
               "MFA_NOT_ENABLED",
+              "USER_DEACTIVATED",
+              "USER_HAS_NO_PASSWORD",
               "MFA_ENROLMENT_EXPIRED",
               "ID_CONFLICT",
               "ACCOUNT_LIMIT_REACHED",

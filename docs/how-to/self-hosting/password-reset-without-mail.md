@@ -27,6 +27,10 @@ The invitation is used up when the account is created. If the command notes that
 
 ## Reset a forgotten password
 
+The administrator can create this link in FinTrack as well, with their own password (and code); the person is then told about it in the app and, with SMTP, by mail. The command below does the same from the server and tells nobody.
+
+Whoever may create such a link and remove a second factor could sign in as that person. FinTrack cannot prevent it, because the operator has the database anyway. It records both.
+
 1. Make sure the request really comes from the account's owner – the link lets whoever has it take over the account.
 2. Create the reset link for the account's e-mail address:
 

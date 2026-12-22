@@ -97,6 +97,7 @@ import { SignInCompletionService } from './sign-in/sign-in-completion.service.js
     SessionTokenCheck,
     AuthGuard,
     RateLimiter,
+    BackgroundTasks,
   ],
 })
 export class AuthModule {}

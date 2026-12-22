@@ -46,6 +46,7 @@ export type AuditAction =
   | 'admin.role.transferred'
   | 'admin.user.deactivated'
   | 'admin.user.activated'
+  | 'admin.proof.failed'
   | 'rateLimit.exceeded';
 
 /** What an audit event is about (`audit_event.target_type`). */

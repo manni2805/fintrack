@@ -1,5 +1,16 @@
-import type { AdminUserInfo, AdminUserSummary } from '@fintrack/shared';
+import type { AdminPasswordLink, AdminUserInfo, AdminUserSummary } from '@fintrack/shared';
 import { ApiProperty } from '@nestjs/swagger';
+
+/** A one-time link to set a new password (B34). */
+export class AdminPasswordLinkDto implements AdminPasswordLink {
+  @ApiProperty({
+    description: '`APP_URL/reset-password#token=…`; works once and is only in this answer.',
+  })
+  link!: string;
+
+  @ApiProperty({ format: 'date-time', description: '24 hours from now.' })
+  expiresAt!: string;
+}
 
 /** Exactly what ADR 0030 lets the administrator see of a person; `admin-privacy.spec.ts` guards it. */
 export class AdminUserSummaryDto implements AdminUserSummary {

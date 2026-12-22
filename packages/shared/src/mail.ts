@@ -1,4 +1,5 @@
 import type { Language } from './auth.js';
+import type { AdminNotificationEvent } from './notifications.js';
 
 /**
  * Texts of the mails the API sends (ADR 0001, api.md → Language): German and English, plain text.
@@ -30,7 +31,14 @@ export interface HouseholdInvitationMailParams {
   days: number;
 }
 
+/** What the administrator of the instance did (ADR 0030): no link and no name. */
+export interface AdminNoticeMailParams {
+  event: AdminNotificationEvent;
+  at: Date;
+}
+
 interface LanguageTexts {
+  adminNotice: Readonly<Record<AdminNotificationEvent, MailTemplate>>;
   passwordReset: MailTemplate;
   householdInvitation: MailTemplate;
   someone: string;
@@ -40,6 +48,28 @@ interface LanguageTexts {
 
 export const MAIL_TEXTS: Readonly<Record<Language, LanguageTexts>> = {
   de: {
+    adminNotice: {
+      passwordLinkCreated: {
+        subject: 'FinTrack: Ein Link zum Zurücksetzen deines Passworts wurde erstellt',
+        body: [
+          'Hallo,',
+          '',
+          'am {time} hat der Administrator deines FinTrack einen Link erstellt, mit dem sich dein Passwort zurücksetzen lässt. Bis der Link benutzt wird, gilt dein bisheriges Passwort weiter.',
+          '',
+          'Wenn du nicht darum gebeten hast, sprich mit der Person, die dieses FinTrack betreibt.',
+        ].join('\n'),
+      },
+      secondFactorReset: {
+        subject: 'FinTrack: Deine Zwei-Faktor-Anmeldung wurde zurückgesetzt',
+        body: [
+          'Hallo,',
+          '',
+          'am {time} hat der Administrator deines FinTrack deine Zwei-Faktor-Anmeldung zurückgesetzt. Du bist auf allen Geräten abgemeldet, und zum Anmelden genügt jetzt dein Passwort. Richte den zweiten Faktor in deinem Profil neu ein.',
+          '',
+          'Wenn du nicht darum gebeten hast, sprich mit der Person, die dieses FinTrack betreibt.',
+        ].join('\n'),
+      },
+    },
     passwordReset: {
       subject: 'FinTrack: Passwort zurücksetzen',
       body: [
@@ -75,6 +105,28 @@ export const MAIL_TEXTS: Readonly<Record<Language, LanguageTexts>> = {
     viewOnly: 'nur ansehen',
   },
   en: {
+    adminNotice: {
+      passwordLinkCreated: {
+        subject: 'FinTrack: a link to reset your password was created',
+        body: [
+          'Hello,',
+          '',
+          'On {time} the administrator of your FinTrack created a link that can reset your password. Until the link is used, your current password keeps working.',
+          '',
+          'If you did not ask for this, talk to the person who runs this FinTrack.',
+        ].join('\n'),
+      },
+      secondFactorReset: {
+        subject: 'FinTrack: your two-factor sign-in was reset',
+        body: [
+          'Hello,',
+          '',
+          'On {time} the administrator of your FinTrack reset your two-factor sign-in. You are signed out on every device, and your password alone is enough to sign in now. Set up the second factor again in your profile.',
+          '',
+          'If you did not ask for this, talk to the person who runs this FinTrack.',
+        ].join('\n'),
+      },
+    },
     passwordReset: {
       subject: 'FinTrack: reset your password',
       body: [
@@ -140,6 +192,30 @@ export function renderPasswordResetMail(
     link: params.link,
     minutes: String(params.minutes),
   });
+}
+
+/**
+ * A moment as people read it. FinTrack does not know the time zone of a person, so it is the one of
+ * its other dates, with its name.
+ */
+function mailTime(language: Language, at: Date): string {
+  return new Intl.DateTimeFormat(language === 'de' ? 'de-DE' : 'en-GB', {
+    timeZone: 'Europe/Berlin',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  }).format(at);
+}
+
+/** The mail about what the administrator did with the account, in the recipient's language. */
+export function renderAdminNoticeMail(
+  language: Language,
+  { event, at }: AdminNoticeMailParams,
+): MailTemplate {
+  return fill(MAIL_TEXTS[language].adminNotice[event], { time: mailTime(language, at) });
 }
 
 /** The household invitation mail (B20, B21) in the inviter's language. */

@@ -951,6 +951,8 @@
       "MFA_SIGN_IN_EXPIRED": "The sign-in has expired. Sign in again.",
       "MFA_ALREADY_ENABLED": "The second factor is already set up.",
       "MFA_NOT_ENABLED": "No second factor is set up.",
+      "USER_DEACTIVATED": "This user account is deactivated.",
+      "USER_HAS_NO_PASSWORD": "This user account has no password.",
       "MFA_ENROLMENT_EXPIRED": "The set-up has expired. Start again.",
       "ID_CONFLICT": "This may already be saved. Check the list before you enter it again.",
       "ACCOUNT_LIMIT_REACHED": "A household can have at most {limit} accounts.",
