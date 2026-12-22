@@ -644,7 +644,20 @@
       "single": "Single assessment",
       "joint": "Joint assessment"
     },
-    "usedUp": "Used up"
+    "usedUp": "Used up",
+    "orderForm": {
+      "add": "Add order",
+      "added": "Order added",
+      "about": "Tax exemption {year} · {name}",
+      "allowance": "allowance {allowanceCents}",
+      "bankPlaceholder": "Choose bank",
+      "bankHint": "Your banks first, then all others. Banks with an order in {year} can’t be chosen.",
+      "amount": "Order amount",
+      "free": "Already distributed to other banks: {distributedCents}. Still free: {freeCents}.",
+      "tooMuch": "At most {freeCents} is still free.",
+      "nothingFree": "The allowance is fully distributed. Lower or delete another order first.",
+      "yearGone": "The tax exemption for {year} was deleted meanwhile. Try again to create it anew."
+    }
   },
   "settings": {
     "appearance": {

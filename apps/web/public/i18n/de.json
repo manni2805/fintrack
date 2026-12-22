@@ -644,7 +644,20 @@
       "single": "Einzel­veranlagung",
       "joint": "Zusammen­veranlagung"
     },
-    "usedUp": "Ausgeschöpft"
+    "usedUp": "Ausgeschöpft",
+    "orderForm": {
+      "add": "Auftrag hinzufügen",
+      "added": "Auftrag hinzugefügt",
+      "about": "Freistellung {year} · {name}",
+      "allowance": "Pauschbetrag {allowanceCents}",
+      "bankPlaceholder": "Bank wählen",
+      "bankHint": "Deine Banken zuerst, dann alle anderen. Banken mit einem Auftrag für {year} lassen sich nicht wählen.",
+      "amount": "Höhe des Auftrags",
+      "free": "Schon auf andere Banken verteilt: {distributedCents}. Noch frei: {freeCents}.",
+      "tooMuch": "Höchstens {freeCents} sind noch frei.",
+      "nothingFree": "Der Pauschbetrag ist ganz verteilt. Senke oder lösche zuerst einen anderen Auftrag.",
+      "yearGone": "Die Freistellung {year} wurde inzwischen gelöscht. Versuche es noch einmal, dann wird sie neu angelegt."
+    }
   },
   "settings": {
     "appearance": {
