@@ -141,6 +141,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/admin-page').then((m) => m.AdminPage),
       },
       {
+        path: 'admin/users',
+        loadComponent: () => import('./features/admin/users-page').then((m) => m.UsersPage),
+      },
+      {
         path: 'notifications',
         loadComponent: () =>
           import('./features/notifications/notifications-page').then((m) => m.NotificationsPage),

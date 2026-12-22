@@ -638,6 +638,36 @@ ft-admin-state {
   display: contents;
 }
 
+/* S31: a person in the list. The avatar fills Pane's tile, the name wraps, and the address and the last
+   sign-in keep to one line each. */
+.ft-user-row .pn-row-icon {
+  background: none;
+}
+.ft-user-row .pn-row-icon > .pn-avatar {
+  width: 100%;
+  height: 100%;
+}
+.ft-user-row .pn-row-sub {
+  display: block;
+  overflow: visible;
+}
+.ft-user-lines {
+  display: block;
+  contain: inline-size;
+}
+.ft-user-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ft-user-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
 /* Signed-in pages (features/more, profile, settings): sections below the nav bar. */
 .ft-page {
   display: flex;

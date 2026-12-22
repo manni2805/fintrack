@@ -1205,6 +1205,21 @@
       "title": "Sichere dein Benutzerkonto",
       "body": "Als Administrator solltest du die Zwei-Faktor-Anmeldung einschalten.",
       "action": "Einrichten"
+    },
+    "users": {
+      "title": "Nutzer",
+      "search": "Nutzer suchen",
+      "searchPlaceholder": "Name oder E-Mail",
+      "signedIn": "Zuletzt angemeldet {when}",
+      "neverSignedIn": "Noch nie angemeldet",
+      "mfaOn": "2FA an",
+      "administrator": "Administrator",
+      "deactivated": "Deaktiviert",
+      "found": "{n, plural, =0 {Niemand gefunden} one {# Nutzer gefunden} other {# Nutzer gefunden}}",
+      "none": {
+        "title": "Niemand gefunden",
+        "body": "Kein Benutzerkonto passt zu deiner Suche."
+      }
     }
   },
   "mfa": {

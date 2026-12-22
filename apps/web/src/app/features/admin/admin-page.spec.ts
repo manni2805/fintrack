@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
-import { adminMe, openAdmin } from '../../../testing/admin';
+import { adminMe, openAdmin, USERS_URL } from '../../../testing/admin';
 import { ENROLMENT, RECOVERY_CODES, mfaStatus } from '../../../testing/mfa';
 import { noAnswer } from '../../../testing/offline';
 import {
@@ -88,13 +88,15 @@ describe('S30 administration', () => {
     });
   });
 
-  it('has the version and the sentence about the one administrator', async () => {
+  it('has the users, the version and the sentence about the one administrator', async () => {
     const { root } = await open();
     expect(textOf(title(root))).toBe('Administration');
     expect([...page(root).querySelectorAll('.pn-row-title')].map(textOf)).toEqual([
+      'Users',
       `FinTrack ${APP_VERSION}`,
     ]);
-    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(0);
+    // Only the first leads somewhere.
+    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(1);
     expect(textOf(page(root))).toContain('There is exactly one administrator.');
     expect(page(root).querySelector('pn-banner')).toBeNull();
   });
@@ -102,7 +104,16 @@ describe('S30 administration', () => {
   it('speaks German', async () => {
     const { root } = await open(OFF, adminMe('de'));
     expect(textOf(page(root))).toContain('Sichere dein Benutzerkonto');
+    expect(textOf(page(root))).toContain('Nutzer');
     expect(textOf(page(root))).toContain('Es gibt genau einen Administrator.');
+  });
+
+  it('opens the users', async () => {
+    const { root, refresh } = await open();
+    click(page(root), 'Users');
+    await refresh();
+    expect(TestBed.inject(Router).url).toBe('/admin/users');
+    http().match(USERS_URL);
   });
 
   it('leads back to More on the phone, and has no way back beside the sidebar', async () => {
@@ -169,7 +180,7 @@ describe('S30 administration', () => {
       await refresh();
       http().expectOne(MFA).flush(mfaStatus());
       await refresh();
-      expect(textOf(page(root))).toContain('Version');
+      expect(textOf(page(root))).toContain('Users');
       expect(document.activeElement).toBe(title(root));
     });
 
@@ -183,6 +194,7 @@ describe('S30 administration', () => {
 
     it('closes at once when the role goes to somebody else', async () => {
       const { root, refresh } = await open();
+      button(page(root), 'Users')?.focus();
       TestBed.inject(SessionService).updateUser(me().user);
       await refresh();
       expect(textOf(page(root))).toContain('No access');
@@ -207,7 +219,7 @@ describe('S30 administration', () => {
       TestBed.inject(Connectivity).lost();
       await refresh();
       expect(textOf(page(root))).toContain('FinTrack can’t be reached');
-      expect(textOf(page(root))).toContain('Version');
+      expect(textOf(page(root))).toContain('Users');
     });
   });
 });

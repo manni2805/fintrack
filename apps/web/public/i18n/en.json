@@ -1205,6 +1205,21 @@
       "title": "Secure your user account",
       "body": "As the administrator you should turn on two-factor sign-in.",
       "action": "Set up"
+    },
+    "users": {
+      "title": "Users",
+      "search": "Search users",
+      "searchPlaceholder": "Name or email",
+      "signedIn": "Signed in {when}",
+      "neverSignedIn": "Never signed in",
+      "mfaOn": "2FA on",
+      "administrator": "Administrator",
+      "deactivated": "Deactivated",
+      "found": "{n, plural, =0 {Nobody found} one {# user found} other {# users found}}",
+      "none": {
+        "title": "Nobody found",
+        "body": "No user account matches your search."
+      }
     }
   },
   "mfa": {

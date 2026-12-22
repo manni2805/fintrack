@@ -1,5 +1,7 @@
 // Fixtures and helpers for the administration of the instance (ADR 0030). Used by specs only.
+import { TestBed } from '@angular/core/testing';
 import type { AdminUserInfo, AdminUserSummary, MeResponse } from '@fintrack/shared';
+import { Connectivity } from '../app/core/network/connectivity';
 import { failWith, http, me, openSignedIn } from './test-app';
 
 export const USERS_URL = '/api/admin/users';
@@ -43,4 +45,11 @@ export async function refuseAdmin(
   await refresh();
   http().expectOne('/api/auth/me').flush(now);
   await refresh();
+}
+
+/** FinTrack is back, so every open page reads its data again. */
+export function readAgainNow(): void {
+  const connectivity = TestBed.inject(Connectivity);
+  connectivity.lost();
+  connectivity.reached();
 }

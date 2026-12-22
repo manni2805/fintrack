@@ -18,8 +18,8 @@ import { AdminState } from './admin-state';
 
 /**
  * S30 · Administration (`/admin`), the start for the one person who runs this FinTrack (ADR 0030):
- * the version, and while the administrator has no second factor a banner that offers to set it up
- * (B29). Users, sign-up, status, log and handing the role on come with their own pages.
+ * the users (S31) and the version. While the administrator has no second factor, a banner offers to set
+ * it up (B29). Sign-up, status, log and handing the role on come with their own pages.
  */
 @Component({
   selector: 'ft-admin-page',
@@ -54,6 +54,14 @@ import { AdminState } from './admin-state';
                 {{ t('admin.secure.body') }}
               </pn-banner>
             }
+            <pn-list>
+              <pn-list-row
+                icon="users"
+                chevron
+                [title]="t('admin.users.title')"
+                (click)="go('/admin/users')"
+              />
+            </pn-list>
             <pn-list [header]="t('admin.version')" [footer]="t('admin.footer')">
               <pn-list-row icon="info" [title]="t('admin.versionOf', { version })" />
             </pn-list>
