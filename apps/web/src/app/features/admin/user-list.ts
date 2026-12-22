@@ -11,6 +11,26 @@ export function sortUsers(users: readonly AdminUserSummary[], locale: string): A
   );
 }
 
+/** Only an active person with a second factor can get the role (B38, ADR 0030). */
+export const canBecomeAdministrator = ({ deactivated, mfaEnabled }: AdminUserSummary): boolean =>
+  !deactivated && mfaEnabled;
+
+/** Everybody but the administrator (B38): those who can get the role first, each by name. */
+export function sortForTransfer(
+  users: readonly AdminUserSummary[],
+  locale: string,
+): AdminUserSummary[] {
+  const { compare } = new Intl.Collator(locale);
+  return users
+    .filter(({ isInstanceAdmin }) => !isInstanceAdmin)
+    .sort(
+      (a, b) =>
+        Number(canBecomeAdministrator(b)) - Number(canBecomeAdministrator(a)) ||
+        compare(a.name, b.name) ||
+        compare(a.email, b.email),
+    );
+}
+
 /** Those whose name or address contains the text, without regard to case; everybody without a text. */
 export function findUsers(
   users: readonly AdminUserSummary[],
