@@ -35,12 +35,13 @@ Primary action: “Save” (`filled lg block`), the only button (E6, [ADR 0006](
 - Without an exemption year, saving creates one with the chosen assessment.
 - A year of the partner **without orders** is no obstacle: saving deletes it first, as the app has no other way to do so. If it is a joint one with somebody else, an info banner says so before.
 - Going back to single is refused with the sum of the orders and the amount that has to go first. Otherwise a line says with whom the orders stay.
-- Not built yet: the banner on where the joint tax exemption is shared; it comes with [B33](B33-show-in-households.md).
+- Where the year will be visible (`ft-shared-where`) shows when that differs from today, in both directions and also on the way back to single: “… is not shared in any household yet. You can change that with … → Show in households.” or “… is shared in: Wir zwei.” Persons who are no holder yet are shared nowhere. A user without a shared household is not asked for it, and when it cannot be read, the note is missing; saving does not wait for it.
 
 ## Data
 
 - `PATCH /api/exemption-years/:id` (`mode`, `personIds`)
 - `GET /api/households/:hid/persons`
+- `GET /api/households/:hid/exemption-holders`, `GET /api/exemption-holders/:id/shares` (the note)
 
 ## Pane components
 

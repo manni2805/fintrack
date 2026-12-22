@@ -32,7 +32,6 @@ Primary action: “Add person” (`filled lg block`); in edit mode “Save chang
 
 - Built in `features/exemption/person-sheet.ts`, opened by `ExemptionActions`. The id of a new person is made with the sheet ([ADR 0017](../../adr/0017-api-conventions.md)).
 - “Delete person” is disabled while the person has a year with orders, alone or in a couple; the reason stands below the button. Years without orders are deleted with the person, because the API refuses a person with years (`409 PERSON_HAS_HOLDERS`); the question names the joint ones.
-- The hint of the name leaves out “unless you share it” until sharing exists (B33).
 - From the partner picker of B15 it opens above that sheet.
 
 ## Data

@@ -32,7 +32,15 @@ None besides the switches: each switch saves at once, like S19. A failed save tu
 
 - `GET /api/exemption-holders/:id/shares`
 - `PUT /api/exemption-holders/:id/shares/:hid`, `DELETE /api/exemption-holders/:id/shares/:hid`
-- `GET /api/households` (the user’s shared households and their `share_exemption`)
+- `GET /api/households` (the user’s shared households), `GET /api/households/:hid` for each of them (`shareExemption` is not in the list)
+
+## Implementation status
+
+- Built in `features/exemption/shares-sheet.ts`, opened by `ExemptionActions`; `ExemptionSharesService` (`core/exemption/`) reads and changes the shares.
+- The changes of one household are sent one after the other. Quick on, off, on ends in the state the user sees last, and what is not needed any more is not sent.
+- After a lost answer the shares are read again. If the user has switched again meanwhile, the newer state is sent in any case, so a share never stays that was switched off.
+- A change that is on its way when the sheet is closed is finished; a failure then shows in a toast.
+- A household that is gone (`404`) leaves the list, with “This household is no longer available to you.”; if the holder is gone, the sheet closes with a message.
 
 ## Pane components
 
