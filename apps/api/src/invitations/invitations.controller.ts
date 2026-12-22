@@ -8,7 +8,10 @@ import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
 import { Public } from '../auth/session/public.decorator.js';
 import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
-import { InstanceSettingsService } from '../instance/instance-settings.service.js';
+import {
+  InstanceSettingsService,
+  householdInviteAllowsSignup,
+} from '../instance/instance-settings.service.js';
 import { HouseholdSummaryDto } from '../households/dto/household.dto.js';
 import { HouseholdInvitationsService } from '../households/household-invitations.service.js';
 import { problemResponse } from '../openapi/problem-response.js';
@@ -56,7 +59,7 @@ export class InvitationsController {
   ): Promise<InvitationPreviewResponseDto> {
     const ip = clientAddress(request);
     await this.limiter.consume([perAddress(RATE_LIMITS.invitationPreviewIp, ip)], ip);
-    const { registrationMode, householdInviteSignup } = await this.settings.get();
+    const settings = await this.settings.get();
     const setupRequired = await this.settings.setupRequired();
     const invitation = await this.invitations.findUsable(dto.token);
     if (invitation !== null) {
@@ -66,7 +69,7 @@ export class InvitationsController {
         boundToEmail: invitation.boundToEmail,
         // App invitations are for `invite` mode; `open` lets anyone sign up anyway, `closed`
         // nobody; before the setup nobody but the instance admin (A00).
-        signupAllowed: registrationMode !== 'closed' && !setupRequired,
+        signupAllowed: settings.registrationMode !== 'closed' && !setupRequired,
         household: null,
       };
     }
@@ -76,8 +79,7 @@ export class InvitationsController {
       kind: 'household',
       expiresAt: household.expiresAt.toISOString(),
       boundToEmail: household.boundToEmail,
-      // "Who may accept a household invitation without an account" (ADR 0010).
-      signupAllowed: !setupRequired && (registrationMode === 'open' || householdInviteSignup),
+      signupAllowed: !setupRequired && householdInviteAllowsSignup(settings),
       household: {
         name: household.householdName,
         inviterName: household.inviterName,

@@ -352,6 +352,13 @@ describe('FormatService', () => {
       expect(format.relativeDay('2026-12-30')).toBe('Vorgestern');
     });
 
+    it('is written small inside a sentence, but a month keeps its capital', () => {
+      const format = setup('de');
+      expect(format.relativeDayInSentence('2026-12-08')).toBe('heute');
+      expect(format.relativeDayInSentence('2026-12-07')).toBe('gestern');
+      expect(format.relativeDayInSentence('2026-12-05')).toBe('5. Dezember');
+    });
+
     it('follows a language switch', () => {
       const format = setup('de');
       expect(format.relativeDay('2026-12-08')).toBe('Heute');

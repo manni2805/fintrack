@@ -1821,7 +1821,7 @@
     },
     "/api/households/{hid}/invitations": {
       "get": {
-        "description": "Never contains a token or link: only the hash is stored.",
+        "description": "Never contains a token or link: only the hash is stored. `signupAllowed` says whether somebody without an account may create one with a household invitation.",
         "operationId": "list",
         "parameters": [
           {
@@ -8277,13 +8277,18 @@
           },
           "pageSize": {
             "type": "number"
+          },
+          "signupAllowed": {
+            "type": "boolean",
+            "description": "Whether somebody without an account may create one with a household invitation of this instance, as `signupAllowed` of the preview says."
           }
         },
         "required": [
           "items",
           "total",
           "page",
-          "pageSize"
+          "pageSize",
+          "signupAllowed"
         ]
       },
       "HouseholdInvitationCreateRequestDto": {

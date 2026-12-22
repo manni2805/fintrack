@@ -48,6 +48,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- “Invite person” says when an invitation to a household is not enough (ADR 0010, B20, B21): with the default settings a person without an account needs an invitation to FinTrack itself first. The sentence stands in the sheet before the invitation is made and next to the finished link; the administrator reads how to do it. `GET /api/households/:hid/invitations` has the new field `signupAllowed` for it, only for managers.
 - Own bank logos, API (ADR 0011, ADR 0029, S17, B27): admins of a household can upload a logo for each bank of the catalogue and remove it, and every member can see it. PNG, JPEG and WebP of at most 2 MB and 4096 × 4096 pixels, recognised by their content; the API draws them anew as a PNG of 128 × 128 pixels without metadata and does not keep the file.
 - Own bank logos in the app (S17, B27): “Settings → Banks & logos” lists all banks with the logo of the household or their initials; managers upload, replace and remove logos there. The logos are shown in the list of accounts, in the details of an account and on the tax exemption. Offline the initials are shown.
 - Guides for users: [your first savings goal](docs/tutorials/getting-started.md) step by step, [share a household](docs/how-to/share-a-household.md) and [manage tax exemption orders](docs/how-to/manage-tax-exemption.md). [Four pages](docs/explanation/README.md) explain why FinTrack works this way: tax exemption, households and sharing, offline use and a lost device, and the security of an instance.
@@ -168,6 +169,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- **Profile:** the warning about few recovery codes no longer touches the list above it, and “Last used today” is written with a small letter in the list of active sessions.
 - Signing out without a connection failed in the installed app, because its service worker answers `504` then; the session now ends on the device as the dialog says.
 - The question before deleting a transaction (S05) says that the cycle before goes on also when that cycle had more than one withdrawal, and exactly for the payout that completed it.
 - Editing a savings rate (B07) no longer announces deposits that are not booked when the dates of the rate had been changed before.

@@ -23,12 +23,15 @@ import { type Message, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { accountHint } from './account-hint';
 import { HouseholdFeedback, invitationError, isGone } from './household-feedback';
 import { InvitationLink } from './invitation-link';
 import { LanguageService } from '../../i18n/language.service';
 
 export interface InviteSheetData {
   household: HouseholdDetail;
+  /** Whether somebody without an account may create one with it; `null` while unknown. */
+  signupAllowed: boolean | null;
 }
 
 type Via = 'email' | 'link';
@@ -63,10 +66,17 @@ let nextId = 0;
   template: `
     <ng-container *transloco="let t">
       @if (link(); as created) {
-        <ft-invitation-link [link]="created" (done)="ref.close(true)" />
+        <ft-invitation-link
+          [link]="created"
+          [signupAllowed]="data.signupAllowed"
+          (done)="ref.close(true)"
+        />
       } @else {
         <form class="ft-form" novalidate (submit)="send($event)">
           <p class="t-body">{{ t('household.invite.to', { name: data.household.name }) }}</p>
+          @if (accountHint(); as hint) {
+            <p class="t-footnote ft-muted">{{ t(hint) }}</p>
+          }
           @if (mailEnabled()) {
             <pn-field-group
               [label]="t('household.invite.type')"
@@ -142,6 +152,7 @@ export class InviteSheet {
   protected readonly offlineId = `ft-invite-offline-${++nextId}`;
 
   protected readonly mailEnabled = computed(() => this.session.config()?.mailEnabled === true);
+  protected readonly accountHint = accountHint(() => this.data.signupAllowed);
   protected readonly via = signal<Via>(this.mailEnabled() ? 'email' : 'link');
   private readonly language = inject(LanguageService);
   /** The two kinds; they follow a language switch while the sheet is open. */

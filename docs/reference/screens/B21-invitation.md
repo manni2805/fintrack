@@ -32,6 +32,7 @@ Primary action: “Send again” (`filled lg block`).
 
 - Built in `features/household/invitation-sheet.ts`, opened from an invitation row on S13.
 - A link invitation's primary action is "Renew link" and shows the new link once (`ft-invitation-link`); an e-mail invitation's is "Send again" and closes with a toast. "Revoke" asks with `PnDialog.confirm()` (destructive).
+- Below the renewed link stands the sentence of [B20](B20-invite-person.md) about the account, if the invitation does not let a person without one sign up.
 - `409 INVITATION_INVALID` (accepted or revoked meanwhile) shows its text above the buttons; a `404` closes the sheet with a toast and S13 reads its invitations again.
 
 ## Data
