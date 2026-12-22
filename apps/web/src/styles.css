@@ -695,6 +695,15 @@ ft-admin-state {
   margin-top: var(--space-1);
 }
 
+/* B38: the question of a step in a sheet, and avatar and name of a person who cannot be chosen. The
+   reason next to them keeps its full contrast. */
+.ft-step-question {
+  margin: 0;
+}
+.ft-unavailable {
+  opacity: var(--opacity-disabled);
+}
+
 /* S35: what happened and to whom always wraps, however long the name is. */
 .ft-log-row .pn-row-sub {
   display: block;

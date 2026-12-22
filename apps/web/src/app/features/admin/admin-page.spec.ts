@@ -88,7 +88,7 @@ describe('S30 administration', () => {
     });
   });
 
-  it('has the users, the version and the sentence about the one administrator', async () => {
+  it('has the users, the version, and the role with the sentence about the one administrator', async () => {
     const { root } = await open();
     expect(textOf(title(root))).toBe('Administration');
     expect([...page(root).querySelectorAll('.pn-row-title')].map(textOf)).toEqual([
@@ -96,10 +96,15 @@ describe('S30 administration', () => {
       'Sign-up',
       'Log',
       `FinTrack ${APP_VERSION}`,
+      'Transfer administrator role',
     ]);
     // The version leads nowhere.
-    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(3);
-    expect(textOf(page(root))).toContain('There is exactly one administrator.');
+    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(4);
+    const role = [...page(root).querySelectorAll('pn-list')].at(-1)!;
+    expect(textOf(role.querySelector('.pn-list-head'))).toBe('Role');
+    expect(textOf(role.querySelector('.pn-list-foot'))).toContain(
+      'There is exactly one administrator.',
+    );
     expect(page(root).querySelector('pn-banner')).toBeNull();
   });
 

@@ -14,6 +14,24 @@ export function sortUsers(users: readonly AdminUserSummary[], locale: string): A
   return [...users].sort((a, b) => Number(a.deactivated) - Number(b.deactivated) || compare(a, b));
 }
 
+/** Only an active person with a second factor can get the role (B38, ADR 0030). */
+export const canBecomeAdministrator = ({ deactivated, mfaEnabled }: AdminUserSummary): boolean =>
+  !deactivated && mfaEnabled;
+
+/** Everybody but the administrator (B38): those who can get the role first, each by name. */
+export function sortForTransfer(
+  users: readonly AdminUserSummary[],
+  locale: string,
+): AdminUserSummary[] {
+  const compare = byName(locale);
+  return users
+    .filter(({ isInstanceAdmin }) => !isInstanceAdmin)
+    .sort(
+      (a, b) =>
+        Number(canBecomeAdministrator(b)) - Number(canBecomeAdministrator(a)) || compare(a, b),
+    );
+}
+
 /** Those whose name or address contains the text, without regard to case; everybody without a text. */
 export function findUsers(
   users: readonly AdminUserSummary[],

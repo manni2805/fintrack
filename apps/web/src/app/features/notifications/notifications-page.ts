@@ -110,13 +110,13 @@ interface Day {
                 <pn-list>
                   @for (row of day.rows; track row.item.id) {
                     <pn-list-row
-                      chevron
                       class="ft-notification-row"
+                      [chevron]="link.leads(row.item)"
                       [icon]="row.item.kind === 'admin' ? 'sliders' : undefined"
-                      [title]="row.title"
                       [attr.data-id]="row.item.id"
                       (click)="link.open(row.item)"
                     >
+                      <span pnTitle class="ft-row-title-wrap ft-long-name">{{ row.title }}</span>
                       <!-- Spaces Angular keeps, so the name of the row reads “title text time New”. -->
                       <span pnSubtitle
                         >&ngsp;

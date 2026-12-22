@@ -8,6 +8,7 @@ import type {
   AdminPasswordLink,
   AdminRegistration,
   AdminRegistrationUpdateRequest,
+  AdminTransferRequest,
   AdminUserInfo,
   AdminUserSummary,
   CreatedAdminInvitation,
@@ -23,6 +24,7 @@ const USERS = '/api/admin/users';
 const REGISTRATION = '/api/admin/registration';
 const INVITATIONS = '/api/admin/invitations';
 const LOG = '/api/admin/audit-events';
+const TRANSFER = '/api/admin/transfer';
 
 /** Which events of the log to read. */
 export interface AdminLogQuery {
@@ -36,7 +38,7 @@ export interface AdminLogQuery {
 const once = () => ({ context: new HttpContext().set(NO_REPLAY, true) });
 
 /**
- * The administration of the instance (ADR 0030, S31–S33, S35, B34–B36). Nothing is kept here or on the
+ * The administration of the instance (ADR 0030, S31–S33, S35, B34–B36, B38). Nothing is kept here or on the
  * device: names, addresses and a password link go straight to the page or sheet that shows them.
  *
  * - A `403 FORBIDDEN` means that the role has gone to somebody else, or that it was the own account:
@@ -120,6 +122,11 @@ export class AdminService {
   /** B36. */
   async withdrawInvitation(id: string): Promise<void> {
     await this.ask(this.http.delete(`${INVITATIONS}/${encodeURIComponent(id)}`, once()));
+  }
+
+  /** B38: the answer brings a new session, which `AdminTransfer` takes over. */
+  async transfer(request: AdminTransferRequest): Promise<void> {
+    await this.ask(this.http.post(TRANSFER, request, once()));
   }
 
   private change<T = void>(id: string, action: string, body: object | null = null): Promise<T> {

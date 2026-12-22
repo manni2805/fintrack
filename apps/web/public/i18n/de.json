@@ -1198,7 +1198,12 @@
       "keep": "Benutzerkonto behalten",
       "unanswered": "Keine Antwort von FinTrack. Dein Benutzerkonto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal.",
       "notYet": "Keine Antwort von FinTrack. Dein Benutzerkonto ist noch nicht gelöscht. Versuche es noch einmal.",
-      "signedInAgain": "Du bist wieder angemeldet, aber dein Benutzerkonto ist noch nicht gelöscht."
+      "signedInAgain": "Du bist wieder angemeldet, aber dein Benutzerkonto ist noch nicht gelöscht.",
+      "administrator": {
+        "title": "Du bist Administrator",
+        "body": "Übertrage die Rolle zuerst an eine andere Person. Danach kannst du dein Benutzerkonto löschen.",
+        "action": "Administration öffnen"
+      }
     }
   },
   "more": {
@@ -1214,6 +1219,7 @@
     },
     "version": "Version",
     "versionOf": "FinTrack {version}",
+    "role": "Rolle",
     "footer": "Es gibt genau einen Administrator. Du siehst Benutzerkonten und Zugänge, aber keine Finanzdaten anderer Personen.",
     "secure": {
       "title": "Sichere dein Benutzerkonto",
@@ -1369,6 +1375,32 @@
         "notYet": "Keine Antwort von FinTrack. Das Benutzerkonto ist noch nicht gelöscht. Versuche es noch einmal.",
         "unanswered": "Keine Antwort von FinTrack. Das Benutzerkonto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal."
       }
+    },
+    "transfer": {
+      "title": "Administrator übertragen",
+      "setUp": {
+        "title": "Zuerst die Zwei-Faktor-Anmeldung einrichten",
+        "body": "Die Rolle lässt sich nur mit Passwort und Code übertragen.",
+        "action": "Jetzt einrichten"
+      },
+      "question": "Wer soll Administrator werden?",
+      "footer": "Auswählen kannst du nur aktive Personen mit Zwei-Faktor-Anmeldung.",
+      "withoutMfa": "Ohne Zwei-Faktor-Anmeldung",
+      "none": {
+        "title": "Noch niemand da",
+        "body": "Lade zuerst eine zweite Person ein. Sie braucht die Zwei-Faktor-Anmeldung."
+      },
+      "text": "Bestätige mit deinem Passwort und einem Code. {name} wird sofort Administrator, du verlierst die Rolle.",
+      "submit": "Übertragen",
+      "another": "Andere Person wählen",
+      "ask": {
+        "title": "Administrator übertragen?",
+        "text": "Nur {name} kann dir die Rolle zurückgeben."
+      },
+      "done": "Administrator gewechselt",
+      "notYet": "Keine Antwort von FinTrack. Die Rolle ist noch nicht übertragen. Versuche es noch einmal.",
+      "unanswered": "Keine Antwort von FinTrack. Die Rolle ist vielleicht schon übertragen. Prüfe deine Verbindung und versuche es noch einmal.",
+      "signedInAgain": "Du bist wieder angemeldet, aber die Rolle ist noch nicht übertragen."
     },
     "registration": {
       "title": "Registrierung",

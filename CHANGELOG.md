@@ -54,6 +54,9 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- Transfer the role of the administrator in the app (ADR 0030, B38): under “Administration” → “Role” the administrator chooses another active person with two-factor sign-in and confirms with password and code. After a lost connection the app finds out whether it has worked and never sends it twice.
+- “Delete user account” tells the administrator right away that the role has to go to another person first, and leads there (ADR 0030, B26).
+- The titles of the notifications wrap on a small phone instead of being cut (S18).
 - “Sign-up” in the administration (ADR 0010, S33): the administrator chooses in the app who may create an account – everybody, only with an invitation, or nobody – and whether an invitation to a household is enough. It is saved at once. No migration, no new environment variables.
 - Invite people to FinTrack in the app (ADR 0010, B35): the administrator creates a link for one person, with a note and, if wanted, for one address only. FinTrack shows it once. The command `invite` stays. “Invite person” of a household leads the administrator there when somebody needs an account first (B20).
 - Open invitations in the app (ADR 0010, S33, B36): the administrator sees the open invitations to FinTrack, also those made with the command `invite`, and can withdraw one.
@@ -73,7 +76,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Password link and second factor in the app (ADR 0030, B34): with their password, and a code if they have a second factor, the administrator creates a link with which somebody sets a new password, or removes a second factor that was lost. The link is shown once and kept nowhere.
 - Delete somebody's account in the app (ADR 0030, B34): for good, after the same proof.
 - Deactivated accounts in the app (ADR 0030, A03, D02): the sign-in says that the account is deactivated and whom to ask, but only after the right password. If the account is deactivated while the app is open, signing in again ends the session on this device.
-- Notifications of the administration (ADR 0030, S18) have an icon of their own and open the profile.
+- Notifications of the administration (ADR 0030, S18) have an icon of their own and open the profile. “You are now the administrator” opens the administration.
 - Users of the instance, API (ADR 0030, S31, S32): the administrator can list every account and see one – name, e-mail address, creation, last sign-in, second factor, number of sessions and of households, and nothing about money.
 - Deactivate a user, API (ADR 0030, S32): the administrator can keep an account from being used and activate it again. Its data and memberships stay, but every session ends, no reset link works, the open household invitations the person sent are revoked, and the sign-in says that the account is deactivated – only after the right password. If nobody else active manages a shared household, the longest-standing active member becomes a manager as well; somebody who is activated becomes one where no active manager is. The administrator can also sign somebody out on every device. In the CLI, `reset-link` refuses a deactivated account and `make-admin` activates it.
 - Password link and second factor, API (ADR 0030, B34, S32): the administrator can create a link that lets somebody set a new password, and remove the second factor of somebody who lost it. Both need the password of the administrator and, with a second factor, a code. The person is told in the app and, with SMTP, by mail, and both are recorded. Whoever may do both could sign in as that person; the [guide](docs/how-to/self-hosting/two-factor-sign-in.md#a-user-lost-the-phone) says so.

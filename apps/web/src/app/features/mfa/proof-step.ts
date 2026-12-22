@@ -30,8 +30,8 @@ let nextId = 0;
  * password with "Show password" (B29) and, with `askCode`, a code of the authenticator app or a
  * recovery code (B30). The parent passes what happens with it; a thrown `ApiError` or
  * `StepFailure` is shown here. Further buttons go into the content, above the bottom edge that only
- * the primary action keeps, or with `ftProofAction` below that action; `ftProofDetails` is the
- * place for more below the text. Password and code live in this step only.
+ * the primary action keeps, or with `ftProofAction` below that action; `ftProofSubject` is the place
+ * for whom it is about above the text, `ftProofDetails` for more below it. Password and code live in this step only.
  */
 @Component({
   selector: 'ft-mfa-proof-step',
@@ -47,6 +47,7 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="ft-form" novalidate (submit)="send($event)" *transloco="let t">
+      <ng-content select="[ftProofSubject]" />
       <p class="t-body">{{ text() }}</p>
       <ng-content select="[ftProofDetails]" />
       @let passwordError = errors.fields()['currentPassword'];
@@ -171,6 +172,11 @@ export class MfaProofStep {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** For a parent whose `ask` was answered with “Cancel”. */
+  focusPassword(): void {
+    this.passwordField()?.focus();
   }
 
   protected switchKind(): void {

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type MeResponse } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane/toast';
+import { adminMe } from '../../../testing/admin';
 import {
   PRIVATE_ID,
   SHARED_ID,
@@ -50,6 +51,7 @@ describe('NotificationLink', () => {
           { path: 'exemption/orders/:id', component: Blank },
           { path: 'household', component: Blank },
           { path: 'profile', component: Blank },
+          { path: 'admin', component: Blank },
         ],
       }),
     }),
@@ -150,12 +152,56 @@ describe('NotificationLink', () => {
       http().expectNone(PATCH);
     });
 
-    it('marks one that this app does not know as read, and stays', async () => {
+    it.each(['roleLost', 'somethingNew'])('marks %s as read, and stays', async (event) => {
       await onS18();
-      const opening = link().open(about('somethingNew'));
+      const opening = link().open(about(event));
       await answerRead();
       await opening;
       expect(router().url).toBe('/notifications');
+    });
+
+    describe('roleReceived', () => {
+      const ME = '/api/auth/me';
+
+      it('opens the administration (S30)', async () => {
+        await onS18(adminMe());
+        const opening = link().open(about('roleReceived'));
+        await answerRead();
+        await opening;
+        expect(router().url).toBe('/admin');
+        http().expectNone(ME);
+      });
+
+      it('reads the user first if the app does not know of the role yet', async () => {
+        await onS18();
+        const opening = link().open(about('roleReceived'));
+        await answerRead();
+        expect(router().url).toBe('/notifications');
+        http().expectOne(ME).flush(adminMe());
+        await opening;
+        expect(router().url).toBe('/admin');
+      });
+
+      it('stays and says why if the user cannot be read', async () => {
+        await onS18();
+        const shown = toast();
+        const opening = link().open(about('roleReceived'));
+        await answerRead();
+        failWith(ME, 500, ErrorCode.INTERNAL_ERROR);
+        await opening;
+        expect(router().url).toBe('/notifications');
+        expect(shown).toHaveBeenCalledWith(expect.any(String), { tone: 'danger' });
+      });
+
+      it('is not available offline while the app does not know of the role', async () => {
+        await onS18();
+        const shown = toast();
+        TestBed.inject(Connectivity).lost();
+        await link().open(about('roleReceived'));
+        expect(router().url).toBe('/notifications');
+        expect(shown).toHaveBeenCalledWith('Not available offline', { tone: 'warning' });
+        http().expectNone(ME);
+      });
     });
   });
 

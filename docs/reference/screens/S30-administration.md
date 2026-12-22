@@ -17,13 +17,15 @@ The start for the one person who runs this FinTrack.
 - “Users” (`users`), without a number: this page does not read the list.
 - “Sign-up” (`user-plus`) with the mode below it: “Open”, “Invite only” or “Closed”.
 - “Log” (`history`), subtitle “Sign-ins and changes”.
-- Group “Version”: “FinTrack {version}” (`info`, leads nowhere). Footer: “There is exactly one administrator. You see user accounts and access, but no financial data of other people.”
+- Group “Version”: “FinTrack {version}” (`info`, leads nowhere).
+- Group “Role”: “Transfer administrator role” (`arrow-left-right`). Footer: “There is exactly one administrator. You see user accounts and access, but no financial data of other people.”
 
 ## Actions
 
 - Users → [S31](S31-users.md)
 - Sign-up → [S33](S33-sign-up.md)
 - Log → [S35](S35-log.md)
+- Transfer administrator role → [B38](B38-transfer-administrator.md) over this page
 - Set up → [B29](B29-set-up-two-factor-sign-in.md) over this page; afterwards the banner is gone and the title has the focus. Leaving the page while the recovery codes are not saved asks first.
 
 ## Rules
@@ -39,7 +41,7 @@ The start for the one person who runs this FinTrack.
 ## Implementation status
 
 - Built in `features/admin/admin-page.ts`. `AdminRead` and `ft-admin-state` (`features/admin/`) hold the states that all pages of the administration share, `AdminService` (`core/admin/`) sends the requests.
-- Follows with later pull requests, each with its entry: the number of open invitations, status and configuration, handing the role on, and the note about a new version. There are no placeholders for them.
+- Follows with later pull requests, each with its entry: the number of open invitations, status and configuration, and the note about a new version. There are no placeholders for them.
 
 ## States
 
@@ -47,4 +49,4 @@ Loading, error, no access and offline as in [`states.md`](states.md).
 
 ## Pane components
 
-Pane 0.3.0: `pn-nav-bar`, `pn-icon-group`, `pn-list` / `pn-list-row`, `pn-banner`, `pn-empty-state`, `pn-sheet` (B29).
+Pane 0.3.0: `pn-nav-bar`, `pn-icon-group`, `pn-list` / `pn-list-row`, `pn-banner`, `pn-empty-state`, `pn-sheet` (B29, B38).

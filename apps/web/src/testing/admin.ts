@@ -15,6 +15,7 @@ import { Connectivity } from '../app/core/network/connectivity';
 import { answerCsrf, failWith, http, me, openSignedIn, settle } from './test-app';
 
 export const USERS_URL = '/api/admin/users';
+export const TRANSFER_URL = '/api/admin/transfer';
 export const MIA_ID = '66666666-6666-4666-8666-666666666666';
 export const MIA_URL = `${USERS_URL}/${MIA_ID}`;
 
