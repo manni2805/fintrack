@@ -73,6 +73,14 @@ export class AdminRead<T> {
   }
 
   /**
+   * Shows more or less of what was read, unless it is gone. Unlike after `update`, a read that is on
+   * its way still counts: nothing has changed on the server.
+   */
+  replace(data: T): void {
+    if (this.dataState() !== null) this.dataState.set(data);
+  }
+
+  /**
    * What the answer to a change says about the data. A read that is on its way may be from before the
    * change, so it is made again.
    */

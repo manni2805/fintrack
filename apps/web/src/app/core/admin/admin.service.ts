@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import type {
   AdminInvitation,
   AdminInvitationCreateRequest,
+  AdminLogGroup,
+  AdminLogPage,
   AdminPasswordLink,
   AdminRegistration,
   AdminRegistrationUpdateRequest,
@@ -20,12 +22,21 @@ import { SessionService } from '../auth/session.service';
 const USERS = '/api/admin/users';
 const REGISTRATION = '/api/admin/registration';
 const INVITATIONS = '/api/admin/invitations';
+const LOG = '/api/admin/audit-events';
+
+/** Which events of the log to read. */
+export interface AdminLogQuery {
+  group?: AdminLogGroup | null;
+  /** Who did it, or whom it is about. */
+  userId?: string | null;
+  cursor?: string | null;
+}
 
 /** For a change: after D02 the administrator decides again. */
 const once = () => ({ context: new HttpContext().set(NO_REPLAY, true) });
 
 /**
- * The administration of the instance (ADR 0030, S31–S33, B34–B36). Nothing is kept here or on the
+ * The administration of the instance (ADR 0030, S31–S33, S35, B34–B36). Nothing is kept here or on the
  * device: names, addresses and a password link go straight to the page or sheet that shows them.
  *
  * - A `403 FORBIDDEN` means that the role has gone to somebody else, or that it was the own account:
@@ -38,6 +49,16 @@ const once = () => ({ context: new HttpContext().set(NO_REPLAY, true) });
 export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
+
+  /** S35: the newest events, or those after a `cursor` of the API; what is `null` filters nothing. */
+  log({ group, userId, cursor }: AdminLogQuery = {}): Promise<AdminLogPage> {
+    const params = {
+      ...(group && { group }),
+      ...(userId && { userId }),
+      ...(cursor && { cursor }),
+    };
+    return this.ask(this.http.get<AdminLogPage>(LOG, { params }));
+  }
 
   /** S31: every account of the instance. */
   users(): Promise<AdminUserSummary[]> {

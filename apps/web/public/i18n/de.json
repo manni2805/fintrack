@@ -1220,6 +1220,67 @@
       "body": "Als Administrator solltest du die Zwei-Faktor-Anmeldung einschalten.",
       "action": "Einrichten"
     },
+    "log": {
+      "title": "Protokoll",
+      "hint": "Anmeldungen und Änderungen",
+      "note": "Einträge werden nach 180 Tagen gelöscht. Finanzdaten stehen nie im Protokoll.",
+      "more": "Weitere anzeigen",
+      "shown": "{n, plural, =0 {Keine Einträge} one {# Eintrag angezeigt} other {# Einträge angezeigt}}",
+      "filter": {
+        "event": "Ereignis",
+        "person": "Person",
+        "all": "Alle",
+        "signIn": "Anmeldungen",
+        "failed": "Fehlversuche",
+        "signUp": "Neue Konten",
+        "administration": "Administration"
+      },
+      "none": {
+        "title": "Keine Einträge",
+        "body": "Zu diesen Filtern gibt es keine Einträge."
+      },
+      "who": {
+        "deleted": "Gelöschtes Benutzerkonto",
+        "unknown": "Unbekanntes Benutzerkonto",
+        "commandLine": "Kommandozeile"
+      },
+      "event": {
+        "signIn": "Anmeldung",
+        "signInFailed": "Anmeldung fehlgeschlagen",
+        "wrongCode": "Falscher Code",
+        "accountCreated": "Benutzerkonto erstellt",
+        "accountDeleted": "Benutzerkonto gelöscht",
+        "accountDeactivated": "Benutzerkonto deaktiviert",
+        "accountActivated": "Benutzerkonto aktiviert",
+        "passwordLinkCreated": "Passwort-Link erstellt",
+        "secondFactorReset": "Zweiter Faktor zurückgesetzt",
+        "signedOutEverywhere": "Überall abgemeldet",
+        "signUpChanged": "Registrierung geändert",
+        "invitationCreated": "Einladung erstellt",
+        "invitationWithdrawn": "Einladung zurückgezogen",
+        "administratorChanged": "Administrator gewechselt",
+        "testMailSent": "Test-Mail gesendet"
+      },
+      "entry": {
+        "time": "Zeitpunkt",
+        "account": "Betrifft",
+        "doneBy": "Ausgeführt von",
+        "before": "Vorher",
+        "now": "Jetzt",
+        "householdInvitations": "Haushalts-Einladungen",
+        "ip": "IP-Adresse",
+        "identifier": "Kennung"
+      },
+      "mode": {
+        "open": "Offen",
+        "invite": "Nur mit Einladung",
+        "closed": "Geschlossen"
+      },
+      "newAccounts": {
+        "allowed": "Neue Konten erlaubt",
+        "notAllowed": "Keine neuen Konten"
+      }
+    },
     "users": {
       "title": "Nutzer",
       "search": "Nutzer suchen",

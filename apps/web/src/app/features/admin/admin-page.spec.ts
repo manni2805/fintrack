@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
-import { adminMe, openAdmin, USERS_URL } from '../../../testing/admin';
+import { LOG_URL, USERS_URL, adminMe, openAdmin } from '../../../testing/admin';
 import { ENROLMENT, RECOVERY_CODES, mfaStatus } from '../../../testing/mfa';
 import { noAnswer } from '../../../testing/offline';
 import {
@@ -94,10 +94,11 @@ describe('S30 administration', () => {
     expect([...page(root).querySelectorAll('.pn-row-title')].map(textOf)).toEqual([
       'Users',
       'Sign-up',
+      'Log',
       `FinTrack ${APP_VERSION}`,
     ]);
     // The version leads nowhere.
-    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(2);
+    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(3);
     expect(textOf(page(root))).toContain('There is exactly one administrator.');
     expect(page(root).querySelector('pn-banner')).toBeNull();
   });
@@ -109,11 +110,17 @@ describe('S30 administration', () => {
     expect(textOf(page(root))).toContain('Es gibt genau einen Administrator.');
   });
 
-  it('opens the users', async () => {
+  it.each([
+    ['users', 'Users', '/admin/users', USERS_URL],
+    ['log', 'Log', '/admin/log', LOG_URL],
+  ])('opens the %s', async (_, title, url, request) => {
     const { root, refresh } = await open();
-    click(page(root), 'Users');
+    [...page(root).querySelectorAll<HTMLElement>('button.pn-row')]
+      .find((row) => textOf(row.querySelector('.pn-row-title')) === title)!
+      .click();
     await refresh();
-    expect(TestBed.inject(Router).url).toBe('/admin/users');
+    expect(TestBed.inject(Router).url).toBe(url);
+    http().expectOne(request);
     http().match(USERS_URL);
   });
 

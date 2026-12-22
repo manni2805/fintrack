@@ -2,12 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
 import {
   INVITATIONS_URL,
+  LOG_URL,
   MIA_ID,
   MIA_URL,
   REGISTRATION_URL,
   USERS_URL,
   adminMe,
   invitation,
+  logEntry,
+  logPage,
   registration,
   userInfo,
   userSummary,
@@ -75,6 +78,16 @@ describe('AdminService', () => {
       .expectOne({ method: 'DELETE', url: `${INVITATIONS_URL}/an%20id` })
       .flush(null, { status: 204, statusText: 'No Content' });
     await withdrawn;
+  });
+
+  it('reads the log', async () => {
+    const log = service().log();
+    http()
+      .expectOne({ method: 'GET', url: LOG_URL })
+      .flush(logPage([logEntry()]));
+    expect(await log).toEqual(logPage([logEntry()]));
+    void service().log({ cursor: 'c1' });
+    http().expectOne({ method: 'GET', url: `${LOG_URL}?cursor=c1` });
   });
 
   it.each([

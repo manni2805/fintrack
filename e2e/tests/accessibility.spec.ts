@@ -5,10 +5,15 @@ import { ADMIN, ensureUser } from '../support/users.ts';
 
 /** Rules of WCAG 2.2 AA and the best practices of axe that the page breaks, with the elements. */
 async function violations(page: Page) {
-  // A page or sheet on its way in is half transparent, which axe takes for a low contrast.
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null))),
-  );
+  // A page or sheet on its way in is half transparent, which axe takes for a low contrast. It starts
+  // to move only a frame or two after it is there.
+  await page.evaluate(async () => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    for (let n = 0; n < 3; n++) await frame();
+    await Promise.all(
+      document.getAnimations().map((animation) => animation.finished.catch(() => null)),
+    );
+  });
   const { violations: found } = await new AxeBuilder({ page }).analyze();
   return found.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(', ')}`);
 }
@@ -62,6 +67,14 @@ test('the administration has no accessibility problem axe can find', async ({ op
   await page.goto('/admin/registration');
   await expect(page.getByRole('radiogroup')).toBeVisible();
   expect.soft(await violations(page), '/admin/registration').toEqual([]);
+  // The setup and the sign-ups of this run are in it.
+  await page.goto('/admin/log');
+  const entry = page.locator('.ft-log-row').first();
+  await expect(entry).toBeVisible();
+  expect.soft(await violations(page), '/admin/log').toEqual([]);
+  await entry.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect.soft(await violations(page), 'one entry of the log').toEqual([]);
 });
 
 test.describe('signed out', () => {

@@ -140,6 +140,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/admin-page').then((m) => m.AdminPage),
       },
       {
+        path: 'admin/log',
+        loadComponent: () => import('./features/admin/log-page').then((m) => m.LogPage),
+      },
+      {
         path: 'admin/registration',
         loadComponent: () =>
           import('./features/admin/registration-page').then((m) => m.RegistrationPage),
