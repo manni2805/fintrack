@@ -55,6 +55,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 - Transfer the role of the administrator, API (ADR 0030, B38): the administrator can give the role to another active person with two-factor sign-in, with password and code. It works at once, nobody has to sign in again, and afterwards the previous administrator can delete the account.
 - When the role of the administrator moves, both people are told in the app (ADR 0030, S18), also after `make-admin`.
+- Log, API (ADR 0030, S35, B37): the administrator can read who signed in, which attempts failed, which accounts were created and what was changed about accounts and access, for the last 180 days. It never shows who shares a household, who uses the tax exemption or what was exported.
 - Invitations to FinTrack, API (ADR 0010, S33, B35): the administrator can create an invitation link without the command line, with a note to recognise it and, if wanted, for one address only, sees the open ones and can withdraw them.
 - Sign-up settings, API (ADR 0010, S33): the administrator can change who may create an account – everybody, only with an invitation, or nobody – and whether an invitation to a household is enough. It works at once and is recorded. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` still count only at the first start.
 - Users of the instance, API (ADR 0030, S31, S32): the administrator can list every account and see one – name, e-mail address, creation, last sign-in, second factor, number of sessions and of households, and nothing about money.
