@@ -32,6 +32,7 @@ import en from '../../public/i18n/en.json';
 import { apiInterceptor } from '../app/core/api/api.interceptor';
 import { offlineInterceptor } from '../app/core/offline/offline.interceptor';
 import { SessionService } from '../app/core/auth/session.service';
+import { WIDE_LAYOUT_QUERY } from '../app/core/layout/wide-layout';
 import { APPEARANCE_STORAGE, COLOR_SCHEME_QUERY } from '../app/core/theme/theme.service';
 import { provideIcuTranspiler } from '../app/i18n/icu-transpiler';
 import { DEVICE_LANGUAGE, LANGUAGE_STORAGE, LanguageService } from '../app/i18n/language.service';
@@ -143,6 +144,8 @@ export function provideTestApp(options: TestAppOptions = {}): (Provider | Enviro
     { provide: LANGUAGE_STORAGE, useValue: options.languageStorage ?? new MemoryStorage() },
     { provide: APPEARANCE_STORAGE, useValue: options.appearanceStorage ?? new MemoryStorage() },
     { provide: COLOR_SCHEME_QUERY, useValue: undefined },
+    // The phone layout, however wide the test environment says its window is; provide it after this.
+    { provide: WIDE_LAYOUT_QUERY, useValue: undefined },
   ];
 }
 
