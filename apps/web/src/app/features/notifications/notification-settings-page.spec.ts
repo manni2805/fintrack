@@ -18,7 +18,9 @@ import { routes } from '../../app.routes';
 const URL = '/api/me/preferences';
 
 describe('S19 notification settings', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
+  beforeEach(() =>
+    TestBed.configureTestingModule({ providers: provideTestApp({ routes, pageViews: 'backend' }) }),
+  );
   afterEach(() => {
     vi.restoreAllMocks();
     http().verify();
