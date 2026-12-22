@@ -3347,6 +3347,143 @@
         ]
       }
     },
+    "/api/households/{hid}/banks": {
+      "get": {
+        "description": "For every member. A bank that is entered as a name has no logo and is not here.",
+        "operationId": "listBanks",
+        "parameters": [
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BankDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, or the user is not a member (never 403).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The bank catalogue, with the version of each own logo of the household",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
+    "/api/households/{hid}/bank-logos/{bankKey}": {
+      "get": {
+        "description": "For every member. `Cache-Control: private, no-cache` with an `ETag`: the browser asks before every use and gets `304` while the logo is the same.",
+        "operationId": "getBankLogo",
+        "parameters": [
+          {
+            "name": "bankKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "sparkasse",
+                "volksbank",
+                "deutsche-bank",
+                "commerzbank",
+                "dkb",
+                "comdirect",
+                "n26",
+                "trade-republic",
+                "postbank",
+                "santander",
+                "ing",
+                "consorsbank",
+                "targobank",
+                "hypovereinsbank",
+                "1822direkt",
+                "scalable-capital"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "304": {
+            "description": "The logo has not changed (`If-None-Match`)."
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, no bank has this key, or the household has no logo for it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The own logo of a bank, a PNG of 128 × 128 pixels",
+        "tags": [
+          "banks"
+        ]
+      }
+    },
     "/api/households/{hid}/goals": {
       "get": {
         "description": "Not paged: a household has at most 100 savings goals.",
@@ -8730,6 +8867,47 @@
         },
         "required": [
           "balanceCents"
+        ]
+      },
+      "BankDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "sparkasse",
+              "volksbank",
+              "deutsche-bank",
+              "commerzbank",
+              "dkb",
+              "comdirect",
+              "n26",
+              "trade-republic",
+              "postbank",
+              "santander",
+              "ing",
+              "consorsbank",
+              "targobank",
+              "hypovereinsbank",
+              "1822direkt",
+              "scalable-capital"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "A proper name, the same in every language."
+          },
+          "logoVersion": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Set if the household has its own logo for the bank. New with every upload; use it as `?v=` in the address of the logo."
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "logoVersion"
         ]
       },
       "RepeatRuleDto": {
