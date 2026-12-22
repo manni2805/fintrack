@@ -1262,6 +1262,30 @@
         "action": "Activate user account",
         "done": "User account activated"
       }
+    },
+    "action": {
+      "link": {
+        "title": "Create password link",
+        "hint": "Lets the person set a new password themselves",
+        "text": "You get a link that lets {name} set a new password. First confirm that it’s you.",
+        "submit": "Create link",
+        "readyTitle": "Password link",
+        "give": "Give the link only to {name}, ideally in person or through a secure messenger.",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "once": "Valid for 24 hours and only once. FinTrack shows it only now.",
+        "lost": "No answer from FinTrack. There may already be a link, but it can’t be shown any more. Create a new one, then only that one works."
+      },
+      "reset": {
+        "title": "Reset second factor",
+        "hint": "For a lost phone without recovery codes",
+        "text": "First make sure the request really comes from {name}. After that the password is enough to sign in, and all devices are signed out.",
+        "textRequired": "First make sure the request really comes from {name}. The person sets it up again at the next sign-in. All devices are signed out.",
+        "submit": "Reset",
+        "done": "Second factor reset",
+        "notYet": "No answer from FinTrack. The second factor isn’t reset yet. Try again.",
+        "unanswered": "No answer from FinTrack. The second factor may already be reset. Check your connection and try again."
+      }
     }
   },
   "mfa": {

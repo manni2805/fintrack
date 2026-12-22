@@ -1262,6 +1262,30 @@
         "action": "Benutzerkonto aktivieren",
         "done": "Benutzerkonto aktiviert"
       }
+    },
+    "action": {
+      "link": {
+        "title": "Passwort-Link erstellen",
+        "hint": "Damit setzt die Person selbst ein neues Passwort",
+        "text": "Du bekommst einen Link, mit dem {name} ein neues Passwort setzen kann. Bestätige vorher, dass du es bist.",
+        "submit": "Link erstellen",
+        "readyTitle": "Passwort-Link",
+        "give": "Gib den Link nur {name}, am besten persönlich oder über einen sicheren Messenger.",
+        "copy": "Link kopieren",
+        "copied": "Link kopiert",
+        "once": "Gilt 24 Stunden und nur einmal. FinTrack zeigt ihn nur jetzt.",
+        "lost": "Keine Antwort von FinTrack. Vielleicht gibt es schon einen Link, aber er lässt sich nicht mehr anzeigen. Erstelle einen neuen, dann gilt nur dieser."
+      },
+      "reset": {
+        "title": "Zweiten Faktor zurücksetzen",
+        "hint": "Bei verlorenem Handy ohne Wiederherstellungscodes",
+        "text": "Prüfe zuerst, dass die Bitte wirklich von {name} kommt. Danach reicht das Passwort zum Anmelden, und alle Geräte werden abgemeldet.",
+        "textRequired": "Prüfe zuerst, dass die Bitte wirklich von {name} kommt. Die Person richtet ihn bei der nächsten Anmeldung neu ein. Alle Geräte werden abgemeldet.",
+        "submit": "Zurücksetzen",
+        "done": "Zweiter Faktor zurückgesetzt",
+        "notYet": "Keine Antwort von FinTrack. Der zweite Faktor ist noch nicht zurückgesetzt. Versuche es noch einmal.",
+        "unanswered": "Keine Antwort von FinTrack. Der zweite Faktor ist vielleicht schon zurückgesetzt. Prüfe deine Verbindung und versuche es noch einmal."
+      }
     }
   },
   "mfa": {

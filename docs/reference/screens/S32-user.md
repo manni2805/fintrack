@@ -16,12 +16,15 @@ See the state of one user account and help its owner with access, without seeing
 1. Card: initials (`pn-avatar size="lg"`), name, e-mail address, badges “Administrator” / “Deactivated”.
 2. Group “User account”: “Created” (date), “Last sign-in” (“Today, 04:21” or “Never”), “Sign-in method” (“Password”, or “Without password”), “Two-factor sign-in” (“On” / “Off”), “Signed-in devices” and “Households” (numbers). Footer, not for the own account: “You don’t see this person’s financial data.”
 3. For another person, group “Access”:
+   - “Create password link” (`key`) – “Lets the person set a new password themselves”; not while deactivated, and not for an account without a password
+   - “Reset second factor” (`shield`) – “For a lost phone without recovery codes”; only while the person has one
    - “Sign out everywhere” (`logout`); with no signed-in device it leads nowhere and says “Not signed in anywhere right now”.
 4. “Deactivate user account” (`tinted`, `lock`) or “Activate user account” (`tinted`, `check-circle`), `lg block`.
 5. For the own account, instead of 3 and 4: `pn-banner tone="info"` “This is you” – “You manage your password, second factor and user account in your profile.”
 
 ## Actions
 
+- Create password link, Reset second factor → [B34](B34-account-action.md)
 - Sign out everywhere → “Sign out everywhere?” – “{name} has to sign in again on all devices.” – “Cancel” / “Sign out” → toast “Signed out on all devices”
 - Deactivate user account → “Deactivate user account?” (`destructive`) – “{name} will be signed out everywhere and can’t sign in any more. The data is kept.” – “Cancel” / “Deactivate” → toast “User account deactivated”
 - Activate user account → at once, toast “User account activated”

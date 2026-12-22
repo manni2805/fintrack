@@ -39,6 +39,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { NotificationBell } from '../notifications/notification-bell';
+import { type AccountAction, AccountActionSheet } from './account-action-sheet';
 import { AdminRead } from './admin-read';
 import { AdminState } from './admin-state';
 
@@ -63,6 +64,7 @@ const REACHED: Record<UserAction, (user: AdminUserInfo) => boolean> = {
 @Component({
   selector: 'ft-user-page',
   imports: [
+    AccountActionSheet,
     AdminState,
     NotificationBell,
     PageHeader,
@@ -154,6 +156,26 @@ const REACHED: Record<UserAction, (user: AdminUserInfo) => boolean> = {
                 </pn-banner>
               }
               <pn-list [header]="t('admin.user.access')">
+                @if (user.signInMethod && !user.deactivated) {
+                  <pn-list-row
+                    icon="key"
+                    chevron
+                    [title]="t('admin.action.link.title')"
+                    [subtitle]="t('admin.action.link.hint')"
+                    [disabled]="!online()"
+                    (click)="openAction('link')"
+                  />
+                }
+                @if (user.mfaEnabled) {
+                  <pn-list-row
+                    icon="shield"
+                    chevron
+                    [title]="t('admin.action.reset.title')"
+                    [subtitle]="t('admin.action.reset.hint')"
+                    [disabled]="!online()"
+                    (click)="openAction('reset')"
+                  />
+                }
                 @if (user.sessionCount > 0) {
                   <pn-list-row
                     icon="logout"
@@ -193,6 +215,13 @@ const REACHED: Record<UserAction, (user: AdminUserInfo) => boolean> = {
                   }}
                 </button>
               </div>
+              <ft-account-action-sheet
+                [user]="user"
+                [action]="action()"
+                [(open)]="actionOpen"
+                (changed)="readAgain()"
+                (gone)="read.gone($event)"
+              />
             }
           }
         </ft-admin-state>
@@ -237,6 +266,20 @@ export class UserPage {
     if (!failed || !user || failed.id !== user.id) return null;
     return REACHED[failed.action](user) ? null : failed;
   });
+
+  protected readonly action = signal<AccountAction>('link');
+  protected readonly actionOpen = signal(false);
+
+  protected openAction(action: AccountAction): void {
+    this.action.set(action);
+    this.actionOpen.set(true);
+  }
+
+  /** After B34, whose row may be gone then. */
+  protected async readAgain(): Promise<void> {
+    await this.read.load();
+    this.focus.keep();
+  }
 
   protected toList(): void {
     void this.router.navigateByUrl('/admin/users');
