@@ -16,12 +16,13 @@ Collection point for profile, household and app settings.
 - Profile row (avatar, name, @username · e-mail).
 - Group “Manage”: Household (with the active name).
 - Group “App”: Settings.
-- Instance admins later also get an “Instance” entry (users, reset links, app invitations, registration mode); not part of v0.1.
+- “Administration” (`sliders`) in “Manage”, below “Household”, only for the administrator of the instance ([ADR 0030](../../adr/0030-instance-administration.md)).
 
 ## Actions
 
 - Profile → S15
 - Household → S13
+- Administration → [S30](S30-administration.md)
 - Settings → S16
 
 ## Rules
@@ -48,7 +49,8 @@ Pane 0.3.0: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar o
 - Offline the page works unchanged: it only links to S15 and S16, which handle offline themselves.
 - "Manage" with "Household" (the active name, or the translated private name) → S13 was added with the households slice; on desktop the sidebar has the same group.
 - The bell stands alone in the `pn-icon-group` beside the large title. Back on [S18](S18-notifications.md) leads here again.
-- Deferred: "Instance" (admin screens). "Banks & logos" ([S17](S17-banks-and-logos.md)) is under "Settings".
+- "Administration" follows the role: it comes and goes as soon as `GET /api/auth/me` says so.
+- "Banks & logos" ([S17](S17-banks-and-logos.md)) is under "Settings".
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

@@ -1,6 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/fixtures.ts';
+import { ADMIN, ensureUser } from '../support/users.ts';
 
 /** Rules of WCAG 2.2 AA and the best practices of axe that the page breaks, with the elements. */
 async function violations(page: Page) {
@@ -45,6 +46,19 @@ test('the main pages have no accessibility problem axe can find', async ({
   await page.getByRole('button', { name: t('transaction.doDeposit'), exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   expect.soft(await violations(page), 'deposit sheet').toEqual([]);
+});
+
+test('the administration has no accessibility problem axe can find', async ({ openAs, guest }) => {
+  const page = await openAs(await ensureUser(ADMIN, ''), { keepPreferences: true });
+  await page.goto('/admin');
+  await expect(page.locator('pn-list')).toHaveCount(2);
+  expect.soft(await violations(page), '/admin').toEqual([]);
+  await page.goto('/admin/users');
+  await expect(page.getByText(guest.email)).toBeVisible();
+  expect.soft(await violations(page), '/admin/users').toEqual([]);
+  await page.getByRole('button', { name: guest.email }).click();
+  await expect(page.getByRole('heading', { name: guest.name })).toBeVisible();
+  expect.soft(await violations(page), 'one user').toEqual([]);
 });
 
 test.describe('signed out', () => {

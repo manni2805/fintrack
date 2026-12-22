@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { App } from '../../app';
 import { routes } from '../../app.routes';
 import { SessionService } from '../../core/auth/session.service';
+import { OfflineCache } from '../../core/offline/offline-cache';
 import { expectLabelsToWrap } from '../../../testing/mfa';
 import {
   answerCsrf,
@@ -58,7 +59,9 @@ describe('D02 with a second factor', () => {
     typeInto(dialog(), 'password', 'my password 123');
     click(dialog(), 'Sign in');
     await settle();
-    http().expectOne('/api/auth/login').flush({ status });
+    if (status === 'deactivated') {
+      failWith('/api/auth/login', 403, ErrorCode.ACCOUNT_DEACTIVATED);
+    } else http().expectOne('/api/auth/login').flush({ status });
     await refresh();
     if (status === 'mfaRequired') await codeStep();
     const send = async (code: string) => {
@@ -234,6 +237,25 @@ describe('D02 with a second factor', () => {
     await refresh();
     click(dialog(), 'Discard input');
     await expect(save()).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('an account deactivated meanwhile: ends the session here and A03 explains it', async () => {
+    const cleared = vi.spyOn(TestBed.inject(OfflineCache), 'clear');
+    const ended = vi.fn();
+    TestBed.inject(SessionService).ended.subscribe(ended);
+    const { save, refresh } = await expireAndSignIn('deactivated');
+    await expect(save()).rejects.toMatchObject({ status: 401 });
+    await refresh();
+    expect(TestBed.inject(Router).url).toBe('/login');
+    expect(TestBed.inject(SessionService).user()).toBeNull();
+    expect(ended).toHaveBeenCalledOnce();
+    expect(cleared).toHaveBeenCalled();
+    http().expectNone('/api/me');
+    expect(document.body.querySelector('.ft-relogin')).toBeNull();
+    const page = document.body.querySelector<HTMLElement>('ft-sign-in-page')!;
+    expect(textOf(page.querySelector('pn-banner'))).toBe(
+      'This user account is deactivated. Contact the administrator of this FinTrack.',
+    );
   });
 
   it('a second factor required meanwhile: ends the session here and A03 explains it', async () => {

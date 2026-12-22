@@ -27,6 +27,7 @@ import {
   settle,
   startSession,
 } from '../../../testing/test-app';
+import { Connectivity } from '../../core/network/connectivity';
 import { ExemptionLink } from '../exemption/exemption-link';
 import { NotificationLink } from './notification-link';
 
@@ -48,6 +49,7 @@ describe('NotificationLink', () => {
           { path: 'accounts/:id', component: Blank },
           { path: 'exemption/orders/:id', component: Blank },
           { path: 'household', component: Blank },
+          { path: 'profile', component: Blank },
         ],
       }),
     }),
@@ -120,19 +122,41 @@ describe('NotificationLink', () => {
     });
   });
 
-  it('marks one of the administration as read and stays: it belongs to no household', async () => {
-    await onS18();
-    const opening = link().open(
+  describe('of the administration', () => {
+    const about = (event: string) =>
       notificationInfo({
         householdId: null,
         kind: 'admin',
-        params: { event: 'secondFactorReset' },
+        params: { event: event as never },
         target: {},
-      }),
+      });
+
+    it.each(['passwordLinkCreated', 'secondFactorReset'])(
+      'opens the profile (S15) for %s, and keeps the household',
+      async (event) => {
+        await onS18(inShared());
+        const opening = link().open(about(event));
+        await answerRead();
+        await opening;
+        expect(router().url).toBe('/profile');
+      },
     );
-    await answerRead();
-    await opening;
-    expect(router().url).toBe('/notifications');
+
+    it('opens the profile offline without marking it as read', async () => {
+      await onS18();
+      TestBed.inject(Connectivity).lost();
+      await link().open(about('secondFactorReset'));
+      expect(router().url).toBe('/profile');
+      http().expectNone(PATCH);
+    });
+
+    it('marks one that this app does not know as read, and stays', async () => {
+      await onS18();
+      const opening = link().open(about('somethingNew'));
+      await answerRead();
+      await opening;
+      expect(router().url).toBe('/notifications');
+    });
   });
 
   it('opens the household (S13) without a target', async () => {

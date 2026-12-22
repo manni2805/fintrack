@@ -1200,6 +1200,111 @@
     "app": "App",
     "manage": "Manage"
   },
+  "admin": {
+    "title": "Administration",
+    "offline": "Administration is only available online.",
+    "noAccess": {
+      "title": "No access",
+      "body": "Only the administrator of this instance can see this page."
+    },
+    "version": "Version",
+    "versionOf": "FinTrack {version}",
+    "footer": "There is exactly one administrator. You see user accounts and access, but no financial data of other people.",
+    "secure": {
+      "title": "Secure your user account",
+      "body": "As the administrator you should turn on two-factor sign-in.",
+      "action": "Set up"
+    },
+    "users": {
+      "title": "Users",
+      "search": "Search users",
+      "searchPlaceholder": "Name or email",
+      "signedIn": "Signed in {when}",
+      "neverSignedIn": "Never signed in",
+      "mfaOn": "2FA on",
+      "administrator": "Administrator",
+      "deactivated": "Deactivated",
+      "found": "{n, plural, =0 {Nobody found} one {# user found} other {# users found}}",
+      "none": {
+        "title": "Nobody found",
+        "body": "No user account matches your search."
+      }
+    },
+    "user": {
+      "account": "User account",
+      "created": "Created",
+      "lastSignIn": "Last sign-in",
+      "never": "Never",
+      "signInMethod": "Sign-in method",
+      "password": "Password",
+      "withoutPassword": "Without password",
+      "mfa": "Two-factor sign-in",
+      "devices": "Signed-in devices",
+      "households": "Households",
+      "noFinancialData": "You don’t see this person’s financial data.",
+      "access": "Access",
+      "signedInAgain": "You’re signed in again, but nothing has been changed yet.",
+      "you": {
+        "title": "This is you",
+        "body": "You manage your password, second factor and user account in your profile."
+      },
+      "notFound": {
+        "title": "User account not found",
+        "body": "The user account has been deleted."
+      },
+      "signOut": {
+        "action": "Sign out everywhere",
+        "none": "Not signed in anywhere right now",
+        "title": "Sign out everywhere?",
+        "text": "{name} has to sign in again on all devices.",
+        "confirm": "Sign out",
+        "done": "Signed out on all devices"
+      },
+      "deactivate": {
+        "action": "Deactivate user account",
+        "title": "Deactivate user account?",
+        "text": "{name} will be signed out everywhere and can’t sign in any more. The data is kept.",
+        "confirm": "Deactivate",
+        "done": "User account deactivated"
+      },
+      "activate": {
+        "action": "Activate user account",
+        "done": "User account activated"
+      }
+    },
+    "action": {
+      "link": {
+        "title": "Create password link",
+        "hint": "Lets the person set a new password themselves",
+        "text": "You get a link that lets {name} set a new password. First confirm that it’s you.",
+        "submit": "Create link",
+        "readyTitle": "Password link",
+        "give": "Give the link only to {name}, ideally in person or through a secure messenger.",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "once": "Valid for 24 hours and only once. FinTrack shows it only now.",
+        "lost": "No answer from FinTrack. There may already be a link, but it can’t be shown any more. Create a new one, then only that one works."
+      },
+      "reset": {
+        "title": "Reset second factor",
+        "hint": "For a lost phone without recovery codes",
+        "text": "First make sure the request really comes from {name}. After that the password is enough to sign in, and all devices are signed out.",
+        "textRequired": "First make sure the request really comes from {name}. The person sets it up again at the next sign-in. All devices are signed out.",
+        "submit": "Reset",
+        "done": "Second factor reset",
+        "notYet": "No answer from FinTrack. The second factor isn’t reset yet. Try again.",
+        "unanswered": "No answer from FinTrack. The second factor may already be reset. Check your connection and try again."
+      },
+      "delete": {
+        "title": "Delete user account and data",
+        "text": "The private household of {name} is deleted with all its data. Shared households stay for the others. This can’t be undone.",
+        "submit": "Delete permanently",
+        "done": "User account deleted",
+        "notYet": "No answer from FinTrack. The user account isn’t deleted yet. Try again.",
+        "unanswered": "No answer from FinTrack. The user account may already be deleted. Check your connection and try again."
+      }
+    }
+  },
   "mfa": {
     "setUp": {
       "qrFailed": "The QR code can’t be shown. Enter the key by hand instead.",

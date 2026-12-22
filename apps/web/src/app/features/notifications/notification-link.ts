@@ -14,6 +14,9 @@ import { ExemptionLink } from '../exemption/exemption-link';
 import { HouseholdActions } from '../household/household-actions';
 import { NotificationHistory } from './notification-history';
 
+/** What the administrator did with the access of the user, who can look at it on S15. */
+const ABOUT_ACCESS = new Set<unknown>(['passwordLinkCreated', 'secondFactorReset']);
+
 /** The notification that was opened from S18, and how far the list was scrolled then. */
 interface Opened {
   id: string;
@@ -30,8 +33,8 @@ interface Opened {
  * stays. A target in a household that is not active switches the household first (B17, which says
  * itself why it failed). Offline nothing is marked; a target in the active household opens as any
  * page does offline, one in another household is “Not available offline”, as switching clears the
- * cache (ADR 0014). One of the administration belongs to no household and leads nowhere yet: it is
- * marked as read, and S18 stays.
+ * cache (ADR 0014). One of the administration belongs to no household: it opens the profile (S15),
+ * where password, second factor and devices are; an event this app does not know leads nowhere.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationLink {
@@ -104,7 +107,7 @@ export class NotificationLink {
     const { id, householdId } = notification;
     const elsewhere = householdId !== this.households.activeId();
     if (!this.online()) {
-      if (householdId === null) return;
+      if (householdId === null) return this.navigateAccount(notification);
       if (!elsewhere) return this.navigate(notification);
       this.warn('offline.notAvailable.title');
       return;
@@ -119,12 +122,18 @@ export class NotificationLink {
       if (error instanceof SessionOverError) return;
       // Not marked as read; the way to the target still works, and the row stays “New”.
     }
-    if (householdId === null) return;
+    if (householdId === null) return this.navigateAccount(notification);
     if (elsewhere) {
       await this.actions.switchTo(householdId);
       if (this.households.activeId() !== householdId) return;
     }
     await this.navigate(notification);
+  }
+
+  private async navigateAccount({ kind, params }: NotificationInfo): Promise<void> {
+    if (kind === 'admin' && ABOUT_ACCESS.has(params.event)) {
+      await this.router.navigateByUrl('/profile');
+    }
   }
 
   private async navigate({ id, target }: NotificationInfo): Promise<void> {

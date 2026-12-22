@@ -24,7 +24,7 @@ Whoever knows the password of an account **without** a second factor can be the 
 
 With a recovery code, they need no help: it works instead of the six digits at sign-in and when they replace the authenticator. Each code works once.
 
-Without recovery codes, the administrator can remove the second factor in FinTrack, with their own password (and code). The person is told about it in the app and, with SMTP, by mail. Together with a reset link this would let the administrator sign in as that person; FinTrack cannot prevent that, but it records both ([ADR 0030](../../adr/0030-instance-administration.md#the-limit-of-the-role)).
+Without recovery codes, the administrator can remove the second factor in FinTrack: “Administration” → “Users” → the person → “Reset second factor”, with their own password (and code). The person is told about it in the app and, with SMTP, by mail. Together with a reset link this would let the administrator sign in as that person; FinTrack cannot prevent that, but it records both ([ADR 0030](../../adr/0030-instance-administration.md#the-limit-of-the-role)).
 
 From the server, for example if the administrator lost the own phone:
 

@@ -136,6 +136,19 @@ export const routes: Routes = [
           import('./features/household/household-page').then((m) => m.HouseholdPage),
       },
       {
+        path: 'admin',
+        canDeactivate: [mayLeaveGuard],
+        loadComponent: () => import('./features/admin/admin-page').then((m) => m.AdminPage),
+      },
+      {
+        path: 'admin/users',
+        loadComponent: () => import('./features/admin/users-page').then((m) => m.UsersPage),
+      },
+      {
+        path: 'admin/users/:userId',
+        loadComponent: () => import('./features/admin/user-page').then((m) => m.UserPage),
+      },
+      {
         path: 'notifications',
         loadComponent: () =>
           import('./features/notifications/notifications-page').then((m) => m.NotificationsPage),

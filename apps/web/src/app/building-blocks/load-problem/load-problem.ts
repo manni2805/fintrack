@@ -41,7 +41,7 @@ import { PageFocus } from '../page-focus/page-focus';
         </pn-empty-state>
       } @else if (notAvailable()) {
         <pn-empty-state icon="wifi-off" [title]="t('offline.notAvailable.title')">
-          {{ t(entries() ? 'offline.notAvailable.entries' : 'offline.notAvailable.body') }}
+          {{ t(offlineReason()) }}
           @if (!noBack()) {
             <button pnButton pnAction variant="tinted" type="button" (click)="back.emit()">
               {{ t('common.back') }}
@@ -62,11 +62,18 @@ export class LoadProblem {
   readonly noBack = input(false, { transform: booleanAttribute });
   /** Entries of a list are missing, not the page. */
   readonly entries = input(false, { transform: booleanAttribute });
+  /** Why the page cannot be read offline, if it never can: a key instead of “not opened yet”. */
+  readonly offlineText = input<string>();
   readonly retry = output();
   readonly back = output();
 
   private readonly online = inject(Connectivity).online;
   protected readonly notAvailable = computed(() => isUnanswered(this.error()) && !this.online());
+  protected readonly offlineReason = computed(
+    () =>
+      this.offlineText() ??
+      (this.entries() ? 'offline.notAvailable.entries' : 'offline.notAvailable.body'),
+  );
   protected readonly message = computed(() => errorMessage(this.error()));
   protected readonly again = (): void => this.retry.emit();
 
