@@ -1,20 +1,20 @@
 import request from 'supertest';
-import { DataSource } from 'typeorm';
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { GatewayCheck } from '../../src/admin/status/container-gateways.js';
 import type { DatabaseConfig } from '../../src/config/app-config.js';
 import { describeAdminAccess } from './admin-access-tests.js';
 import { AdminTestApp } from './admin-support.js';
 import { withSession } from './support.js';
+import { onServer, runName } from './test-databases.js';
 
 const PATH = '/api/admin/status';
 const CLIENT = '203.0.113.7';
 
 /** Made up, and each begins with four characters that nothing else in an answer has. */
 const SECRETS = {
-  databaseUser: 'Quitte-db-user',
+  databaseUser: runName('Quitte-db-user', inject('runId')),
   databasePassword: 'Zwiebel-db-password',
-  databaseName: 'Fenchel-db-name',
+  databaseName: runName('Fenchel-db-name', inject('runId')),
   pepper: 'Wirsing-pepper-0123456789abcdef-0123',
   previousPepper: 'Mangold-pepper-0123456789abcdef-0123',
   smtpUser: 'Pastinake-smtp-user@example.org',
@@ -24,25 +24,14 @@ const SECRETS = {
 /** A database whose name, user and password can be recognised in an answer. */
 async function tellingDatabase(): Promise<DatabaseConfig> {
   const server = inject('postgres');
-  const postgres = new DataSource({
-    type: 'postgres',
-    host: server.host,
-    port: server.port,
-    username: server.user,
-    password: server.password,
-    database: 'postgres',
-  });
-  await postgres.initialize();
-  try {
+  await onServer(server, async (postgres) => {
     await postgres.query(
       `CREATE ROLE "${SECRETS.databaseUser}" LOGIN PASSWORD '${SECRETS.databasePassword}'`,
     );
     await postgres.query(
       `CREATE DATABASE "${SECRETS.databaseName}" OWNER "${SECRETS.databaseUser}"`,
     );
-  } finally {
-    await postgres.destroy();
-  }
+  });
   return {
     host: server.host,
     port: server.port,
