@@ -901,7 +901,12 @@
       "EXEMPTION_BANK_TAKEN": "Bei dieser Bank gibt es für dieses Jahr schon einen Auftrag.",
       "EXEMPTION_ORDER_EXCEEDED": "Die Nutzung darf höchstens {orderCents} erreichen. Schon genutzt: {usedCents}.",
       "EXEMPTION_ORDER_BELOW_USAGE": "Der Auftrag kann nicht unter die Nutzung von {usedCents} sinken.",
-      "EXEMPTION_ORDER_HAS_USAGES": "Dieser Auftrag hat Nutzungen. Lösche sie zuerst."
+      "EXEMPTION_ORDER_HAS_USAGES": "Dieser Auftrag hat Nutzungen. Lösche sie zuerst.",
+      "IMAGE_TOO_LARGE": "Das Bild ist zu groß. Wähle eins mit höchstens {maxMegabytes} MB.",
+      "IMAGE_TYPE_UNSUPPORTED": "Dieses Bild passt nicht. Wähle ein PNG, JPEG oder WebP ohne Animation.",
+      "IMAGE_DIMENSIONS_TOO_LARGE": "Das Bild hat zu viele Pixel. Möglich sind höchstens {maxSide} in Breite und Höhe.",
+      "IMAGE_UNREADABLE": "Das Bild ist beschädigt. Wähle ein anderes.",
+      "IMAGE_BUSY": "Gerade wird schon ein anderes Bild verarbeitet. Versuche es gleich noch einmal."
     },
     "field": {
       "IS_NOT_EMPTY": "Fülle dieses Feld aus.",

@@ -52,6 +52,11 @@ describe('ErrorCode', () => {
       'EXEMPTION_ORDER_EXCEEDED',
       'EXEMPTION_ORDER_BELOW_USAGE',
       'EXEMPTION_ORDER_HAS_USAGES',
+      'IMAGE_TOO_LARGE',
+      'IMAGE_TYPE_UNSUPPORTED',
+      'IMAGE_DIMENSIONS_TOO_LARGE',
+      'IMAGE_UNREADABLE',
+      'IMAGE_BUSY',
     ]);
   });
 
