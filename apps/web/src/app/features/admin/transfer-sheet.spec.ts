@@ -521,6 +521,102 @@ describe('B38 transfer administrator role', () => {
     });
   });
 
+  describe('refused after the sheet was closed', () => {
+    /** Sends the transfer to Mia and closes the sheet while it is on its way. */
+    async function leave() {
+      const page = await openProof();
+      await page.send();
+      close();
+      await page.refresh();
+      await isClosed();
+      return page;
+    }
+
+    /** As `leave()`, and then chooses Leo. */
+    async function leaveForLeo() {
+      const page = await leave();
+      await page.openSheet();
+      http().expectOne(USERS_URL).flush([SELF, MIA, LEO]);
+      await page.refresh();
+      choose('Leo Fuchs');
+      await page.refresh();
+      typeInto(sheet(), 'currentPassword', PASSWORD);
+      return page;
+    }
+
+    const expectStillLeo = () => {
+      expect(textOf(sheet())).toContain('Leo Fuchs becomes administrator immediately');
+      expect(input('currentPassword')?.value).toBe(PASSWORD);
+      expect(banner()).toBe('');
+    };
+
+    it('says why it failed', async () => {
+      const { refresh, toast } = await leave();
+      failWith(TRANSFER_URL, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(toast).toHaveBeenCalledExactlyOnceWith('Not saved: Something went wrong. Try again.', {
+        tone: 'danger',
+      });
+    });
+
+    it('names what was wrong at a field', async () => {
+      const { refresh, toast } = await leave();
+      failWith(TRANSFER_URL, 400, ErrorCode.VALIDATION_FAILED, {
+        errors: { currentPassword: field('CURRENT_PASSWORD_INCORRECT') },
+      });
+      await refresh();
+      expect(toast).toHaveBeenCalledExactlyOnceWith(
+        'Not saved: The current password is incorrect.',
+        { tone: 'danger' },
+      );
+    });
+
+    it('says what is known after a lost answer', async () => {
+      const { refresh, toast } = await leave();
+      http().expectOne(TRANSFER_URL).error(new ProgressEvent('error'));
+      await refresh();
+      http().expectOne(ME).flush(adminMe());
+      await refresh();
+      expect(toast).toHaveBeenCalledExactlyOnceWith(
+        'No answer from FinTrack. The role isn’t transferred yet. Try again.',
+        { tone: 'danger' },
+      );
+    });
+
+    it('says it also when the page has been left', async () => {
+      const { refresh, toast } = await leave();
+      await TestBed.inject(Router).navigateByUrl('/more');
+      await refresh();
+      failWith(TRANSFER_URL, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(toast).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays at the person chosen meanwhile if the first one cannot get the role', async () => {
+      const { refresh, toast } = await leaveForLeo();
+      failWith(TRANSFER_URL, 409, ErrorCode.TRANSFER_TARGET_INVALID);
+      await refresh();
+      expectStillLeo();
+      expect(toast).toHaveBeenCalledExactlyOnceWith(
+        'Mia Kraus: This person can’t become the administrator. Choose somebody else.',
+        { tone: 'danger' },
+      );
+    });
+
+    it('stays there also if the second factor is off, and the page reads it again', async () => {
+      const { refresh, toast } = await leaveForLeo();
+      failWith(TRANSFER_URL, 409, ErrorCode.MFA_NOT_ENABLED);
+      await refresh();
+      http().expectOne(MFA).flush(MFA_OFF);
+      http().expectOne(OVERVIEW_URL).flush(adminOverview());
+      await refresh();
+      expectStillLeo();
+      expect(toast).toHaveBeenCalledExactlyOnceWith('Not saved: No second factor is set up.', {
+        tone: 'danger',
+      });
+    });
+  });
+
   describe('D02 while sending', () => {
     it('waits for a new decision', async () => {
       const { refresh, send, toast } = await openProof();
