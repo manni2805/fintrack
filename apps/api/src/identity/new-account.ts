@@ -10,7 +10,6 @@ export interface NewAccount {
   email: string;
   password: StoredPassword;
   language: Language;
-  isInstanceAdmin: boolean;
 }
 
 export interface CreatedAccount {
@@ -34,17 +33,9 @@ export async function insertAccount(
   const householdId = uuidv7(now);
   await manager.query(
     `INSERT INTO app_user (id, name, email, password_hash, password_pepper_id, password_changed_at,
-                           is_instance_admin, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $6)`,
-    [
-      userId,
-      account.name,
-      account.email,
-      account.password.hash,
-      account.password.pepperId,
-      now,
-      account.isInstanceAdmin,
-    ],
+                           created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $6)`,
+    [userId, account.name, account.email, account.password.hash, account.password.pepperId, now],
   );
   await manager.query(
     `INSERT INTO household (id, name, is_private, created_by, created_at)

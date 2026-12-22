@@ -51,7 +51,7 @@ The permission matrix is in [ADR 0011](../adr/0011-household-permissions-and-iso
 | manager        | E2: the managing user, i.e. the admin of the owning private household; never through another household             |
 | reader         | E2: the manager, or a member of a household the holder is shared into while it has `share_exemption` on; read-only |
 | admin          | household admin                                                                                                    |
-| instance admin | `app_user.is_instance_admin`                                                                                       |
+| instance admin | the one administrator, `instance_settings.admin_user_id` ([ADR 0030](../adr/0030-instance-administration.md))      |
 
 Every endpoint has a test for access from another household (404, writes change nothing). E2 has additional cross-household tests, see [tax exemption](#tax-exemption-e2).
 
@@ -144,7 +144,7 @@ The registration mode and `household_invite_signup` are changed in the admin scr
 `POST /api/auth/account/deletion` cannot be undone. It is not a `DELETE`, because it needs a body and a body on `DELETE` has no defined meaning.
 
 - `currentPassword` is always needed, `code` (authenticator or recovery code) only with a second factor; without one it is ignored. A missing code that is needed is the field error `IS_STRING`. The code is checked only when the password is right, as for `POST /api/me/mfa/turn-off`: `currentPassword: CURRENT_PASSWORD_INCORRECT`, then `code: MFA_CODE_INVALID`. An account without a password cannot be deleted this way, as it cannot change its password.
-- The only instance admin gets `409 LAST_INSTANCE_ADMIN`, whatever the password. This answer and the one for a missing code do not count as an attempt. The role cannot be passed on yet.
+- The administrator gets `409 LAST_INSTANCE_ADMIN`, whatever the password, and has to pass the role on first. This answer and the one for a missing code do not count as an attempt.
 - The private household goes with everything in it. In a shared household the membership ends as by leaving; if the only admin goes, the longest-standing other member becomes admin (`joinedAt`, then the user id; `canEdit` stays), and the household goes with its last member. Records there stay without a name.
 - All sessions, pending sign-ins, reset links, the second factor and the preferences go. The address can sign up again, as a new user.
 - `401 UNAUTHENTICATED` with nothing deleted if the session ended or the password changed elsewhere while the request waited. What remains in the database: [data model](data-model.md#account-deletion).

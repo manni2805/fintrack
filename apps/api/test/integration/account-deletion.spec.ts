@@ -21,6 +21,7 @@ import {
   createTestApp,
   createTestDatabase,
   fetchCsrf,
+  makeAdministrator,
   seedHousehold,
   seedUser,
   sessionCookieOf,
@@ -39,6 +40,7 @@ describe(`POST ${PATH} (B26)`, () => {
   let app: NestExpressApplication;
   let server: App;
   let dataSource: DataSource;
+  let admin: SeededUser;
   let user: SeededUser;
   let session: BrowserSession;
 
@@ -51,10 +53,8 @@ describe(`POST ${PATH} (B26)`, () => {
     server = app.getHttpServer() as App;
     dataSource = app.get(DataSource);
     // The instance is set up and has its admin.
-    const admin = await seedUser(app, { email: 'admin@example.org' });
-    await dataSource.query('UPDATE app_user SET is_instance_admin = true WHERE id = $1', [
-      admin.id,
-    ]);
+    admin = await seedUser(app, { email: 'admin@example.org' });
+    await makeAdministrator(dataSource, admin.id);
   });
 
   beforeEach(async () => {
@@ -181,8 +181,8 @@ describe(`POST ${PATH} (B26)`, () => {
       expect((await remove({ currentPassword: user.password, code: '123456' })).status).toBe(204);
     });
 
-    it('keeps the last instance admin, before it counts an attempt', async () => {
-      await dataSource.query('UPDATE app_user SET is_instance_admin = (id = $1)', [user.id]);
+    it('keeps the administrator, before it counts an attempt', async () => {
+      await makeAdministrator(dataSource, user.id);
       for (let attempt = 0; attempt < 6; attempt += 1) {
         const response = await remove({ currentPassword: WRONG });
         expect(response.status).toBe(409);
@@ -193,9 +193,7 @@ describe(`POST ${PATH} (B26)`, () => {
       const config = await request(server).get('/api/config');
       expect(config.body).toMatchObject({ setupRequired: false });
       // Back to the admin of the other tests.
-      await dataSource.query(
-        `UPDATE app_user SET is_instance_admin = (email = 'admin@example.org')`,
-      );
+      await makeAdministrator(dataSource, admin.id);
     });
   });
 

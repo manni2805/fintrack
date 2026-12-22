@@ -32,9 +32,6 @@ export class AppUser {
   @Column('timestamptz', { nullable: true })
   passwordChangedAt!: Date | null;
 
-  @Column('boolean', { default: false })
-  isInstanceAdmin!: boolean;
-
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 }

@@ -2509,7 +2509,7 @@
             }
           },
           "409": {
-            "description": "LAST_INSTANCE_ADMIN: the only instance admin cannot delete the account.",
+            "description": "LAST_INSTANCE_ADMIN: the administrator has to pass the role on first.",
             "content": {
               "application/problem+json": {
                 "schema": {

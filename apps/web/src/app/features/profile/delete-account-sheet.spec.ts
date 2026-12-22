@@ -181,13 +181,13 @@ describe('B26 delete account', () => {
     expect(input('code')).not.toBeNull();
   });
 
-  it('tells the only instance admin why it is not possible', async () => {
+  it('tells the administrator why it is not possible', async () => {
     const { send, refresh } = await openSheet();
     await send();
     failWith(URL, 409, ErrorCode.LAST_INSTANCE_ADMIN);
     await refresh();
     expect(textOf(sheet().querySelector('.pn-banner-danger'))).toBe(
-      'You’re the only administrator of this FinTrack, so your user account can’t be deleted.',
+      'You’re the administrator of this FinTrack. Transfer the role to another person first.',
     );
     expect(button(sheet(), 'Delete user account')?.disabled).toBe(false);
   });

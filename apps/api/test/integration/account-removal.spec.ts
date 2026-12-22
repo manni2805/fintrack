@@ -18,6 +18,7 @@ import {
   createAppInvitation,
   createTestApp,
   createTestDatabase,
+  makeAdministrator,
   publicTables,
   seedAccount,
   seedBooking,
@@ -73,10 +74,6 @@ describe('removing an account', () => {
         [householdId],
       )) as { user_id: string; role: string }[]
     ).map((row) => [row.user_id, row.role]);
-  const makeInstanceAdmin = (...users: SeededUser[]) =>
-    dataSource.query('UPDATE app_user SET is_instance_admin = (id = ANY($1))', [
-      users.map(({ id }) => id),
-    ]);
   const invite = async (householdId: string, by: SeededUser) =>
     (await app.get(HouseholdInvitationsService).create(householdId, by.id, { canEdit: true }))
       .token;
@@ -278,7 +275,10 @@ describe('removing an account', () => {
     )) as { column: string; rule: string }[];
     expect(rules.map(({ column }) => column)).toContain('household_member.user_id');
     // c = ON DELETE CASCADE, n = ON DELETE SET NULL
-    expect(rules.filter(({ rule }) => rule !== 'c' && rule !== 'n')).toEqual([]);
+    // Only the administrator cannot be deleted (a = no action, ADR 0030).
+    expect(rules.filter(({ rule }) => rule !== 'c' && rule !== 'n')).toEqual([
+      { column: 'instance_settings.admin_user_id', rule: 'a' },
+    ]);
 
     // A column that is named like a reference to a user has that foreign key.
     const named = (await dataSource.query(
@@ -321,26 +321,28 @@ describe('removing an account', () => {
     await expect(remove()).rejects.toMatchObject({ code: ErrorCode.UNAUTHENTICATED });
   });
 
-  describe('the instance admins', () => {
-    const lastAdmin = { code: ErrorCode.LAST_INSTANCE_ADMIN };
+  describe('the administrator', () => {
+    const isAdministrator = { code: ErrorCode.LAST_INSTANCE_ADMIN };
 
-    it('keeps the last one', async () => {
-      await makeInstanceAdmin(user);
-      await expect(remove()).rejects.toMatchObject(lastAdmin);
+    it('stays, everybody else can go', async () => {
+      await makeAdministrator(dataSource, user.id);
+      await expect(remove()).rejects.toMatchObject(isAdministrator);
       expect(await exists('app_user', user.id)).toBe(true);
       expect(await exists('household', user.householdId)).toBe(true);
       expect(await remove(other)).toBeNull();
     });
 
-    it('lets only one of two go who delete their accounts at the same time', async () => {
-      await makeInstanceAdmin(user, other);
+    it('is asked for again under the lock: the role may have moved meanwhile', async () => {
+      await makeAdministrator(dataSource, user.id);
       const results = await whileLocked(
         dataSource,
         SETTINGS_LOCK,
-        [user, other].map((admin) => () => remove(admin).catch((error: unknown) => error)),
+        [user, other].map((who) => () => remove(who).catch((error: unknown) => error)),
+        (runner) => runner.query('UPDATE instance_settings SET admin_user_id = $1', [other.id]),
       );
-      expect(results.filter((result) => result === null)).toHaveLength(1);
-      expect(results.find((result) => result !== null)).toMatchObject(lastAdmin);
+      expect(results).toEqual([null, expect.objectContaining(isAdministrator)]);
+      expect(await exists('app_user', user.id)).toBe(false);
+      expect(await exists('app_user', other.id)).toBe(true);
     });
   });
 

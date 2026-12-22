@@ -34,7 +34,7 @@ Primary action: “Delete user account” (`variant="destructive"`, `lg block`; 
   - No answer again: “No answer from FinTrack. Your user account may already be deleted. Check your connection and try again.”
   - Until the API has answered a deletion, every further try asks for the session first, and a missing one leads to A03 instead of D02.
 
-- The only instance admin cannot delete the account (`409 LAST_INSTANCE_ADMIN`); the role cannot be passed on yet.
+- The administrator cannot delete the account (`409 LAST_INSTANCE_ADMIN`) before the role has gone to somebody else ([ADR 0030](../../adr/0030-instance-administration.md)): “You’re the administrator of this FinTrack. Transfer the role to another person first.”
 - The same address can sign up again as a new user.
 
 ## Data
@@ -42,7 +42,7 @@ Primary action: “Delete user account” (`variant="destructive"`, `lg block`; 
 - `POST /api/auth/account/deletion` with `{ currentPassword, code? }` → `204` ([API reference](../api.md#deleting-the-account)). Field errors `currentPassword: CURRENT_PASSWORD_INCORRECT` and, once the password is right, `code: MFA_CODE_INVALID`; `429` with the limits of the password change.
 - `GET /api/me/mfa` says whether a code is needed. S15 has read it, the sheet reads it again; if it is still wrong, the API asks for the code (`code: IS_STRING`, not counted as an attempt) and the field appears.
 - `GET /api/households` has the member counts for the names. Whether somebody else is a manager it does not say, so that line of the list stays general. Without an answer the list has no names.
-- Whether the instance admin is the only one the app does not know (`user.isInstanceAdmin` in `GET /api/auth/me` only says that it is one), so it does not guess: the `409` explains it in the sheet.
+- The app does not look at `user.isInstanceAdmin` before: the role may have moved since. The `409` explains it in the sheet.
 
 ## Implementation status
 

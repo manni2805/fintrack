@@ -54,8 +54,8 @@ export const ErrorCode = Object.freeze({
    */
   LAST_ADMIN: 'LAST_ADMIN',
   /**
-   * The only instance admin cannot delete the account: nobody could look after the instance any more
-   * (B26). There is no way yet to pass the role on.
+   * The administrator of the instance cannot delete the account before passing the role on: nobody
+   * could look after the instance any more (B26, ADR 0030).
    */
   LAST_INSTANCE_ADMIN: 'LAST_INSTANCE_ADMIN',
   /** Accepting a household invitation as someone who is already a member; the invitation stays usable. */

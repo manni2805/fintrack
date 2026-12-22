@@ -14,7 +14,7 @@ import { lockUserWithPassword } from '../auth/sign-in/lock-user.js';
 import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
 import { fieldErrorCode } from '../http/validation.js';
-import { AccountRemoval, lastInstanceAdmin } from './account-removal.service.js';
+import { AccountRemoval, stillAdministrator } from './account-removal.service.js';
 import type { AccountDeletionRequestDto } from './dto/account-deletion-request.dto.js';
 
 /** The second factor is on and the request has no code: what the DTO of `turn-off` answers. */
@@ -43,8 +43,8 @@ export class AccountDeletionService {
   ) {}
 
   /**
-   * The order is the one of turning the second factor off: what can never succeed first (the only
-   * instance admin, a missing code), without counting an attempt; then the password; only with the
+   * The order is the one of turning the second factor off: what can never succeed first (the
+   * administrator, a missing code), without counting an attempt; then the password; only with the
    * right one the code. The checks are repeated under the locks of the deletion, because the
    * password takes a while and the locks may have to be waited for.
    */
@@ -55,7 +55,7 @@ export class AccountDeletionService {
   ): Promise<void> {
     const { userId } = session;
     const ip = clientAddress(request);
-    if (await this.removal.isLastInstanceAdmin(userId)) throw lastInstanceAdmin();
+    if (await this.removal.isAdministrator(userId)) throw stillAdministrator();
     const needsCode = (await this.factors.status(userId)) !== null;
     if (needsCode && dto.code === undefined) throw codeMissing();
 

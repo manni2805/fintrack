@@ -11,6 +11,7 @@ import {
 import { ApiException } from '../http/api-exception.js';
 import { clientAddress } from '../http/client-address.js';
 import { AppUser, storedPasswordOf } from '../identity/app-user.entity.js';
+import { isAdministrator } from '../instance/administrator.js';
 import type { LoginRequestDto } from './dto/login-request.dto.js';
 import type { MeHouseholdDto, MeResponseDto } from './dto/me-response.dto.js';
 import { PasswordHasher, type VerifyResult } from './password/password-hasher.js';
@@ -137,7 +138,7 @@ export class AuthService {
   /** The signed-in user with preferences and households; only the user's own data. */
   async me(userId: string): Promise<MeResponseDto> {
     const [user] = (await this.dataSource.query(
-      `SELECT u.id, u.name, u.email, u.is_instance_admin,
+      `SELECT u.id, u.name, u.email,
               p.theme, p.accent, p.palette, p.language_code, p.active_household_id
          FROM app_user u
          LEFT JOIN user_preferences p ON p.user_id = u.id
@@ -173,7 +174,7 @@ export class AuthService {
         id: user.id,
         name: user.name,
         email: user.email,
-        isInstanceAdmin: user.is_instance_admin,
+        isInstanceAdmin: await isAdministrator(userId, this.dataSource.manager),
       },
       preferences: {
         theme: user.theme ?? 'system',
@@ -200,7 +201,6 @@ interface MeRow {
   id: string;
   name: string;
   email: string;
-  is_instance_admin: boolean;
   theme: MeResponseDto['preferences']['theme'] | null;
   accent: MeResponseDto['preferences']['accent'] | null;
   palette: MeResponseDto['preferences']['palette'] | null;

@@ -943,7 +943,7 @@
       "EMAIL_TAKEN": "Für diese E-Mail gibt es bereits ein Konto.",
       "RESET_TOKEN_INVALID": "Dieser Link ist nicht mehr gültig.",
       "LAST_ADMIN": "Mach zuerst eine andere Person zum Verwalter.",
-      "LAST_INSTANCE_ADMIN": "Du bist der einzige Administrator dieses FinTrack. Dein Benutzerkonto kann deshalb nicht gelöscht werden.",
+      "LAST_INSTANCE_ADMIN": "Du bist der Administrator dieses FinTrack. Übertrage die Rolle zuerst an eine andere Person.",
       "ALREADY_MEMBER": "Du bist bereits Mitglied in diesem Haushalt.",
       "MAIL_DELIVERY_FAILED": "Die E-Mail konnte nicht gesendet werden. Es wurde nichts geändert – versuche es später noch einmal oder lade per Link ein.",
       "MFA_SIGN_IN_EXPIRED": "Die Anmeldung ist abgelaufen. Melde dich noch einmal an.",

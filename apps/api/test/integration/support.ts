@@ -275,6 +275,15 @@ export async function seedUser(
   return { id, householdId, email: options.email, password };
 }
 
+/** Makes a user the administrator of an instance that is set up, without a transfer (ADR 0030). */
+export async function makeAdministrator(dataSource: DataSource, userId: string): Promise<void> {
+  await dataSource.query(
+    `UPDATE instance_settings
+        SET admin_user_id = $1, setup_completed_at = COALESCE(setup_completed_at, now())`,
+    [userId],
+  );
+}
+
 /**
  * An app invitation created like the CLI creates it (7 days, optionally bound to `email`); returns
  * its id and the token of its link.
