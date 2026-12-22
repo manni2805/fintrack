@@ -19,9 +19,11 @@ export { APP_INVITATION_NOTE_MAX_LENGTH } from './admin.js';
 export type {
   AdminInvitation,
   AdminInvitationCreateRequest,
+  AdminMailServer,
   AdminPasswordLink,
   AdminRegistration,
   AdminRegistrationUpdateRequest,
+  AdminStatus,
   AdminUserInfo,
   AdminUserSummary,
   CreatedAdminInvitation,

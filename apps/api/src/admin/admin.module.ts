@@ -11,6 +11,9 @@ import { AdminInvitationsController } from './invitations/admin-invitations.cont
 import { AdminInvitationsService } from './invitations/admin-invitations.service.js';
 import { AdminRegistrationController } from './registration/admin-registration.controller.js';
 import { AdminRegistrationService } from './registration/admin-registration.service.js';
+import { AdminStatusController } from './status/admin-status.controller.js';
+import { AdminStatusService } from './status/admin-status.service.js';
+import { GatewayCheck } from './status/container-gateways.js';
 import { AdminNotices } from './users/admin-notices.service.js';
 import { AdminUserAccessService } from './users/admin-user-access.service.js';
 import { AdminUserCredentialsService } from './users/admin-user-credentials.service.js';
@@ -31,10 +34,17 @@ import { AdminUsersService } from './users/admin-users.service.js';
     MailModule,
     NotificationsModule,
   ],
-  controllers: [AdminRegistrationController, AdminInvitationsController, AdminUsersController],
+  controllers: [
+    AdminRegistrationController,
+    AdminInvitationsController,
+    AdminStatusController,
+    AdminUsersController,
+  ],
   providers: [
     AdminRegistrationService,
     AdminInvitationsService,
+    AdminStatusService,
+    GatewayCheck,
     AdminUsersService,
     AdminUserAccessService,
     AdminUserCredentialsService,

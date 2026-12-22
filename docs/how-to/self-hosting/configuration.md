@@ -43,6 +43,8 @@ Only list your proxy: anything in `TRUSTED_PROXIES` can choose the client addres
 
 If your proxy is behind another proxy (e.g. a CDN), list both; `web` takes the rightmost address that is not trusted.
 
+**Check it.** The administrator can see the address FinTrack has for them; the page for it follows, the API has it already (`GET /api/admin/status`, `clientAddress`). It has to be the address of your own device, not the one of the proxy. `clientAddressIsGateway: true` means that every request comes from the gateway of the `frontend` network: the proxy on the same host is missing in `TRUSTED_PROXIES`. A missing proxy on another machine is not recognised, so compare the address. If you open FinTrack on the server itself, past the proxy, the warning is a false alarm.
+
 **Rate limits.** Per client address, sign-in allows 20 attempts and setup 10 attempts per 15 minutes, and 30 new browser sessions may start per 15 minutes; per account and address, sign-in slows down after 5 attempts in a minute and 10 in 15 minutes, and an account accepts at most 100 attempts an hour from all addresses together (all limits: [API reference](../../reference/api.md#rate-limits)). A refused request tells the browser how long to wait; nothing needs to be unlocked by hand, and attempts from one address never block a user at another. If `TRUSTED_PROXIES` is wrong, all users share the proxy's address and therefore these limits.
 
 ## Registration

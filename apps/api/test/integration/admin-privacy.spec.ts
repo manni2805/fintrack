@@ -41,6 +41,17 @@ const USER_FIELDS = [
 const ALLOWED_FIELDS: Readonly<Record<string, readonly string[]>> = {
   'GET /api/admin/invitations': ['id', 'note', 'email', 'createdAt', 'expiresAt'],
   'GET /api/admin/registration': ['registrationMode', 'householdInviteSignup'],
+  'GET /api/admin/status': [
+    'localMfa',
+    'mail',
+    'server',
+    'sender',
+    'appUrl',
+    'clientAddress',
+    'clientAddressIsGateway',
+    'databaseSizeBytes',
+    'lastRatesRunAt',
+  ],
   'GET /api/admin/users': USER_FIELDS,
   'GET /api/admin/users/:userId': [
     ...USER_FIELDS,
@@ -55,6 +66,7 @@ const INVITED = 'invited@example.org';
 const CONTENT: Readonly<Record<string, string>> = {
   'GET /api/admin/invitations': INVITED,
   'GET /api/admin/registration': 'registrationMode',
+  'GET /api/admin/status': 'databaseSizeBytes',
 };
 
 /** What the person has in FinTrack; none of it may be in an answer. */

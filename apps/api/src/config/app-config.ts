@@ -262,6 +262,10 @@ export function isMailbox(value: string): boolean {
   return (name === '' || DISPLAY_NAME.test(name)) && ADDRESS.test(address);
 }
 
+/** The address of a sender that `isMailbox` accepts, without the name in front of it. */
+export const mailboxAddress = (mailbox: string): string =>
+  /<([^<>]*)>$/.exec(mailbox)?.[1] ?? mailbox;
+
 function readSmtp(reader: Reader): SmtpConfig | null {
   const host = reader.optional('SMTP_HOST');
   const port = reader.port('SMTP_PORT', 587);
