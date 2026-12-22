@@ -1,7 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type {
+  BankKey,
   ExemptionAllowanceInfo,
+  ExemptionBanksResponse,
+  ExemptionOrderCreateRequest,
+  ExemptionOrderInfo,
+  ExemptionOrderUpdateRequest,
   ExemptionYearCreateRequest,
   ExemptionYearDetail,
   ExemptionYearInfo,
@@ -194,6 +199,45 @@ export class ExemptionService {
     this.writes++;
     this.keep(year);
     return year;
+  }
+
+  /** B12. The same body can be sent again after a lost answer (ADR 0017). */
+  addOrder(yearId: string, body: ExemptionOrderCreateRequest): Promise<ExemptionOrderInfo> {
+    const url = `/api/exemption-years/${yearId}/orders`;
+    return this.changeOrder(yearId, this.http.post<ExemptionOrderInfo>(url, body));
+  }
+
+  /** B12 in edit mode: only the fields to change. */
+  updateOrder(
+    { id, exemptionYearId }: ExemptionOrderInfo,
+    body: ExemptionOrderUpdateRequest,
+  ): Promise<ExemptionOrderInfo> {
+    const url = `/api/exemption-orders/${id}`;
+    return this.changeOrder(exemptionYearId, this.http.patch<ExemptionOrderInfo>(url, body));
+  }
+
+  /** Deletes an order for good; `409 EXEMPTION_ORDER_HAS_USAGES` while it has usages. */
+  async removeOrder({ id, exemptionYearId }: ExemptionOrderInfo): Promise<void> {
+    const url = `/api/exemption-orders/${id}`;
+    await this.changeOrder(exemptionYearId, this.http.delete<null>(url));
+  }
+
+  /** The sums of the year come from the API, so it is read after the change; that may fail alone. */
+  private async changeOrder<T>(yearId: string, request: Observable<T>): Promise<T> {
+    const answer = await this.households.send(request);
+    this.writes++;
+    await this.loadYear(yearId);
+    return answer;
+  }
+
+  /** The banks of the accounts the user can see, for B12; none if they cannot be read. */
+  async ownBanks(householdId: string): Promise<readonly BankKey[]> {
+    const url = `/api/households/${householdId}/exemption-banks`;
+    try {
+      return (await this.households.send(this.http.get<ExemptionBanksResponse>(url))).bankKeys;
+    } catch {
+      return [];
+    }
   }
 
   /** Reads the allowances, which are the same for everybody; without them only a text is shorter. */

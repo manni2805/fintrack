@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ErrorCode, type ExemptionYearInfo } from '@fintrack/shared';
+import { ErrorCode, type ExemptionOrderInfo, type ExemptionYearInfo } from '@fintrack/shared';
 import {
   ALLOWANCES,
   ALLOWANCES_URL,
@@ -269,6 +269,88 @@ describe('ExemptionService', () => {
       await reading;
       expect(exemption.year(YEAR.id)).toEqual(joint);
     });
+  });
+
+  describe('writing orders', () => {
+    const [ing] = YEAR.orders as [ExemptionOrderInfo];
+    const added = orderInfo({ bankKey: 'dkb', amountCents: 10_000 });
+    const one = (id: string) => `/api/exemption-orders/${id}`;
+    /** The API answers the order; the year with its new sums is read after it. */
+    const answerYear = async (orders: ExemptionOrderInfo[]) => {
+      await settle();
+      http()
+        .expectOne(yearUrl(YEAR.id))
+        .flush(withOrders(yearInfo(2026), orders));
+    };
+    const expectOrders = (exemption: ExemptionService, orders: ExemptionOrderInfo[]) => {
+      const year = withOrders(yearInfo(2026), orders);
+      expect(exemption.year(YEAR.id)).toEqual(year);
+      expect(exemption.years()).toEqual([summaryOf(year)]);
+    };
+
+    it('adds one', async () => {
+      const exemption = await loaded();
+      const body = { id: added.id, bankKey: 'dkb' as const, bankName: null, amountCents: 10_000 };
+      const adding = exemption.addOrder(YEAR.id, body);
+      await answerCsrf();
+      const request = http().expectOne({ method: 'POST', url: `${yearUrl(YEAR.id)}/orders` });
+      expect(request.request.body).toEqual(body);
+      request.flush(added);
+      await answerYear([ing, added]);
+      expect(await adding).toEqual(added);
+      expectOrders(exemption, [ing, added]);
+    });
+
+    it('changes one', async () => {
+      const exemption = await loaded();
+      const changing = exemption.updateOrder(ing, { amountCents: 60_000 });
+      await answerCsrf();
+      const request = http().expectOne({ method: 'PATCH', url: one(ing.id) });
+      expect(request.request.body).toEqual({ amountCents: 60_000 });
+      const changed = { ...ing, amountCents: 60_000 };
+      request.flush(changed);
+      await answerYear([changed]);
+      await changing;
+      expectOrders(exemption, [changed]);
+    });
+
+    it('deletes one', async () => {
+      const exemption = await loaded();
+      const deleting = exemption.removeOrder(ing);
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'DELETE', url: one(ing.id) })
+        .flush(null);
+      await answerYear([]);
+      await deleting;
+      expectOrders(exemption, []);
+    });
+
+    it('is done also when the year cannot be read after it, which is kept as an error', async () => {
+      const exemption = await loaded();
+      const deleting = exemption.removeOrder(ing);
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'DELETE', url: one(ing.id) })
+        .flush(null);
+      await settle();
+      failWith(yearUrl(YEAR.id), 500, ErrorCode.INTERNAL_ERROR);
+      await deleting;
+      expect(exemption.yearError(YEAR.id)?.status).toBe(500);
+    });
+  });
+
+  it('knows the banks of the user, or none when they cannot be read', async () => {
+    const exemption = await loaded();
+    const url = `/api/households/${PRIVATE_ID}/exemption-banks`;
+    const reading = exemption.ownBanks(PRIVATE_ID);
+    http()
+      .expectOne(url)
+      .flush({ bankKeys: ['ing'] });
+    expect(await reading).toEqual(['ing']);
+    const failing = exemption.ownBanks(PRIVATE_ID);
+    failWith(url, 500, ErrorCode.INTERNAL_ERROR);
+    expect(await failing).toEqual([]);
   });
 
   it('reads the allowances once and works without them', async () => {
