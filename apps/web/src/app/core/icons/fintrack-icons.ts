@@ -58,6 +58,9 @@ export const FINTRACK_ICONS: Readonly<Record<string, string>> = {
 
   // Lucide's sliders-vertical: the administration of the instance (S30)
   sliders: 'M10 8h4M12 21v-9M12 8V3M17 16h4M19 12V3M19 21v-5M3 14h4M5 10V3M5 21v-7',
+  // The status of the instance (S34)
+  server:
+    'M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zM6 6h.01M6 18h.01',
 
   // Money, tax exemption and households
   landmark: 'M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z',

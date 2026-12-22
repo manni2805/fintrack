@@ -1199,6 +1199,45 @@
       "title": "No access",
       "body": "Only the administrator of this instance can see this page."
     },
+    "status": {
+      "title": "Status",
+      "entry": "Status and configuration",
+      "intro": "Change settings that show a variable name in your .env. Then run “docker compose up -d”.",
+      "signIn": "Sign-in",
+      "localSignIn": "Local sign-in",
+      "on": "On",
+      "mfa": "Two-factor sign-in",
+      "optional": "Optional",
+      "required": "Required",
+      "mail": {
+        "title": "Mail",
+        "server": "Server",
+        "sender": "Sender",
+        "off": {
+          "title": "Mail is not set up",
+          "body": "FinTrack works without it. You pass on invitations and password links as links."
+        }
+      },
+      "network": {
+        "title": "Network",
+        "instance": "Address of the instance",
+        "client": "Your detected address",
+        "footer": "If your address is wrong, your reverse proxy is missing in TRUSTED_PROXIES.",
+        "gateway": {
+          "title": "IP check has no effect",
+          "body": "All requests come from the same address. Blocking after failed attempts then hits everyone at once."
+        }
+      },
+      "database": {
+        "title": "Database and jobs",
+        "postgres": "PostgreSQL",
+        "connected": "Connected",
+        "size": "Size of the database",
+        "rates": "Savings rates last executed",
+        "never": "Never",
+        "footer": "FinTrack does not create backups itself. Back up the database regularly; the documentation explains how."
+      }
+    },
     "version": "Version",
     "versionOf": "FinTrack {version}",
     "footer": "There is exactly one administrator. You see user accounts and access, but no financial data of other people.",

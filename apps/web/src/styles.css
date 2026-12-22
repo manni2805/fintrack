@@ -638,6 +638,32 @@ ft-admin-state {
   display: contents;
 }
 
+/* Names of variables, files and commands in the administration: in one piece. */
+.ft-code {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+/* S34: an address stands below its title if both do not fit side by side. Without this Pane gives it
+   45 % of the row and breaks it in the middle of a word; now only one longer than the row breaks. */
+.ft-address-row > .pn-row {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.ft-address-row .pn-row-text {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+.ft-address-row .pn-row-value {
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.ft-status-intro {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
 /* S31: a person in the list. The avatar fills Pane's tile, the name and the last
    sign-in wrap, and only the address keeps to one line: the second factor must stay readable. */
 .ft-user-row .pn-row-icon {

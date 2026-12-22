@@ -141,6 +141,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/admin-page').then((m) => m.AdminPage),
       },
       {
+        path: 'admin/status',
+        loadComponent: () => import('./features/admin/status-page').then((m) => m.StatusPage),
+      },
+      {
         path: 'admin/users',
         loadComponent: () => import('./features/admin/users-page').then((m) => m.UsersPage),
       },

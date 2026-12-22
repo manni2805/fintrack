@@ -1,6 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
-import { MIA_ID, MIA_URL, USERS_URL, adminMe, userInfo, userSummary } from '../../../testing/admin';
+import {
+  MIA_ID,
+  MIA_URL,
+  STATUS_URL,
+  USERS_URL,
+  adminMe,
+  adminStatus,
+  userInfo,
+  userSummary,
+} from '../../../testing/admin';
 import {
   answerCsrf,
   failWith,
@@ -33,6 +42,12 @@ describe('AdminService', () => {
     const user = service().user(MIA_ID);
     http().expectOne({ method: 'GET', url: MIA_URL }).flush(userInfo());
     expect(await user).toEqual(userInfo());
+  });
+
+  it('reads the status', async () => {
+    const status = service().status();
+    http().expectOne({ method: 'GET', url: STATUS_URL }).flush(adminStatus());
+    expect(await status).toEqual(adminStatus());
   });
 
   it.each([

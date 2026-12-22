@@ -122,7 +122,7 @@ An account without a password gets no link (`409 USER_HAS_NO_PASSWORD`): the lin
 
 ### The status
 
-**Built** (`GET /api/admin/status`, `GET /api/admin/overview`, `POST /api/admin/test-mail`)
+**Built** (`GET /api/admin/status`, `GET /api/admin/overview`, `POST /api/admin/test-mail`; in the app [S34](../reference/screens/S34-status.md))
 
 - Values that come from environment variables are only shown, never changed ([ADR 0018](0018-configuration-from-the-environment.md)). That includes `AUTH_LOCAL_MFA`. Secrets are never shown, not even shortened or as “set”, and `SMTP_USER` is not shown either. The answer is written out field by field and never copies a part of the configuration; a test starts FinTrack with telling secrets and looks for them.
 - The check of the client address ([ADR 0020](0020-client-address-and-rate-limits.md#the-check-in-the-administration)) compares it with the gateway of the container's own network, because a self-hoster can change that network. If it cannot find the gateway, it says nothing.

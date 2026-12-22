@@ -2,6 +2,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   AdminPasswordLink,
+  AdminStatus,
   AdminUserInfo,
   AdminUserSummary,
   IdentityProofRequest,
@@ -13,9 +14,10 @@ import { NO_REPLAY } from '../api/skip-relogin';
 import { SessionService } from '../auth/session.service';
 
 const USERS = '/api/admin/users';
+const STATUS = '/api/admin/status';
 
 /**
- * The administration of the instance (ADR 0030, S31, S32, B34). Nothing is kept here or on the
+ * The administration of the instance (ADR 0030, S31, S32, S34, B34). Nothing is kept here or on the
  * device: names, addresses and a password link go straight to the page or sheet that shows them.
  *
  * - A `403 FORBIDDEN` means that the role has gone to somebody else, or that it was the own account:
@@ -28,6 +30,11 @@ const USERS = '/api/admin/users';
 export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
+
+  /** S34: whether FinTrack is set up correctly. */
+  status(): Promise<AdminStatus> {
+    return this.ask(this.http.get<AdminStatus>(STATUS));
+  }
 
   /** S31: every account of the instance. */
   users(): Promise<AdminUserSummary[]> {

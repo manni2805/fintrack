@@ -1199,6 +1199,45 @@
       "title": "Kein Zugriff",
       "body": "Nur der Administrator dieser Instanz kann diese Seite sehen."
     },
+    "status": {
+      "title": "Status",
+      "entry": "Status und Konfiguration",
+      "intro": "Einstellungen mit Variablennamen änderst du in deiner .env. Danach führst du „docker compose up -d“ aus.",
+      "signIn": "Anmeldung",
+      "localSignIn": "Lokale Anmeldung",
+      "on": "An",
+      "mfa": "Zwei-Faktor-Anmeldung",
+      "optional": "Freiwillig",
+      "required": "Pflicht",
+      "mail": {
+        "title": "Mail",
+        "server": "Server",
+        "sender": "Absender",
+        "off": {
+          "title": "Mail ist nicht eingerichtet",
+          "body": "FinTrack funktioniert auch so. Einladungen und Passwort-Links gibst du als Link weiter."
+        }
+      },
+      "network": {
+        "title": "Netzwerk",
+        "instance": "Adresse der Instanz",
+        "client": "Deine erkannte Adresse",
+        "footer": "Stimmt deine Adresse nicht, fehlt dein Reverse Proxy in TRUSTED_PROXIES.",
+        "gateway": {
+          "title": "IP-Prüfung wirkungslos",
+          "body": "Alle Anfragen kommen von derselben Adresse. Sperren nach Fehlversuchen treffen dann alle zugleich."
+        }
+      },
+      "database": {
+        "title": "Datenbank und Aufgaben",
+        "postgres": "PostgreSQL",
+        "connected": "Verbunden",
+        "size": "Größe der Datenbank",
+        "rates": "Sparraten zuletzt ausgeführt",
+        "never": "Noch nie",
+        "footer": "FinTrack erstellt selbst keine Backups. Sichere die Datenbank regelmäßig, die Anleitung findest du in der Dokumentation."
+      }
+    },
     "version": "Version",
     "versionOf": "FinTrack {version}",
     "footer": "Es gibt genau einen Administrator. Du siehst Benutzerkonten und Zugänge, aber keine Finanzdaten anderer Personen.",

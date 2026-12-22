@@ -1,6 +1,6 @@
 // Fixtures and helpers for the administration of the instance (ADR 0030). Used by specs only.
 import { TestBed } from '@angular/core/testing';
-import type { AdminUserInfo, AdminUserSummary, MeResponse } from '@fintrack/shared';
+import type { AdminStatus, AdminUserInfo, AdminUserSummary, MeResponse } from '@fintrack/shared';
 import { ReloginService } from '../app/core/auth/relogin.service';
 import { Connectivity } from '../app/core/network/connectivity';
 import { answerCsrf, failWith, http, me, openSignedIn, settle } from './test-app';
@@ -8,6 +8,20 @@ import { answerCsrf, failWith, http, me, openSignedIn, settle } from './test-app
 export const USERS_URL = '/api/admin/users';
 export const MIA_ID = '66666666-6666-4666-8666-666666666666';
 export const MIA_URL = `${USERS_URL}/${MIA_ID}`;
+
+export const STATUS_URL = '/api/admin/status';
+
+/** A FinTrack without mail behind a reverse proxy that it knows. */
+export const adminStatus = (overrides: Partial<AdminStatus> = {}): AdminStatus => ({
+  localMfa: 'optional',
+  mail: null,
+  appUrl: 'https://fintrack.example.org',
+  clientAddress: '192.168.1.23',
+  clientAddressIsGateway: false,
+  databaseSizeBytes: 48_300_000,
+  lastRatesRunAt: null,
+  ...overrides,
+});
 
 /** The administrator as `GET /api/auth/me` returns them. */
 export const adminMe = (language: 'de' | 'en' = 'en'): MeResponse =>

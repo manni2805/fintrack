@@ -37,7 +37,7 @@ Added on 2026-12-22 with the status of the administration ([ADR 0030](0030-insta
 
 What it does not find or gets wrong:
 
-- **A reverse proxy on another machine** that is missing in `TRUSTED_PROXIES`: its address is not the gateway. The status shows the address, so the administrator can compare it.
+- **A reverse proxy on another machine** that is missing in `TRUSTED_PROXIES`: its address is not the gateway. The status ([S34](../reference/screens/S34-status.md)) shows the address, so the administrator can compare it.
 - **Somebody who opens FinTrack on the server itself,** without the proxy, comes from the gateway as well. That is a false alarm.
 - A container engine that forwards ports in another way than Docker, for example Podman without root, may show another address than the gateway. That is not tested yet.
 

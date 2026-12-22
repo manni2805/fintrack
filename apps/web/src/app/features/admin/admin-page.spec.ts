@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
-import { adminMe, openAdmin, USERS_URL } from '../../../testing/admin';
+import { STATUS_URL, USERS_URL, adminMe, openAdmin } from '../../../testing/admin';
 import { ENROLMENT, RECOVERY_CODES, mfaStatus } from '../../../testing/mfa';
 import { noAnswer } from '../../../testing/offline';
 import {
@@ -93,10 +93,11 @@ describe('S30 administration', () => {
     expect(textOf(title(root))).toBe('Administration');
     expect([...page(root).querySelectorAll('.pn-row-title')].map(textOf)).toEqual([
       'Users',
+      'Status and configuration',
       `FinTrack ${APP_VERSION}`,
     ]);
-    // Only the first leads somewhere.
-    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(1);
+    // The version leads nowhere.
+    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(2);
     expect(textOf(page(root))).toContain('There is exactly one administrator.');
     expect(page(root).querySelector('pn-banner')).toBeNull();
   });
@@ -114,6 +115,14 @@ describe('S30 administration', () => {
     await refresh();
     expect(TestBed.inject(Router).url).toBe('/admin/users');
     http().match(USERS_URL);
+  });
+
+  it('opens the status', async () => {
+    const { root, refresh } = await open();
+    click(page(root), 'Status and configuration');
+    await refresh();
+    expect(TestBed.inject(Router).url).toBe('/admin/status');
+    http().match(STATUS_URL);
   });
 
   it('leads back to More on the phone, and has no way back beside the sidebar', async () => {
