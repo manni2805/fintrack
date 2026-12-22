@@ -226,6 +226,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Toasts from 840 px: next to the sidebar they keep Pane's distance from the bottom edge instead of the extra room for the tab bar, which only exists below 840 px.
 - Web app: an answer that arrives after the session has ended (sign-out, another user signed in) is dropped. Before, it could show the signed-out user again, or the next user of the same browser the households, profile or accounts of the previous one until the page was read again.
 - Back after a detour over the notifications: the page the bell was on still knows where it was opened from. A savings goal leads back to “Reached” (S02) and a transaction to its list with the filters (S04, S08), instead of the active goals and the savings goal.
+- The warning `Answered with an expected server error` in the log says which error it was: `errorCode`, for example `EXPORT_BUSY`. Until now the value was masked.
 
 ### Security
 
