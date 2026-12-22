@@ -21,7 +21,8 @@ import { MfaAuthenticatorStep } from './authenticator-step';
     submitLabel="Turn on"
     note="All other devices will be signed out."
     [confirm]="confirm"
-  />`,
+    ><button ftStepAction type="button">Back</button></ft-mfa-authenticator-step
+  >`,
 })
 class AuthenticatorHost {
   readonly enrolment = ENROLMENT;
@@ -63,6 +64,12 @@ describe('connecting the authenticator app', () => {
     expect(input.inputMode).toBe('numeric');
     expect(input.autocomplete).toBe('one-time-code');
     expect(textOf(fieldOf(root, 'code'))).toContain('6-digit code');
+  });
+
+  it('has room for a second button below the action', async () => {
+    const { root } = await renderStep(AuthenticatorHost);
+    const actions = [...root.querySelectorAll('.pn-sheet-actions button')];
+    expect(actions.map(textOf)).toEqual(['Turn on', 'Back']);
   });
 
   it('copies the key without spaces', async () => {

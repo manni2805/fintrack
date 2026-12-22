@@ -31,8 +31,8 @@ let nextId = 0;
  * "Copy key", the QR code, the field for the first code and the primary action. Below 840 px the app
  * is usually on the same phone, which cannot scan its own screen: the key comes first and the QR
  * code only on demand; from 840 px the QR code comes first. The parent passes
- * what happens with the code; a thrown `ApiError` is shown here. Further buttons go into the
- * content, above the bottom edge that only the primary action keeps. The key is only an input of
+ * what happens with the code; a thrown `ApiError` is shown here. `ftStepAction` is the place for a
+ * second button below the primary action. The key is only an input of
  * this step and gone with it.
  */
 @Component({
@@ -103,7 +103,6 @@ let nextId = 0;
       @if (note(); as text) {
         <p class="t-footnote ft-muted">{{ text }}</p>
       }
-      <ng-content />
       <div class="pn-sheet-actions">
         @if (!online()) {
           <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
@@ -123,6 +122,7 @@ let nextId = 0;
         >
           {{ submitLabel() }}
         </button>
+        <ng-content select="[ftStepAction]" />
       </div>
     </form>
   `,

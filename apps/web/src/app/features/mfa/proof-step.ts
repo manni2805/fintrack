@@ -30,9 +30,8 @@ let nextId = 0;
  * Proving who sits here before the second factor changes or the account goes (B26): the current
  * password with "Show password" (B29) and, with `askCode`, a code of the authenticator app or a
  * recovery code (B30). The parent passes what happens with it; a thrown `ApiError` or
- * `StepFailure` is shown here. Further buttons go into the content, above the bottom edge that only
- * the primary action keeps, or with `ftProofAction` below that action; `ftProofSubject` is the place
- * for whom it is about above the text, `ftProofDetails` for more below it. Password and code live in this step only.
+ * `StepFailure` is shown here. `ftProofAction` is the place for a second button below the primary
+ * action, `ftProofSubject` for whom it is about above the text, `ftProofDetails` for more below it. Password and code live in this step only.
  */
 @Component({
   selector: 'ft-mfa-proof-step',
@@ -79,7 +78,6 @@ let nextId = 0;
           {{ t(recovery() ? 'mfa.code.useApp' : 'mfa.code.useRecovery') }}
         </button>
       }
-      <ng-content />
       <div class="pn-sheet-actions">
         @if (!online()) {
           <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
