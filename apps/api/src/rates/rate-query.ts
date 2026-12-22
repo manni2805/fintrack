@@ -11,12 +11,12 @@ export interface BookedRate {
   bookedCents: number;
 }
 
-/** Which rates of the household to read: those of one goal, or some by id. */
-export type RateSelection = { goalId: string } | { ids: readonly string[] };
+/** Which rates of the household to read: all of them, those of one goal, or some by id. */
+export type RateSelection = 'all' | { goalId: string } | { ids: readonly string[] };
 
 /**
- * Reads rates of one household with what they booked, in the order of S03: the active ones first,
- * then the ended ones, each by when they were made. A booking that was moved to another goal or
+ * Reads rates of one household with what they booked, in the order of S03 and S08: the active ones
+ * first, then the ended ones, each by when they were made. A booking that was moved to another goal or
  * edited counts as it is now; a deleted one does not count.
  */
 export async function readRates(
@@ -38,11 +38,13 @@ export async function readRates(
       'booked_cents',
     )
     .where('rate.householdId = :householdId', { householdId });
-  if ('goalId' in selection) {
-    query.andWhere('rate.goalId = :goalId', { goalId: selection.goalId });
-  } else {
-    // The null keeps the list from being empty, which would not be SQL.
-    query.andWhere('rate.id IN (:...ids)', { ids: [...selection.ids, null] });
+  if (selection !== 'all') {
+    if ('goalId' in selection) {
+      query.andWhere('rate.goalId = :goalId', { goalId: selection.goalId });
+    } else {
+      // The null keeps the list from being empty, which would not be SQL.
+      query.andWhere('rate.id IN (:...ids)', { ids: [...selection.ids, null] });
+    }
   }
   const { entities, raw } = await query
     .orderBy(`rate.status = 'ended'`)
