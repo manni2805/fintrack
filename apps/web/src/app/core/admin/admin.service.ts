@@ -31,9 +31,9 @@ export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
 
-  /** S35: the newest events. */
-  log(): Promise<AdminLogPage> {
-    return this.ask(this.http.get<AdminLogPage>(LOG));
+  /** S35: the newest events, or those after a `cursor` of the API. */
+  log(params: { cursor?: string } = {}): Promise<AdminLogPage> {
+    return this.ask(this.http.get<AdminLogPage>(LOG, { params }));
   }
 
   /** S31: every account of the instance. */

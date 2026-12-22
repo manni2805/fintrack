@@ -68,6 +68,11 @@ export class AdminRead<T> {
     }
   }
 
+  /** Shows more or less of what was read, unless it is gone. */
+  replace(data: T): void {
+    if (this.dataState() !== null) this.dataState.set(data);
+  }
+
   /** “Retry”: its button is gone afterwards, so the title takes the focus. */
   async retry(): Promise<void> {
     await this.load();

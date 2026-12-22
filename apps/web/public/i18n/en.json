@@ -1211,6 +1211,7 @@
       "title": "Log",
       "hint": "Sign-ins and changes",
       "note": "Entries are deleted after 180 days. The log never contains financial data.",
+      "more": "Show more",
       "none": {
         "title": "No entries",
         "body": "No entries match these filters."

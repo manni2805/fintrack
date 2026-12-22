@@ -1211,6 +1211,7 @@
       "title": "Protokoll",
       "hint": "Anmeldungen und Änderungen",
       "note": "Einträge werden nach 180 Tagen gelöscht. Finanzdaten stehen nie im Protokoll.",
+      "more": "Weitere anzeigen",
       "none": {
         "title": "Keine Einträge",
         "body": "Zu diesen Filtern gibt es keine Einträge."

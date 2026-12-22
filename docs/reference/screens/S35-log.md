@@ -15,6 +15,7 @@ Follow who signed in, what failed, and what was changed about user accounts and 
 
 - One list per day, newest first: “Today”, “Yesterday”, “2 days ago”, then the date. Each row: icon, event, the person below it, the time on the right (“09:22”, in German without “Uhr”).
 - None: `pn-empty-state` (`history`) “No entries” – “No entries match these filters.”
+- “Show more” (`tinted lg block`) below the entries while there are older ones; 30 at a time.
 - At the end: “Entries are deleted after 180 days. The log never contains financial data.”
 
 | Event                                | Action                                      | Icon                   |
@@ -37,6 +38,7 @@ Follow who signed in, what failed, and what was changed about user accounts and 
 ## Actions
 
 - Row → [B37](B37-log-entry.md)
+- Show more → the next 30 below the others; the first new entry gets the focus.
 
 ## Rules
 
@@ -47,15 +49,19 @@ Follow who signed in, what failed, and what was changed about user accounts and 
   - The event is about no account (sign-up, invitations, test mail): who did it. That can also be “Command line”.
 - A failed attempt has its icon on the `warning` colour, and the words say it as well.
 - Event and person wrap, also in the middle of a very long word; nothing of them is cut.
-- Offline as on S30.
+- **More entries:** there are no page numbers and no total, because the API goes on from the last entry (cursor). An entry is never there twice.
+- If the next entries do not come, the others stay. The error with “Retry” stands in place of “Show more” and gets the focus.
+- When FinTrack is back after an interruption, as many entries as were shown are read again, so nobody loses their place.
+- Offline as on S30; “Show more” is disabled.
 
 ## Data
 
-- `GET /api/admin/audit-events` ([API](../api.md)). Which actions are listed, the API decides ([ADR 0030](../../adr/0030-instance-administration.md#the-log)).
+- `GET /api/admin/audit-events?cursor=` ([API](../api.md)). Which actions are listed, the API decides ([ADR 0030](../../adr/0030-instance-administration.md#the-log)).
 
 ## Implementation status
 
-- Built in `features/admin/log-page.ts`; what an action is called and who the person is stands in `features/admin/log-events.ts`. `byDay()` (`core/format/by-day.ts`) makes the days, as on [S18](S18-notifications.md).
+- Built in `features/admin/log-page.ts`; `features/admin/log-reader.ts` reads the pages. It is not the `PagedList` of S08, which has numbered pages, a total and a place in the address.
+- What an action is called and who the person is is in `features/admin/log-events.ts`. `byDay()` (`core/format/by-day.ts`) makes the days, as on [S18](S18-notifications.md).
 
 ## States
 
@@ -63,4 +69,4 @@ Loading, error, no access and offline as in [`states.md`](states.md).
 
 ## Pane components
 
-Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-icon-group`, `pn-list` / `pn-list-row` (`iconColor="warning"`), `pn-empty-state`, `pn-sheet` (B37).
+Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-icon-group`, `pn-list` / `pn-list-row` (`iconColor="warning"`), `button[pnButton]`, `pn-empty-state`, `pn-sheet` (B37).

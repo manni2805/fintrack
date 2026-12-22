@@ -51,6 +51,8 @@ describe('AdminService', () => {
       .expectOne({ method: 'GET', url: LOG_URL })
       .flush(logPage([logEntry()]));
     expect(await log).toEqual(logPage([logEntry()]));
+    void service().log({ cursor: 'c1' });
+    http().expectOne({ method: 'GET', url: `${LOG_URL}?cursor=c1` });
   });
 
   it.each([
