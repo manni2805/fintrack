@@ -18,6 +18,7 @@ import { UserTotp } from '../identity/user-totp.entity.js';
 import { InstanceSettings } from '../instance/instance-settings.entity.js';
 import { AppInvitation } from '../invitations/app-invitation.entity.js';
 import { Notification } from '../notifications/notification.entity.js';
+import { PushSubscription } from '../push/push-subscription.entity.js';
 import { Rate } from '../rates/rate.entity.js';
 
 /**
@@ -41,6 +42,7 @@ export const entities = [
   Notification,
   PasswordResetToken,
   Person,
+  PushSubscription,
   Rate,
   UserPreferences,
   UserRecoveryCode,

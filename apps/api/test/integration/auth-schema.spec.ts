@@ -91,6 +91,7 @@ describe('authentication schema', () => {
       'notification',
       'password_reset_token',
       'person',
+      'push_subscription',
       'rate',
       'rate_limit_counter',
       'typeorm_migrations',
