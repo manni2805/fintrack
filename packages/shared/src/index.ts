@@ -222,14 +222,25 @@ export type {
   NotificationTarget,
   NotificationUpdateRequest,
 } from './notifications.js';
-export { OVERVIEW_GOALS_DUE, OVERVIEW_RECENT_BOOKINGS } from './overview.js';
+export {
+  OVERVIEW_DEPOSIT_MONTHS,
+  OVERVIEW_GOALS_DUE,
+  OVERVIEW_RECENT_BOOKINGS,
+  OVERVIEW_SAVED_MONTHS,
+} from './overview.js';
 export type {
   OverviewBalance,
   OverviewBooking,
+  OverviewDepositMonth,
+  OverviewGoalRates,
   OverviewPaidIn,
+  OverviewRates,
   OverviewResponse,
   OverviewSaved,
+  OverviewSavedMonth,
 } from './overview.js';
+export { DEFAULT_PAGE_VIEWS, HOME_SECTIONS, pageViews } from './page-views.js';
+export type { HomeSection, PageKey, PageViews, PageViewsUpdate } from './page-views.js';
 export { MFA_CODE_INVALID } from './mfa.js';
 export type {
   MfaCodeRequest,
