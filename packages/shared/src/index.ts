@@ -354,3 +354,11 @@ export type {
 export { nextRepeatDate } from './repeat-dates.js';
 export { MAX_REPEAT_EVERY, REPEAT_TYPES, REPEAT_UNITS } from './repeat-rule.js';
 export type { RepeatRule, RepeatType, RepeatUnit } from './repeat-rule.js';
+export {
+  DEFAULT_TIME_ZONE,
+  TIME_ZONE_MAX_LENGTH,
+  TIME_ZONE_UNKNOWN,
+  isTimeZone,
+  knownTimeZone,
+  todayIn,
+} from './time-zone.js';
