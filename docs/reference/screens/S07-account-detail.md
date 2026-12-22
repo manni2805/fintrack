@@ -42,7 +42,7 @@ One account: keep the balance up to date, see its savings goals and bookings.
 - Goals and bookings are left out, and not asked for, when the goals are not shared with the user; also when the API answers `404` for them.
 - Deleting while savings goals use the account: the dialog lists the goals the user can see; without any it says to ask a manager.
 - “Show all” opens [S08](S08-all-transactions.md) with this account chosen; it is missing without transactions.
-- Not built yet: the bell, “View” (B23) and “Layout” (B24).
+- Not built yet: “View” (B23) and “Layout” (B24). This page has no bell.
 
 ## Data
 

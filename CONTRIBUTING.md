@@ -2,7 +2,7 @@
 
 Thank you for helping with FinTrack, a self-hostable app for saving and the first app of a collection of everyday apps built on the [Pane](https://github.com/manni2805/pane) design system. This guide explains how work flows in this repository. The detailed setup is in [docs/development.md](docs/development.md).
 
-> **Status:** early setup. The workspace, the scripts and the CI are introduced step by step; where something below does not exist yet, it is marked as planned.
+> **Status:** FinTrack runs, but it has no release yet. The scripts and the CI described here exist; what does not exist yet is marked as planned.
 
 Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md). Questions and where to ask them: [SUPPORT.md](SUPPORT.md).
 
