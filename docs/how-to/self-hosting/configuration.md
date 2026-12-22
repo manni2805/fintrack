@@ -46,7 +46,7 @@ If your proxy is behind another proxy (e.g. a CDN), list both; `web` takes the r
 
 ## Registration
 
-`REGISTRATION_MODE` (`open`, `invite`, `closed`; default `invite`) and `HOUSEHOLD_INVITE_SIGNUP` (`true`/`false`; default `false`) are **initial values** ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)): FinTrack stores them in the database on the first start, and from then on they are changed in the app. Changing the variables later has no effect.
+`REGISTRATION_MODE` (`open`, `invite`, `closed`; default `invite`) and `HOUSEHOLD_INVITE_SIGNUP` (`true`/`false`; default `false`) are **initial values** ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)): FinTrack stores them in the database on the first start. Changing the variables later has no effect, and there is no page in the app to change them yet, so choose before the first start.
 
 - `open`: anyone who can reach FinTrack can create an account.
 - `invite` (recommended): new accounts only with an invitation from the instance admin; create one with `docker compose exec api node dist/cli.js invite` ([how-to](password-reset-without-mail.md#invite-a-new-user)).
@@ -82,7 +82,7 @@ To try the settings safely, point FinTrack at [Mailpit](https://mailpit.axllent.
 
 ## Pepper and its rotation
 
-The pepper (`secrets/pepper`, 32–1024 characters) is mixed into every password hash and never stored in the database ([ADR 0012](../../adr/0012-passwords-and-sessions.md)). The key that encrypts the secrets of authenticator apps is derived from it too ([ADR 0024](../../adr/0024-mfa-for-local-sign-in.md)). A database dump alone is therefore useless for cracking passwords – and **without the pepper no password works**. Back it up separately from the database dump, and restore a dump only together with the pepper (and `PEPPER_ID`) that were in use when it was made.
+The pepper (`secrets/pepper`, 32–1024 characters) is mixed into every password hash and never stored in the database ([ADR 0012](../../adr/0012-passwords-and-sessions.md)). The key that encrypts the secrets of authenticator apps is derived from it too ([ADR 0024](../../adr/0024-mfa-for-local-sign-in.md)). A database dump alone is therefore useless for cracking passwords – and **without the pepper no password works**. [Back it up](backup-and-restore.md), if you can in another place than the database dump, and restore a dump only together with the pepper (and `PEPPER_ID`) that were in use when it was made.
 
 Create it once, before the first start (the [installation guide](install.md#2-create-the-secrets) does this):
 
@@ -90,7 +90,7 @@ Create it once, before the first start (the [installation guide](install.md#2-cr
 openssl rand -base64 48 | tr -d '\n' > secrets/pepper
 ```
 
-> **A lost or changed pepper locks every user out.** FinTrack cannot detect a wrong pepper with the same `PEPPER_ID`: every sign-in simply fails. If the pepper is lost, every user needs a password reset (reset links created by the instance admin or the CLI arrive with the password-reset feature). Never replace `secrets/pepper` except as part of the rotation below.
+> **A lost or changed pepper locks every user out.** FinTrack cannot detect a wrong pepper with the same `PEPPER_ID`: every sign-in simply fails. If the pepper is lost, every user needs a password reset: create the links with the [CLI](password-reset-without-mail.md#reset-a-forgotten-password). Never replace `secrets/pepper` except as part of the rotation below.
 
 At every start the API logs how many users have a hash with a pepper id that is neither `PEPPER_ID` nor `PEPPER_PREVIOUS_ID`; those users cannot sign in until their password is reset. It logs the same for the secrets of authenticator apps; those users need a [recovery code or `mfa-reset`](two-factor-sign-in.md).
 
