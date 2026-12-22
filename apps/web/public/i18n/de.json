@@ -708,7 +708,15 @@
       "date": "Datum",
       "note": "Notiz (optional)",
       "notePlaceholder": "z. B. Zinsen Q4",
-      "noteHint": "Höchstens {max} Zeichen."
+      "noteHint": "Höchstens {max} Zeichen.",
+      "restored": "Nutzung wiederhergestellt",
+      "delete": {
+        "action": "Nutzung löschen",
+        "title": "Nutzung über {amountCents} löschen?",
+        "text": "Der Auftrag hat danach wieder mehr frei. Du kannst das Löschen kurz danach rückgängig machen.",
+        "done": "Nutzung gelöscht",
+        "final": "Das lässt sich nicht mehr rückgängig machen, weil sich der Auftrag geändert hat."
+      }
     }
   },
   "settings": {

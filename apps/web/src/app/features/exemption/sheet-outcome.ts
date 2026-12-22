@@ -36,8 +36,13 @@ export class SheetOutcome<R> {
 
   /** Closes the sheet with its result and says so. */
   done(result: R, key: string, params?: Record<string, unknown>): void {
-    this.unsure = false;
     this.feedback.done(key, params);
+    this.close(result);
+  }
+
+  /** Closes the sheet with its result; the caller says what was done. */
+  close(result: R): void {
+    this.unsure = false;
     this.ref.close(result);
   }
 

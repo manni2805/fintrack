@@ -708,7 +708,15 @@
       "date": "Date",
       "note": "Note (optional)",
       "notePlaceholder": "e.g. interest Q4",
-      "noteHint": "At most {max} characters."
+      "noteHint": "At most {max} characters.",
+      "restored": "Usage restored",
+      "delete": {
+        "action": "Delete usage",
+        "title": "Delete the usage of {amountCents}?",
+        "text": "The order then has more left again. You can undo deleting for a short time afterwards.",
+        "done": "Usage deleted",
+        "final": "This can’t be undone anymore because the order has changed."
+      }
     }
   },
   "settings": {

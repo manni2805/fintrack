@@ -1,25 +1,36 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   EXEMPTION_USAGE_NOTE_MAX_LENGTH,
   ErrorCode,
+  type ExemptionOrderInfo,
   type ExemptionUsageInfo,
   type ExemptionUsageUpdateRequest,
   type ExemptionYearDetail,
   exemptionUsageDateError,
 } from '@fintrack/shared';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnDateField } from '@manni2805/pane/date-field';
+import { PnDialog } from '@manni2805/pane/dialog';
 import { PnSelect } from '@manni2805/pane/select';
 import { PN_SHEET_DATA, PnSheetOffline } from '@manni2805/pane/sheet';
 import { PnTextField } from '@manni2805/pane/text-field';
 import { AmountField } from '../../building-blocks/amount-field/amount-field';
 import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
-import { ApiError, hasErrorCode } from '../../core/api/api-error';
+import { ApiError, hasErrorCode, toApiError } from '../../core/api/api-error';
 import { type Message, fieldMessage, fieldMessages } from '../../core/api/error-message';
 import { clientId } from '../../core/client-id';
 import { CLOCK } from '../../core/clock';
@@ -31,6 +42,7 @@ import { accountBank } from '../accounts/account-view';
 import { isGone, sheetError } from '../household/household-feedback';
 import { SheetOutcome } from './sheet-outcome';
 import { usageDays } from './usage-days';
+import { UsageUndo } from './usage-undo';
 
 export interface UsageSheetData {
   householdId: string;
@@ -41,7 +53,7 @@ export interface UsageSheetData {
   /** The usage to edit, of `orderId`; without one the sheet adds one. */
   usage?: ExemptionUsageInfo;
 }
-export type UsageSheetResult = 'saved';
+export type UsageSheetResult = 'saved' | 'deleted';
 
 /** The fields that can show an error. */
 type Field = 'orderId' | 'amountCents' | 'usageDate' | 'note';
@@ -55,7 +67,7 @@ let nextId = 0;
  *
  * The id of the usage is made with the sheet, so sending the form again after a lost answer creates
  * nothing twice (ADR 0017); after the server has refused the time in it, the next try takes a new one.
- * An edit sends only what has changed. The order of a usage cannot be changed, and its account is not
+ * An edit sends only what has changed, or deletes the usage, which “Undo” can bring back. The order of a usage cannot be changed, and its account is not
  * shown and never sent, so it stays as it is.
  */
 @Component({
@@ -145,6 +157,23 @@ let nextId = 0;
         >
           {{ t(usage ? 'common.saveChanges' : 'exemption.usageForm.add') }}
         </button>
+        @if (usage; as edited) {
+          <button
+            #deleteButton
+            pnButton
+            type="button"
+            variant="destructive"
+            size="lg"
+            block
+            aria-haspopup="dialog"
+            [loading]="showDeleting()"
+            [disabled]="busy() || !online() || !order()"
+            [attr.aria-describedby]="online() ? null : offlineId"
+            (click)="remove(edited)"
+          >
+            {{ t('exemption.usageForm.delete.action') }}
+          </button>
+        }
       </div>
     </form>
   `,
@@ -155,6 +184,10 @@ export class UsageSheet {
   protected readonly usage = this.data.usage ?? null;
   private readonly exemption = inject(ExemptionService);
   private readonly usages = inject(ExemptionUsagesService);
+  private readonly undo = inject(UsageUndo);
+  private readonly dialog = inject(PnDialog);
+  private readonly transloco = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly now = inject(CLOCK);
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
@@ -262,8 +295,20 @@ export class UsageSheet {
     return free !== null && amount !== null && amount > free ? overFree(free) : undefined;
   });
   protected readonly formError = signal<Message | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly showSaving = delayedLoading(this.busy, LOADING_DELAY.button);
+  /** What is on its way. */
+  private readonly sending = signal<'save' | 'delete' | null>(null);
+  protected readonly busy = computed(() => this.sending() !== null);
+  protected readonly showSaving = delayedLoading(
+    computed(() => this.sending() === 'save'),
+    LOADING_DELAY.button,
+  );
+  protected readonly showDeleting = delayedLoading(
+    computed(() => this.sending() === 'delete'),
+    LOADING_DELAY.button,
+  );
+  /** The answer to a delete got lost: it may have worked. */
+  private deleteLost = false;
+  private readonly deleteButton = viewChild('deleteButton', { read: ElementRef<HTMLElement> });
   private readonly focusError = errorFocus();
 
   constructor() {
@@ -302,7 +347,7 @@ export class UsageSheet {
     if (!order || wrongDay || amountCents === null || this.amount.invalid || this.tooMuch()) {
       return this.focusError();
     }
-    this.busy.set(true);
+    this.sending.set('save');
     try {
       if (this.usage) {
         this.tried.set(this.changes());
@@ -314,8 +359,47 @@ export class UsageSheet {
     } catch (error) {
       this.failed(error);
     } finally {
-      this.busy.set(false);
+      this.sending.set(null);
     }
+  }
+
+  /** Asks, then deletes the usage; what was changed in the form is dropped. */
+  protected async remove(usage: ExemptionUsageInfo): Promise<void> {
+    const order = this.order();
+    if (!order) return;
+    const t = (key: string, params = {}) => this.transloco.translate<string>(key, params);
+    const confirmed = await this.dialog.confirm({
+      title: t('exemption.usageForm.delete.title', { amountCents: this.storedCents() }),
+      text: t('exemption.usageForm.delete.text'),
+      confirmLabel: t('exemption.usageForm.delete.action'),
+      cancelLabel: t('common.cancel'),
+      kind: 'destructive',
+    });
+    if (!confirmed || this.destroyRef.destroyed || this.busy() || !this.online()) return;
+    this.formError.set(null);
+    this.sending.set('delete');
+    try {
+      await this.usages.remove(order, usage.id);
+      this.deleted(order, usage);
+    } catch (error) {
+      if (isGone(error) && this.deleteLost) {
+        void this.usages.refresh(order.exemptionYearId);
+        return this.deleted(order, usage);
+      }
+      if (isGone(error)) return this.outcome.gone('exemption.usageForm.gone');
+      const { status } = toApiError(error);
+      this.deleteLost ||= status === 0 || status >= 500;
+      if (!this.outcome.failed(error)) return;
+      this.formError.set(sheetError(error));
+      this.focusError(this.deleteButton()?.nativeElement);
+    } finally {
+      this.sending.set(null);
+    }
+  }
+
+  private deleted(order: ExemptionOrderInfo, usage: ExemptionUsageInfo): void {
+    this.undo.offer(order, usage);
+    this.outcome.close('deleted');
   }
 
   private failed(error: unknown): void {

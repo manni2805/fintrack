@@ -5,7 +5,8 @@ import {
   type ExemptionUsageCreateRequest,
   type ExemptionUsageInfo,
 } from '@fintrack/shared';
-import { PnToast } from '@manni2805/pane/toast';
+import { PnDialog } from '@manni2805/pane/dialog';
+import { PnToast, type PnToastOptions } from '@manni2805/pane/toast';
 import {
   NOW,
   orderInfo,
@@ -390,6 +391,121 @@ describe('B13 and B14 usage sheet', () => {
       await opened.answerYear();
       await expect(opened.ref.closed).resolves.toBeUndefined();
       expect(show).toHaveBeenCalledWith('This usage no longer exists.', { tone: 'warning' });
+    });
+
+    describe('“Delete usage”', () => {
+      const DELETE = { method: 'DELETE', url: PATCH.url };
+      const RESTORE = { method: 'POST', url: `${PATCH.url}/restore` };
+      const confirm = (answer = true) =>
+        vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(answer);
+      const last = (show: ReturnType<typeof toast>) =>
+        show.mock.calls.at(-1) as [string, PnToastOptions];
+
+      /** Deletes the usage; the toast then offers “Undo”. */
+      async function deleted() {
+        const asked = confirm();
+        const show = toast();
+        const opened = await edit();
+        click(opened.sheet, 'Delete usage');
+        await answerCsrf();
+        http().expectOne(DELETE).flush(null, { status: 204, statusText: 'No Content' });
+        await opened.answerYear([{ ...ing, usedCents: 31_545 }, dkb]);
+        await expect(opened.ref.closed).resolves.toBe('deleted');
+        return { ...opened, asked, show };
+      }
+      /** Taps “Undo” as Pane does: the toast leaves first. */
+      async function undo() {
+        // Pane shows a toast 60 ms later.
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        const pane = TestBed.inject(PnToast);
+        const action = pane.current()?.action;
+        pane.dismiss();
+        action?.onClick?.();
+        await settle();
+      }
+
+      it('asks, deletes and offers “Undo”', async () => {
+        const { asked, show } = await deleted();
+        expect(asked).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: 'Delete the usage of €96.40?',
+            confirmLabel: 'Delete usage',
+            kind: 'destructive',
+          }),
+        );
+        const [message, options] = last(show);
+        expect(message).toBe('Usage deleted');
+        expect(options.action?.label).toBe('Undo');
+      });
+
+      it('brings the usage back', async () => {
+        const { show, answerYear } = await deleted();
+        await undo();
+        http().expectOne(RESTORE).flush(usage);
+        await answerYear();
+        expect(last(show)).toEqual(['Usage restored', { tone: 'success' }]);
+      });
+
+      it('says why it cannot come back, and reads the year again', async () => {
+        const { show, answerYear } = await deleted();
+        await undo();
+        failWith(RESTORE, 409, ErrorCode.RESTORE_NOT_POSSIBLE);
+        await answerYear();
+        const [message, options] = last(show);
+        expect(message).toBe('This can’t be undone anymore because the order has changed.');
+        expect(options.tone).toBe('danger');
+      });
+
+      it('deletes nothing on Cancel', async () => {
+        confirm(false);
+        const { sheet, refresh } = await edit();
+        click(sheet, 'Delete usage');
+        await refresh();
+        http().expectNone(DELETE);
+      });
+
+      it('says why it failed and keeps the focus', async () => {
+        confirm();
+        const { sheet, refresh } = await edit();
+        button(sheet, 'Delete usage')?.focus();
+        click(sheet, 'Delete usage');
+        await answerCsrf();
+        failWith(DELETE, 500, ErrorCode.INTERNAL_ERROR);
+        await refresh();
+        expect(banner(sheet)).toContain('Not saved');
+        expect(document.activeElement).toBe(button(sheet, 'Delete usage'));
+      });
+
+      it('is done when it is gone after a lost answer', async () => {
+        confirm();
+        const show = toast();
+        const opened = await edit();
+        click(opened.sheet, 'Delete usage');
+        await answerCsrf();
+        http().expectOne(DELETE).error(new ProgressEvent('error'));
+        await opened.refresh();
+        click(opened.sheet, 'Delete usage');
+        await settle();
+        failWith(DELETE, 404, ErrorCode.NOT_FOUND);
+        await answerRefresh(me({}, 'en'));
+        await opened.answerYear();
+        await expect(opened.ref.closed).resolves.toBe('deleted');
+        expect(last(show)[0]).toBe('Usage deleted');
+        expect(last(show)[1].action?.label).toBe('Undo');
+      });
+
+      it('says that somebody else has deleted it', async () => {
+        confirm();
+        const show = toast();
+        const opened = await edit();
+        click(opened.sheet, 'Delete usage');
+        await answerCsrf();
+        failWith(DELETE, 404, ErrorCode.NOT_FOUND);
+        await answerRefresh(me({}, 'en'));
+        await opened.answerYear();
+        await expect(opened.ref.closed).resolves.toBeUndefined();
+        expect(last(show)[0]).toBe('This usage no longer exists.');
+      });
     });
   });
 });
