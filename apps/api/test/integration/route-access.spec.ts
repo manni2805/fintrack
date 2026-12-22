@@ -34,6 +34,9 @@ const USER_LEVEL_ROUTES: readonly string[] = [
   'GET /api/notifications',
   'POST /api/notifications/read-all',
   'PATCH /api/notifications/:notificationId',
+  'POST /api/notifications/test',
+  'POST /api/push/subscription',
+  'DELETE /api/push/subscription',
 ];
 
 /** A route somebody forgot to protect, with a parameter that the guards do not know. */

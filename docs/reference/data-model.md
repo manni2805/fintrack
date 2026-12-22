@@ -224,7 +224,7 @@ The client renders the text in the reader's current language from `notification.
 
 ### push_subscription
 
-`id`, `user_id` (→ `app_user`, `ON DELETE CASCADE`), `endpoint` (https, allow-listed push service host), `p256dh`, `auth`, `created_at`. Optional feature (Web Push).
+`id` (new at each registration), `user_id` (→ `app_user`, `ON DELETE CASCADE`), `session_id` (→ `user_session`, `ON DELETE CASCADE`, unique), `endpoint` (unique, `https`, at most 2048 bytes; the API lets only known push services in), `p256dh`, `auth`, `created_at`. Optional feature ([ADR 0031](../adr/0031-web-push.md)). It ends with the session of the device; when the session is replaced (new password, new second factor) it moves to the new one. At most 10 per user. A device that its push service no longer knows is deleted. The endpoint and the keys never leave the API again.
 
 ### audit_event
 

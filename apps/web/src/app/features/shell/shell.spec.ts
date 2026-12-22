@@ -94,10 +94,11 @@ describe('shell, S14 More and the start page', () => {
     expect(avatar?.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('shows the initials of the user on the profile entry of the sidebar', async () => {
+  it('has no text on the profile entry of the sidebar that its name does not contain', async () => {
     const { root } = await openSignedIn('/more');
     const entry = root.querySelector('.pn-sidebar button[aria-label="Profile"]');
-    expect(textOf(entry?.querySelector('pn-avatar'))).toBe('TU');
+    expect(entry).not.toBeNull();
+    expect(textOf(entry)).toBe('');
   });
 
   describe('the tab “Tax exemption”', () => {

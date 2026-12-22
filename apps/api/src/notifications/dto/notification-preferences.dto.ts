@@ -46,7 +46,7 @@ export class NotificationPreferencesDto implements NotificationPreferences {
 
   @ApiProperty({
     enum: LOCK_SCREEN_MODES,
-    description: 'For Web Push, which comes later. Default `noAmounts`.',
+    description: 'How much a Web Push shows. Default `noAmounts`.',
   })
   lockScreen!: LockScreenMode;
 }
