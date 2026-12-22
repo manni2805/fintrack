@@ -11,6 +11,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { FormatService } from '../../core/format/format.service';
+import { HouseholdDay } from '../../core/households/household-day';
 
 /**
  * The bookings of S03, S04, S07 and S08 as a `pn-list`, one row each, in the given order. A row opens
@@ -30,7 +31,7 @@ import { FormatService } from '../../core/format/format.service';
     <pn-list [footer]="footer()" *transloco="let t">
       @for (booking of bookings(); track booking.id) {
         @let type = t(booking.type === 'in' ? 'transaction.deposit' : 'transaction.withdrawal');
-        @let date = format.relativeDay(booking.bookingDate);
+        @let date = format.relativeDay(booking.bookingDate, day.today());
         @let goal = goalNames()?.get(booking.goalId);
         @let fromRate = booking.source === 'rate';
         <pn-list-row
@@ -62,6 +63,7 @@ export class BookingRows {
   readonly open = output<string>();
 
   protected readonly format = inject(FormatService);
+  protected readonly day = inject(HouseholdDay);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   /** Gives the row of a booking the focus; `false` when it is not there. */

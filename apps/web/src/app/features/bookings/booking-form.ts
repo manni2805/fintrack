@@ -45,9 +45,9 @@ import { type Balance, rebalance } from '../../core/bookings/balance';
 import { BookingsService } from '../../core/bookings/bookings.service';
 import { clientId } from '../../core/client-id';
 import { CLOCK } from '../../core/clock';
-import { deviceDay } from '../../core/device-day';
 import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
+import { HouseholdDay } from '../../core/households/household-day';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { sheetError } from '../household/household-feedback';
@@ -245,7 +245,7 @@ export class BookingForm implements OnInit {
     Validators.max(MAX_BOOKING_CENTS),
   ]);
   private readonly amountCents = toSignal(this.amount.valueChanges, { initialValue: null });
-  protected readonly bookingDate = signal<string | undefined>(deviceDay(this.now()));
+  protected readonly bookingDate = signal<string | undefined>(inject(HouseholdDay).today());
   protected readonly goalId = signal<string | undefined>(undefined);
   protected readonly note = signal('');
   private readonly values = computed(() => ({

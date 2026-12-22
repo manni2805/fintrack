@@ -10,6 +10,7 @@ import {
   type RateWriteResponse,
 } from '@fintrack/shared';
 import { GOAL_ID, NOW } from '../../../testing/accounts';
+import { sharedSummary, withHouseholds } from '../../../testing/households';
 import { fieldText, insurance, pick, rateAnswer } from '../../../testing/rates';
 import {
   answerCsrf,
@@ -47,8 +48,8 @@ describe('B06 form of a new savings rate', () => {
     http().verify();
   });
 
-  async function create(goal: GoalInfo = insurance()) {
-    await startSession({}, me({}, 'en'));
+  async function create(goal: GoalInfo = insurance(), user = me({}, 'en')) {
+    await startSession({}, user);
     const fixture = TestBed.createComponent(RateForm);
     fixture.componentRef.setInput('start', { goal });
     const saved: RateWriteResponse[] = [];
@@ -103,6 +104,15 @@ describe('B06 form of a new savings rate', () => {
       'never',
     );
     expect(preview(root)).toBe('');
+  });
+
+  it('starts with the day of the household and says which one counts', async () => {
+    now = new Date('2026-12-15T18:00:00.000Z');
+    const tokyo = withHouseholds(me({}, 'en'), [sharedSummary({ timeZone: 'Asia/Tokyo' })]);
+    const { root } = await create(insurance(), tokyo);
+    expect(value(root, 'startDate')).toBe('2026-12-16');
+    expect(root.querySelector('input[name="startDate"]')?.getAttribute('min')).toBe('2026-12-16');
+    expect(textOf(root)).toContain('The household’s day counts: in Tokyo, today is 16 December.');
   });
 
   it('starts with the day in Berlin, not with the one of the device', async () => {

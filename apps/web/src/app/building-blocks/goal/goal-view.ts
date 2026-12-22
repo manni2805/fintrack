@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { type GoalInfo, goalProgress } from '@fintrack/shared';
 import { FormatService } from '../../core/format/format.service';
+import { HouseholdDay } from '../../core/households/household-day';
 
 /** What the goal building blocks show of a savings goal; a `GoalInfo` of the API fits as it is. */
 export type GoalView = Pick<
@@ -29,12 +30,15 @@ export interface GoalTexts {
 @Injectable({ providedIn: 'root' })
 export class GoalFormat {
   private readonly format = inject(FormatService);
+  private readonly day = inject(HouseholdDay);
 
   texts(goal: GoalView): GoalTexts {
     const { savedCents, targetCents, dueDate } = goal;
     const { reached, percent, missingCents } = goalProgress(goal);
     return {
-      due: dueDate ? { date: this.format.date(dueDate), due: this.format.due(dueDate) } : null,
+      due: dueDate
+        ? { date: this.format.date(dueDate), due: this.format.due(dueDate, this.day.today()) }
+        : null,
       saved: this.format.money(savedCents),
       target: this.format.money(targetCents),
       missing: this.format.money(missingCents),

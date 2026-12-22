@@ -12,22 +12,22 @@ import { MIN_CALENDAR_DATE, isCalendarDate } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnDateField } from '@manni2805/pane/date-field';
 import { ChoiceChips } from '../../building-blocks/choice-chips/choice-chips';
-import { CLOCK } from '../../core/clock';
-import { deviceDay } from '../../core/device-day';
+import { HouseholdDayNote } from '../../building-blocks/household-day-note/household-day-note';
+import { HouseholdDay } from '../../core/households/household-day';
 
 /** A number of days before today, or a chosen date. */
 type Choice = 0 | 1 | 2 | 'date';
 
 /**
  * The date of a booking (B03, B04, B05): today, one of the two days before or a chosen one, on the
- * calendar of the device. The value is `YYYY-MM-DD`, or `undefined` while a date is to be chosen and
- * there is none from 2000 up to today yet. It starts with the date it is given: `deviceDay(now)` for
- * a new booking, its own date for a saved one. That one can be tomorrow here, when it was booked in a
- * time zone further east, and then stays allowed.
+ * calendar of the household (ADR 0032). The value is `YYYY-MM-DD`, or `undefined` while a date is to
+ * be chosen and there is none from 2000 up to today yet. It starts with the date it is given: today
+ * for a new booking, its own date for a saved one. That one can be tomorrow, when it was booked before
+ * the household moved to the west, and then stays allowed.
  */
 @Component({
   selector: 'ft-booking-date-field',
-  imports: [ChoiceChips, PnDateField, TranslocoDirective],
+  imports: [ChoiceChips, HouseholdDayNote, PnDateField, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ft-stack' },
   template: `
@@ -55,6 +55,7 @@ type Choice = 0 | 1 | 2 | 'date';
           (valueChange)="type($event)"
         />
       }
+      <ft-household-day-note />
     </ng-container>
   `,
 })
@@ -62,7 +63,7 @@ export class BookingDateField implements OnInit {
   readonly value = model<string>();
   readonly error = input<string>();
 
-  private readonly now = inject(CLOCK);
+  private readonly day = inject(HouseholdDay);
   protected readonly min = MIN_CALENDAR_DATE;
   protected readonly choice = signal<Choice>(0);
   /** The text of the date field; the browser also reports years that are still being typed. */
@@ -72,14 +73,14 @@ export class BookingDateField implements OnInit {
   /** Read again with every choice: the sheet can be open past midnight. */
   protected readonly max = computed(() => {
     this.choice();
-    const today = deviceDay(this.now());
+    const today = this.day.today();
     return this.given() > today ? this.given() : today;
   });
 
   ngOnInit(): void {
     const given = this.value();
     if (given === undefined) return;
-    const daysAgo = ([0, 1, 2] as const).find((days) => deviceDay(this.now(), days) === given);
+    const daysAgo = ([0, 1, 2] as const).find((days) => this.day.today(days) === given);
     this.choice.set(daysAgo ?? 'date');
     if (daysAgo !== undefined) return;
     this.given.set(given);
@@ -89,7 +90,7 @@ export class BookingDateField implements OnInit {
   protected choose(choice: Choice): void {
     this.choice.set(choice);
     if (choice === 'date') this.type(this.date());
-    else this.value.set(deviceDay(this.now(), choice));
+    else this.value.set(this.day.today(choice));
   }
 
   protected type(date: string): void {
