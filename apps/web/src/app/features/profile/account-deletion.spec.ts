@@ -19,6 +19,7 @@ import { routes } from '../../app.routes';
 import { ReloginService } from '../../core/auth/relogin.service';
 import { SessionService } from '../../core/auth/session.service';
 import { OfflineCache } from '../../core/offline/offline-cache';
+import { PushBrowser } from '../../core/push/push-browser';
 import { StepFailure } from '../mfa/step-errors';
 import { AccountDeletion } from './account-deletion';
 
@@ -71,6 +72,17 @@ describe('deleting the account (B26)', () => {
     await signedIn;
     await settle();
   };
+
+  it('ends Web Push in this browser once the account is gone (ADR 0031)', async () => {
+    const release = vi.spyOn(TestBed.inject(PushBrowser), 'release');
+    const { ready, outcome } = start();
+    await ready;
+    expect(release).not.toHaveBeenCalled();
+    succeed();
+    await signInPage();
+    expect(outcome()).toBe('done');
+    expect(release).toHaveBeenCalledTimes(1);
+  });
 
   it('empties what the device keeps before the request, in case the app is closed meanwhile', async () => {
     const cleared = vi.spyOn(TestBed.inject(OfflineCache), 'clear');
