@@ -1,6 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
-import { MIA_ID, MIA_URL, USERS_URL, adminMe, userInfo, userSummary } from '../../../testing/admin';
+import {
+  MIA_ID,
+  MIA_URL,
+  REGISTRATION_URL,
+  USERS_URL,
+  adminMe,
+  registration,
+  userInfo,
+  userSummary,
+} from '../../../testing/admin';
 import {
   answerCsrf,
   failWith,
@@ -33,6 +42,18 @@ describe('AdminService', () => {
     const user = service().user(MIA_ID);
     http().expectOne({ method: 'GET', url: MIA_URL }).flush(userInfo());
     expect(await user).toEqual(userInfo());
+  });
+
+  it('reads the sign-up settings and changes one of them', async () => {
+    const settings = service().registration();
+    http().expectOne({ method: 'GET', url: REGISTRATION_URL }).flush(registration());
+    expect(await settings).toEqual(registration());
+    const changed = service().updateRegistration({ registrationMode: 'closed' });
+    await answerCsrf();
+    const request = http().expectOne({ method: 'PATCH', url: REGISTRATION_URL });
+    expect(request.request.body).toEqual({ registrationMode: 'closed' });
+    request.flush(registration({ registrationMode: 'closed' }));
+    expect(await changed).toEqual(registration({ registrationMode: 'closed' }));
   });
 
   it.each([

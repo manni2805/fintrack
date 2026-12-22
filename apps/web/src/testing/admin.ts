@@ -1,6 +1,12 @@
 // Fixtures and helpers for the administration of the instance (ADR 0030). Used by specs only.
 import { TestBed } from '@angular/core/testing';
-import type { AdminUserInfo, AdminUserSummary, MeResponse } from '@fintrack/shared';
+import type {
+  AdminRegistration,
+  AdminUserInfo,
+  AdminUserSummary,
+  ConfigResponse,
+  MeResponse,
+} from '@fintrack/shared';
 import { ReloginService } from '../app/core/auth/relogin.service';
 import { Connectivity } from '../app/core/network/connectivity';
 import { answerCsrf, failWith, http, me, openSignedIn, settle } from './test-app';
@@ -8,6 +14,14 @@ import { answerCsrf, failWith, http, me, openSignedIn, settle } from './test-app
 export const USERS_URL = '/api/admin/users';
 export const MIA_ID = '66666666-6666-4666-8666-666666666666';
 export const MIA_URL = `${USERS_URL}/${MIA_ID}`;
+
+export const REGISTRATION_URL = '/api/admin/registration';
+
+export const registration = (overrides: Partial<AdminRegistration> = {}): AdminRegistration => ({
+  registrationMode: 'invite',
+  householdInviteSignup: false,
+  ...overrides,
+});
 
 /** The administrator as `GET /api/auth/me` returns them. */
 export const adminMe = (language: 'de' | 'en' = 'en'): MeResponse =>
@@ -34,7 +48,8 @@ export const userInfo = (overrides: Partial<AdminUserInfo> = {}): AdminUserInfo 
 });
 
 /** Opens a page of the administration as the administrator, unless another user is given. */
-export const openAdmin = (url: string, user = adminMe()) => openSignedIn(url, null, user);
+export const openAdmin = (url: string, user = adminMe(), config: Partial<ConfigResponse> = {}) =>
+  openSignedIn(url, null, user, undefined, config);
 
 /** The API refuses, and the session, read again, says who has the role now. */
 export async function refuseAdmin(

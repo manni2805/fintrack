@@ -2,6 +2,8 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   AdminPasswordLink,
+  AdminRegistration,
+  AdminRegistrationUpdateRequest,
   AdminUserInfo,
   AdminUserSummary,
   IdentityProofRequest,
@@ -13,9 +15,13 @@ import { NO_REPLAY } from '../api/skip-relogin';
 import { SessionService } from '../auth/session.service';
 
 const USERS = '/api/admin/users';
+const REGISTRATION = '/api/admin/registration';
+
+/** For a change: after D02 the administrator decides again. */
+const once = () => ({ context: new HttpContext().set(NO_REPLAY, true) });
 
 /**
- * The administration of the instance (ADR 0030, S31, S32, B34). Nothing is kept here or on the
+ * The administration of the instance (ADR 0030, S31–S33, B34). Nothing is kept here or on the
  * device: names, addresses and a password link go straight to the page or sheet that shows them.
  *
  * - A `403 FORBIDDEN` means that the role has gone to somebody else, or that it was the own account:
@@ -67,10 +73,18 @@ export class AdminService {
     return this.change(id, 'deletion', proof);
   }
 
+  /** S33: who can create an account. */
+  registration(): Promise<AdminRegistration> {
+    return this.ask(this.http.get<AdminRegistration>(REGISTRATION));
+  }
+
+  updateRegistration(change: AdminRegistrationUpdateRequest): Promise<AdminRegistration> {
+    return this.ask(this.http.patch<AdminRegistration>(REGISTRATION, change, once()));
+  }
+
   private change<T = void>(id: string, action: string, body: object | null = null): Promise<T> {
-    const context = new HttpContext().set(NO_REPLAY, true);
     const url = `${USERS}/${encodeURIComponent(id)}/${action}`;
-    return this.ask(this.http.post<T>(url, body, { context }));
+    return this.ask(this.http.post<T>(url, body, once()));
   }
 
   private async ask<T>(request: Observable<T>): Promise<T> {

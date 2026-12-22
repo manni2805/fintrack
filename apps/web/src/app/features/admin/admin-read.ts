@@ -20,6 +20,7 @@ export class AdminRead<T> {
   private readonly errorState = signal<ApiError | null>(null);
   /** Requests so far: only the answer to the newest one counts. */
   private reads = 0;
+  private reading = false;
 
   readonly allowed = computed(() => this.session.user()?.isInstanceAdmin === true);
   /** `null` until it is loaded. */
@@ -39,7 +40,7 @@ export class AdminRead<T> {
       about();
       const allowed = this.allowed();
       untracked(() => {
-        this.reads++;
+        this.supersede();
         this.dataState.set(null);
         this.errorState.set(null);
         if (allowed) void this.load();
@@ -55,6 +56,7 @@ export class AdminRead<T> {
   async load(): Promise<void> {
     if (!this.allowed()) return;
     const read = ++this.reads;
+    this.reading = true;
     this.errorState.set(null);
     try {
       const data = await this.read();
@@ -65,7 +67,27 @@ export class AdminRead<T> {
       // Nothing of somebody who has been deleted meanwhile stays on the page.
       if (failure.status === 404) this.gone(failure);
       else this.errorState.set(failure);
+    } finally {
+      if (read === this.reads) this.reading = false;
     }
+  }
+
+  /**
+   * What the answer to a change says about the data. A read that is on its way may be from before the
+   * change, so it is made again.
+   */
+  update(change: (data: T) => T): void {
+    const again = this.supersede();
+    this.dataState.update((data) => data && change(data));
+    if (again) void this.load();
+  }
+
+  /** The read that is on its way does not count any more; whether there was one. */
+  private supersede(): boolean {
+    const reading = this.reading;
+    this.reads++;
+    this.reading = false;
+    return reading;
   }
 
   /** “Retry”: its button is gone afterwards, so the title takes the focus. */
@@ -76,7 +98,7 @@ export class AdminRead<T> {
 
   /** It does not exist any more, as an answer said. */
   gone(error: ApiError): void {
-    this.reads++;
+    this.supersede();
     this.dataState.set(null);
     this.errorState.set(error);
     this.focus.keep();
