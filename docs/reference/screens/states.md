@@ -36,6 +36,19 @@ German texts: the Transloco file `de.json`.
 - The offline cache belongs to the signed-in user, is cleared on sign-out, session expiry and user change, and is discarded after 30 days. What is kept and what never is: [ADR 0028](../../adr/0028-offline-cache-in-the-app.md).
 - Language and theme switches work offline (texts are bundled with the app) and stay on the device.
 
+## New version
+
+After an update of the server an open app still runs the version before it. The service worker loads the new one in the background; then `ft-update-banner` stands at the top of the page, below the header:
+
+- `pn-banner tone="info"` “A new version is ready” – “Reload to use it now. Otherwise it starts the next time you open FinTrack.” with “Reload” and “Later”. “Later” hides it until the next new version or start.
+- `pn-banner tone="warning"` “FinTrack is no longer complete on this device” – “Some files of the app are missing. Reload to fetch them again.” with “Reload”, when the browser has removed files of the app that the server no longer has either.
+- FinTrack never reloads by itself, and “Reload” does nothing while a sheet, a dialog or a menu is open.
+- The banner waits while S15 has a name that is not saved, and offline it leaves the place to the offline banner: at most one of the two. A page with a banner of its own (S09, shared) can show both.
+- Only in the signed-in frame. The pages before the sign-in have forms and one-time links that a reload would lose; they get the new version with the next start.
+- FinTrack looks for a new version at every start, and when it comes back to the foreground, at most once per hour.
+
+A banner and not a toast: it is a state that stays, and the next toast would replace it (Pane Banner, Toast).
+
 ## Errors
 
 - Saving failed (Z07): `pn-banner tone="danger"` “Not saved” – “Saving didn’t work. Your entries are kept.” with the action “Retry”, directly above the buttons in the sheet.

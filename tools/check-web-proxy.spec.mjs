@@ -84,6 +84,11 @@ describe('verifyHeaders', () => {
     headers: { ...apiHeaders, 'content-type': 'application/problem+json' },
     body: JSON.stringify({ type: 'about:blank', status, code, params: {} }),
   });
+  const served = (type) => ({
+    status: 200,
+    headers: { ...appHeaders, 'cache-control': 'no-cache', 'content-type': type },
+    body: '',
+  });
   const good = () => ({
     '/': { status: 200, headers: { ...appHeaders, 'cache-control': 'no-cache' }, body: '<html>' },
     '/goals/42': {
@@ -101,6 +106,11 @@ describe('verifyHeaders', () => {
       headers: { ...appHeaders, 'cache-control': 'no-cache' },
       body: '{}',
     },
+    '/ngsw-worker.js': served('application/javascript'),
+    '/index.html': served('text/html'),
+    '/manifest.webmanifest': served('application/manifest+json'),
+    '/icons/icon-512.png': served('image/png'),
+    '/icons/icon.svg': served('image/svg+xml'),
     '/healthz': {
       status: 200,
       headers: { ...appHeaders, 'cache-control': 'no-store' },
@@ -133,6 +143,19 @@ describe('verifyHeaders', () => {
     responses['/ngsw.json'].headers['cache-control'] = 'public, max-age=3600';
     expect(verifyHeaders(responses)).toEqual([
       "/ngsw.json: cache-control is 'public, max-age=3600', expected 'no-cache'",
+    ]);
+  });
+
+  it.each([
+    ['/manifest.webmanifest', 'application/manifest+json'],
+    ['/icons/icon-512.png', 'image/png'],
+  ])('reports %s that is not %s or that a browser may keep without asking', (name, type) => {
+    const responses = good();
+    responses[name].headers['content-type'] = 'text/html';
+    responses[name].headers['cache-control'] = 'public, max-age=86400';
+    expect(verifyHeaders(responses)).toEqual([
+      `${name}: cache-control is 'public, max-age=86400', expected 'no-cache'`,
+      `${name}: content-type is text/html, expected ${type}`,
     ]);
   });
 

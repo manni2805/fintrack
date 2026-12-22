@@ -7,7 +7,12 @@ import { Reconnect } from './core/auth/reconnect';
 import { ReloginService } from './core/auth/relogin.service';
 import { SessionService } from './core/auth/session.service';
 import { WideLayout } from './core/layout/wide-layout';
+import { AppUpdate } from './core/update/app-update';
 import { ReloginDialog } from './features/auth/relogin-dialog';
+
+/** The tab bar floats above the home indicator of a phone, so the toasts have to do so as well. */
+const ABOVE_TAB_BAR =
+  'calc(var(--size-tabbar) + var(--space-6) + env(safe-area-inset-bottom, 0px))';
 
 /**
  * Root component: the routed page, the re-login dialog D02 (E5) over everything, and the one
@@ -40,9 +45,11 @@ export class App {
     inject(ForegroundRefresh);
     // Asks for FinTrack again after it could not be reached.
     inject(Reconnect);
+    // Hears from the service worker that a new version is ready, whichever page is open.
+    inject(AppUpdate);
   }
 
   protected readonly toasterBottom = computed(() =>
-    this.session.user() && !this.wide() ? 'calc(var(--size-tabbar) + var(--space-6))' : undefined,
+    this.session.user() && !this.wide() ? ABOVE_TAB_BAR : undefined,
   );
 }

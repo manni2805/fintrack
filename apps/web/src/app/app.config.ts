@@ -13,9 +13,10 @@ import { routes } from './app.routes';
 import { provideRouteFocus } from './building-blocks/page-focus/route-focus';
 import { apiInterceptor } from './core/api/api.interceptor';
 import { provideFinTrackIcons } from './core/icons/fintrack-icons';
+import { InstallPrompt } from './core/install/install-prompt';
 import { offlineInterceptor } from './core/offline/offline.interceptor';
 import { provideAppearance } from './core/theme/theme.service';
-import { provideIcuTranspiler } from './i18n/icu-transpiler';
+import { provideLazyIcuTranspiler } from './i18n/lazy-icu-transpiler';
 import { LanguageService } from './i18n/language.service';
 import { translocoConfig } from './i18n/transloco-config';
 import { TranslocoHttpLoader } from './i18n/transloco-loader';
@@ -25,6 +26,8 @@ export const appConfig: ApplicationConfig = {
     // First: theme, accent and palette from the device cache before anything renders (E3).
     provideAppearance(),
     provideBrowserGlobalErrorListeners(),
+    // The browser may offer the installation before anything is on the screen (B28).
+    provideAppInitializer(() => void inject(InstallPrompt)),
     provideFinTrackIcons(),
     provideRouter(routes),
     // After a change of the page its title gets the focus (WCAG 2.4.3).
@@ -36,7 +39,7 @@ export const appConfig: ApplicationConfig = {
       config: { ...translocoConfig, prodMode: !isDevMode() },
       loader: TranslocoHttpLoader,
     }),
-    provideIcuTranspiler(),
+    provideLazyIcuTranspiler(),
     provideAppInitializer(() => inject(LanguageService).useStartLanguage()),
     // Production builds only: `ng serve` and development builds run without a service worker.
     provideServiceWorker('ngsw-worker.js', {

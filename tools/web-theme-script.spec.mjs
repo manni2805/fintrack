@@ -16,11 +16,30 @@ const inlineScripts = [...indexHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/scri
   .map((m) => m[2]);
 const script = inlineScripts[0] ?? '';
 
+const tokens = readFileSync(
+  path.join(root, 'apps/web/node_modules/@manni2805/pane/styles/tokens.css'),
+  'utf8',
+);
+/** Pane's page background, light then dark. */
+const [LIGHT, DARK] = [...tokens.matchAll(/--bg: (#[0-9a-f]{6});/g)].map((match) => match[1]);
+const [, startColour] = /<meta name="theme-color" content="([^"]*)" \/>/.exec(indexHtml) ?? [];
+
+/** The colour around the page (theme-color) after the script ran. */
+function themeColour(options) {
+  const meta = { content: startColour };
+  run(options, meta);
+  return meta.content;
+}
+
 /** Runs the script against a fake <html>, storage and colour-scheme query. */
-function run({ cached, systemDark = false, storageThrows = false, noMatchMedia = false } = {}) {
+function run(
+  { cached, systemDark = false, storageThrows = false, noMatchMedia = false } = {},
+  meta = {},
+) {
   const attributes = new Map();
   const context = {
     document: {
+      querySelector: (selector) => (selector === 'meta[name=theme-color]' ? meta : null),
       documentElement: {
         setAttribute: (name, value) => attributes.set(name, String(value)),
         removeAttribute: (name) => attributes.delete(name),
@@ -91,6 +110,16 @@ describe('index.html: inline appearance script (first paint)', () => {
     ['an array', '["dark"]'],
   ])('accepts only known values: %s → system theme, no accent or palette', (_, cached) => {
     expect(run({ cached, systemDark: true })).toEqual({ 'data-theme': 'dark' });
+  });
+
+  it.each([
+    ['light', json({ theme: 'light' }), true, LIGHT],
+    ['dark', json({ theme: 'dark' }), false, DARK],
+    ['system on a light system', undefined, false, LIGHT],
+    ['system on a dark system', undefined, true, DARK],
+  ])('gives the window the background of Pane: %s', (_, cached, systemDark, colour) => {
+    expect(startColour).toBe(LIGHT);
+    expect(themeColour({ cached, systemDark })).toBe(colour);
   });
 
   it('never throws, also without storage or matchMedia', () => {

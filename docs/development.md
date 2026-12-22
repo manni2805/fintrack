@@ -58,7 +58,7 @@ The commands are **introduced step by step** during the initial setup. Until a c
 
 Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps/web`, `./packages/shared`, `./e2e`). Every package has `build` and `test` (in `e2e`, `build` only checks the types and `test` is `pnpm test:e2e`; `pnpm test` leaves it out); `apps/web` also has `start` (`ng serve`, <http://localhost:4200>) and `apps/api` has `start` (`node dist/main.js` after `build`; port from `PORT`, default 3000; every route below `/api`).
 
-`pnpm build` builds `packages/shared` first, because `apps/api` and `apps/web` use its compiled output in `packages/shared/dist`. The web build warns from 520 kB of initial JavaScript and CSS on and fails from 1 MB (`apps/web/angular.json`): most of the 498 kB (121 kB transferred, December 2026) is Angular, RxJS, Transloco and the ICU parser, about 35 kB is our own code. New pages are lazy routes, so they do not count. `pnpm docs:diagrams` downloads D2 only when `docs/diagrams/` contains `.d2` files.
+`pnpm build` builds `packages/shared` first, because `apps/api` and `apps/web` use its compiled output in `packages/shared/dist`. The web build warns from 520 kB of initial JavaScript and CSS on and fails from 1 MB (`apps/web/angular.json`): most of the 486 kB (118 kB transferred, December 2026) is Angular, RxJS, Transloco and the CSS of Pane, about 35 kB is our own code. New pages are lazy routes, so they do not count. `pnpm docs:diagrams` downloads D2 only when `docs/diagrams/` contains `.d2` files.
 
 ## Workspace layout
 
@@ -131,6 +131,7 @@ pnpm test:e2e --no-build --project=phone-de savings    # other arguments go to P
 - **Data:** each worker has two users, `owner` and `guest`, made through household invitations and signed in once. Every test gets a new, empty household and fills it through the API (`api` fixture), so the order does not matter. Import `test` from `e2e/support/fixtures.ts`.
 - **Texts** come from the translation files: `t('goal.create')`. Find elements by role and accessible name, never by a CSS class; no fixed waits, no retries.
 - **Every page fails its test** on a console error, an uncaught exception or a CSP violation. A test that provokes an error allows exactly that one with `problems.allow(/…/)`.
+- **Installed app** (`app.spec.ts`): whether a browser can install FinTrack is checked with the Chrome of the computer, because Playwright's headless shell finds no fault with any page. The test is skipped where Chrome is missing, but not in CI, whose runner brings it. Its version is therefore not pinned. A browser context that sends `X-E2E-New-Version` gets a new version of the app from the proxy.
 - **Secrets:** the passwords are random per run and exist only in a temporary folder. There are no traces, videos or HTML reports, because they record what was typed. After a failure `e2e/test-results/` has screenshots, page snapshots and the logs of Playwright and the containers, with secrets, cookies and tokens removed.
 - If a run was killed, the next one stops and names the command that removes what is left.
 

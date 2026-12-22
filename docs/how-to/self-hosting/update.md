@@ -67,10 +67,12 @@ If `migrate` failed, its log says why. The new API does not start and the old on
 
 You do not have to do anything on the devices. The browser keeps the app on the device, so an update arrives in two steps:
 
-1. The next time somebody opens FinTrack, the old app still starts and loads the new one in the background.
-2. When they open or reload it again, the new app starts.
+1. The next time somebody opens FinTrack, the old app still starts and loads the new one in the background. An app that stays open looks for a new version when it comes back to the foreground, at most once per hour.
+2. Then FinTrack says **A new version is ready**. **Reload** starts it at once; otherwise it starts the next time FinTrack is opened. FinTrack never reloads by itself, so nobody loses what they are typing.
 
-FinTrack shows no message about a new version. If something does not work right after an update, close FinTrack completely – all tabs, and on a phone also in the list of open apps – and open it again, twice if necessary. Users stay signed in.
+FinTrack shows the message only after signing in. A version of FinTrack from before this message (before 22 December 2026) shows none. If something does not work right after an update, close FinTrack completely – all tabs, and on a phone also in the list of open apps – and open it again, twice if necessary. Users stay signed in.
+
+The icon and the name of an installed app change on their own some time after an update that changes them; on an iPhone or iPad only when the app is installed again.
 
 ## 7. Remove old images
 

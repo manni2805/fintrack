@@ -831,6 +831,38 @@
       "hint": "You can make changes again once FinTrack answers."
     }
   },
+  "update": {
+    "reload": "Reload",
+    "ready": {
+      "title": "A new version is ready",
+      "body": "Reload to use it now. Otherwise it starts the next time you open FinTrack."
+    },
+    "broken": {
+      "title": "FinTrack is no longer complete on this device",
+      "body": "Some files of the app are missing. Reload to fetch them again."
+    }
+  },
+  "install": {
+    "title": "Install FinTrack",
+    "action": "Install app",
+    "onPhone": "On the home screen",
+    "onComputer": "On this computer",
+    "gotIt": "Got it",
+    "textPhone": "Put FinTrack on your home screen and open it like any other app.",
+    "textComputer": "Install FinTrack on this computer and open it like any other program.",
+    "benefit": {
+      "window": "Opens in a window of its own, without the bars of the browser",
+      "iconPhone": "Has its own icon on the home screen",
+      "iconComputer": "Has its own icon in the start menu, the dock or on the desktop",
+      "offline": "Shows what you opened last, also without a connection"
+    },
+    "steps": {
+      "title": "How to do it",
+      "share": "Tap “Share” in your browser, the square with the arrow pointing up. It may be in the menu with the three dots.",
+      "add": "Choose “Add to Home Screen”. You may have to scroll down for it.",
+      "confirm": "Tap “Add”."
+    }
+  },
   "error": {
     "notSaved": {
       "title": "Not saved",

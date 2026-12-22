@@ -4,20 +4,20 @@ import ngswConfig from '../ngsw-config.json';
 /** What the service worker reads from the generated `ngsw.json`. */
 interface Manifest {
   navigationUrls: { positive: boolean; regex: string }[];
-  assetGroups: { urls: string[]; patterns: string[] }[];
+  assetGroups: { name: string; urls: string[]; patterns: string[] }[];
   dataGroups?: { patterns: string[] }[];
 }
 
-/** No built files: only the patterns of the configuration matter here. */
-const noFiles = {
-  list: () => Promise.resolve([]),
+/** Built files by name only; for most tests none, as only the patterns matter there. */
+const built = (...files: string[]) => ({
+  list: () => Promise.resolve(files),
   read: () => Promise.resolve(''),
   hash: () => Promise.resolve(''),
   write: () => Promise.resolve(),
-};
+});
 
-const manifest = () =>
-  new Generator(noFiles, '/').process(ngswConfig as Config) as Promise<Manifest>;
+const manifest = (...files: string[]) =>
+  new Generator(built(...files), '/').process(ngswConfig as Config) as Promise<Manifest>;
 
 /** Whether the worker answers a navigation to `path` with the app (`index.html`). */
 function servesApp({ navigationUrls }: Manifest, path: string): boolean {
@@ -40,6 +40,19 @@ describe('ngsw-config.json', () => {
   it('still answers the routes of the app', async () => {
     expect(servesApp(await manifest(), '/households/1/bookings')).toBe(true);
     expect(servesApp(await manifest(), '/')).toBe(true);
+  });
+
+  it('keeps the manifest and the icons as part of a version, so that an update brings new ones', async () => {
+    const { assetGroups } = await manifest(
+      '/manifest.webmanifest',
+      '/favicon.ico',
+      '/icons/icon-192.png',
+      '/icons/icon.svg',
+      '/index.html',
+    );
+    const urls = Object.fromEntries(assetGroups.map(({ name, urls }) => [name, urls]));
+    expect(urls['app']).toEqual(['/index.html', '/manifest.webmanifest']);
+    expect(urls['assets']).toEqual(['/favicon.ico', '/icons/icon-192.png', '/icons/icon.svg']);
   });
 
   it('caches no response of the API', async () => {
