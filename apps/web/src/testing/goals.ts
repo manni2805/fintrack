@@ -22,16 +22,13 @@ export const rateInfo = (overrides: Partial<RateInfo> = {}): RateInfo => ({
   ...overrides,
 });
 
-/** The withdrawal that completed the first cycle. */
-export const PAYOUT_ID = '0193c000-0000-7000-8000-0000000000d1';
-
 /** The first cycle of a yearly goal, paid out in January 2026. */
 export const cycleInfo = (overrides: Partial<GoalCycleInfo> = {}): GoalCycleInfo => ({
   cycleNo: 1,
   dueDate: '2026-01-01',
   paidOutCents: 52_000,
   endedOn: '2026-01-02',
-  payoutBookingId: PAYOUT_ID,
+  payoutBookingId: '0193c000-0000-7000-8000-0000000000d1',
   bookingCount: 13,
   ...overrides,
 });
