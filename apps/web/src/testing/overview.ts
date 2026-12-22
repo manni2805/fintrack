@@ -18,6 +18,23 @@ export const overviewInfo = (overrides: Partial<OverviewResponse> = {}): Overvie
   ...overrides,
 });
 
+/** A household without accounts: S01 welcomes the user. */
+export const emptyOverview = (): OverviewResponse =>
+  overviewInfo({
+    facts: { accountCount: 0, goalCount: 0, hasSavings: false },
+    balance: { totalCents: 0, accountCount: 0, oldestUpdatedAt: null },
+    saved: { totalCents: 0, goalCount: 0 },
+    goalsDue: [],
+    recentBookings: [],
+  });
+
+/** The household of `overviewInfo()` for a user who switched every section off (B23). */
+export const everythingOff = (): OverviewResponse => ({
+  ...nothingShared,
+  sections: [],
+  facts: overviewInfo().facts,
+});
+
 /** What a member sees who can see neither the accounts nor the savings goals. */
 export const nothingShared: OverviewResponse = {
   sections: null,

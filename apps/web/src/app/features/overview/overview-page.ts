@@ -59,8 +59,8 @@ const sharesNothing = ({ facts }: OverviewResponse): boolean =>
 /**
  * S01 · Overview, the start page: the key figures, the goals coming due and the newest bookings of
  * the active household, all from one answer (`OverviewService`). A part the household does not share
- * with the user is `null` and its card or section is missing, never shown as 0 (ADR 0011); a section
- * without entries is left out.
+ * with the user, or that the user switched off (B23), is `null` and its card or section is missing,
+ * never shown as 0 (ADR 0011); a section without entries stays and says so.
  *
  * The page reads the overview when it opens, after a switch of the household and whenever the
  * rights in it change – also those that a refused request (403, 404) or the return of the app to the
@@ -138,7 +138,7 @@ const sharesNothing = ({ facts }: OverviewResponse): boolean =>
             <pn-empty-state icon="eye-off" [title]="t('empty.nothingShared.title')">
               {{ t('empty.nothingShared.body') }}
             </pn-empty-state>
-          } @else if (shown.balance?.accountCount === 0) {
+          } @else if (noAccounts()) {
             <pn-empty-state icon="wallet" [title]="t('empty.overview.title')">
               {{ t('empty.overview.body') }}
               @if (mayAddAccount()) {
@@ -155,62 +155,72 @@ const sharesNothing = ({ facts }: OverviewResponse): boolean =>
               }
             </pn-empty-state>
           } @else {
-            <section>
-              <pn-section-header [title]="t('overview.keyFigures')" />
-              <div class="ft-stack">
-                @if (shown.balance; as balance) {
-                  <pn-card class="ft-total">
-                    <p class="t-subhead ft-muted">{{ t('overview.totalBalance') }}</p>
-                    <pn-amount class="t-numeral" [value]="format.money(balance.totalCents)" />
-                    @if (balance.oldestUpdatedAt; as oldest) {
-                      <p class="t-footnote ft-muted">
-                        {{ t('account.oldestBalance', { date: format.date(oldest) }) }}
-                      </p>
-                    }
-                  </pn-card>
-                }
-                @if (shown.saved && shown.paidIn) {
-                  <pn-stat-group>
-                    <pn-stat
-                      [label]="t('goal.saved')"
-                      [hint]="t('overview.inGoals', { n: shown.saved.goalCount })"
-                    >
-                      <span pnValue>{{ format.money(shown.saved.totalCents) }}</span>
-                    </pn-stat>
-                    <pn-stat
-                      [label]="t('overview.paidIn')"
-                      [hint]="
-                        t('overview.since', { date: format.date(shown.paidIn.month + '-01') })
-                      "
-                    >
-                      <span pnValue>{{ format.money(shown.paidIn.totalCents) }}</span>
-                    </pn-stat>
-                  </pn-stat-group>
-                }
-              </div>
-            </section>
-            @if (shown.goalsDue?.length) {
+            @if (shown.balance || shown.saved) {
+              <section>
+                <pn-section-header [title]="t('overview.keyFigures')" />
+                <div class="ft-stack">
+                  @if (shown.balance; as balance) {
+                    <pn-card class="ft-total">
+                      <p class="t-subhead ft-muted">{{ t('overview.totalBalance') }}</p>
+                      <pn-amount class="t-numeral" [value]="format.money(balance.totalCents)" />
+                      @if (balance.oldestUpdatedAt; as oldest) {
+                        <p class="t-footnote ft-muted">
+                          {{ t('account.oldestBalance', { date: format.date(oldest) }) }}
+                        </p>
+                      }
+                    </pn-card>
+                  }
+                  @if (shown.saved && shown.paidIn) {
+                    <pn-stat-group>
+                      <pn-stat
+                        [label]="t('goal.saved')"
+                        [hint]="t('overview.inGoals', { n: shown.saved.goalCount })"
+                      >
+                        <span pnValue>{{ format.money(shown.saved.totalCents) }}</span>
+                      </pn-stat>
+                      <pn-stat
+                        [label]="t('overview.paidIn')"
+                        [hint]="
+                          t('overview.since', { date: format.date(shown.paidIn.month + '-01') })
+                        "
+                      >
+                        <span pnValue>{{ format.money(shown.paidIn.totalCents) }}</span>
+                      </pn-stat>
+                    </pn-stat-group>
+                  }
+                </div>
+              </section>
+            }
+            @if (shown.goalsDue; as due) {
               <section>
                 <pn-section-header
                   [title]="t('overview.goalsDue')"
-                  [showAll]="t('goal.several')"
+                  [showAll]="due.length > 0 ? t('goal.several') : undefined"
                   (showAllClick)="go('/goals')"
                 />
-                <ft-goal-list [goals]="shown.goalsDue ?? []" (open)="openGoal($event)" />
+                @if (due.length > 0) {
+                  <ft-goal-list [goals]="due" (open)="openGoal($event)" />
+                } @else {
+                  <p class="t-body ft-section-hint">{{ t('overview.noData') }}</p>
+                }
               </section>
             }
-            @if (shown.recentBookings?.length) {
+            @if (shown.recentBookings; as recent) {
               <section>
                 <pn-section-header
                   [title]="t('account.recent')"
-                  [showAll]="t('transaction.several')"
+                  [showAll]="recent.length > 0 ? t('transaction.several') : undefined"
                   (showAllClick)="link.openList()"
                 />
-                <ft-booking-rows
-                  [bookings]="shown.recentBookings ?? []"
-                  [goalNames]="goalNames()"
-                  (open)="link.open($event)"
-                />
+                @if (recent.length > 0) {
+                  <ft-booking-rows
+                    [bookings]="recent"
+                    [goalNames]="goalNames()"
+                    (open)="link.open($event)"
+                  />
+                } @else {
+                  <p class="t-body ft-section-hint">{{ t('overview.noData') }}</p>
+                }
               </section>
             }
           }
@@ -264,27 +274,30 @@ export class OverviewPage {
     const overview = this.overview();
     return overview !== null && sharesNothing(overview);
   });
+  /** The household has no accounts yet, as far as the user can see them. */
+  protected readonly noAccounts = computed(() => this.overview()?.facts.accountCount === 0);
   protected readonly goalNames = computed(
     () =>
       new Map(this.overview()?.recentBookings?.map(({ goalId, goalName }) => [goalId, goalName])),
   );
   /** Who may add accounts sees them (ADR 0011). */
   protected readonly mayAddAccount = computed(
-    () => this.overview()?.balance != null && this.accounts.can('accounts.create'),
+    () => this.overview()?.facts.accountCount != null && this.accounts.can('accounts.create'),
   );
   /**
    * S01m: only what the user may do and what can work; empty without the overview and beside the
-   * welcome or “nothing shared”, which say themselves what there is to do.
+   * welcome or “nothing shared”, which say themselves what there is to do. It asks the `facts`: the
+   * key figures are missing when the user switched them off.
    */
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
     this.language.lang();
     const overview = this.overview();
-    if (!overview || this.nothingShared() || overview.balance?.accountCount === 0) return [];
+    if (!overview || this.nothingShared() || this.noAccounts()) return [];
     const t = (key: string) => this.transloco.translate<string>(key);
-    const { saved, balance } = overview;
+    const { accountCount, goalCount, hasSavings } = overview.facts;
     // Offline a booking cannot be sent, as on S03; the offline banner of the page says why.
     const offline = !this.online();
-    const mayBook = saved !== null && saved.goalCount > 0 && this.households.can('goals.write');
+    const mayBook = goalCount !== null && goalCount > 0 && this.households.can('goals.write');
     const items: PnMenuItem[] = [];
     if (mayBook) {
       items.push({
@@ -294,7 +307,7 @@ export class OverviewPage {
         onSelect: () => this.book('in'),
       });
     }
-    if (mayBook && saved.totalCents > 0) {
+    if (mayBook && hasSavings) {
       items.push({
         label: t('transaction.doWithdraw'),
         icon: 'arrow-up-right',
@@ -302,7 +315,7 @@ export class OverviewPage {
         onSelect: () => this.book('out'),
       });
     }
-    if (balance !== null && balance.accountCount > 0 && this.goals.mayCreate()) {
+    if (accountCount !== null && this.goals.mayCreate()) {
       items.push({ label: t('goal.create'), icon: 'target', onSelect: () => void this.addGoal() });
     }
     if (this.mayAddAccount()) {

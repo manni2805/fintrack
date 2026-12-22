@@ -20,7 +20,8 @@
     "paidIn": "Eingezahlt",
     "inGoals": "{n, plural, one {In # Sparziel} other {In # Sparzielen}}",
     "since": "Seit {date}",
-    "goalsDue": "Bald fällig"
+    "goalsDue": "Bald fällig",
+    "noData": "Noch keine Daten"
   },
   "common": {
     "back": "Zurück",

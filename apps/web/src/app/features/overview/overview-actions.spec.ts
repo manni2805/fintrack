@@ -5,7 +5,12 @@ import type { HouseholdSharing, MeResponse, OverviewResponse } from '@fintrack/s
 import { PnToast } from '@manni2805/pane/toast';
 import { NOW, accountInfo, bookingInfo, goalInfo, outdatedCash } from '../../../testing/accounts';
 import { PRIVATE_ID, SHARED_ID, sharedSummary, withHouseholds } from '../../../testing/households';
-import { nothingShared, overviewInfo } from '../../../testing/overview';
+import {
+  emptyOverview,
+  everythingOff,
+  nothingShared,
+  overviewInfo,
+} from '../../../testing/overview';
 import {
   answerCsrf,
   button,
@@ -34,13 +39,7 @@ const urlOf = (householdId: string) => `/api/households/${householdId}/overview`
 const URL = urlOf(PRIVATE_ID);
 const portugal = goalInfo();
 
-/** A household without accounts: S01 welcomes the user. */
-const empty = overviewInfo({
-  balance: { totalCents: 0, accountCount: 0, oldestUpdatedAt: null },
-  saved: { totalCents: 0, goalCount: 0 },
-  goalsDue: [],
-  recentBookings: [],
-});
+const facts = overviewInfo().facts;
 const member = (canEdit: boolean, sharing: Partial<HouseholdSharing> = {}): MeResponse =>
   withHouseholds(me({}, 'en'), [sharedSummary({ role: 'member', canEdit })], SHARED_ID, sharing);
 
@@ -92,27 +91,39 @@ describe('S01 overview: actions', () => {
       ],
       [
         'no withdrawal while nothing is saved',
-        overviewInfo({ saved: { totalCents: 0, goalCount: 1 } }),
+        overviewInfo({ facts: { ...facts, hasSavings: false } }),
         me({}, 'en'),
         ['Deposit', 'Create savings goal', 'Add account'],
       ],
       [
         'no booking without a goal',
-        overviewInfo({ saved: { totalCents: 0, goalCount: 0 } }),
+        overviewInfo({ facts: { ...facts, goalCount: 0, hasSavings: false } }),
         me({}, 'en'),
         ['Create savings goal', 'Add account'],
       ],
       [
         'booking only, where the accounts are not shared',
-        overviewInfo({ balance: null }),
+        overviewInfo({ facts: { ...facts, accountCount: null }, balance: null }),
         member(true, { shareBalances: false }),
         ['Deposit', 'Withdraw'],
       ],
       [
         'accounts only, where the goals are not shared',
-        overviewInfo({ saved: null, paidIn: null, goalsDue: null, recentBookings: null }),
+        overviewInfo({
+          facts: { accountCount: 2, goalCount: null, hasSavings: null },
+          saved: null,
+          paidIn: null,
+          goalsDue: null,
+          recentBookings: null,
+        }),
         member(true, { shareGoals: false }),
         ['Add account'],
+      ],
+      [
+        'the same to a user who switched the key figures off',
+        everythingOff(),
+        me({}, 'en'),
+        ['Deposit', 'Withdraw', 'Create savings goal', 'Add account'],
       ],
     ])('offers %s', async (_, overview, user, items) => {
       const { root, refresh } = await open(overview, user);
@@ -131,7 +142,8 @@ describe('S01 overview: actions', () => {
     });
 
     it.each<[string, OverviewResponse]>([
-      ['the welcome', empty],
+      ['the welcome', emptyOverview()],
+      ['the welcome with every section off', { ...everythingOff(), facts: emptyOverview().facts }],
       ['“nothing shared”', nothingShared],
     ])('is missing beside %s, which says what to do', async (_, overview) => {
       const { root } = await open(overview);
@@ -231,7 +243,7 @@ describe('S01 overview: actions', () => {
 
   describe('the welcome of an empty household', () => {
     it('adds the first account, and the overview follows', async () => {
-      const { root, refresh } = await open(empty);
+      const { root, refresh } = await open(emptyOverview());
       const action = button(root.querySelector('pn-empty-state')!, 'Add account');
       expect(action?.getAttribute('aria-haspopup')).toBe('dialog');
       action?.click();
@@ -243,7 +255,7 @@ describe('S01 overview: actions', () => {
     });
 
     it('has no action for a member who may not add accounts', async () => {
-      const { root } = await open(empty, member(false));
+      const { root } = await open(emptyOverview(), member(false));
       expect(textOf(root.querySelector('pn-empty-state'))).toContain('Welcome to FinTrack');
       expect(root.querySelector('pn-empty-state button')).toBeNull();
     });

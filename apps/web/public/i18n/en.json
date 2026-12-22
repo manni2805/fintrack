@@ -20,7 +20,8 @@
     "paidIn": "Paid in",
     "inGoals": "{n, plural, one {In # savings goal} other {In # savings goals}}",
     "since": "Since {date}",
-    "goalsDue": "Goals coming due"
+    "goalsDue": "Goals coming due",
+    "noData": "No data yet"
   },
   "common": {
     "back": "Back",
