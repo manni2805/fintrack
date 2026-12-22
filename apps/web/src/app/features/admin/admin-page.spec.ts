@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { type AdminOverview, ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
 import {
+  LOG_URL,
   OVERVIEW_URL,
   STATUS_URL,
   USERS_URL,
@@ -115,17 +116,24 @@ describe('S30 administration', () => {
     });
   });
 
-  it('has the users, the version and the sentence about the one administrator', async () => {
+  it('has the users, the version, and the role with the sentence about the one administrator', async () => {
     const { root } = await open();
     expect(textOf(title(root))).toBe('Administration');
     expect([...page(root).querySelectorAll('.pn-row-title')].map(textOf)).toEqual([
       'Users',
+      'Sign-up',
       'Status and configuration',
+      'Log',
       `FinTrack ${APP_VERSION}`,
+      'Transfer administrator role',
     ]);
     // The version leads nowhere.
-    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(2);
-    expect(textOf(page(root))).toContain('There is exactly one administrator.');
+    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(5);
+    const role = [...page(root).querySelectorAll('pn-list')].at(-1)!;
+    expect(textOf(role.querySelector('.pn-list-head'))).toBe('Role');
+    expect(textOf(role.querySelector('.pn-list-foot'))).toContain(
+      'There is exactly one administrator.',
+    );
     expect(page(root).querySelector('pn-banner')).toBeNull();
   });
 
@@ -136,11 +144,15 @@ describe('S30 administration', () => {
     expect(textOf(page(root))).toContain('Es gibt genau einen Administrator.');
   });
 
-  it('opens the users', async () => {
+  it.each([
+    ['users', 'Users', '/admin/users', USERS_URL],
+    ['log', 'Log', '/admin/log', LOG_URL],
+  ])('opens the %s', async (_, title, url, request) => {
     const { root, refresh } = await open();
-    row(root, 'Users').querySelector('button')!.click();
+    row(root, title).querySelector('button')!.click();
     await refresh();
-    expect(TestBed.inject(Router).url).toBe('/admin/users');
+    expect(TestBed.inject(Router).url).toBe(url);
+    http().expectOne(request);
     http().match(USERS_URL);
   });
 
@@ -150,6 +162,32 @@ describe('S30 administration', () => {
     await refresh();
     expect(TestBed.inject(Router).url).toBe('/admin/status');
     http().match(STATUS_URL);
+  });
+
+  it.each([
+    ['open', 0, 'Open'],
+    ['invite', 0, 'Invite only'],
+    ['invite', 2, 'Invite only · 2 open invitations'],
+    ['closed', 1, 'Closed'],
+  ] as const)(
+    'says that sign-up is %s with %i invitations, and opens its page',
+    async (registrationMode, openInvitations, text) => {
+      const overview = adminOverview({ registrationMode, openInvitations });
+      const { root, refresh } = await open(mfaStatus(), adminMe(), overview);
+      expect(details(root, 'Sign-up')).toEqual([text, '']);
+      row(root, 'Sign-up').querySelector('button')!.click();
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/admin/registration');
+      http().match(() => true);
+    },
+  );
+
+  it('takes the mode from the configuration while the overview is missing', async () => {
+    const { root, refresh } = await openAdmin('/admin', adminMe(), { registrationMode: 'closed' });
+    http().expectOne(MFA).flush(mfaStatus());
+    failWith(OVERVIEW_URL, 500, ErrorCode.INTERNAL_ERROR);
+    await refresh();
+    expect(details(root, 'Sign-up')).toEqual(['Closed', '']);
   });
 
   it('leads back to More on the phone, and has no way back beside the sidebar', async () => {

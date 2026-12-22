@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
@@ -8,11 +8,15 @@ import { SignInFlow } from '../../core/auth/sign-in-flow';
 import { Connectivity } from '../../core/network/connectivity';
 import { AccountForm } from './account-form';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { NoSignUp } from './no-sign-up';
 
-/** A02 · Sign up (registration mode `open`; with an invitation see A05). */
+/**
+ * A02 · Sign up (registration mode `open`; with an invitation see A05). In the other modes the page says
+ * that there are no new accounts.
+ */
 @Component({
   selector: 'ft-sign-up-page',
-  imports: [AccountForm, PageHeader, PnBanner, PnButton, TranslocoDirective],
+  imports: [AccountForm, NoSignUp, PageHeader, PnBanner, PnButton, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
@@ -20,11 +24,15 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
       }
-      <p class="t-body">{{ t('auth.signUp.intro') }}</p>
-      <ft-account-form [submitLabel]="t('auth.createAccount')" [submit]="signUp" />
-      <button pnButton variant="plain" size="lg" block (click)="go('/login')">
-        {{ t('auth.signUp.haveAccount') }}
-      </button>
+      @if (open()) {
+        <p class="t-body">{{ t('auth.signUp.intro') }}</p>
+        <ft-account-form [submitLabel]="t('auth.createAccount')" [submit]="signUp" />
+        <button pnButton variant="plain" size="lg" block (click)="go('/login')">
+          {{ t('auth.signUp.haveAccount') }}
+        </button>
+      } @else {
+        <ft-no-sign-up (signIn)="go('/login')" />
+      }
     </main>
   `,
 })
@@ -33,6 +41,7 @@ export class SignUpPage {
   private readonly router = inject(Router);
   protected readonly flow = inject(SignInFlow);
   protected readonly online = inject(Connectivity).online;
+  protected readonly open = computed(() => this.session.config()?.registrationMode === 'open');
 
   protected readonly signUp = async (input: AccountInput): Promise<void> => {
     await this.session.register(input);

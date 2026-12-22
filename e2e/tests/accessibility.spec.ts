@@ -40,7 +40,7 @@ test('the main pages have no accessibility problem axe can find', async ({
 test('the administration has no accessibility problem axe can find', async ({ openAs, guest }) => {
   const page = await openAs(await ensureUser(ADMIN, ''), { keepPreferences: true });
   await page.goto('/admin');
-  await expect(page.locator('pn-list')).toHaveCount(2);
+  await expect(page.locator('pn-list')).toHaveCount(3);
   expect.soft(await violations(page), '/admin').toEqual([]);
   await page.goto('/admin/status');
   await expect(page.getByText('TRUSTED_PROXIES').first()).toBeVisible();
@@ -51,6 +51,17 @@ test('the administration has no accessibility problem axe can find', async ({ op
   await page.getByRole('button', { name: guest.email }).click();
   await expect(page.getByRole('heading', { name: guest.name })).toBeVisible();
   expect.soft(await violations(page), 'one user').toEqual([]);
+  await page.goto('/admin/registration');
+  await expect(page.getByRole('radiogroup')).toBeVisible();
+  expect.soft(await violations(page), '/admin/registration').toEqual([]);
+  // The setup and the sign-ups of this run are in it.
+  await page.goto('/admin/log');
+  const entry = page.locator('.ft-log-row').first();
+  await expect(entry).toBeVisible();
+  expect.soft(await violations(page), '/admin/log').toEqual([]);
+  await entry.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect.soft(await violations(page), 'one entry of the log').toEqual([]);
 });
 
 test.describe('signed out', () => {

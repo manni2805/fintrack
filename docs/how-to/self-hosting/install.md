@@ -99,7 +99,7 @@ curl https://fintrack.example.org/api/health
 3. Open **Administration** → **Status and configuration** and look whether everything is as you want it: the address of FinTrack, your own address ([reverse proxy](configuration.md#reverse-proxy-and-client-address)) and [mail](configuration.md#mail-smtp).
 4. Only now open FinTrack to others, if you want that (DNS, port forwarding, public route of your reverse proxy).
 
-New users need an invitation from you, unless you chose something else: [invite a new user](password-reset-without-mail.md#invite-a-new-user).
+New users need an invitation from you, unless you chose something else. Create it under **Administration** → **Sign-up**: [invite a new user](password-reset-without-mail.md#invite-a-new-user).
 
 ## 7. Install FinTrack as an app
 

@@ -1,14 +1,35 @@
 import type { AdminUserSummary } from '@fintrack/shared';
 
+type Named = Pick<AdminUserSummary, 'name' | 'email'>;
+
+/** By name as the reader's language sorts, then by address. */
+export function byName(locale: string): (a: Named, b: Named) => number {
+  const { compare } = new Intl.Collator(locale);
+  return (a, b) => compare(a.name, b.name) || compare(a.email, b.email);
+}
+
 /** Active accounts first, then the deactivated ones, each by name as the reader's language sorts. */
 export function sortUsers(users: readonly AdminUserSummary[], locale: string): AdminUserSummary[] {
-  const { compare } = new Intl.Collator(locale);
-  return [...users].sort(
-    (a, b) =>
-      Number(a.deactivated) - Number(b.deactivated) ||
-      compare(a.name, b.name) ||
-      compare(a.email, b.email),
-  );
+  const compare = byName(locale);
+  return [...users].sort((a, b) => Number(a.deactivated) - Number(b.deactivated) || compare(a, b));
+}
+
+/** Only an active person with a second factor can get the role (B38, ADR 0030). */
+export const canBecomeAdministrator = ({ deactivated, mfaEnabled }: AdminUserSummary): boolean =>
+  !deactivated && mfaEnabled;
+
+/** Everybody but the administrator (B38): those who can get the role first, each by name. */
+export function sortForTransfer(
+  users: readonly AdminUserSummary[],
+  locale: string,
+): AdminUserSummary[] {
+  const compare = byName(locale);
+  return users
+    .filter(({ isInstanceAdmin }) => !isInstanceAdmin)
+    .sort(
+      (a, b) =>
+        Number(canBecomeAdministrator(b)) - Number(canBecomeAdministrator(a)) || compare(a, b),
+    );
 }
 
 /** Those whose name or address contains the text, without regard to case; everybody without a text. */

@@ -430,6 +430,7 @@ describe('FormatService', () => {
       ['relativeDay (date)', (f) => f.relativeDay('2026-12-01'), '1. Dezember', '1 December'],
       ['due', (f) => f.due('2026-12-23'), 'noch 15 Tage', '15 days left'],
       ['time', (f) => f.time(new Date(2026, 11, 8, 0, 59)), '00:59 Uhr', '00:59'],
+      ['clock', (f) => f.clock(new Date(2026, 11, 8, 0, 59)), '00:59', '00:59'],
     ])('%s updates after a language switch', (_, read, german, english) => {
       const format = setup('de');
       const text = computed(() => read(format));

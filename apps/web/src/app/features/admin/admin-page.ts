@@ -21,7 +21,7 @@ import { APP_VERSION } from '../../core/about';
 import { AdminService } from '../../core/admin/admin.service';
 import { type ApiError, toApiError } from '../../core/api/api-error';
 import { MfaService } from '../../core/auth/mfa.service';
-import { HOME_URL } from '../../core/auth/session.service';
+import { HOME_URL, SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
 import type { AsksBeforeLeaving } from '../../core/routing/may-leave.guard';
@@ -30,6 +30,8 @@ import { NotificationBell } from '../notifications/notification-bell';
 import { AdminRead } from './admin-read';
 import { AdminState } from './admin-state';
 import { CodeText } from './code-text';
+import { signUpText } from './sign-up-text';
+import { TransferSheet } from './transfer-sheet';
 
 interface Home {
   mfa: MfaStatusResponse;
@@ -40,9 +42,9 @@ interface Home {
 
 /**
  * S30 · Administration (`/admin`), the start for the one person who runs this FinTrack (ADR 0030):
- * the users (S31), the status (S34) and the version. A banner says that the check of the client address
- * has no effect (ADR 0020); another one offers to set up a second factor while there is none (B29).
- * Sign-up, log and handing the role on come with their own pages.
+ * the users (S31), who can sign up (S33), the status (S34), the log (S35), the version and handing the
+ * role on (B38). A banner says that the check of the client address has no effect (ADR 0020); another
+ * one offers to set up a second factor while there is none (B29).
  *
  * The numbers and notes are one request. Without its answer the rows still lead to their pages.
  */
@@ -60,6 +62,7 @@ interface Home {
     PnIconGroup,
     PnList,
     PnListRow,
+    TransferSheet,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,6 +113,16 @@ interface Home {
                   <span pnValue>{{ format.count(overview.users.total) }}</span>
                 }
               </pn-list-row>
+              @let mode = config()?.registrationMode;
+              <pn-list-row
+                icon="user-plus"
+                chevron
+                [title]="t('admin.registration.title')"
+                [subtitle]="
+                  overview ? signUpText(overview, t) : mode && t('admin.registration.mode.' + mode)
+                "
+                (click)="go('/admin/registration')"
+              />
               <pn-list-row
                 class="ft-row-sub-wrap"
                 icon="server"
@@ -127,9 +140,23 @@ interface Home {
                   <span pnSubtitle>{{ t('admin.overview.fine') }}</span>
                 }
               </pn-list-row>
+              <pn-list-row
+                icon="history"
+                chevron
+                [title]="t('admin.log.title')"
+                [subtitle]="t('admin.log.hint')"
+                (click)="go('/admin/log')"
+              />
             </pn-list>
-            <pn-list [header]="t('admin.version')" [footer]="t('admin.footer')">
+            <pn-list [header]="t('admin.version')">
               <pn-list-row icon="info" [title]="t('admin.versionOf', { version })" />
+            </pn-list>
+            <pn-list [header]="t('admin.role')" [footer]="t('admin.footer')">
+              <pn-list-row icon="arrow-left-right" chevron (click)="transferOpen.set(true)"
+                ><span pnTitle class="ft-row-title-wrap">{{
+                  t('admin.transfer.title')
+                }}</span></pn-list-row
+              >
             </pn-list>
           }
         </ft-admin-state>
@@ -140,6 +167,13 @@ interface Home {
         (openChange)="setUpChanged($event)"
         (changed)="read.load()"
       />
+      <!-- Not inside either: it still has to end the transfer when the content has gone with the role. -->
+      <ft-transfer-sheet
+        [(open)]="transferOpen"
+        [mfaEnabled]="read.data()?.mfa.enabled ?? false"
+        (setUp)="setUpInstead()"
+        (mfaMissing)="read.load()"
+      />
     </ng-container>
   `,
 })
@@ -148,8 +182,10 @@ export class AdminPage implements AsksBeforeLeaving {
   private readonly admin = inject(AdminService);
   private readonly router = inject(Router);
   private readonly focus = inject(PageFocus);
+  protected readonly config = inject(SessionService).config;
   private readonly setUp = viewChild(MfaSetUpSheet);
   protected readonly format = inject(FormatService);
+  protected readonly signUpText = signUpText;
   protected readonly online = inject(Connectivity).online;
 
   protected readonly version = APP_VERSION;
@@ -166,6 +202,7 @@ export class AdminPage implements AsksBeforeLeaving {
     () => Object.values(this.read.data()?.overview?.notes ?? {}).filter(Boolean).length,
   );
   protected readonly setUpOpen = signal(false);
+  protected readonly transferOpen = signal(false);
 
   /** Recovery codes that are not saved yet ask before they are lost. */
   async mayLeave(): Promise<boolean> {
@@ -174,6 +211,12 @@ export class AdminPage implements AsksBeforeLeaving {
 
   protected readonly openStatus = (): void => this.go('/admin/status');
   protected readonly openSetUp = (): void => this.setUpOpen.set(true);
+
+  /** B38 needs a second factor. */
+  protected setUpInstead(): void {
+    this.transferOpen.set(false);
+    this.openSetUp();
+  }
 
   protected setUpChanged(open: boolean): void {
     this.setUpOpen.set(open);

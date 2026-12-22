@@ -42,12 +42,12 @@ If this person is the administrator and cannot be reached, [make somebody else t
 
 If they forgot the password too, also [create a reset link](password-reset-without-mail.md#reset-a-forgotten-password). A password reset alone never removes the second factor.
 
-The command answers `This account has no second factor. Nothing was changed.` (exit code `1`) if there is none. The other messages are the same as for [the other commands](password-reset-without-mail.md#if-something-goes-wrong). The audit log records it as `auth.mfa.reset`.
+The command answers `This account has no second factor. Nothing was changed.` (exit code `1`) if there is none. The other messages are the same as for [the other commands](password-reset-without-mail.md#if-something-goes-wrong). The audit log records it as `auth.mfa.reset`; in FinTrack the administrator sees “Second factor reset” under “Administration” → “Log”.
 
 ## A code is refused although it is right
 
 - **The clock.** Codes depend on the time. FinTrack accepts the code before and after the current one, so phone and server may differ by about 30 seconds. Check that both set their time automatically.
-- **Too many attempts.** After 5 wrong codes in 15 minutes, or 30 in a day (from 0:00 UTC), FinTrack refuses the codes of the authenticator app until that time is over. A recovery code still works. If the user did not try that often, someone else knows the password: they should sign in with a recovery code and change the password, or you [create a reset link](password-reset-without-mail.md#reset-a-forgotten-password). Neither a new password nor `mfa-reset` lifts the block: an app that is set up again works from the next day on, its new recovery codes at once.
+- **Too many attempts.** After 5 wrong codes in 15 minutes, or 30 in a day (from 0:00 UTC), FinTrack refuses the codes of the authenticator app until that time is over. A recovery code still works. The administrator sees the attempts under “Administration” → “Log” → “Failed attempts”, as “Wrong code” with time and client address. If the user did not try that often, someone else knows the password: they should sign in with a recovery code and change the password, or you [create a reset link](password-reset-without-mail.md#reset-a-forgotten-password). Neither a new password nor `mfa-reset` lifts the block: an app that is set up again works from the next day on, its new recovery codes at once.
 - **The pepper.** The secret of the authenticator is encrypted with a key made from the pepper. After a lost pepper, or a rotation that ended before the user signed in, only a recovery code or `mfa-reset` helps; the API logs at every start how many users that concerns ([Pepper and its rotation](configuration.md#pepper-and-its-rotation)).
 
 ## Related

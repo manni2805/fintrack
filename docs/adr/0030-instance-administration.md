@@ -43,7 +43,8 @@ Chosen: exactly one administrator as a reference in `instance_settings` (option 
 - The transfer in the app (`POST /api/admin/transfer`) always needs the current password **and** a code, so an administrator without a second factor sets one up first (`409 MFA_NOT_ENABLED`). The target must be active and have a confirmed second factor. Everything else gets the same answer (`409 TRANSFER_TARGET_INVALID`), before the password and again under the locks, before the code is used up.
 - One transaction moves the role with one statement, so there is never a moment with two administrators or none. It locks `instance_settings` first and then both users by id. So a transfer, `make-admin`, a deactivation, a deletion and turning off the second factor of the target run one after the other, and the later one sees what the earlier one did.
 - The previous administrator gets a new session in place of the one of the request, as after a password change. All other sessions of both people stay: the role is not in them.
-- The new administrator may turn off the second factor afterwards. The app warns about it then (follows with the screens).
+- The new administrator may turn off the second factor afterwards. The start page of the administration shows its warning then, as for every administrator without one.
+- In the app the transfer is a sheet of the administration (B38). The request is never repeated by itself; after a lost answer `GET /api/auth/me` tells who has the role, so nobody is told the wrong result. “Delete user account” leads the administrator there instead of asking for a password.
 
 ### The proof
 
@@ -114,6 +115,7 @@ An account without a password gets no link (`409 USER_HAS_NO_PASSWORD`): the lin
 - One list in the API (`logged-actions.ts`) has the actions that are shown. Everything else stays hidden, above all what tells who shares a household or uses which area. A test fails for a new action that nobody decided about.
 - An action that is recorded in more cases than its label says has a condition: a wrong code but not a wrong password, a reset link of the administrator or the command line but not one that somebody asked for by mail, a sign-out by the administrator but not a session that people end themselves.
 - An entry has the time, the action, the account it is about, who did it, the client address, and for the sign-up settings what changed. No device, no user agent, no reason of a failed sign-in, and nothing else of `meta`. A deleted account appears without a name.
+- In the app the log is read online only and never kept on the device, like everything of the administration. The filters are neither stored nor in the address, because they can name a person.
 - The log can be filtered by the group of the action and by person, who did it or whom it is about. The filters only narrow the list: a person brings no hidden event with them.
 - Pages go on from the last entry (cursor), because new entries would move numbered pages. The cursor holds the time and the id of that entry, nothing else, and is not signed: with a made-up one the administrator only starts at another place of the same log.
 - Failed proofs of the administrator (`admin.proof.failed`) and exceeded limits are recorded but not shown, because the design has no label for them.
