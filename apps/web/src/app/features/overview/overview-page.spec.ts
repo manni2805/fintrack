@@ -18,6 +18,7 @@ import {
   emptyOverview,
   nothingShared,
   overviewInfo,
+  savedMonths,
 } from '../../../testing/overview';
 import {
   LEVEL_1,
@@ -180,9 +181,16 @@ describe('S01 overview', () => {
 
   it('shows the further sections that the user switched on, after the others', async () => {
     const { root } = await open(
-      overviewInfo({ depositsPerMonth: depositMonths({ 5: [4_500, 0] }) }),
+      overviewInfo({
+        depositsPerMonth: depositMonths({ 5: [4_500, 0] }),
+        savedOverTime: savedMonths([163_000]),
+      }),
     );
-    expect(headings(root).slice(2)).toEqual(['Recent transactions', 'Deposits per month']);
+    expect(headings(root).slice(2)).toEqual([
+      'Recent transactions',
+      'Deposits per month',
+      'Saved over time',
+    ]);
   });
 
   it('leaves out what the user switched off', async () => {

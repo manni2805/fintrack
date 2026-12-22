@@ -31,6 +31,8 @@
       "withdrawalsChart": "Auszahlungen der letzten {n} Monate",
       "withdrawalsNone": "Keine Auszahlungen in den letzten {n} Monaten"
     },
+    "savedOverTime": "Angespart im Zeitverlauf",
+    "savedChart": "Angespart am Ende der letzten {n} Monate",
     "chartFailed": "Das Diagramm ließ sich nicht laden. Lade die Seite neu."
   },
   "common": {

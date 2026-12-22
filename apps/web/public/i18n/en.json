@@ -31,6 +31,8 @@
       "withdrawalsChart": "Withdrawals of the last {n} months",
       "withdrawalsNone": "No withdrawals in the last {n} months"
     },
+    "savedOverTime": "Saved over time",
+    "savedChart": "Saved at the end of the last {n} months",
     "chartFailed": "The chart could not be loaded. Reload the page."
   },
   "common": {
