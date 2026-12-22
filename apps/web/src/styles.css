@@ -895,6 +895,11 @@ ft-admin-state {
   text-align: center;
 }
 
+/* B34: a link reads from the left. */
+.ft-link-card {
+  text-align: start;
+}
+
 .ft-mfa-key-card > p {
   margin: 0;
 }
