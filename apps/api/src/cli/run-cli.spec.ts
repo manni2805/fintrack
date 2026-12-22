@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadConfig } from '../config/app-config.js';
 import { CLI_USAGE, CliUsageError, parseCommand, runCli } from './run-cli.js';
 
 describe('parseCommand', () => {
@@ -73,6 +74,7 @@ describe('parseCommand', () => {
     [['reset-link', 'a@example.org', 'b@example.org'], 'reset-link needs one e-mail address.'],
     [['reset-link', '--email', 'a@example.org'], 'reset-link takes no options.'],
     [['reset-link', '   '], 'Not a valid e-mail address.'],
+    [['vapid-keys', 'x'], 'vapid-keys takes no arguments.'],
     [['mfa-reset'], 'mfa-reset needs one e-mail address.'],
     [['mfa-reset', '--email', 'a@example.org'], 'mfa-reset takes no options.'],
     [['mfa-reset', 'not-an-address'], 'Not a valid e-mail address.'],
@@ -105,6 +107,29 @@ describe('runCli', () => {
     expect(out).toEqual([]);
     expect(err.join('\n')).toContain('Not a valid e-mail address.');
     expect(err.join('\n')).toContain(CLI_USAGE);
+  });
+
+  it('prints a new key pair for Web Push that the configuration accepts, without reading it', async () => {
+    const { out, err, io: streams } = io();
+    const notNeeded = () => {
+      throw new Error('not needed');
+    };
+    expect(await runCli(['vapid-keys'], notNeeded, streams)).toBe(0);
+    expect(await runCli(['vapid-keys'], notNeeded, streams)).toBe(0);
+    const [first, second] = out.map((text) =>
+      Object.fromEntries(text.split('\n').map((line) => line.split('='))),
+    ) as [Record<string, string>, Record<string, string>];
+    const { webPush } = loadConfig({
+      APP_URL: 'https://fintrack.example.org',
+      DATABASE_HOST: 'postgres',
+      DATABASE_PASSWORD: 'test-db-password-value',
+      PEPPER: 'test-pepper-0123456789abcdefghijklmnopqrstuvwxyz',
+      VAPID_SUBJECT: 'mailto:admin@example.org',
+      ...first,
+    });
+    expect(webPush?.publicKey).toBe(first['VAPID_PUBLIC_KEY']);
+    expect(second['VAPID_PRIVATE_KEY']).not.toBe(first['VAPID_PRIVATE_KEY']);
+    expect(err.join('\n')).not.toContain(first['VAPID_PRIVATE_KEY']);
   });
 
   it('prints the usage on stdout for help', async () => {

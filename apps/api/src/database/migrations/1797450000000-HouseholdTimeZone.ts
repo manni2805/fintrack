@@ -1,7 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
- * The time zone of a household (data model: `household.time_zone`; ADR 0031): which day is today
+ * The time zone of a household (data model: `household.time_zone`; ADR 0032): which day is today
  * there.
  *
  * - Every household there is gets `Europe/Berlin`, the day that counted for all of them so far. A

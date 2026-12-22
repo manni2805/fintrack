@@ -1,3 +1,4 @@
+import { createECDH } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   ConfigError,
@@ -63,6 +64,7 @@ describe('loadConfig', () => {
       householdInviteSignup: false,
       localMfa: 'optional',
       smtp: null,
+      webPush: null,
       logLevel: 'info',
     });
   });
@@ -316,6 +318,78 @@ describe('loadConfig', () => {
     );
     expect(error.problems.length).toBeGreaterThan(0);
     expect(error.message).not.toContain(secretish);
+  });
+});
+
+describe('the keys for Web Push', () => {
+  /** A new pair for every run; no key is stored in the repository. */
+  const pair = () => {
+    const curve = createECDH('prime256v1');
+    const publicKey = curve.generateKeys('base64url');
+    const privateKey = Buffer.concat([Buffer.alloc(32), curve.getPrivateKey()]).subarray(-32);
+    return { publicKey, privateKey: privateKey.toString('base64url') };
+  };
+  const { publicKey, privateKey } = pair();
+  const vapid = (overrides: Record<string, string | undefined> = {}) => ({
+    ...valid(),
+    VAPID_PUBLIC_KEY: publicKey,
+    VAPID_PRIVATE_KEY: privateKey,
+    VAPID_SUBJECT: 'mailto:admin@example.org',
+    ...overrides,
+  });
+
+  it('are read together', () => {
+    expect(loadConfig(vapid(), noFiles).webPush).toEqual({
+      publicKey,
+      privateKey,
+      subject: 'mailto:admin@example.org',
+    });
+    const https = vapid({ VAPID_SUBJECT: 'https://fintrack.example.org/contact' });
+    expect(loadConfig(https, noFiles).webPush?.subject).toBe(
+      'https://fintrack.example.org/contact',
+    );
+  });
+
+  it('are off when all are empty, also with an empty secret file', () => {
+    const env = vapid({
+      VAPID_PUBLIC_KEY: '',
+      VAPID_PRIVATE_KEY: undefined,
+      VAPID_PRIVATE_KEY_FILE: '/run/secrets/vapid',
+      VAPID_SUBJECT: '',
+    });
+    expect(loadConfig(env, files({ '/run/secrets/vapid': '\n' })).webPush).toBeNull();
+  });
+
+  it('reads the private key from a file', () => {
+    const env = vapid({
+      VAPID_PRIVATE_KEY: undefined,
+      VAPID_PRIVATE_KEY_FILE: '/run/secrets/vapid',
+    });
+    const config = loadConfig(env, files({ '/run/secrets/vapid': `${privateKey}\n` }));
+    expect(config.webPush?.privateKey).toBe(privateKey);
+  });
+
+  it.each(['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'])('need %s', (name) => {
+    expect(configError(() => loadConfig(vapid({ [name]: '' }), noFiles)).problems).toEqual([
+      'VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT must be set together',
+    ]);
+  });
+
+  it.each([
+    ['VAPID_PUBLIC_KEY', 'short', 'VAPID_PUBLIC_KEY must be 65 bytes'],
+    ['VAPID_PUBLIC_KEY', `${publicKey}=`, 'VAPID_PUBLIC_KEY must be 65 bytes'],
+    ['VAPID_PUBLIC_KEY', pair().publicKey, 'VAPID_PUBLIC_KEY does not belong to'],
+    ['VAPID_PRIVATE_KEY', 'short', 'VAPID_PRIVATE_KEY must be a P-256 key'],
+    ['VAPID_PRIVATE_KEY', 'A'.repeat(43), 'VAPID_PRIVATE_KEY must be a P-256 key'],
+    ['VAPID_SUBJECT', 'admin@example.org', 'VAPID_SUBJECT must be'],
+    ['VAPID_SUBJECT', 'mailto:', 'VAPID_SUBJECT must be'],
+    ['VAPID_SUBJECT', 'mailto:a@example.org,b@example.org', 'VAPID_SUBJECT must be'],
+    ['VAPID_SUBJECT', 'http://example.org', 'VAPID_SUBJECT must be'],
+    ['VAPID_SUBJECT', 'https://user:pass@example.org', 'VAPID_SUBJECT must be'],
+  ])('refuse %s=%s without repeating the private key', (name, value, problem) => {
+    const error = configError(() => loadConfig(vapid({ [name]: value }), noFiles));
+    expect(error.problems).toEqual([expect.stringContaining(problem)]);
+    expect(error.message).not.toContain(privateKey);
   });
 });
 

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDataSourceOptions } from '../../src/database/data-source-options.js';
 import { createTestDatabase, undoThrough } from './support.js';
 
-/** The time zone of a household (ADR 0031). */
+/** The time zone of a household (ADR 0032). */
 describe('the migration for the time zone of a household', () => {
   let dataSource: DataSource;
   const id = randomUUID();

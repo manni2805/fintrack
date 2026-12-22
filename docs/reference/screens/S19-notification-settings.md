@@ -49,7 +49,7 @@ Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-list` / `pn-list-row`, `pn-switch` (
 - The settings are read with `GET /api/me/preferences` each time the page opens. Every switch and lead time is saved at once with `PATCH /api/me/preferences`, only its key (a reminder with its lead time as a whole). A failed save turns it back and says why in a toast; the focus stays on the switch.
 - Offline the switches and selects are disabled and the offline banner says why (instead of the toast on a tap that the rules above name: a disabled control cannot be tapped).
 - States: skeleton after the loading delay, load problem with “Retry”.
-- Not built yet: the device permission hint, “Lock screen” and “Send test notification” (Web Push).
+- Not built yet: the device permission hint, “Lock screen” and “Send test notification”. The API has them ([ADR 0031](../../adr/0031-web-push.md)).
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

@@ -2,7 +2,7 @@ import { knownTimeZone, todayIn } from '@fintrack/shared';
 import type { EntityManager } from 'typeorm';
 
 /**
- * The time zone to compute with for the household (ADR 0031). Read it inside the transaction that
+ * The time zone to compute with for the household (ADR 0032). Read it inside the transaction that
  * uses it, after the lock of the household for a write: an admin may be changing it.
  */
 export async function householdTimeZone(

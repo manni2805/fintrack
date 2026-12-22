@@ -44,6 +44,7 @@ mkdir -m 700 secrets
 openssl rand -base64 36 | tr -d '\n' > secrets/db_password
 openssl rand -base64 48 | tr -d '\n' > secrets/pepper
 : > secrets/smtp_password          # empty unless your SMTP server needs a password
+: > secrets/vapid_private_key     # empty unless you use Web Push
 chmod 644 secrets/*
 ```
 
@@ -59,7 +60,7 @@ Edit `.env`:
 
 - `APP_URL`: the address users open, e.g. `https://fintrack.example.org` (no path).
 - `TRUSTED_PROXIES`: the address your reverse proxy connects from – `10.91.80.1` for a reverse proxy on the same host (see [Reverse proxy](configuration.md#reverse-proxy-and-client-address)).
-- Optional: `REGISTRATION_MODE`, `HOUSEHOLD_INVITE_SIGNUP`, `AUTH_LOCAL_MFA` ([two-factor sign-in](two-factor-sign-in.md)), SMTP. Everything else can stay as it is.
+- Optional: `REGISTRATION_MODE`, `HOUSEHOLD_INVITE_SIGNUP`, `AUTH_LOCAL_MFA` ([two-factor sign-in](two-factor-sign-in.md)), SMTP, [Web Push](web-push.md). Everything else can stay as it is.
 
 ## 4. Start
 

@@ -21,3 +21,4 @@ Step-by-step answers to one task each. Pages are added in the pull request that 
 | [Invite people and reset passwords without mail](self-hosting/password-reset-without-mail.md) (CLI in the `api` container)             |
 | [Two-factor sign-in](self-hosting/two-factor-sign-in.md): make it mandatory, a user lost the phone                                     |
 | [The administrator is gone](self-hosting/administrator-is-gone.md): somebody else takes over the role                                  |
+| [Set up Web Push](self-hosting/web-push.md): make the keys, what leaves the server, iPhones                                            |

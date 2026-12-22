@@ -65,7 +65,7 @@ export class MeHouseholdDto implements MeHousehold {
 
   @ApiProperty({
     example: 'Europe/Berlin',
-    description: 'Decides which day is today in the household (ADR 0031).',
+    description: 'Decides which day is today in the household (ADR 0032).',
   })
   timeZone!: string;
 }

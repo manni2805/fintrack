@@ -1,3 +1,4 @@
+import { createECDH } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { isEmail } from 'class-validator';
 import { DataSource } from 'typeorm';
@@ -23,7 +24,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 /**
  * Admin commands of the API image (ADR 0001, ADR 0010, ADR 0030): `node dist/cli.js <command>`, run in the
  * `api` container with `docker compose exec api …`. No HTTP: whoever can run a command in the
- * container is the instance's operator. A command prints its one link on stdout and everything
+ * container is the instance's operator. A command prints its result on stdout and everything
  * else on stderr, writes nothing to disk (the container is read-only) and logs nothing.
  */
 export const CLI_USAGE = [
@@ -39,6 +40,8 @@ export const CLI_USAGE = [
   '  make-admin <email>          Make an account the administrator, if nobody can sign in as the',
   '                              administrator any more. Signs the previous one out and activates',
   '                              the account if it is deactivated.',
+  '  vapid-keys                  Generate the keys for Web Push and print them once. Needs no',
+  '                              database and changes nothing. The private key is a secret.',
   '  help                        Show this text.',
 ].join('\n');
 
@@ -50,10 +53,11 @@ const EMAIL_MAX_LENGTH = 254;
 export type CliCommand =
   | { name: 'invite'; email: string | null }
   | { name: 'reset-link' | 'mfa-reset' | 'make-admin'; email: string }
+  | { name: 'vapid-keys' }
   | { name: 'help' };
 
 export interface CliIo {
-  /** stdout: only the link (or the help text). */
+  /** stdout: only the link, the generated keys or the help text. */
   out(text: string): void;
   /** stderr: notes and errors; never a token. */
   err(text: string): void;
@@ -114,6 +118,11 @@ export function parseCommand(argv: readonly string[]): CliCommand {
       if (values.email !== undefined) throw new CliUsageError(`${name} takes no options.`);
       if (positionals.length !== 1) throw new CliUsageError(`${name} needs one e-mail address.`);
       return { name, email: emailArgument(positionals[0]) };
+    case 'vapid-keys':
+      if (values.email !== undefined || positionals.length > 0) {
+        throw new CliUsageError('vapid-keys takes no arguments.');
+      }
+      return { name: 'vapid-keys' };
     case 'help':
     case '--help':
     case '-h':
@@ -144,6 +153,7 @@ export async function runCli(
     io.out(CLI_USAGE);
     return 0;
   }
+  if (command.name === 'vapid-keys') return vapidKeys(io);
 
   let context: CliContext;
   try {
@@ -196,6 +206,22 @@ export async function runCli(
   } finally {
     if (dataSource.isInitialized) await dataSource.destroy();
   }
+}
+
+/**
+ * A new key pair for Web Push (ADR 0031), as the lines of the two variables. It needs no
+ * configuration, because the operator runs it before there is one.
+ */
+function vapidKeys(io: CliIo): number {
+  const curve = createECDH('prime256v1');
+  const publicKey = curve.generateKeys('base64url');
+  // Without leading zeros the key can be shorter than 32 bytes.
+  const privateKey = Buffer.concat([Buffer.alloc(32), curve.getPrivateKey()]).subarray(-32);
+  io.out(`VAPID_PUBLIC_KEY=${publicKey}\nVAPID_PRIVATE_KEY=${privateKey.toString('base64url')}`);
+  io.err(
+    'Keep the private key secret and do not change the keys later: every device would have to turn notifications on again. They are shown only this once.',
+  );
+  return 0;
 }
 
 async function invite(

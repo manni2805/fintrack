@@ -192,7 +192,7 @@ export class OverviewService {
       answer.facts,
       readsGoals ? goalFacts(goals) : await readGoalFacts(manager, householdId),
     );
-    // The month of today in the household (ADR 0031).
+    // The month of today in the household (ADR 0032).
     const month = (await householdToday(manager, householdId, this.clock.now())).slice(0, 7);
     if (shows('keyFigures')) {
       answer.saved = { totalCents: savedInAll(goals), goalCount: goals.length };

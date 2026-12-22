@@ -67,6 +67,8 @@ export function composeVariables({ appUrl, dir }) {
     SMTP_TLS_MODE: '',
     SMTP_USER: '',
     SMTP_FROM: '',
+    VAPID_PUBLIC_KEY: '',
+    VAPID_SUBJECT: '',
     TRUSTED_PROXIES: FRONTEND_SUBNET,
     WEB_BIND_ADDRESS: '127.0.0.1',
     WEB_PORT: '0', // Docker chooses a free one
@@ -155,8 +157,9 @@ function writeSecrets(dir) {
   const secrets = { db_password: secret(), pepper: secret(), user_password: secret() };
   for (const [name, value] of Object.entries(secrets)) writeFileSync(path.join(dir, name), value);
   writeFileSync(path.join(dir, 'smtp_password'), '');
+  writeFileSync(path.join(dir, 'vapid_private_key'), '');
   // The users of the containers read these; the folder itself is closed to others (mkdtemp).
-  for (const name of ['db_password', 'pepper', 'smtp_password']) {
+  for (const name of ['db_password', 'pepper', 'smtp_password', 'vapid_private_key']) {
     chmodSync(path.join(dir, name), 0o644);
   }
   // Given to Compose in place of a .env file of the developer.

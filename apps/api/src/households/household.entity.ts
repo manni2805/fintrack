@@ -30,7 +30,7 @@ export class Household {
   @Column('boolean', { default: true })
   shareExemption!: boolean;
 
-  /** An IANA name; decides which day is today here (ADR 0031). Read it with `todayIn()`. */
+  /** An IANA name; decides which day is today here (ADR 0032). Read it with `todayIn()`. */
   @Column('text', { default: DEFAULT_TIME_ZONE })
   timeZone!: string;
 

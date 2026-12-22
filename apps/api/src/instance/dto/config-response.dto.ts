@@ -22,4 +22,15 @@ export class ConfigResponseDto implements ConfigResponse {
     description: 'Whether accounts that sign in with a password need a second factor.',
   })
   localMfa!: LocalMfaPolicy;
+
+  @ApiProperty({ description: 'True when the keys for Web Push are configured.' })
+  pushEnabled!: boolean;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'The public VAPID key, base64url: the `applicationServerKey` of `PushManager.subscribe()`. `null` without Web Push.',
+  })
+  vapidPublicKey!: string | null;
 }

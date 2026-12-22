@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AccountsTestApp, type Person } from './account-support.js';
 import { SAME_ORIGIN, auditEvents } from './support.js';
 
-/** The time zone of a household (S13, ADR 0031): who sees it, who changes it, and to what. */
+/** The time zone of a household (S13, ADR 0032): who sees it, who changes it, and to what. */
 describe('the time zone of a household', () => {
   const t = new AccountsTestApp();
   let hid: string;

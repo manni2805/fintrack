@@ -19,7 +19,7 @@ export interface HouseholdSummary {
   role: HouseholdRole;
   canEdit: boolean;
   memberCount: number;
-  /** An IANA name; decides which day is today in the household (`todayIn()`, ADR 0031). */
+  /** An IANA name; decides which day is today in the household (`todayIn()`, ADR 0032). */
   timeZone: string;
 }
 

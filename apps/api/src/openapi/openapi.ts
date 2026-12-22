@@ -21,6 +21,7 @@ const PREVIEW_CONFIG: AppConfig = {
   householdInviteSignup: false,
   localMfa: 'optional',
   smtp: null,
+  webPush: null,
   logLevel: 'error',
 };
 

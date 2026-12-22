@@ -3,7 +3,7 @@ import { Logger } from '@nestjs/common';
 import type { Clock } from '../common/clock.js';
 import { describeError } from '../http/problem-details.filter.js';
 
-/** The hour of the daily run in the time zone of a household (ADR 0031). */
+/** The hour of the daily run in the time zone of a household (ADR 0032). */
 export const RUN_HOUR = 6;
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -35,7 +35,7 @@ export const morningBegan = (timeZone: string, since: Date, until: Date): boolea
   lastMorning(timeZone, until) > lastMorning(timeZone, since);
 
 /**
- * Wakes up at every quarter of an hour, in this process (ADR 0031), and hands the task the time
+ * Wakes up at every quarter of an hour, in this process (ADR 0032), and hands the task the time
  * since it last went well. The spans leave nothing out: a run that takes long, a computer that
  * slept or a task that failed makes the next span longer. The next time is computed from the planned
  * one, so a clock that is a little behind does not wake it twice for one quarter. The timer never

@@ -12,6 +12,8 @@ const CONFIG: ConfigResponse = {
   registrationMode: 'invite',
   mailEnabled: false,
   localMfa: 'optional',
+  pushEnabled: false,
+  vapidPublicKey: null,
 };
 const A = me({ name: 'Ann' });
 const B = me({ id: '99999999-9999-4999-8999-999999999999', name: 'Ben' });

@@ -91,6 +91,7 @@ describe('authentication schema', () => {
       'notification',
       'password_reset_token',
       'person',
+      'push_subscription',
       'rate',
       'rate_limit_counter',
       'typeorm_migrations',
@@ -289,11 +290,13 @@ describe('authentication schema', () => {
       'share_exemption boolean',
       'created_by uuid null',
       'created_at timestamp with time zone',
+      'time_zone text',
     ]);
     expect(await constraintNames('household')).toEqual([
       'ck_household_name_length',
       'ck_household_private_shares_everything',
       'ck_household_shared_has_name',
+      'ck_household_time_zone_length',
       'fk_household_created_by',
       'pk_household',
     ]);
