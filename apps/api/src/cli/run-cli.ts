@@ -14,7 +14,7 @@ import type { Clock } from '../common/clock.js';
 import { ConfigError, type DatabaseConfig } from '../config/app-config.js';
 import { createDataSourceOptions } from '../database/data-source-options.js';
 import { SchemaNotUpToDateError, assertSchemaUpToDate } from '../database/migrate.js';
-import { normalizeEmail } from '../identity/email.js';
+import { isNewEmail, normalizeEmail } from '../identity/email.js';
 import { AppInvitationService } from '../invitations/app-invitation.service.js';
 
 /**
@@ -72,6 +72,13 @@ function emailArgument(value: string | undefined): string {
   return email;
 }
 
+/** The address of an invitation: only one that the sign-up accepts as well. */
+function newEmailArgument(value: string): string {
+  const email = emailArgument(value);
+  if (!isNewEmail(email)) throw new CliUsageError('Not a valid e-mail address.');
+  return email;
+}
+
 /** Parses and validates the arguments; throws `CliUsageError` with a message for the operator. */
 export function parseCommand(argv: readonly string[]): CliCommand {
   const [name, ...rest] = argv;
@@ -92,7 +99,7 @@ export function parseCommand(argv: readonly string[]): CliCommand {
       if (positionals.length > 0) throw new CliUsageError('invite takes no arguments.');
       return {
         name: 'invite',
-        email: values.email === undefined ? null : emailArgument(values.email),
+        email: values.email === undefined ? null : newEmailArgument(values.email),
       };
     case 'reset-link':
       if (values.email !== undefined) throw new CliUsageError('reset-link takes no options.');
