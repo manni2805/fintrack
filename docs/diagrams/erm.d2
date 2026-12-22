@@ -209,6 +209,7 @@ tenancy: Households {
     household_id: uuid {constraint: [primary_key; foreign_key]}
     bank_key: text {constraint: primary_key}
     image: bytea
+    version: uuid
     uploaded_by: uuid null {constraint: foreign_key}
     uploaded_at: timestamptz
   }
