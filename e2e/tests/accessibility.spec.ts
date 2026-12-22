@@ -51,7 +51,7 @@ test('the main pages have no accessibility problem axe can find', async ({
 test('the administration has no accessibility problem axe can find', async ({ openAs, guest }) => {
   const page = await openAs(await ensureUser(ADMIN, ''), { keepPreferences: true });
   await page.goto('/admin');
-  await expect(page.locator('pn-list')).toHaveCount(2);
+  await expect(page.locator('pn-list')).toHaveCount(3);
   expect.soft(await violations(page), '/admin').toEqual([]);
   await page.goto('/admin/users');
   await expect(page.getByText(guest.email)).toBeVisible();
