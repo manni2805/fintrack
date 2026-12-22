@@ -10,13 +10,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnAppShell } from '@manni2805/pane/app-shell';
-import { PnAvatar } from '@manni2805/pane/avatar';
 import { PnIconButton } from '@manni2805/pane/icon-button';
 import { type PnNavItem, type PnNavSection } from '@manni2805/pane/sidebar';
 import { PnTooltip } from '@manni2805/pane/tooltip';
 import { filter, map } from 'rxjs';
 import { AppMark } from '../../building-blocks/app-mark/app-mark';
-import { bankInitials } from '../../building-blocks/bank-logo/bank-logo';
 import { HouseholdSwitcher } from '../../building-blocks/household-switcher/household-switcher';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { SessionService } from '../../core/auth/session.service';
@@ -49,7 +47,6 @@ const OVERVIEW = 'overview';
     AppMark,
     HouseholdSwitcher,
     PnAppShell,
-    PnAvatar,
     PnIconButton,
     PnTooltip,
     RouterOutlet,
@@ -78,9 +75,13 @@ const OVERVIEW = 'overview';
         (create)="actions.create()"
       />
       <pn-tooltip pnFooter [label]="t('nav.profile')">
-        <button pnIconButton variant="plain" [label]="t('nav.profile')" (click)="open('profile')">
-          <pn-avatar pnIcon size="sm" [initials]="initials()" />
-        </button>
+        <button
+          pnIconButton
+          variant="plain"
+          icon="user"
+          [label]="t('nav.profile')"
+          (click)="open('profile')"
+        ></button>
       </pn-tooltip>
       <span pnFooter class="ft-shell-user">{{ name() }}</span>
       <router-outlet />
@@ -98,7 +99,6 @@ export class Shell {
   protected readonly actions = inject(HouseholdActions);
   protected readonly online = inject(Connectivity).online;
   protected readonly name = computed(() => this.session.user()?.name ?? '');
-  protected readonly initials = computed(() => bankInitials(this.name()));
 
   private readonly url = toSignal(
     this.router.events.pipe(
