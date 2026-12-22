@@ -4,6 +4,7 @@ import { ErrorCode, type HouseholdSummary, type MfaStatusResponse } from '@fintr
 import { OVERVIEW_URL, adminMe, adminOverview } from '../../../testing/admin';
 import { privateSummary, sharedSummary } from '../../../testing/households';
 import { loadPages } from '../../../testing/load-pages';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import { keptByBrowser, mfaStatus } from '../../../testing/mfa';
 import {
   answerCsrf,
@@ -32,6 +33,7 @@ const PASSWORD = 'my password 123';
 
 describe('B26 delete account', () => {
   loadPages(routes, 'profile', 'login', 'admin');
+  withoutLoadingStates();
 
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
   afterEach(() => {
