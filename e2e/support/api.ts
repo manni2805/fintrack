@@ -68,8 +68,8 @@ export class Api {
     return (await this.send<{ link: string }>('POST', path, { canEdit })).link;
   }
 
-  account(householdId: string, name: string, balanceCents: number) {
-    const body = { id: clientId(new Date()), name, type: 'savings', balanceCents };
+  account(householdId: string, name: string, balanceCents: number, bankKey?: string) {
+    const body = { id: clientId(new Date()), name, type: 'savings', balanceCents, bankKey };
     return this.send<Named>('POST', `/households/${householdId}/accounts`, body);
   }
 
