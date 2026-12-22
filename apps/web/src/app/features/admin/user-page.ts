@@ -116,28 +116,34 @@ const REACHED: Record<UserAction, (user: AdminUserInfo) => boolean> = {
               [header]="t('admin.user.account')"
               [footer]="isSelf() ? undefined : t('admin.user.noFinancialData')"
             >
-              <pn-list-row [title]="t('admin.user.created')">
+              <pn-list-row>
+                <span pnTitle class="ft-row-title-wrap">{{ t('admin.user.created') }}</span>
                 <span pnValue>{{ format.date(user.createdAt) }}</span>
               </pn-list-row>
-              <pn-list-row [title]="t('admin.user.lastSignIn')">
+              <pn-list-row>
+                <span pnTitle class="ft-row-title-wrap">{{ t('admin.user.lastSignIn') }}</span>
                 <span pnValue>{{
                   user.lastSignInAt
                     ? format.relativeDay(user.lastSignInAt) + ', ' + format.time(user.lastSignInAt)
                     : t('admin.user.never')
                 }}</span>
               </pn-list-row>
-              <pn-list-row [title]="t('admin.user.signInMethod')">
+              <pn-list-row>
+                <span pnTitle class="ft-row-title-wrap">{{ t('admin.user.signInMethod') }}</span>
                 <span pnValue>{{
                   t(user.signInMethod ? 'admin.user.password' : 'admin.user.withoutPassword')
                 }}</span>
               </pn-list-row>
-              <pn-list-row [title]="t('admin.user.mfa')">
+              <pn-list-row>
+                <span pnTitle class="ft-row-title-wrap">{{ t('admin.user.mfa') }}</span>
                 <span pnValue>{{ t(user.mfaEnabled ? 'profile.mfaOn' : 'profile.mfaOff') }}</span>
               </pn-list-row>
-              <pn-list-row [title]="t('admin.user.devices')">
+              <pn-list-row>
+                <span pnTitle class="ft-row-title-wrap">{{ t('admin.user.devices') }}</span>
                 <span pnValue>{{ format.count(user.sessionCount) }}</span>
               </pn-list-row>
-              <pn-list-row [title]="t('admin.user.households')">
+              <pn-list-row>
+                <span pnTitle class="ft-row-title-wrap">{{ t('admin.user.households') }}</span>
                 <span pnValue>{{ format.count(user.householdCount) }}</span>
               </pn-list-row>
             </pn-list>
@@ -160,36 +166,38 @@ const REACHED: Record<UserAction, (user: AdminUserInfo) => boolean> = {
                   <pn-list-row
                     icon="key"
                     chevron
-                    [title]="t('admin.action.link.title')"
                     [subtitle]="t('admin.action.link.hint')"
                     [disabled]="!online()"
                     (click)="openAction('link')"
-                  />
+                    ><span pnTitle class="ft-row-title-wrap">{{
+                      t('admin.action.link.title')
+                    }}</span></pn-list-row
+                  >
                 }
                 @if (user.mfaEnabled) {
                   <pn-list-row
                     icon="shield"
                     chevron
-                    [title]="t('admin.action.reset.title')"
                     [subtitle]="t('admin.action.reset.hint')"
                     [disabled]="!online()"
                     (click)="openAction('reset')"
-                  />
+                    ><span pnTitle class="ft-row-title-wrap">{{
+                      t('admin.action.reset.title')
+                    }}</span></pn-list-row
+                  >
                 }
                 @if (user.sessionCount > 0) {
-                  <pn-list-row
-                    icon="logout"
-                    chevron
-                    [title]="t('admin.user.signOut.action')"
-                    [disabled]="!online()"
-                    (click)="signOut(user)"
-                  />
+                  <pn-list-row icon="logout" chevron [disabled]="!online()" (click)="signOut(user)"
+                    ><span pnTitle class="ft-row-title-wrap">{{
+                      t('admin.user.signOut.action')
+                    }}</span></pn-list-row
+                  >
                 } @else {
-                  <pn-list-row
-                    icon="logout"
-                    [title]="t('admin.user.signOut.action')"
-                    [subtitle]="t('admin.user.signOut.none')"
-                  />
+                  <pn-list-row icon="logout" [subtitle]="t('admin.user.signOut.none')"
+                    ><span pnTitle class="ft-row-title-wrap">{{
+                      t('admin.user.signOut.action')
+                    }}</span></pn-list-row
+                  >
                 }
               </pn-list>
               <div class="ft-stack">

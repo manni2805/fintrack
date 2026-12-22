@@ -1210,7 +1210,7 @@
       "title": "Nutzer",
       "search": "Nutzer suchen",
       "searchPlaceholder": "Name oder E-Mail",
-      "signedIn": "Zuletzt angemeldet {when}",
+      "signedIn": "Zuletzt {when}",
       "neverSignedIn": "Noch nie angemeldet",
       "mfaOn": "2FA an",
       "administrator": "Administrator",

@@ -30,7 +30,7 @@ Find a user account of this instance and see its state at a glance.
 - Order: active accounts first, then deactivated ones, each by name as the language of the reader sorts (`Intl.Collator`), then by address.
 - The search covers name and e-mail address, without regard to case. It runs in the browser over the list that is already there: what is typed is never in the address, never in a log and nowhere stored, and it is gone with the page.
 - While there is a text in the field, a polite live region says how many were found (“2 users found”).
-- The name wraps, also in the middle of a very long word. The address and the last sign-in keep to one line each and end in “…”; S32 shows them in full.
+- The name wraps, also in the middle of a very long word. The address keeps to one line and ends in “…”; S32 shows it in full. The last sign-in wraps, so that “2FA on” never disappears; the design cuts both lines. For the same reason the German text is only „Zuletzt {when}“.
 - “Signed in” is the last completed sign-in, after the second factor.
 - Offline as on S30. A page that is already open stays, and the search still works.
 - An empty list cannot occur: the administrator is always in it.

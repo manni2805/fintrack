@@ -107,19 +107,23 @@ describe('S31 users', () => {
   it('speaks German', async () => {
     const { root, search } = await open(USERS, 'de');
     expect(textOf(title(root))).toBe('Nutzer');
-    expect(lines(rows(root)[0])[1]).toBe('Zuletzt angemeldet gestern, 06:57 Uhr');
+    expect(lines(rows(root)[0])[1]).toBe('Zuletzt gestern, 06:57 Uhr');
     await search('niemand');
     expect(textOf(root.querySelector('pn-empty-state'))).toBe(
       'Niemand gefunden Kein Benutzerkonto passt zu deiner Suche.',
     );
   });
 
-  it('lets a long name wrap, and cuts the other lines', async () => {
+  it('lets a long name and the last sign-in wrap, and cuts only the address', async () => {
     const { root } = await open([userSummary({ name: 'Langername '.repeat(12).trim() })]);
     const name = root.querySelector('.pn-row-title > span')!;
     expect(name.classList).toContain('ft-row-title-wrap');
     expect(name.classList).toContain('ft-long-name');
-    expect(root.querySelectorAll('.ft-user-lines > .ft-user-line')).toHaveLength(2);
+    const [address, signIn] = [...root.querySelectorAll('.ft-user-lines > .ft-user-line')];
+    expect(getComputedStyle(address!).whiteSpace).toBe('nowrap');
+    // Whether somebody has a second factor stands at its end and must never disappear.
+    expect(getComputedStyle(signIn!).whiteSpace).not.toBe('nowrap');
+    expect(getComputedStyle(signIn!).overflow).not.toBe('hidden');
   });
 
   describe('search', () => {

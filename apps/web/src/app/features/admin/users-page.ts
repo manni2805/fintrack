@@ -71,7 +71,7 @@ import { findUsers, sortUsers } from './user-list';
                       user.name
                     }}</span>&ngsp;
                     <span pnSubtitle class="ft-user-lines">
-                      <span class="ft-user-line">{{ user.email }}</span>&ngsp;
+                      <span class="ft-user-line ft-user-address">{{ user.email }}</span>&ngsp;
                       <span class="ft-user-line">
                         {{
                           user.lastSignInAt

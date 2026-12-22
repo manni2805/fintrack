@@ -638,8 +638,8 @@ ft-admin-state {
   display: contents;
 }
 
-/* S31: a person in the list. The avatar fills Pane's tile, the name wraps, and the address and the last
-   sign-in keep to one line each. */
+/* S31: a person in the list. The avatar fills Pane's tile, the name and the last
+   sign-in wrap, and only the address keeps to one line: the second factor must stay readable. */
 .ft-user-row .pn-row-icon {
   background: none;
 }
@@ -657,6 +657,8 @@ ft-admin-state {
 }
 .ft-user-line {
   display: block;
+}
+.ft-user-address {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
