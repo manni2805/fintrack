@@ -29,12 +29,13 @@ Give the role of the administrator to another person. Also the way to delete one
 - **Lost answer:** `GET /api/auth/me` tells who has the role. If the new session never arrived, D02 opens first.
   - Not this user any more: it has worked, as above.
   - Still this user: “No answer from FinTrack. The role isn’t transferred yet. Try again.”
+  - Somebody else has signed in in another tab: they start on [S01](S01-overview.md), as after D02, and read nothing about the transfer.
   - No answer again: “No answer from FinTrack. The role may already be transferred. Check your connection and try again.”
   - Until the API has answered a transfer, every further try asks this first.
 - **The person cannot get the role any more** (`409 TRANSFER_TARGET_INVALID`): back to step 2 with “This person can’t become the administrator. Choose somebody else.” The list is read again, password and code are dropped.
 - **The second factor was turned off meanwhile** (`409 MFA_NOT_ENABLED`): step 1.
 - **The role is gone already** (`403`), or goes while the sheet is open: the sheet closes, S30 says “No access”.
-- Closing at any step changes nothing; the next opening starts anew. If the sheet is closed while the request is on its way, the result still counts.
+- Closing at any step changes nothing; the next opening starts anew. If the sheet is closed while the request is on its way, the result still counts, and a toast says it, also a failure. The step of another person who was chosen by then stays as it is.
 - Focus: step 1 starts at “Set up now”, step 2 at its question, step 3 at the password.
 - Offline: “Transfer” is disabled with the usual line. The list is not available offline.
 

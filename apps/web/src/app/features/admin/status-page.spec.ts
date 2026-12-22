@@ -193,6 +193,16 @@ describe('S34 status', () => {
       expect(document.activeElement).toBe(send);
     });
 
+    it('leaves the focus where the user has put it meanwhile', async () => {
+      const { root, refresh } = await press();
+      const back = root.querySelector<HTMLElement>('ft-page-header button[aria-label="Back"]')!;
+      back.focus();
+      http().expectOne(TEST_MAIL_URL).flush(null);
+      await refresh();
+      await toast();
+      expect(document.activeElement).toBe(back);
+    });
+
     it('shows that it runs, and sends no second one meanwhile', async () => {
       const { refresh, send } = await press();
       send.click();
@@ -271,6 +281,28 @@ describe('S34 status', () => {
       await refuseAdmin(TEST_MAIL_URL, refresh);
       expect(textOf(page(root))).toContain('No access');
       expect(shown()).toBeNull();
+    });
+
+    it('sends no second one after leaving the page and coming back', async () => {
+      const { root, refresh } = await press();
+      const request = http().expectOne(TEST_MAIL_URL);
+      root.querySelector<HTMLElement>('ft-page-header button[aria-label="Back"]')!.click();
+      await refresh();
+      await TestBed.inject(Router).navigateByUrl('/admin/status');
+      await refresh();
+      http().expectOne(STATUS_URL).flush(SET_UP);
+      await refresh();
+      button(root, SEND)!.click();
+      await sendChange();
+      http().expectNone(TEST_MAIL_URL);
+
+      request.flush(null);
+      await refresh();
+      button(root, SEND)!.click();
+      await sendChange();
+      http().expectOne(TEST_MAIL_URL).flush(null);
+      await refresh();
+      http().match(() => true);
     });
 
     it('says how it ended when the page has been left', async () => {

@@ -231,6 +231,15 @@ describe('S32 user', () => {
       expect(focused()).toBe('Deactivate user account');
     });
 
+    it('leaves the focus where the user has put it meanwhile', async () => {
+      const { root, press, succeed } = await open();
+      await press('Sign out everywhere', 'Sign out');
+      const back = root.querySelector<HTMLElement>('ft-page-header button[aria-label="Back"]')!;
+      back.focus();
+      await succeed('sign-out', userInfo());
+      expect(document.activeElement).toBe(back);
+    });
+
     it('sends one request, however often it is pressed', async () => {
       const { root, press, succeed } = await open(DEACTIVATED);
       await press('Activate user account');

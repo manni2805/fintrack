@@ -28,7 +28,7 @@ Tell the person who has just created the first user account what the role means,
 
 ## Rules
 
-- **Once.** That the page is due is known in memory only, and it is over as soon as the page has opened. Whoever closes the app here finds everything on [S30](S30-administration.md). Somebody who gets the role later does not see it.
+- **Once.** The page is due as soon as the setup has succeeded, also if the administrator has to sign in on [A03](A03-sign-in.md) first because the new session could not be read. That is known in memory only, and it is over as soon as the page has opened. Whoever closes the app here finds everything on [S30](S30-administration.md). Somebody who gets the role later does not see it.
 - The choice starts with the stored mode (`REGISTRATION_MODE` at the first start, default `invite`). Leaving without a choice changes nothing, and choosing the active one sends nothing.
 - One change at a time: until the answer is there, the page shows the new choice and it cannot be changed. The focus stays where it was.
 - **It fails:** the old choice is back, and `pn-banner tone="danger"` “Not saved” with “Retry” stands above it. “Continue” works in any case; if the page has been left by then, a toast says that the choice is not saved.

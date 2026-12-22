@@ -59,7 +59,7 @@ export class SetupPage {
 
   protected readonly createAdmin = async (input: AccountInput): Promise<void> => {
     try {
-      await this.session.setUp(input);
+      await this.session.setUp(input, () => this.flow.setupCompleted());
     } catch (error) {
       if (error instanceof ApiError && error.code === ErrorCode.SETUP_ALREADY_COMPLETED) {
         this.alreadySetUp.set(true);
@@ -67,7 +67,6 @@ export class SetupPage {
       }
       throw error;
     }
-    this.flow.setupCompleted();
     await this.flow.next();
   };
 

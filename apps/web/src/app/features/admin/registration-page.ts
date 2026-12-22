@@ -28,7 +28,7 @@ import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnSwitch } from '@manni2805/pane/switch';
 import { PnToast } from '@manni2805/pane/toast';
 import { ChoiceList } from '../../building-blocks/choice-list/choice-list';
-import { errorFocus } from '../../building-blocks/error-focus/error-focus';
+import { focusBack } from '../../building-blocks/error-focus/focus-back';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AdminService } from '../../core/admin/admin.service';
@@ -205,7 +205,7 @@ export class RegistrationPage {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly focus = inject(PageFocus);
-  private readonly focusAgain = errorFocus();
+  private readonly focusBack = focusBack();
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
   protected readonly format = inject(FormatService);
@@ -253,6 +253,15 @@ export class RegistrationPage {
   });
 
   constructor() {
+    // After a lost answer and a failed read, only a later read tells that the change was saved.
+    effect(() => {
+      const failed = this.failure();
+      if (!failed || !this.isSaved(failed.change)) return;
+      untracked(() => {
+        this.failure.set(null);
+        void this.session.refreshConfig();
+      });
+    });
     const info = this.router.currentNavigation()?.extras.info as
       { createInvitation?: boolean } | undefined;
     if (!info?.createInvitation) return;
@@ -293,9 +302,7 @@ export class RegistrationPage {
       await this.settle(change);
     } finally {
       this.saving.set(null);
-      // Back to what was pressed, which could not keep the focus; if it is gone, to the title.
-      if (pressed instanceof HTMLElement && pressed.isConnected) this.focusAgain(pressed);
-      this.focus.keep();
+      this.focusBack(pressed);
     }
   }
 

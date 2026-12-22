@@ -17,9 +17,8 @@ import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PnToast } from '@manni2805/pane/toast';
 import { ChoiceList } from '../../building-blocks/choice-list/choice-list';
-import { errorFocus } from '../../building-blocks/error-focus/error-focus';
+import { focusBack } from '../../building-blocks/error-focus/focus-back';
 import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
-import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { AdminService } from '../../core/admin/admin.service';
 import {
   type ApiError,
@@ -113,8 +112,7 @@ export class SetupDonePage {
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
-  private readonly focus = inject(PageFocus);
-  private readonly focusAgain = errorFocus();
+  private readonly focusBack = focusBack();
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
   protected readonly online = inject(Connectivity).online;
@@ -157,9 +155,7 @@ export class SetupDonePage {
       await this.settle(mode);
     } finally {
       this.saving.set(null);
-      // Back to what was pressed, which could not keep the focus; if it is gone, to the title.
-      if (pressed instanceof HTMLElement && pressed.isConnected) this.focusAgain(pressed);
-      this.focus.keep();
+      this.focusBack(pressed);
     }
   }
 

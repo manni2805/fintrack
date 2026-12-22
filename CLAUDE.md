@@ -6,7 +6,7 @@ This file is read by Claude Code at the start of every session and by every suba
 
 - **FinTrack** is a self-hostable, open-source app for saving. It manages savings goals and savings rates, manually maintained accounts (no online banking), tax exemption orders (Freistellungsaufträge) and households shared with other people. It runs in a home lab.
 - FinTrack is the first app of a collection of everyday apps and the first consumer of the design system **Pane** (`@manni2805/pane`, repository `manni2805/pane`).
-- The **specification** is in `docs/reference/` (screens, data model, API) and the ADRs in `docs/adr/`. Until it is imported, the groundwork lives outside the repository. Where the specification and the published Pane package disagree, the Pane package wins; report the difference.
+- The **specification** is in `docs/reference/` (screens, data model, API) and the ADRs in `docs/adr/`. Where the specification and the published Pane package disagree, the Pane package wins; report the difference.
 - License: **AGPL-3.0-or-later** (changed from Apache-2.0 on 2026-12-08, before any release). Dependencies must be compatible with it (MIT, ISC, BSD, Apache-2.0, LGPL, OFL fonts are fine; check anything else and report it). The web app must offer users a link to its source code (AGPL section 13), e.g. under Settings → About. Pane stays Apache-2.0. **Bank logos never go into this repository** (each has its own license and is a trademark). The Geist fonts come with Pane (OFL-1.1).
 
 ## Stack
@@ -20,7 +20,7 @@ This file is read by Claude Code at the start of every session and by every suba
 | Shared code     | `packages/shared`: API types, error codes, enums                                             |
 | Runtime         | Node.js 26 LTS – exact version in `.nvmrc` and `engines`                                     |
 | Package manager | pnpm workspace, pnpm installed globally via npm (no corepack); exact version in `packageManager` |
-| Tests           | Angular default runner (Vitest) for web; Vitest/Jest per ADR for api; Testcontainers for PostgreSQL; Playwright for E2E |
+| Tests           | Angular default runner (Vitest) for web; Vitest with `unplugin-swc` for api (ADR 0008); Testcontainers for PostgreSQL; Playwright for E2E |
 | Operations      | Docker Compose (`web`, `api`, `postgres`; Mailpit in development), images pinned by digest   |
 | Diagrams        | D2 with the TALA layout engine, pinned binary verified by checksum                           |
 | Git hooks       | lefthook + commitlint                                                                        |
@@ -31,28 +31,30 @@ Development happens on Windows (PowerShell, nvm4w) and in CI on Linux. **Every s
 
 ```
 apps/web/            Angular PWA (features per folder, FinTrack building blocks, i18n files)
-apps/api/            NestJS API (modules per feature, migrations, seeds, CLI commands)
+apps/api/            NestJS API (modules per feature, migrations, CLI commands)
 packages/shared/     types and error codes shared by web and api
 e2e/                 Playwright tests (per language project)
-tools/               cross-platform Node scripts (pinning check, D2, release checks)
+tools/               cross-platform Node scripts (pinning check, D2, E2E runner, Git hook helpers)
 docs/                Diátaxis docs, arc42 architecture, ADRs, reference, diagrams
 .claude/             shared Claude Code settings, hooks, skills and agents
 ```
 
 ## Commands
 
-| Command                                           | Purpose                                                 |
-| ------------------------------------------------- | ------------------------------------------------------- |
-| `pnpm install --frozen-lockfile`                  | install exactly what the lockfile says                  |
-| `pnpm lint` / `pnpm format`                       | ESLint and Prettier check / Prettier write              |
-| `pnpm test`                                       | unit tests of all packages                              |
-| `pnpm test:integration`                           | API integration tests against a real PostgreSQL (planned) |
-| `pnpm test:e2e`                                   | Playwright end-to-end tests (planned)                   |
-| `pnpm build`                                      | build all packages                                      |
-| `pnpm check:pinning`                              | fail on version ranges or unpinned actions/images/tools |
-| `pnpm docs:diagrams` / `pnpm docs:diagrams:check` | render all `.d2` files / fail if an SVG is stale        |
+| Command                                           | Purpose                                                                             |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile`                  | install exactly what the lockfile says                                              |
+| `pnpm lint` / `pnpm format`                       | ESLint and Prettier check / Prettier write                                          |
+| `pnpm test`                                       | unit tests of all packages                                                          |
+| `pnpm test:integration`                           | API integration tests against PostgreSQL and Mailpit (Testcontainers, needs Docker) |
+| `pnpm test:e2e`                                   | Playwright end-to-end tests against the production images (needs Docker)            |
+| `pnpm build`                                      | build all packages                                                                  |
+| `pnpm check:pinning`                              | fail on version ranges or unpinned actions/images/tools                             |
+| `pnpm lint:commits`                               | commitlint for the commits since `origin/develop`                                   |
+| `pnpm api:openapi` / `pnpm api:openapi:check`     | write the OpenAPI document / fail if it differs from the code (both build first)    |
+| `pnpm docs:diagrams` / `pnpm docs:diagrams:check` | render all `.d2` files / fail if an SVG is stale                                    |
 
-Commands are introduced step by step during the initial setup; if a script does not exist yet, say so instead of improvising.
+If a script does not exist, say so instead of improvising.
 
 ## Rules
 

@@ -24,11 +24,12 @@ import { PnSheetComponent } from '@manni2805/pane/sheet';
 import { PnToast } from '@manni2805/pane/toast';
 import { bankInitials } from '../../building-blocks/bank-logo/bank-logo';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
-import { ApiError, hasErrorCode } from '../../core/api/api-error';
-import type { Message } from '../../core/api/error-message';
+import { ApiError, SessionOverError, hasErrorCode } from '../../core/api/api-error';
+import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 import { HOME_URL, SessionService } from '../../core/auth/session.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { MfaProofStep } from '../mfa/proof-step';
+import { StepFailure } from '../mfa/step-errors';
 import { StepSheet } from '../mfa/step-sheet';
 import { AdminTransfer } from './admin-transfer';
 import { TransferPeopleStep } from './transfer-people-step';
@@ -179,17 +180,36 @@ export class TransferSheet {
     try {
       if (await this.transfer.transfer({ ...proof, userId: state.user.id })) await this.finish();
     } catch (error) {
-      if (isTargetInvalid(error)) {
+      // Nobody is here any more who has asked for it.
+      if (error instanceof SessionOverError) throw error;
+      const mfaMissing = hasErrorCode(error, ErrorCode.MFA_NOT_ENABLED);
+      if (mfaMissing && !this.destroyRef.destroyed) this.mfaMissing.emit();
+      // Closed meanwhile, and perhaps opened again for somebody else, whose step stays as it is.
+      if (this.destroyRef.destroyed || !this.open() || this.steps.state() !== state) {
+        this.sayFailed(error, state.user);
+      } else if (isTargetInvalid(error)) {
         this.steps.show({ kind: 'choice', reason: TARGET_INVALID });
-      } else if (hasErrorCode(error, ErrorCode.MFA_NOT_ENABLED)) {
+      } else if (mfaMissing) {
         this.turnedOff.set(true);
         this.steps.show({ kind: 'choice' });
-        if (!this.destroyRef.destroyed) this.mfaMissing.emit();
       } else {
         throw error;
       }
     }
   };
+
+  /** What the step would have shown. */
+  private sayFailed(error: unknown, { name }: AdminUserSummary): void {
+    const t = ({ key, params }: Message) => this.transloco.translate<string>(key, params);
+    let text: string;
+    if (isTargetInvalid(error)) text = `${name}: ${t(TARGET_INVALID)}`;
+    else if (error instanceof StepFailure) text = t(error.text);
+    else {
+      const [message = errorMessage(error)] = Object.values(fieldMessages(error));
+      text = `${t({ key: 'error.notSaved.title', params: {} })}: ${t(message)}`;
+    }
+    this.toast.show(text, { tone: 'danger' });
+  }
 
   /** The administration is closed to this user now; whoever has left it meanwhile stays there. */
   private async finish(): Promise<void> {

@@ -30,6 +30,7 @@ import {
   settle,
   startSession,
 } from '../../../testing/test-app';
+import { SessionOverError } from '../api/api-error';
 import { ReloginService } from '../auth/relogin.service';
 import { SessionService } from '../auth/session.service';
 import { AdminService } from './admin.service';
@@ -74,6 +75,16 @@ describe('AdminService', () => {
     expect(request.request.body).toBeNull();
     request.flush(null, { status: 204, statusText: 'No Content' });
     await sent;
+  });
+
+  it('knows that a test mail is on its way, until the session ends', async () => {
+    const sent = service().sendTestMail();
+    await answerCsrf();
+    http().expectOne(TEST_MAIL_URL);
+    expect(service().sendingTestMail()).toBe(true);
+    TestBed.inject(SessionService).endLocally();
+    await expect(sent).rejects.toBeInstanceOf(SessionOverError);
+    expect(service().sendingTestMail()).toBe(false);
   });
 
   it('reads the sign-up settings and changes one of them', async () => {
