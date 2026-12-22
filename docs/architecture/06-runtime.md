@@ -60,4 +60,10 @@ Source: [`runtime-daily-run.d2`](../diagrams/runtime-daily-run.d2). At the start
 
 ![Offline read](../diagrams/runtime-offline-read.svg)
 
-Source: [`runtime-offline-read.d2`](../diagrams/runtime-offline-read.d2). Only the signed-in user's cache is used, entries older than 30 days are discarded, writes and exports are disabled. Details: [ADR 0014](../adr/0014-offline-read-only.md).
+Source: [`runtime-offline-read.d2`](../diagrams/runtime-offline-read.d2). The interceptor `core/offline/offline.interceptor.ts` stands behind the one for the session and keeps the answers of listed addresses in IndexedDB. Without an answer from FinTrack – no connection, a `502`, `503` or `504` of a proxy, or 8 seconds of silence – it gives back the kept one, and the app counts FinTrack as unreachable: every page shows from when its data is, writes and exports are disabled. An answer of the API is never replaced. What the device does not have is asked for only after the check described below, so that it is known whose session answers.
+
+**Start:** if `GET /api/config` or `GET /api/auth/me` gets no answer, the app starts with the user whose session was confirmed last on this device. If there is none, it shows “FinTrack can’t be reached”.
+
+**Return:** `Reconnect` asks `GET /api/auth/me` before any other request is sent. The same user: `Connectivity.returned` makes the open page, the shell and the bell read again. `401`: everything is deleted and the sign-in opens (D02 if the session began in this tab). Another user: everything is deleted and the start page opens.
+
+**Emptying** replaces the epoch in `localStorage` before anything else, which makes the data worthless at once and in every tab, and then deletes it; a start finds and deletes what was left. Writing checks user, epoch and rights in the same transaction. Details: [ADR 0014](../adr/0014-offline-read-only.md), [ADR 0028](../adr/0028-offline-cache-in-the-app.md).
