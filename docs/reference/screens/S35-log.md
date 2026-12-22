@@ -13,6 +13,7 @@ Follow who signed in, what failed, and what was changed about user accounts and 
 
 ## Layout
 
+- Two `pn-select`: “Event” (All, Sign-ins, Failed attempts, New accounts, Administration) and “Person” (All, then everybody by name). Side by side from two times 160 px on, otherwise below each other.
 - One list per day, newest first: “Today”, “Yesterday”, “2 days ago”, then the date. Each row: icon, event, the person below it, the time on the right (“09:22”, in German without “Uhr”).
 - None: `pn-empty-state` (`history`) “No entries” – “No entries match these filters.”
 - “Show more” (`tinted lg block`) below the entries while there are older ones; 30 at a time.
@@ -38,6 +39,7 @@ Follow who signed in, what failed, and what was changed about user accounts and 
 ## Actions
 
 - Row → [B37](B37-log-entry.md)
+- A filter applies at once and starts again with the newest entries.
 - Show more → the next 30 below the others; the first new entry gets the focus.
 
 ## Rules
@@ -49,14 +51,19 @@ Follow who signed in, what failed, and what was changed about user accounts and 
   - The event is about no account (sign-up, invitations, test mail): who did it. That can also be “Command line”.
 - A failed attempt has its icon on the `warning` colour, and the words say it as well.
 - Event and person wrap, also in the middle of a very long word; nothing of them is cut.
+- **Filters:** both combine. “Person” finds what somebody did and what is about them. Two people with the same name have their address behind it.
+  - They are neither in the address nor stored, and they are gone with the page.
+  - The entries stay until the new ones are here (after a second a skeleton takes their place); a polite live region says how many there are now. An answer to an older filter is dropped. If the new entries do not come, the old ones go: they are not what was asked for.
+  - If the list of people cannot be read, “Person” has only “All”, and the log works. If the chosen person has been deleted, it goes back to “All”.
 - **More entries:** there are no page numbers and no total, because the API goes on from the last entry (cursor). An entry is never there twice.
 - If the next entries do not come, the others stay. The error with “Retry” stands in place of “Show more” and gets the focus.
 - When FinTrack is back after an interruption, as many entries as were shown are read again, so nobody loses their place.
-- Offline as on S30; “Show more” is disabled.
+- Offline as on S30; the filters and “Show more” are disabled.
 
 ## Data
 
-- `GET /api/admin/audit-events?cursor=` ([API](../api.md)). Which actions are listed, the API decides ([ADR 0030](../../adr/0030-instance-administration.md#the-log)).
+- `GET /api/admin/users` for the filter “Person”
+- `GET /api/admin/audit-events?group=&userId=&cursor=` ([API](../api.md)). Which actions are listed, the API decides ([ADR 0030](../../adr/0030-instance-administration.md#the-log)).
 
 ## Implementation status
 
@@ -69,4 +76,4 @@ Loading, error, no access and offline as in [`states.md`](states.md).
 
 ## Pane components
 
-Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-icon-group`, `pn-list` / `pn-list-row` (`iconColor="warning"`), `button[pnButton]`, `pn-empty-state`, `pn-sheet` (B37).
+Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-icon-group`, `pn-list` / `pn-list-row` (`iconColor="warning"`), `pn-select`, `pn-skeleton`, `button[pnButton]`, `pn-empty-state`, `pn-sheet` (B37).

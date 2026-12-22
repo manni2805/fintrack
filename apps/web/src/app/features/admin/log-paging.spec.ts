@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
 import {
   LOG_URL,
+  USERS_URL,
   logEntry,
   logPage,
   openAdmin,
@@ -45,7 +46,11 @@ describe('S35 log: more entries', () => {
       ],
     }),
   );
-  afterEach(() => http().verify());
+  afterEach(() => {
+    // The people of the filter have their own tests.
+    http().match(USERS_URL);
+    http().verify();
+  });
 
   const people = (root: HTMLElement) =>
     [...root.querySelectorAll('.ft-log-row .pn-row-sub')].map(textOf);

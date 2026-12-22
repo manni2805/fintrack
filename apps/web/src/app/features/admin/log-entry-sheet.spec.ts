@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { AdminLogAction, AdminLogEntry } from '@fintrack/shared';
 import {
   LOG_URL,
+  USERS_URL,
   adminMe,
   logEntry,
   logPage,
@@ -11,6 +12,7 @@ import {
 } from '../../../testing/admin';
 import { http, provideTestApp, textOf } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
+import { SessionService } from '../../core/auth/session.service';
 import { CLOCK } from '../../core/clock';
 import { provideFinTrackIcons } from '../../core/icons/fintrack-icons';
 import { Connectivity } from '../../core/network/connectivity';
@@ -30,6 +32,8 @@ describe('B37 log entry', () => {
     }),
   );
   afterEach(() => {
+    // The people of the filter have their own tests.
+    http().match(USERS_URL);
     http().verify();
     document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
   });
@@ -178,5 +182,13 @@ describe('B37 log entry', () => {
     await refresh();
     await refuseAdmin(LOG_URL, refresh);
     await vi.waitFor(() => expect(isOpen()).toBe(false));
+    // It does not come back with the role.
+    TestBed.inject(SessionService).updateUser(adminMe().user);
+    await refresh();
+    http()
+      .expectOne(LOG_URL)
+      .flush(logPage([logEntry({ subject: MIA })]));
+    await refresh();
+    expect(isOpen()).toBe(false);
   });
 });

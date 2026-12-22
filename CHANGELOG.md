@@ -54,7 +54,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
-- Log in the app (ADR 0030, S35): under “Administration” the administrator sees day by day who signed in, which attempts failed, and what was changed about user accounts and access. “Show more” goes back up to 180 days.
+- Log in the app (ADR 0030, S35): under “Administration” the administrator sees day by day who signed in, which attempts failed, and what was changed about user accounts and access. It can be filtered by event and by person, and “Show more” goes back up to 180 days.
 - One event of the log in the app (ADR 0030, B37): when it was, who did it, from which client address, and what was changed about the sign-up.
 - Overview of the administration, API (ADR 0030, S30): number of accounts and open invitations, the sign-up mode, and whether the status has a note, in one request.
 - Test mail, API (ADR 0030, S34): the administrator can send a mail to the own address and learns at once whether the mail server took it. At most 5 an hour.

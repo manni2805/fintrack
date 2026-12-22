@@ -1,6 +1,7 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
+  AdminLogGroup,
   AdminLogPage,
   AdminPasswordLink,
   AdminUserInfo,
@@ -15,6 +16,14 @@ import { SessionService } from '../auth/session.service';
 
 const USERS = '/api/admin/users';
 const LOG = '/api/admin/audit-events';
+
+/** Which events of the log to read. */
+export interface AdminLogQuery {
+  group?: AdminLogGroup | null;
+  /** Who did it, or whom it is about. */
+  userId?: string | null;
+  cursor?: string | null;
+}
 
 /**
  * The administration of the instance (ADR 0030, S31, S32, S35, B34). Nothing is kept here or on the
@@ -31,8 +40,13 @@ export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
 
-  /** S35: the newest events, or those after a `cursor` of the API. */
-  log(params: { cursor?: string } = {}): Promise<AdminLogPage> {
+  /** S35: the newest events, or those after a `cursor` of the API; what is `null` filters nothing. */
+  log({ group, userId, cursor }: AdminLogQuery = {}): Promise<AdminLogPage> {
+    const params = {
+      ...(group && { group }),
+      ...(userId && { userId }),
+      ...(cursor && { cursor }),
+    };
     return this.ask(this.http.get<AdminLogPage>(LOG, { params }));
   }
 

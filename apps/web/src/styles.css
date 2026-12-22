@@ -675,6 +675,12 @@ ft-admin-state {
   display: block;
   overflow: visible;
 }
+/* Side by side from the width at which none of the events is cut. */
+.ft-log-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-3);
+}
 /* The digits of the times stand below each other. */
 .ft-log-row .pn-row-value {
   font-variant-numeric: tabular-nums;

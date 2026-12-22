@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { type AdminLogAction, type AdminLogEntry, ErrorCode } from '@fintrack/shared';
 import {
   LOG_URL,
+  USERS_URL,
   adminMe,
   logEntry,
   logPage,
@@ -55,7 +56,11 @@ describe('S35 log', () => {
       ],
     }),
   );
-  afterEach(() => http().verify());
+  afterEach(() => {
+    // The people of the filter have their own tests.
+    http().match(USERS_URL);
+    http().verify();
+  });
 
   const page = (root: HTMLElement) => root.querySelector<HTMLElement>('.ft-page')!;
   const title = (root: HTMLElement) =>

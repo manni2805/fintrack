@@ -1212,6 +1212,16 @@
       "hint": "Anmeldungen und Änderungen",
       "note": "Einträge werden nach 180 Tagen gelöscht. Finanzdaten stehen nie im Protokoll.",
       "more": "Weitere anzeigen",
+      "shown": "{n, plural, =0 {Keine Einträge} one {# Eintrag angezeigt} other {# Einträge angezeigt}}",
+      "filter": {
+        "event": "Ereignis",
+        "person": "Person",
+        "all": "Alle",
+        "signIn": "Anmeldungen",
+        "failed": "Fehlversuche",
+        "signUp": "Neue Konten",
+        "administration": "Administration"
+      },
       "none": {
         "title": "Keine Einträge",
         "body": "Zu diesen Filtern gibt es keine Einträge."
