@@ -9,6 +9,8 @@ import { MailModule } from '../mail/mail.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { AdminInvitationsController } from './invitations/admin-invitations.controller.js';
 import { AdminInvitationsService } from './invitations/admin-invitations.service.js';
+import { AdminLogController } from './log/admin-log.controller.js';
+import { AdminLogService } from './log/admin-log.service.js';
 import { AdminRegistrationController } from './registration/admin-registration.controller.js';
 import { AdminRegistrationService } from './registration/admin-registration.service.js';
 import { AdminOverviewController } from './status/admin-overview.controller.js';
@@ -45,6 +47,7 @@ import { AdminUsersService } from './users/admin-users.service.js';
     AdminStatusController,
     AdminTestMailController,
     AdminUsersController,
+    AdminLogController,
   ],
   providers: [
     AdminRegistrationService,
@@ -59,6 +62,7 @@ import { AdminUsersService } from './users/admin-users.service.js';
     AdminUserDeletionService,
     AdministratorProof,
     AdminNotices,
+    AdminLogService,
   ],
 })
 export class AdminModule {}
