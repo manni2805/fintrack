@@ -14,8 +14,10 @@ interface Line {
   text?: string;
   /** Or the key of one below `admin.log`. */
   key?: string;
-  /** An address or an identifier: more room, and nothing a browser may translate. */
-  code?: 'text' | 'mono';
+  /** An address: nothing a browser may translate. */
+  address?: string;
+  /** The identifier of the action, in the parts between which it may break. */
+  identifier?: string[];
 }
 
 const personLine = (label: string, person: LogPerson | null): Line[] => {
@@ -41,14 +43,21 @@ const personLine = (label: string, person: LogPerson | null): Line[] => {
       >
         <pn-list>
           @for (line of lines(); track line.label) {
-            <pn-list-row [class.ft-log-code-row]="line.code">
+            <pn-list-row class="ft-long-value-row">
               <span pnTitle class="ft-row-title-wrap ft-long-name">{{
                 t('admin.log.entry.' + line.label)
               }}</span>
-              @if (line.code) {
-                <span pnValue translate="no" [class.ft-log-identifier]="line.code === 'mono'">{{
-                  line.text
-                }}</span>
+              @if (line.identifier; as parts) {
+                <span pnValue class="ft-log-identifier t-footnote" translate="no">
+                  @for (part of parts; track $index) {
+                    <span [textContent]="part"></span>
+                    @if (!$last) {
+                      <wbr />
+                    }
+                  }
+                </span>
+              } @else if (line.address) {
+                <span pnValue translate="no">{{ line.address }}</span>
               } @else {
                 <span pnValue class="ft-long-name">{{
                   line.key ? t('admin.log.' + line.key) : line.text
@@ -72,7 +81,7 @@ export class LogEntrySheet {
     const mode = entry.changes?.registrationMode;
     const invitations = entry.changes?.householdInviteSignup;
     return [
-      { label: 'time', text: this.format.moment(entry.occurredAt) },
+      { label: 'time', text: this.format.relativeMoment(entry.occurredAt) },
       ...personLine('account', accountOf(entry)),
       ...personLine('doneBy', doneBy(entry)),
       ...(mode
@@ -89,8 +98,8 @@ export class LogEntrySheet {
             },
           ]
         : []),
-      ...(entry.ip === null ? [] : [{ label: 'ip', text: entry.ip, code: 'text' as const }]),
-      { label: 'identifier', text: entry.action, code: 'mono' },
+      ...(entry.ip === null ? [] : [{ label: 'ip', address: entry.ip }]),
+      { label: 'identifier', identifier: entry.action.split(/(?<=\.)/) },
     ];
   });
 }

@@ -98,6 +98,8 @@ describe('S31 users', () => {
     expect(lines(oemer)).toEqual(['oemer@example.com', 'Signed in yesterday, 06:57']);
     expect(lines(paul)).toEqual(['paul@example.com', 'Never signed in']);
     expect(lines(admin)).toEqual(['user@example.com', 'Signed in today, 06:57 · 2FA on']);
+    // It never breaks between the two.
+    expect(admin!.textContent).toContain('2FA\u00a0on');
     const badges = (row?: HTMLElement) =>
       [...(row?.querySelectorAll('pn-badge') ?? [])].map(textOf);
     expect(badges(oemer)).toEqual([]);
@@ -143,7 +145,7 @@ describe('S31 users', () => {
     expect(lines(rows(root)[0])[1]).toBe('Zuletzt gestern, 06:57 Uhr');
     await search('niemand');
     expect(textOf(root.querySelector('pn-empty-state'))).toBe(
-      'Niemand gefunden Kein Benutzerkonto passt zu deiner Suche.',
+      'Niemand gefunden Zu deiner Suche passt kein Benutzerkonto.',
     );
   });
 

@@ -14,6 +14,7 @@ import {
   startSession,
 } from '../../../testing/test-app';
 import { LANGUAGE_STORAGE_KEY, LanguageService } from '../../i18n/language.service';
+import { Connectivity } from '../network/connectivity';
 import { OfflineCache } from '../offline/offline-cache';
 import { ThemeService } from '../theme/theme.service';
 import { SessionService } from './session.service';
@@ -49,6 +50,30 @@ describe('SessionService', () => {
     http().expectOne('/api/config').flush('down', { status: 502, statusText: 'Bad Gateway' });
     await started;
     expect(session().unavailable()).toBe(true);
+  });
+
+  it('reads a changed configuration once FinTrack is back, if there was no answer', async () => {
+    await startSession({}, null);
+    const connectivity = TestBed.inject(Connectivity);
+    const comeBack = () => {
+      connectivity.lost();
+      connectivity.reached();
+    };
+    comeBack();
+    http().expectNone('/api/config');
+
+    const refreshed = session().refreshConfig();
+    http().expectOne('/api/config').error(new ProgressEvent('error'));
+    await refreshed;
+    expect(session().config()?.registrationMode).toBe('invite');
+    comeBack();
+    http()
+      .expectOne('/api/config')
+      .flush({ ...session().config(), registrationMode: 'closed' });
+    await settle();
+    expect(session().config()?.registrationMode).toBe('closed');
+    comeBack();
+    http().expectNone('/api/config');
   });
 
   it('applies the account language for the session without writing fintrack-lang', async () => {

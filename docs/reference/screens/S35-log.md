@@ -46,8 +46,8 @@ Follow who signed in, what failed, and what was changed about user accounts and 
 
 - Only for the administrator; for everybody else “No access”, as on S30.
 - **The person** is the account the event is about.
-  - The account no longer exists: “Deleted account”. Its name is kept nowhere.
-  - A failed sign-in with an address that has no account: “Unknown account”. The address that was typed is not stored.
+  - The account no longer exists: “Deleted user account”. Its name is kept nowhere.
+  - A failed sign-in with an address that has no account: “Unknown user account”. The address that was typed is not stored.
   - The event is about no account (sign-up, invitations, test mail): who did it. That can also be “Command line”.
 - A failed attempt has its icon on the `warning` colour, and the words say it as well.
 - Event and person wrap, also in the middle of a very long word; nothing of them is cut.
