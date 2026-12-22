@@ -34,6 +34,8 @@ With SMTP an admin sends `{ canEdit, email }`. The API first counts the mail aga
 
 ## Password reset without mail
 
+The administrator can create the same kind of link through the API (`POST /api/admin/users/:userId/password-reset-link`), after their own password and code; the person is then told in the app and, with SMTP, by mail ([ADR 0030](../adr/0030-instance-administration.md#the-limit-of-the-role)). The other way is the command line.
+
 The instance admin runs `docker compose exec api node dist/cli.js reset-link <email>`. In one transaction the CLI deletes the account's older unused admin or CLI link, stores the hash of a new token (24 hours) and an audit event, then prints `APP_URL/reset-password#token=…` once. The user opens it (A04) and sends the token and a new password to `POST /api/auth/password/reset` with a pre-session CSRF token. After the rate limit, the token check and the password policy, one transaction marks the token used (conditional update, single use under concurrency), deletes the account's other unused link, stores the new hash with the current pepper, deletes **every** session of the account and writes the audit event; the user then signs in. A password change (B25) works the same way from a signed-in session, but checks the current password, keeps the user signed in with a new session and ends only the other ones. Details: [ADR 0001](../adr/0001-optional-smtp-mail.md), [ADR 0012](../adr/0012-passwords-and-sessions.md), [how-to](../how-to/self-hosting/password-reset-without-mail.md).
 
 ## E5: re-login while a form is open

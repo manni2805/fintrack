@@ -277,6 +277,32 @@ describe('the password link and the second factor of a user', () => {
   });
 });
 
+describe('a mail server that does not answer', () => {
+  const t = new AdminTestApp();
+
+  // Nothing listens on this port.
+  beforeAll(() => t.start({ smtp: mailpitSmtp({ host: '127.0.0.1', port: 1 }) }));
+  afterAll(() => t.app.close());
+
+  it('changes nothing but the log', async () => {
+    const person = await t.newUser();
+    await enrolAuthenticator(t.app, t.clock, person);
+    let status = 0;
+    const logs = await captureLogs(async () => {
+      const body = { currentPassword: t.admin.password };
+      status = (await t.post(person.id, 'mfa-reset', body)).status;
+      await t.app.get(BackgroundTasks).drain();
+    });
+    expect(status).toBe(204);
+    expect(logs).toContain('Mail delivery failed');
+    expect(logs).toContain('adminNotice');
+    expect(logs).not.toContain(person.email);
+    expect(
+      await t.dataSource.query('SELECT 1 FROM notification WHERE user_id = $1', [person.id]),
+    ).toHaveLength(1);
+  });
+});
+
 describe('the same without mail', () => {
   const t = new AdminTestApp();
 
