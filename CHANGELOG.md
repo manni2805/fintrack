@@ -195,6 +195,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Security
 
+- E-mail addresses with white space (also Unicode spaces such as U+2003) or invisible characters such as a zero width space are refused with `IS_EMAIL` in the setup, the sign-up, household invitations and “Forgot password”. The mail library read some of them as another address, so a reset link or an invitation could have reached somebody else. Quoted addresses with a space (`"a b"@example.org`) are refused too. The CLI command `invite --email` follows the same rule; `reset-link` and `mfa-reset` still find every stored account. The sign-in is unchanged.
 - The log masks balances and every property with an amount in cents, not only properties called “amount”.
 - Passwords: Argon2id (64 MiB, t = 3, p = 1, 16-byte salt) with `@node-rs/argon2` 2.2.2 and the pepper as Argon2's `secret`; rehash on sign-in when the pepper or the parameters changed; a dummy hash keeps the timing of unknown addresses the same; the number of users with an unknown pepper id is logged at start.
 - Sessions: 256-bit tokens stored as SHA-256 only, cookie `__Host-fintrack_session` (`HttpOnly`, `Secure`, `SameSite=Lax`), new session on sign-in and setup, 14 days idle and 30 days absolute, anonymous pre-sessions of 2 hours, hourly clean-up. Every route needs a signed-in session unless it is marked public.
