@@ -10,6 +10,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Reading without a connection:** no database migration, no new environment variables. The browser of each user now keeps the data they have opened, for at most 30 days, until they sign out ([ADR 0028](docs/adr/0028-offline-cache-in-the-app.md)). A device that is offline when its session is ended on the server can go on reading that data until it is online again: for a lost device, use its own lock and remote wipe as well. A reverse proxy must answer with `502`, `503` or `504` while FinTrack is not running (the usual behaviour) and still must not cache anything below `/api/`.
 - **Savings rate filter and the savings rates of a household:** no database migration, no new environment variables. The API only gains an endpoint and two fields.
 - **Tax exemption API part 3, database migration `ExemptionShares1797340000000`:** the table `exemption_share` (which holder is shown in which shared household). Fast on any instance: the table is new and empty. Reverting it deletes all shares, not the exemption data. Nothing is shared until a user does it. No new environment variables.
 - **Tax exemption API part 2, database migration `ExemptionUsages1797330000000`:** the table `exemption_usage` (how much of an exemption order a bank used), and the notification kind `exemption80`. Fast on any instance: the table is new and empty, and only a check constraint of `notification` changes. Reverting it deletes all usages and the `exemption80` notifications. Deleted usages are purged a day later by the timer that purges deleted bookings. No new environment variables.
@@ -43,6 +44,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- Reading without a connection (ADR 0014, ADR 0028): FinTrack starts and shows what was opened before, read-only, with the time of the data – offline as well as when only the server cannot be reached. It asks for FinTrack again by itself and then reads the data anew. A page, filter or page of a list that was not opened says so. Signing out, an expired session, another user and another household delete the kept data; tokens, recovery codes, sessions and invitations are never kept.
 - Web app, tax exemption, fourth part (ADR 0002, ADR 0011, ADR 0027): sharing. “Show in households” has a switch per shared household for a person or a couple (B33). Members of that household see the tab “Tax exemption” while its switch is on, with the years, orders and usages shared there, and can change nothing. They also read the notes of the usages. “Assessment” says where the tax exemption can be seen afterwards when that changes (B15), and the question before leaving a household says that the others no longer see what the user shares there.
 - Web app, tax exemption, third part (ADR 0002, ADR 0026, ADR 0027): usages. Record how much of an order the bank used (B13), with what is still free while typing, and edit or delete it with “Undo” (B14). An order has its own page with its usages (S10), and “Usage” shows all of a year with filters for order and month, their number and their sum (S12). The notification “Tax exemption 80% used” opens its order, and the notification settings have a switch for it (S19).
 - Web app, tax exemption, second part (ADR 0002, ADR 0027): exemption orders can be added, changed and deleted (B12), with what is distributed and still free while typing. “Take over orders from {year}” fills a new year with one tap. “Assessment” (B15) makes a year single or joint and moves it with its orders. An order that is used completely says “Used up”. Both persons of a couple can be renamed, and a person whose years have no orders can be deleted.
@@ -152,6 +154,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- Signing out without a connection failed in the installed app, because its service worker answers `504` then; the session now ends on the device as the dialog says.
 - The question before deleting a transaction (S05) says that the cycle before goes on also when that cycle had more than one withdrawal, and exactly for the payout that completed it.
 - Editing a savings rate (B07) no longer announces deposits that are not booked when the dates of the rate had been changed before.
 - “All transactions” (S08) no longer shows “Not found” for a moment to a member who cannot see the accounts, while the filters of the address are read.

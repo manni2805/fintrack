@@ -5,7 +5,7 @@ Source: screen catalogue → group “States” (Z01–Z13) and the prototype (b
 ## Loading
 
 - Show nothing for the first second; afterwards a `pn-skeleton` in the shape of the content (Z05, Z06); the area sets `aria-busy`. Buttons show `loading` after 300 ms. Once shown, a loading state stays at least 500 ms so it does not flash (FinTrack's choice; `delayedLoading()` with `LOADING_DELAY.content` / `LOADING_DELAY.button`).
-- With a connection, data always comes fresh from the server; the service worker keeps the last state of the signed-in user for offline reading.
+- With a connection, data always comes fresh from the server; the app keeps the last state of the signed-in user for offline reading ([ADR 0028](../../adr/0028-offline-cache-in-the-app.md)).
 
 ## Empty
 
@@ -25,13 +25,15 @@ German texts: the Transloco file `de.json`.
 
 ## Offline (FinTrack: read-only)
 
-- `pn-banner tone="warning"` at the top of every page’s content: “You are offline” / “As of: today, 00:29. You can make changes again once you are online.” (Z01). The time is the last successful fetch.
+- `pn-banner tone="warning"` at the top of every page’s content: “You are offline” / “As of: today, 00:29. You can make changes again once you are online.” (Z01). The time is that of the oldest answer the page shows (`ft-offline-banner`); without any the sentence stands alone.
+- **FinTrack does not answer although there is a network** (it is not running, or cannot be reached from here) is the same state with another line: “FinTrack can’t be reached” / “As of: today, 00:29. You can make changes again once FinTrack answers.” Everything below holds for both. The app asks again by itself; then the banner goes and the page reads its data again.
+- A start without an answer opens the app with the last user of this device. If there is nothing to show, the page “FinTrack can’t be reached” with “Try again” opens.
 - Sheets: primary action disabled, above it a line with `wifi-off` “You are offline. You can make changes again once you are online.” (Z02; Pane's `PnSheetOffline`, first in the actions, with an `id` that the disabled primary action names in `aria-describedby`). `plain` buttons (Back) and closing stay.
 - Read-only actions remain: filters, navigation to pages that were already loaded. **Export is online-only** (Z03 changed): the export button is disabled with the same sentence ([ADR 0004](../../adr/0004-pdf-export-in-the-backend.md)).
 - Actions outside sheets (menu items such as Delete, switches): `PnToast.show()` with tone `warning` and the same sentence; nothing is saved, nothing is queued.
 - Signing out offline (Z04): the dialog names the consequences; switching household is blocked offline because it clears the cache.
-- Pages not loaded yet, offline: `pn-empty-state` with `icon="wifi-off"` “Not available offline” – “This page hasn’t been opened yet.”
-- The offline cache belongs to the signed-in user, is cleared on sign-out, session expiry and user change, and is discarded after 30 days.
+- Pages not loaded yet, offline: `pn-empty-state` with `icon="wifi-off"` “Not available offline” – “This page hasn’t been opened yet.” with “Back” (not on the start page). A list whose filter or next page was not opened says “These entries haven’t been opened yet.” in its place and never looks empty; S13 says “Invitations are not available offline.”, as they are never kept.
+- The offline cache belongs to the signed-in user, is cleared on sign-out, session expiry and user change, and is discarded after 30 days. What is kept and what never is: [ADR 0028](../../adr/0028-offline-cache-in-the-app.md).
 - Language and theme switches work offline (texts are bundled with the app) and stay on the device.
 
 ## Errors
