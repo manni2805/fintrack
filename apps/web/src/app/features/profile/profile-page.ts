@@ -140,11 +140,13 @@ interface SessionRow {
             @for (row of rows(); track row.id) {
               <pn-list-row
                 icon="globe"
-                [title]="t(row.device.key, row.device.params)"
                 [subtitle]="
                   row.current ? t('profile.thisDevice') : t(row.lastUsed.key, row.lastUsed.params)
                 "
               >
+                <span pnTitle class="ft-row-title-wrap">{{
+                  t(row.device.key, row.device.params)
+                }}</span>
                 @if (!row.current) {
                   <button
                     pnButton
