@@ -683,6 +683,14 @@ ft-admin-state {
   margin: 0;
 }
 
+/* B37: an address and the identifier of the action get more of the row than Pane's 45 %. */
+.ft-log-code-row .pn-row-value {
+  max-width: 65%;
+}
+.ft-log-identifier {
+  font-family: var(--font-mono);
+}
+
 /* Signed-in pages (features/more, profile, settings): sections below the nav bar. */
 .ft-page {
   display: flex;

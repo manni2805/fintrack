@@ -1235,6 +1235,25 @@
         "invitationWithdrawn": "Einladung zurückgezogen",
         "administratorChanged": "Administrator gewechselt",
         "testMailSent": "Test-Mail gesendet"
+      },
+      "entry": {
+        "time": "Zeitpunkt",
+        "account": "Betrifft",
+        "doneBy": "Ausgeführt von",
+        "before": "Vorher",
+        "now": "Jetzt",
+        "householdInvitations": "Haushalts-Einladungen",
+        "ip": "IP-Adresse",
+        "identifier": "Kennung"
+      },
+      "mode": {
+        "open": "Offen",
+        "invite": "Nur mit Einladung",
+        "closed": "Geschlossen"
+      },
+      "newAccounts": {
+        "allowed": "Neue Konten erlaubt",
+        "notAllowed": "Keine neuen Konten"
       }
     },
     "users": {

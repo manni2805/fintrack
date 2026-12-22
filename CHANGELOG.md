@@ -54,6 +54,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 ### Added
 
 - Log in the app (ADR 0030, S35): under “Administration” the administrator sees day by day who signed in, which attempts failed, and what was changed about user accounts and access.
+- One event of the log in the app (ADR 0030, B37): when it was, who did it, from which client address, and what was changed about the sign-up.
 - Log, API (ADR 0030, S35, B37): the administrator can read who signed in, which attempts failed, which accounts were created and what was changed about accounts and access, for the last 180 days. It never shows who shares a household, who uses the tax exemption or what was exported.
 - Invitations to FinTrack, API (ADR 0010, S33, B35): the administrator can create an invitation link without the command line, with a note to recognise it and, if wanted, for one address only, sees the open ones and can withdraw them.
 - Sign-up settings, API (ADR 0010, S33): the administrator can change who may create an account – everybody, only with an invitation, or nobody – and whether an invitation to a household is enough. It works at once and is recorded. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` still count only at the first start.

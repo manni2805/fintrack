@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import type { AdminLogPage } from '@fintrack/shared';
+import type { AdminLogEntry, AdminLogPage } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
@@ -13,16 +13,19 @@ import { FormatService } from '../../core/format/format.service';
 import { NotificationBell } from '../notifications/notification-bell';
 import { AdminRead } from './admin-read';
 import { AdminState } from './admin-state';
+import { LogEntrySheet } from './log-entry-sheet';
 import { eventOf, personOf } from './log-events';
 
 /**
  * S35 · Log (`/admin/log`): who signed in, what failed and what was changed about accounts and
- * access, newest first and by day (ADR 0030). Nothing of it is kept on the device.
+ * access, newest first and by day (ADR 0030). A row opens all of the event (B37). Nothing of it is
+ * kept on the device.
  */
 @Component({
   selector: 'ft-log-page',
   imports: [
     AdminState,
+    LogEntrySheet,
     NotificationBell,
     PageHeader,
     PnEmptyState,
@@ -49,8 +52,10 @@ import { eventOf, personOf } from './log-events';
                   @let person = personOf(entry);
                   <pn-list-row
                     class="ft-log-row"
+                    chevron
                     [icon]="event.icon"
                     [iconColor]="event.failed ? 'warning' : undefined"
+                    (click)="show(entry)"
                   >
                     <!-- Spaces Angular keeps, so the row reads “event person time”. -->
                     @if (event.title) {
@@ -79,6 +84,9 @@ import { eventOf, personOf } from './log-events';
               </pn-empty-state>
             }
             <p class="t-footnote ft-muted ft-log-note">{{ t('admin.log.note') }}</p>
+            @if (shown(); as entry) {
+              <ft-log-entry-sheet [entry]="entry" [(open)]="sheetOpen" />
+            }
           }
         </ft-admin-state>
       </div>
@@ -96,6 +104,15 @@ export class LogPage {
   protected readonly days = computed(() =>
     byDay(this.log.data()?.items ?? [], ({ occurredAt }) => occurredAt),
   );
+
+  /** The entry of the sheet; it stays for the exit motion, and when the list is read again. */
+  protected readonly shown = signal<AdminLogEntry | null>(null);
+  protected readonly sheetOpen = signal(false);
+
+  protected show(entry: AdminLogEntry): void {
+    this.shown.set(entry);
+    this.sheetOpen.set(true);
+  }
 
   protected go(url: string): void {
     void this.router.navigateByUrl(url);

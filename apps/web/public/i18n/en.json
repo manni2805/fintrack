@@ -1235,6 +1235,25 @@
         "invitationWithdrawn": "Invitation withdrawn",
         "administratorChanged": "Administrator changed",
         "testMailSent": "Test mail sent"
+      },
+      "entry": {
+        "time": "Time",
+        "account": "Account",
+        "doneBy": "Done by",
+        "before": "Before",
+        "now": "Now",
+        "householdInvitations": "Household invitations",
+        "ip": "IP address",
+        "identifier": "Identifier"
+      },
+      "mode": {
+        "open": "Open",
+        "invite": "Invite only",
+        "closed": "Closed"
+      },
+      "newAccounts": {
+        "allowed": "New accounts allowed",
+        "notAllowed": "No new accounts"
       }
     },
     "users": {

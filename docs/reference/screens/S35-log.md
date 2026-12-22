@@ -34,6 +34,10 @@ Follow who signed in, what failed, and what was changed about user accounts and 
 | Test mail sent                       | `admin.mail.tested`                         | `mail`                 |
 | the identifier itself                | an action of a newer API that the app lacks | `history`              |
 
+## Actions
+
+- Row → [B37](B37-log-entry.md)
+
 ## Rules
 
 - Only for the administrator; for everybody else “No access”, as on S30.
@@ -59,4 +63,4 @@ Loading, error, no access and offline as in [`states.md`](states.md).
 
 ## Pane components
 
-Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-icon-group`, `pn-list` / `pn-list-row` (`iconColor="warning"`), `pn-empty-state`.
+Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-icon-group`, `pn-list` / `pn-list-row` (`iconColor="warning"`), `pn-empty-state`, `pn-sheet` (B37).
