@@ -20,7 +20,33 @@
     "paidIn": "Eingezahlt",
     "inGoals": "{n, plural, one {In # Sparziel} other {In # Sparzielen}}",
     "since": "Seit {date}",
-    "goalsDue": "Bald fällig"
+    "goalsDue": "Bald fällig",
+    "noData": "Noch keine Daten",
+    "depositsPerMonth": "Einzahlungen pro Monat",
+    "months": {
+      "deposits": "Einzahlungen",
+      "depositsChart": "Einzahlungen der letzten {n} Monate",
+      "depositsNone": "Keine Einzahlungen in den letzten {n} Monaten",
+      "withdrawals": "Auszahlungen",
+      "withdrawalsChart": "Auszahlungen der letzten {n} Monate",
+      "withdrawalsNone": "Keine Auszahlungen in den letzten {n} Monaten"
+    },
+    "savedOverTime": "Angespart im Zeitverlauf",
+    "savedChart": "Angespart am Ende der letzten {n} Monate",
+    "chartFailed": "Das Diagramm ließ sich nicht laden. Lade die Seite neu.",
+    "ratesPerMonth": "Sparraten pro Monat",
+    "ratesTotal": "Zusammen",
+    "ratesHint": "Auf einen Monat umgerechnet",
+    "view": {
+      "title": "Ansicht",
+      "about": "Wähle, was in der Übersicht erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“.",
+      "keyFigures": "Saldo, Angespartes und Einzahlungen",
+      "goalsDue": "Die nächsten Sparziele mit Fortschritt",
+      "recentBookings": "Die fünf neuesten Transaktionen",
+      "depositsPerMonth": "Die letzten sechs Monate im Vergleich",
+      "savedOverTime": "Die letzten zwölf Monate als Linie",
+      "ratesPerMonth": "Was die Sparraten im Monat zurücklegen"
+    }
   },
   "common": {
     "back": "Zurück",
@@ -981,6 +1007,10 @@
     "overview": {
       "title": "Willkommen bei FinTrack",
       "body": "Füge ein Konto hinzu, um deinen Gesamtsaldo zu sehen, und lege dein erstes Sparziel an."
+    },
+    "overviewView": {
+      "title": "Nichts ausgewählt",
+      "body": "Wähle unter „Ansicht“, was hier erscheint."
     },
     "nothingShared": {
       "title": "Noch nichts mit dir geteilt",

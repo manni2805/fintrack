@@ -54,14 +54,15 @@ test('a member invited to view reads everything and is offered no change', async
   });
 
   const pages = [
-    { path: '/', shows: money(150_000) },
+    // Everyone chooses for themselves what the overview shows (B23).
+    { path: '/', shows: money(150_000), menu: [t('overview.view.title')] },
     { path: '/goals', shows: goal.name },
     { path: `/goals/${goal.id}`, shows: money(25_000) },
     { path: '/accounts', shows: account.name },
     { path: `/accounts/${account.id}`, shows: money(150_000) },
     { path: `/transactions/${booking}`, shows: goal.name },
   ];
-  for (const { path, shows } of pages) {
+  for (const { path, shows, menu = [] } of pages) {
     await test.step(`compare ${path.replace(/[0-9a-f-]{36}/, ':id')}`, async () => {
       // The owner sees them: so the locator finds what the viewer must not see.
       await page.goto(path);
@@ -69,7 +70,11 @@ test('a member invited to view reads everything and is offered no change', async
       await expect(writeActions(page, texts).first()).toBeVisible();
       await viewer.goto(path);
       await expect(viewer.getByText(shows).first()).toBeVisible();
-      await expect(writeActions(viewer, texts)).toHaveCount(0);
+      await expect(writeActions(viewer, texts)).toHaveCount(menu.length > 0 ? 1 : 0);
+      if (menu.length > 0) {
+        await viewer.getByRole('button', { name: t('common.moreActions') }).click();
+        await expect(viewer.getByRole('menuitem')).toHaveText(menu);
+      }
     });
   }
 });
