@@ -54,6 +54,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- Transfer the role of the administrator, API (ADR 0030, B38): the administrator can give the role to another active person with two-factor sign-in, with password and code. It works at once, nobody has to sign in again, and afterwards the previous administrator can delete the account.
+- When the role of the administrator moves, both people are told in the app (ADR 0030, S18), also after `make-admin`.
 - Overview of the administration, API (ADR 0030, S30): number of accounts and open invitations, the sign-up mode, and whether the status has a note, in one request.
 - Test mail, API (ADR 0030, S34): the administrator can send a mail to the own address and learns at once whether the mail server took it. At most 5 an hour.
 - Status of FinTrack, API (ADR 0030, ADR 0020, S34): the administrator can see how FinTrack is set up – second factor, mail server and sender, address of the instance, size of the database, last run of the savings rates – and whether the reverse proxy is missing in `TRUSTED_PROXIES`. Never a password or another secret.

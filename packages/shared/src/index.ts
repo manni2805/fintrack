@@ -33,6 +33,7 @@ export type {
   AdminRegistrationUpdateRequest,
   AdminStatus,
   AdminUserCounts,
+  AdminTransferRequest,
   AdminUserInfo,
   AdminUserSummary,
   CreatedAdminInvitation,
@@ -319,6 +320,7 @@ export {
   renderTestMail,
 } from './mail.js';
 export type {
+  AdminNoticeEvent,
   AdminNoticeMailParams,
   HouseholdInvitationMailParams,
   MailTemplate,
