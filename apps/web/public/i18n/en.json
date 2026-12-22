@@ -238,10 +238,10 @@
     "leave": {
       "action": "Leave household",
       "title": "Leave “{name}”?",
-      "text": "You will no longer see this household. To come back you need a new invitation. Your accounts stay in the household without an owner.",
+      "text": "You will no longer see this household. To come back you need a new invitation. Your accounts stay in the household without an owner. The others no longer see a tax exemption that you share there.",
       "done": "You left “{name}”",
       "lastText": "You are the last member. The household and all its data are deleted for good.",
-      "perhapsLastText": "You will no longer see this household, and your accounts stay in it without an owner. If you are the last member, the household and all its data are deleted for good."
+      "perhapsLastText": "You will no longer see this household, and your accounts stay in it without an owner. The others no longer see a tax exemption that you share there. If you are the last member, the household and all its data are deleted for good."
     },
     "stillExists": "You’re signed in again. “{name}” still exists.",
     "stillMember": "You’re signed in again. You’re still a member of “{name}”.",
@@ -629,7 +629,7 @@
         "changed": "The tax exemption of {name} has changed meanwhile. Check it before you delete the person."
       },
       "name": "Name",
-      "hint": "For a child or someone without their own FinTrack account. Only you see and keep their tax exemption.",
+      "hint": "For a child or someone without their own FinTrack account. Only you see and keep their tax exemption, unless you share it.",
       "editNamed": "Edit {name}"
     },
     "orders": "Orders",
