@@ -193,6 +193,16 @@ describe('S34 status', () => {
       expect(document.activeElement).toBe(send);
     });
 
+    it('leaves the focus where the user has put it meanwhile', async () => {
+      const { root, refresh } = await press();
+      const back = root.querySelector<HTMLElement>('ft-page-header button[aria-label="Back"]')!;
+      back.focus();
+      http().expectOne(TEST_MAIL_URL).flush(null);
+      await refresh();
+      await toast();
+      expect(document.activeElement).toBe(back);
+    });
+
     it('shows that it runs, and sends no second one meanwhile', async () => {
       const { refresh, send } = await press();
       send.click();

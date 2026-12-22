@@ -199,6 +199,15 @@ describe('A08 you are the administrator', () => {
       expect(TestBed.inject(SessionService).config()?.registrationMode).toBe(mode);
     });
 
+    it('leaves the focus where the user has put it meanwhile', async () => {
+      const { root, refresh, choose } = await open();
+      await choose('open');
+      const next = button(root(), 'Continue')!;
+      next.focus();
+      await saved('open', refresh);
+      expect(document.activeElement).toBe(next);
+    });
+
     it('goes back to the first choice', async () => {
       const { refresh, chosen, choose } = await open();
       await choose('closed');

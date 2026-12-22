@@ -18,9 +18,8 @@ import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnToast, type PnToastTone } from '@manni2805/pane/toast';
-import { errorFocus } from '../../building-blocks/error-focus/error-focus';
+import { focusBack } from '../../building-blocks/error-focus/focus-back';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
-import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AdminService } from '../../core/admin/admin.service';
 import {
@@ -164,8 +163,7 @@ export class StatusPage {
   private readonly session = inject(SessionService);
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
-  private readonly focus = inject(PageFocus);
-  private readonly focusAgain = errorFocus();
+  private readonly focusBack = focusBack();
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
   protected readonly online = inject(Connectivity).online;
@@ -193,9 +191,7 @@ export class StatusPage {
       await this.settle();
     } finally {
       this.sending.set(false);
-      // Back to the button, which could not keep the focus; if it is gone, to the title.
-      if (pressed instanceof HTMLElement && pressed.isConnected) this.focusAgain(pressed);
-      this.focus.keep();
+      this.focusBack(pressed);
     }
   }
 

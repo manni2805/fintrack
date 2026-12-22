@@ -46,7 +46,10 @@ describe('S33 sign-up', () => {
       ],
     }),
   );
-  afterEach(() => http().verify());
+  afterEach(() => {
+    http().verify();
+    document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+  });
 
   const page = (root: HTMLElement) => root.querySelector<HTMLElement>('.ft-page')!;
   const title = (root: HTMLElement) => root.querySelector(`ft-page-header :is(${LEVEL_1})`);
@@ -175,6 +178,31 @@ describe('S33 sign-up', () => {
       expect(toast).toHaveBeenCalledWith('Saved', { tone: 'success' });
       expect(document.activeElement).toBe(toggle(root));
     });
+
+    it.each(['a button', 'a sheet'])(
+      'leaves the focus in %s that the user has gone to meanwhile',
+      async (where) => {
+        const { root, refresh, choose } = await open();
+        await choose('open');
+        const create = button(root, 'Create invitation')!;
+        create.focus();
+        if (where === 'a sheet') {
+          create.click();
+          await refresh();
+          await vi.waitFor(() =>
+            expect(document.activeElement?.closest('.pn-sheet')).not.toBeNull(),
+          );
+        }
+        const before = document.activeElement;
+        http()
+          .expectOne(SAVE)
+          .flush(registration({ registrationMode: 'open' }));
+        await refresh();
+        http().expectOne('/api/config').flush(CONFIG);
+        await refresh();
+        expect(document.activeElement).toBe(before);
+      },
+    );
 
     it('takes no second change meanwhile', async () => {
       const { root, refresh, choose } = await open();
