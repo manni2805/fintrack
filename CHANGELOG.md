@@ -47,6 +47,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- Guides for users: [your first savings goal](docs/tutorials/getting-started.md) step by step, [share a household](docs/how-to/share-a-household.md) and [manage tax exemption orders](docs/how-to/manage-tax-exemption.md). [Four pages](docs/explanation/README.md) explain why FinTrack works this way: tax exemption, households and sharing, offline use and a lost device, and the security of an instance.
 - FinTrack can be installed as an app (B28, S16): with its own icon, in a window of its own and in the colour of the chosen theme. The overview offers it once, and “Settings → Install app” at any time, where the browser can install it; iPhone and iPad get the steps. On a phone held sideways FinTrack uses the whole screen and keeps clear of the notch.
 - “A new version is ready” with “Reload” at the top of the page after an update of the server. FinTrack looks for it at every start and when it comes back to the foreground, never reloads by itself and never while a sheet is open or a name is not saved. It also says when files of the app are missing on the device.
 - The part of the app that reads the texts loads together with them: the first script is 35 kB smaller.

@@ -19,6 +19,8 @@ FinTrack is the first app of a collection of self-hostable everyday apps and use
 - **Reading without a connection** what you have opened before
 - **German and English**, light and dark
 
+New here? [Your first savings goal](docs/tutorials/getting-started.md) takes about ten minutes. Then: [share a household](docs/how-to/share-a-household.md), [manage tax exemption orders](docs/how-to/manage-tax-exemption.md).
+
 ## Run it yourself
 
 FinTrack runs with Docker Compose on a Linux host, behind your own reverse proxy with TLS.
