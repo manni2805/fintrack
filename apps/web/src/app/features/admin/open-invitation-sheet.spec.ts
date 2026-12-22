@@ -62,11 +62,11 @@ describe('B36 open invitation', () => {
     http().expectOne(READ).flush(invitations);
   };
 
-  async function open(current = TIM, language: 'de' | 'en' = 'en') {
+  async function open(current: typeof TIM | (typeof TIM)[] = TIM, language: 'de' | 'en' = 'en') {
     const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
     const page = await openAdmin('/admin/registration', adminMe(language));
     const { root, refresh } = page;
-    answerPage([current]);
+    answerPage([current].flat());
     await refresh();
     const row = root.querySelector<HTMLElement>('.ft-page button.pn-row')!;
     row.focus();
@@ -186,10 +186,66 @@ describe('B36 open invitation', () => {
     expect(textOf(sheet())).toContain('You’re signed in again, but nothing has been changed yet.');
   });
 
+  describe('when its answer comes after the sheet was closed', () => {
+    const LENA = invitation({ id: 'lena', note: 'Lena' });
+
+    /** Withdraws Tim's invitation, closes the sheet and opens another one, if there is one. */
+    async function leave(next?: typeof TIM) {
+      const page = await open(next && next !== TIM ? [TIM, next] : [TIM]);
+      await page.withdraw();
+      sheet().querySelector<HTMLElement>('button[aria-label="Close"]')!.click();
+      await page.refresh();
+      await isClosed();
+      if (next) {
+        [...page.root.querySelectorAll<HTMLElement>('.ft-page button.pn-row')].at(-1)!.click();
+        await page.refresh();
+        expect(details()[0]).toEqual(['Note', next.note]);
+      }
+      return page;
+    }
+    const NOT_SAVED = ['Not saved: Something went wrong. Try again.', { tone: 'danger' }];
+
+    it('says that it worked and leaves the sheet of another invitation open', async () => {
+      const { refresh, toast } = await leave(LENA);
+      http().expectOne(WITHDRAW).flush(null, { status: 204, statusText: 'No Content' });
+      await refresh();
+      answerPage([LENA]);
+      await refresh();
+      expect(toast).toHaveBeenCalledWith('Invitation withdrawn', { tone: 'success' });
+      // Longer than the exit motion of a sheet.
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      expect(details()[0]).toEqual(['Note', 'Lena']);
+    });
+
+    it('says that it failed, but not in the sheet of another invitation', async () => {
+      const { refresh, toast } = await leave(LENA);
+      failWith(WITHDRAW, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(toast).toHaveBeenCalledExactlyOnceWith(...NOT_SAVED);
+      expect(sheet().querySelector('.pn-banner-danger')).toBeNull();
+    });
+
+    it('says that it failed without any sheet', async () => {
+      const { refresh, toast } = await leave();
+      failWith(WITHDRAW, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(toast).toHaveBeenCalledExactlyOnceWith(...NOT_SAVED);
+    });
+
+    it('shows the failure in the sheet of the same invitation, opened again', async () => {
+      const { refresh, toast } = await leave(TIM);
+      failWith(WITHDRAW, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(textOf(sheet().querySelector('.pn-banner-danger'))).toContain('Not saved');
+      expect(toast).not.toHaveBeenCalled();
+    });
+  });
+
   it('goes with the page when the role is gone', async () => {
-    const { root, refresh, withdraw } = await open();
+    const { root, refresh, withdraw, toast } = await open();
     await withdraw();
     await refuseAdmin(WITHDRAW, refresh);
+    expect(toast).not.toHaveBeenCalled();
     expect(textOf(root)).toContain('No access');
     await isClosed();
   });

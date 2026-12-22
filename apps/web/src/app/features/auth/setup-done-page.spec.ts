@@ -147,6 +147,34 @@ describe('A08 you are the administrator', () => {
     expect(url()).toBe('/');
   });
 
+  it.each([
+    ['the administrator', adminMe(), '/setup/done'],
+    ['somebody else', me({}, 'en'), '/'],
+  ])('after a setup whose session could not be read, %s signs in', async (_, user, target) => {
+    const { root, refresh } = await setUp('signedIn');
+    failWith('/api/auth/me', 500, ErrorCode.INTERNAL_ERROR);
+    await refresh();
+    expect(url()).toBe('/setup');
+    // The next try says that the setup is done, and leads to A03.
+    click(root(), 'Create administrator account');
+    await settle();
+    failWith('/api/setup', 409, ErrorCode.SETUP_ALREADY_COMPLETED);
+    await refresh();
+    click(root(), 'Sign in');
+    await refresh();
+    expect(url()).toBe('/login');
+    typeInto(root(), 'email', 'admin@example.com');
+    typeInto(root(), 'password', 'a long enough password');
+    click(root(), 'Sign in');
+    await settle();
+    http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
+    await answerCsrf('signed-in');
+    http().expectOne('/api/auth/me').flush(user);
+    await refresh();
+    await refresh();
+    expect(url()).toBe(target);
+  });
+
   it('comes after the set-up of a required second factor (A07)', async () => {
     const { root, refresh } = await setUp('mfaEnrolmentRequired');
     expect(url()).toBe('/login/two-factor');
@@ -197,6 +225,15 @@ describe('A08 you are the administrator', () => {
       expect(document.activeElement).toBe(radio(mode));
       await vi.waitFor(() => expect(toast()).toMatchObject({ message: 'Saved', tone: 'success' }));
       expect(TestBed.inject(SessionService).config()?.registrationMode).toBe(mode);
+    });
+
+    it('leaves the focus where the user has put it meanwhile', async () => {
+      const { root, refresh, choose } = await open();
+      await choose('open');
+      const next = button(root(), 'Continue')!;
+      next.focus();
+      await saved('open', refresh);
+      expect(document.activeElement).toBe(next);
     });
 
     it('goes back to the first choice', async () => {

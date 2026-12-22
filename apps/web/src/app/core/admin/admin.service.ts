@@ -1,5 +1,5 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import type {
   AdminInvitation,
   AdminInvitationCreateRequest,
@@ -56,6 +56,12 @@ const once = () => ({ context: new HttpContext().set(NO_REPLAY, true) });
 export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
+  private readonly sendingState = signal(false);
+  /**
+   * S34: a test mail is on its way. Known here because the page may be left and opened again
+   * meanwhile. It ends with the session, which cancels the request.
+   */
+  readonly sendingTestMail = this.sendingState.asReadonly();
 
   /** S30: the numbers and notes of the start page. */
   overview(): Promise<AdminOverview> {
@@ -69,7 +75,12 @@ export class AdminService {
 
   /** S34: a mail to the own address. The answer waits for the mail server, up to 20 seconds. */
   async sendTestMail(): Promise<void> {
-    await this.ask(this.http.post<null>(TEST_MAIL, null, once()));
+    this.sendingState.set(true);
+    try {
+      await this.ask(this.http.post<null>(TEST_MAIL, null, once()));
+    } finally {
+      this.sendingState.set(false);
+    }
   }
 
   /** S35: the newest events, or those after a `cursor` of the API; what is `null` filters nothing. */

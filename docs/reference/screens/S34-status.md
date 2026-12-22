@@ -35,7 +35,7 @@ Intro: “Change settings that show a variable name in your .env. Then run “do
 
 ## Actions
 
-- Send me a test mail → toast (`success`) “Test mail sent. Check your inbox.” The button shows `loading` until the mail server has answered, up to 20 seconds; a second mail is not possible meanwhile.
+- Send me a test mail → toast (`success`) “Test mail sent. Check your inbox.” The button shows `loading` until the mail server has answered, up to 20 seconds; a second mail is not possible meanwhile, also not after leaving the page and coming back.
 
 | What happens                                         | What the page says                                                                                                                                            |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

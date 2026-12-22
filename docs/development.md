@@ -43,6 +43,9 @@ pnpm install --frozen-lockfile
 | `pnpm lint` / `pnpm format`      | ESLint and Prettier check / Prettier write                            |
 | `pnpm test`                      | unit tests of all packages and of `tools/`                            |
 | `pnpm test:integration`          | API integration tests against PostgreSQL and Mailpit (Testcontainers) |
+| `pnpm test:db:start`             | start one PostgreSQL server that all integration test runs share      |
+| `pnpm test:db:status`            | show where it listens and how many test databases it has              |
+| `pnpm test:db:stop`              | remove it with everything in it                                       |
 | `pnpm test:e2e`                  | Playwright end-to-end tests against the production images (Docker)    |
 | `pnpm build`                     | build all packages                                                    |
 | `pnpm check:pinning`             | fail on version ranges or unpinned actions, images and tools          |
@@ -64,7 +67,7 @@ Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps
 | `apps/api/`        | NestJS 12 API with TypeORM: modules per feature, migrations, CLI commands                   |
 | `packages/shared/` | API types, error codes and enums shared by web and api                                      |
 | `e2e/`             | Playwright tests, projects for desktop and phone in each language                           |
-| `tools/`           | cross-platform Node scripts (pinning check, D2, release checks)                             |
+| `tools/`           | cross-platform Node scripts (pinning check, D2, E2E runner, hooks)                          |
 | `docs/`            | Diátaxis docs, arc42 architecture, ADRs, reference, diagrams                                |
 
 ## Local development stack
@@ -119,6 +122,14 @@ The spec files of one worker share the page and the TestBed. `apps/web/src/test-
 - **Pages are lazy.** The first test that opens a page would load its files within its own time limit. Name the pages in the `describe`: `loadPages(routes, 'profile', 'admin/users')` (`src/testing/load-pages.ts`) loads them before the first test.
 - **A button that waits longer than 300 ms shows its loading state** and stays disabled for at least another 500 ms. A test that clicks it again or expects the focus on it calls `withoutLoadingStates()` (`src/testing/loading-states.ts`), but not a test of the loading state itself.
 - **Wait for a result, not for a time:** `await vi.waitFor(() => expect(…))`. A longer time limit is the last resort and says why.
+
+### Shared PostgreSQL server for the integration tests
+
+Every run of `pnpm test:integration` starts its own PostgreSQL container. If you test several worktrees at the same time, start one server for all of them with `pnpm test:db:start`. Every run in every worktree then finds it by the name of its container (`fintrack-test-postgres`) and says that it uses it; there is nothing to configure. The databases and roles of a run carry the id of the run, and the run removes only its own at the end. Mailpit still runs once per run.
+
+- The server runs the image of `compose.dev.yaml`. A worktree that pins another image starts its own container and says so.
+- It listens on `127.0.0.1` on a port that Docker chooses, so it never collides with the development stack. It is never the development database.
+- A run that was killed leaves its databases behind. `pnpm test:db:status` shows how many there are, and `pnpm test:db:stop` removes them with the server. Stop it only while no run uses it.
 
 ### End-to-end tests
 
