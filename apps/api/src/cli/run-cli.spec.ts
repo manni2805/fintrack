@@ -28,6 +28,13 @@ describe('parseCommand', () => {
     });
   });
 
+  it('reads make-admin with one address', () => {
+    expect(parseCommand(['make-admin', ' erika@example.org '])).toEqual({
+      name: 'make-admin',
+      email: 'erika@example.org',
+    });
+  });
+
   it('refuses an invitation for an address that the sign-up would refuse', () => {
     for (const email of [
       'vic\u2003tim@example.org',
@@ -53,7 +60,10 @@ describe('parseCommand', () => {
 
   it.each([
     [[], 'No command given.'],
-    [['make-admin', 'erika@example.org'], 'Unknown command.'],
+    [['delete-user', 'erika@example.org'], 'Unknown command.'],
+    [['make-admin'], 'make-admin needs one e-mail address.'],
+    [['make-admin', '--email', 'a@example.org'], 'make-admin takes no options.'],
+    [['make-admin', 'not-an-address'], 'Not a valid e-mail address.'],
     [['invite', 'erika@example.org'], 'invite takes no arguments.'],
     [['invite', '--email'], 'Unknown or incomplete option.'],
     [['invite', '--email', 'not-an-address'], 'Not a valid e-mail address.'],

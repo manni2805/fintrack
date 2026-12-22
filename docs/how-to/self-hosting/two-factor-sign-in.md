@@ -36,6 +36,8 @@ Without recovery codes:
 3. The command removes the authenticator and the recovery codes and signs the account out on all devices. It prints no link, and the password stays as it is.
 4. The person signs in with their password and sets up the new phone. With `AUTH_LOCAL_MFA=required` FinTrack asks for that at once.
 
+If this person is the administrator and cannot be reached, [make somebody else the administrator](administrator-is-gone.md).
+
 If they forgot the password too, also [create a reset link](password-reset-without-mail.md#reset-a-forgotten-password). A password reset alone never removes the second factor.
 
 The command answers `This account has no second factor. Nothing was changed.` (exit code `1`) if there is none. The other messages are the same as for [the other commands](password-reset-without-mail.md#if-something-goes-wrong). The audit log records it as `auth.mfa.reset`.

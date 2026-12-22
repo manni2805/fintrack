@@ -13,10 +13,11 @@ import { ConfigError, type DatabaseConfig } from '../config/app-config.js';
 import { createDataSourceOptions } from '../database/data-source-options.js';
 import { SchemaMismatchError, assertSchemaUpToDate } from '../database/migrate.js';
 import { isNewEmail, normalizeEmail } from '../identity/email.js';
+import { AdministratorRole } from '../instance/administrator-role.service.js';
 import { AppInvitationService } from '../invitations/app-invitation.service.js';
 
 /**
- * Admin commands of the API image (ADR 0001, ADR 0010): `node dist/cli.js <command>`, run in the
+ * Admin commands of the API image (ADR 0001, ADR 0010, ADR 0030): `node dist/cli.js <command>`, run in the
  * `api` container with `docker compose exec api …`. No HTTP: whoever can run a command in the
  * container is the instance's operator. A command prints its one link on stdout and everything
  * else on stderr, writes nothing to disk (the container is read-only) and logs nothing.
@@ -31,16 +32,19 @@ export const CLI_USAGE = [
   "                              and print it once; the account's older unused link stops working.",
   '  mfa-reset <email>           Remove the second factor and the recovery codes of an account and',
   '                              end its sessions, for someone who lost both. Prints no link.',
+  '  make-admin <email>          Make an account the administrator, if nobody can sign in as the',
+  '                              administrator any more. Signs the previous one out.',
   '  help                        Show this text.',
 ].join('\n');
+
+const UNKNOWN_ACCOUNT = 'No account has this e-mail address.';
 
 /** Longest e-mail address accepted, as in the API's DTOs. */
 const EMAIL_MAX_LENGTH = 254;
 
 export type CliCommand =
   | { name: 'invite'; email: string | null }
-  | { name: 'reset-link'; email: string }
-  | { name: 'mfa-reset'; email: string }
+  | { name: 'reset-link' | 'mfa-reset' | 'make-admin'; email: string }
   | { name: 'help' };
 
 export interface CliIo {
@@ -100,13 +104,11 @@ export function parseCommand(argv: readonly string[]): CliCommand {
         email: values.email === undefined ? null : newEmailArgument(values.email),
       };
     case 'reset-link':
-      if (values.email !== undefined) throw new CliUsageError('reset-link takes no options.');
-      if (positionals.length !== 1) throw new CliUsageError('reset-link needs one e-mail address.');
-      return { name: 'reset-link', email: emailArgument(positionals[0]) };
     case 'mfa-reset':
-      if (values.email !== undefined) throw new CliUsageError('mfa-reset takes no options.');
-      if (positionals.length !== 1) throw new CliUsageError('mfa-reset needs one e-mail address.');
-      return { name: 'mfa-reset', email: emailArgument(positionals[0]) };
+    case 'make-admin':
+      if (values.email !== undefined) throw new CliUsageError(`${name} takes no options.`);
+      if (positionals.length !== 1) throw new CliUsageError(`${name} needs one e-mail address.`);
+      return { name, email: emailArgument(positionals[0]) };
     case 'help':
     case '--help':
     case '-h':
@@ -159,8 +161,11 @@ export async function runCli(
       return await invite(command.email, dataSource, context, audit, io);
     }
     const userId = await userIdOf(command.email, dataSource);
+    if (command.name === 'make-admin') {
+      return await makeAdmin(userId, new AdministratorRole(dataSource, audit, context.clock), io);
+    }
     if (userId === null) {
-      io.err('No account has this e-mail address.');
+      io.err(UNKNOWN_ACCOUNT);
       return 1;
     }
     if (command.name === 'mfa-reset') return await mfaReset(userId, dataSource, audit, io);
@@ -249,6 +254,38 @@ async function mfaReset(
     `Second factor and recovery codes removed; ${endedSessions} ${endedSessions === 1 ? 'session' : 'sessions'} ended. The password is unchanged.`,
   );
   return 0;
+}
+
+/** For an instance whose administrator is gone or locked out (ADR 0030). */
+async function makeAdmin(
+  userId: string | null,
+  role: AdministratorRole,
+  io: CliIo,
+): Promise<number> {
+  const transfer = await role.transferByOperator(userId);
+  switch (transfer.result) {
+    case 'notSetUp':
+      io.err(
+        'This FinTrack is not set up yet: open it in the browser, the first account becomes the administrator. Nothing was changed.',
+      );
+      return 1;
+    case 'unknownAccount':
+      io.err(UNKNOWN_ACCOUNT);
+      return 1;
+    case 'alreadyAdministrator':
+      io.err('This account is the administrator already. Nothing was changed.');
+      return 1;
+    case 'transferred':
+      io.err(
+        `This account is the administrator now. The previous administrator was signed out: ${transfer.endedSessions} ${transfer.endedSessions === 1 ? 'session' : 'sessions'} ended.`,
+      );
+      if (!transfer.hasSecondFactor) {
+        io.err(
+          'Note: this account has no second factor. The administrator should set up two-factor sign-in in the profile.',
+        );
+      }
+      return 0;
+  }
 }
 
 function errorName(error: unknown): string {

@@ -2,7 +2,37 @@
 
 A FinTrack has exactly one administrator ([ADR 0030](../../adr/0030-instance-administration.md)): at first the person who did the setup.
 
+The administrator passes the role on in FinTrack (this comes with the administration screens). This guide is for the case that nobody can sign in as the administrator any more. You need shell access to the host.
+
 Run the commands in the directory of your `compose.yaml`.
+
+## Get back into the same account
+
+If the person is still there, the role can stay where it is:
+
+- forgotten password: [create a reset link](password-reset-without-mail.md#reset-a-forgotten-password);
+- lost phone and recovery codes: [remove the second factor](two-factor-sign-in.md#a-user-lost-the-phone).
+
+## Make somebody else the administrator
+
+1. Choose an account that exists already and belongs to the person who runs this FinTrack from now on:
+
+   ```sh
+   docker compose exec api node dist/cli.js make-admin lena@example.org
+   ```
+
+2. The role moves at once. The new administrator does not have to sign in again. The previous one is signed out on all devices, keeps the account and all data, and can sign in as an ordinary user.
+3. If the command notes that the account has no second factor, the new administrator should [set one up](../two-factor-sign-in.md). The administrator can open the way into other accounts, so this one deserves the best protection.
+
+If somebody else used the previous administrator's account, also [reset its password](password-reset-without-mail.md#reset-a-forgotten-password).
+
+| Message                                                           | Meaning and fix                                                      |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `No account has this e-mail address.`                             | Check the spelling. Only an existing account can get the role.       |
+| `This account is the administrator already. Nothing was changed.` | The role is right. The way back into the account is described above. |
+| `This FinTrack is not set up yet: …`                              | Open FinTrack in the browser and [finish the setup](install.md).     |
+
+The other messages are the same as for [the other commands](password-reset-without-mail.md#if-something-goes-wrong). The change is recorded in the audit log (`admin.role.transferred`), without the address.
 
 ## The update stops because nobody is the administrator
 
