@@ -160,7 +160,7 @@ export class HouseholdsService {
     const preferences = await this.send(
       this.http.patch<PreferencesResponse>('/api/me/preferences', body),
     );
-    this.offlineCache.clear();
+    this.offlineCache.changeHousehold();
     try {
       await this.session.refresh();
     } catch {
@@ -173,7 +173,7 @@ export class HouseholdsService {
   async create(name: string): Promise<HouseholdDetail> {
     const body: HouseholdCreateRequest = { name };
     const created = await firstValueFrom(this.http.post<HouseholdDetail>('/api/households', body));
-    this.offlineCache.clear();
+    this.offlineCache.changeHousehold();
     await this.refreshQuietly();
     return created;
   }
@@ -199,7 +199,7 @@ export class HouseholdsService {
         ? this.http.delete<null>(`/api/households/${id}`, options)
         : this.http.post<null>(`/api/households/${id}/leave`, null, options),
     );
-    this.offlineCache.clear();
+    this.offlineCache.changeHousehold();
     await this.refreshQuietly();
   }
 
@@ -250,7 +250,7 @@ export class HouseholdsService {
     const joined = await firstValueFrom(
       this.http.post<HouseholdSummary>('/api/invitations/accept', body),
     );
-    this.offlineCache.clear();
+    this.offlineCache.changeHousehold();
     await this.refreshQuietly();
     return joined;
   }
