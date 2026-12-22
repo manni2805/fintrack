@@ -406,6 +406,17 @@ describe('S13 household', () => {
       expect(text).toContain('deleted for good');
     });
 
+    it('asks nothing when FinTrack cannot be reached', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      await choose(root, refresh, 'Leave household');
+      http().expectOne(MEMBERS).error(new ProgressEvent('error'));
+      await refresh();
+      expect(confirm).not.toHaveBeenCalled();
+      expect(toast.mock.calls[0]?.[0]).toContain('once you are online');
+    });
+
     it('asks nothing when the page was left while the members were read', async () => {
       const { root, refresh } = await openShared('admin', []);
       const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
