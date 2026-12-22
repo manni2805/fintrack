@@ -130,6 +130,12 @@ describe('S09 the visible sections', () => {
     expect(titles(root)).toEqual(left);
   });
 
+  it('still offers “Add order” in “…” when “Orders” is switched off', async () => {
+    const { root, refresh } = await open(chosen({ orders: false }));
+    expect(button(root, 'Add order')).toBeFalsy();
+    expect((await menu(root, refresh)).map(textOf)).toContain('Add order');
+  });
+
   it('is chosen in the sheet, for every year and holder', async () => {
     const { root, refresh } = await open({});
     await openView(root, refresh);

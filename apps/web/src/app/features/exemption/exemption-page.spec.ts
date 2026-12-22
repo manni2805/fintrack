@@ -230,8 +230,8 @@ describe('S09 tax exemption', () => {
       more(page.root)?.click();
       await page.refresh();
       const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-      expect(items.map(textOf)).toEqual(['Assessment', 'Edit Mia', 'View']);
-      items[1]?.click();
+      expect(items.map(textOf)).toEqual(['Add order', 'Assessment', 'Edit Mia', 'View']);
+      items[2]?.click();
       await page.refresh();
       return page;
     }
@@ -241,6 +241,7 @@ describe('S09 tax exemption', () => {
       const years = [yearInfo(2026, [alex, sam]), yearInfo(2026, [mia, lou])];
       const { root, refresh } = await open([alex, sam, mia, lou], years);
       expect(await menu(root, refresh)).toEqual([
+        'Add order',
         'Assessment',
         'Show in households',
         'Edit Sam',
@@ -249,6 +250,7 @@ describe('S09 tax exemption', () => {
       choose(root, 'For', 'Mia & Lou · joint');
       await refresh();
       expect(await menu(root, refresh)).toEqual([
+        'Add order',
         'Assessment',
         'Show in households',
         'Edit Mia',
@@ -284,7 +286,7 @@ describe('S09 tax exemption', () => {
       expect(chosen(root, 'For')).toBe('Alex · single');
       expect(url()).toBe('/exemption?year=2026');
       expect(toast).toHaveBeenCalledWith('“Mia” deleted', { tone: 'success' });
-      expect(await menu(root, refresh)).toEqual(['Assessment', 'View']);
+      expect(await menu(root, refresh)).toEqual(['Add order', 'Assessment', 'View']);
       await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
     });
   });
@@ -370,7 +372,7 @@ describe('S09 tax exemption', () => {
 
     it('is missing for a person without a year, who has nothing to show', async () => {
       const { root, refresh } = await open([alex], []);
-      expect((await items(root, refresh)).map(textOf)).toEqual(['Assessment', 'View']);
+      expect((await items(root, refresh)).map(textOf)).toEqual(['Add order', 'Assessment', 'View']);
     });
   });
 
@@ -755,10 +757,36 @@ describe('S09 tax exemption', () => {
         expect(textOf(root.querySelector('ft-exemption-year'))).toContain('€30.00 of €500.00');
       });
 
+      it('“Add order” is in “…” of a year with orders, and opens B12', async () => {
+        const { root, refresh } = await show();
+        await openMenu(root, refresh);
+        expect(items().map(textOf)).toEqual([
+          'Add order',
+          'Add usage',
+          'Assessment',
+          'Show in households',
+          'View',
+        ]);
+        items()[0]?.click();
+        await refresh();
+        http().expectOne(BANKS_URL).flush({ bankKeys: [] });
+        http().expectOne(yearUrl(used.id)).flush(used);
+        await refresh();
+        expect(textOf(sheet().querySelector('h2'))).toBe('Add order');
+      });
+
+      it('“Add order” is off in “…” while offline', async () => {
+        vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        const { root, refresh } = await show();
+        await openMenu(root, refresh);
+        const off = items().filter((item) => item.matches(':disabled, [aria-disabled="true"]'));
+        expect(off.map(textOf)).toEqual(['Add order', 'Add usage']);
+      });
+
       it('has no “Add usage” without an order', async () => {
         const empty = await open([alex], []);
         await openMenu(empty.root, empty.refresh);
-        expect(items().map(textOf)).toEqual(['Assessment', 'View']);
+        expect(items().map(textOf)).toEqual(['Add order', 'Assessment', 'View']);
       });
 
       it('has no “Add usage” before the year has started', async () => {
@@ -766,7 +794,12 @@ describe('S09 tax exemption', () => {
         const next = withOrders(yearInfo(2027), [orderInfo()]);
         const { root, refresh } = await show(next, '?year=2027');
         await openMenu(root, refresh);
-        expect(items().map(textOf)).toEqual(['Assessment', 'Show in households', 'View']);
+        expect(items().map(textOf)).toEqual([
+          'Add order',
+          'Assessment',
+          'Show in households',
+          'View',
+        ]);
       });
     });
 
