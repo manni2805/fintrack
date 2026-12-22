@@ -19,7 +19,7 @@ An instance that requires a second factor: an account without one sets it up bef
 ## Actions
 
 - Confirm code → the recovery codes
-- I have saved the codes → S01; with an invitation that waits ([A05](A05-accept-invitation.md)) back to it
+- I have saved the codes → S01; right after the instance setup [A08](A08-you-are-the-administrator.md); with an invitation that waits ([A05](A05-accept-invitation.md)) back to it
 - Back → A03, only in the first step; the sign-in that was started is dropped here
 
 ## Rules

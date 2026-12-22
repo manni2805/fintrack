@@ -4,9 +4,11 @@ import { type AdminUserSummary, ErrorCode } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane/toast';
 import {
   MIA_ID,
+  OVERVIEW_URL,
   TRANSFER_URL,
   USERS_URL,
   adminMe,
+  adminOverview,
   openAdmin,
   refuseAdmin,
   sendChange,
@@ -95,6 +97,7 @@ describe('B38 transfer administrator role', () => {
     const page = await openAdmin('/admin', adminMe(language));
     const { root, refresh } = page;
     http().expectOne(MFA).flush(mfa);
+    http().expectOne(OVERVIEW_URL).flush(adminOverview());
     await refresh();
     const row = () =>
       [...root.querySelectorAll<HTMLButtonElement>('.ft-page button.pn-row')].find((each) =>
@@ -189,6 +192,7 @@ describe('B38 transfer administrator role', () => {
       failWith(TRANSFER_URL, 409, ErrorCode.MFA_NOT_ENABLED);
       await refresh();
       http().expectOne(MFA).flush(MFA_OFF);
+      http().expectOne(OVERVIEW_URL).flush(adminOverview());
       await refresh();
       expect(textOf(sheet())).toContain('Set up two-factor sign-in first');
       expect(input('currentPassword')).toBeNull();

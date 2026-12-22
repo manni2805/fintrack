@@ -5,7 +5,9 @@ import { PnToast } from '@manni2805/pane/toast';
 import {
   INVITATIONS_URL,
   REGISTRATION_URL,
+  OVERVIEW_URL,
   adminMe,
+  adminOverview,
   invitation,
   openAdmin,
   refuseAdmin,
@@ -250,6 +252,7 @@ describe('B35 create invitation', () => {
     async function arrive(registrationMode: RegistrationMode) {
       const page = await openAdmin('/admin', adminMe());
       http().expectOne('/api/me/mfa').flush(mfaStatus());
+      http().expectOne(OVERVIEW_URL).flush(adminOverview());
       await page.refresh();
       const info = { createInvitation: true };
       await TestBed.inject(Router).navigateByUrl('/admin/registration', { info });

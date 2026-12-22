@@ -5,9 +5,11 @@ import type {
   AdminInvitationCreateRequest,
   AdminLogGroup,
   AdminLogPage,
+  AdminOverview,
   AdminPasswordLink,
   AdminRegistration,
   AdminRegistrationUpdateRequest,
+  AdminStatus,
   AdminTransferRequest,
   AdminUserInfo,
   AdminUserSummary,
@@ -22,6 +24,9 @@ import { SessionService } from '../auth/session.service';
 
 const USERS = '/api/admin/users';
 const REGISTRATION = '/api/admin/registration';
+const OVERVIEW = '/api/admin/overview';
+const STATUS = '/api/admin/status';
+const TEST_MAIL = '/api/admin/test-mail';
 const INVITATIONS = '/api/admin/invitations';
 const LOG = '/api/admin/audit-events';
 const TRANSFER = '/api/admin/transfer';
@@ -38,7 +43,7 @@ export interface AdminLogQuery {
 const once = () => ({ context: new HttpContext().set(NO_REPLAY, true) });
 
 /**
- * The administration of the instance (ADR 0030, S31–S33, S35, B34–B36, B38). Nothing is kept here or on the
+ * The administration of the instance (ADR 0030, S30–S35, B34–B36, B38). Nothing is kept here or on the
  * device: names, addresses and a password link go straight to the page or sheet that shows them.
  *
  * - A `403 FORBIDDEN` means that the role has gone to somebody else, or that it was the own account:
@@ -51,6 +56,21 @@ const once = () => ({ context: new HttpContext().set(NO_REPLAY, true) });
 export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
+
+  /** S30: the numbers and notes of the start page. */
+  overview(): Promise<AdminOverview> {
+    return this.ask(this.http.get<AdminOverview>(OVERVIEW));
+  }
+
+  /** S34: whether FinTrack is set up correctly. */
+  status(): Promise<AdminStatus> {
+    return this.ask(this.http.get<AdminStatus>(STATUS));
+  }
+
+  /** S34: a mail to the own address. The answer waits for the mail server, up to 20 seconds. */
+  async sendTestMail(): Promise<void> {
+    await this.ask(this.http.post<null>(TEST_MAIL, null, once()));
+  }
 
   /** S35: the newest events, or those after a `cursor` of the API; what is `null` filters nothing. */
   log({ group, userId, cursor }: AdminLogQuery = {}): Promise<AdminLogPage> {

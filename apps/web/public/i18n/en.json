@@ -129,6 +129,24 @@
       "offline": "You are offline. You need an internet connection to set up FinTrack.",
       "doneBody": "Sign in with your account."
     },
+    "setupDone": {
+      "title": "You are the administrator",
+      "intro": "You created the first user account of this FinTrack.",
+      "users": {
+        "title": "Users and invitations",
+        "text": "You decide who can create a user account."
+      },
+      "status": {
+        "title": "Status of the instance",
+        "text": "You see whether mail, network and database work."
+      },
+      "privacy": {
+        "title": "No financial data of others",
+        "text": "Accounts and savings goals of other people stay invisible to you."
+      },
+      "later": "You can change this later under “Administration”.",
+      "continue": "Continue"
+    },
     "welcome": {
       "tagline": "Save purposefully for what matters to you – on your own or together as a household.",
       "benefitGoals": "Savings goals with progress",
@@ -1216,6 +1234,63 @@
     "noAccess": {
       "title": "No access",
       "body": "Only the administrator of this instance can see this page."
+    },
+    "overview": {
+      "deactivated": "{n} deactivated",
+      "fine": "Everything is fine",
+      "notes": "{n, plural, one {# note} other {# notes}}",
+      "withInvitations": "{mode} · {n, plural, one {# open invitation} other {# open invitations}}",
+      "gateway": {
+        "body": "All requests come from the same address. Add your reverse proxy to TRUSTED_PROXIES.",
+        "action": "View"
+      }
+    },
+    "status": {
+      "title": "Status",
+      "entry": "Status and configuration",
+      "intro": "Change settings that show a variable name in your .env. Then run “docker compose up -d”.",
+      "signIn": "Sign-in",
+      "localSignIn": "Local sign-in",
+      "on": "On",
+      "mfa": "Two-factor sign-in",
+      "optional": "Optional",
+      "required": "Required",
+      "mail": {
+        "title": "Mail",
+        "server": "Server",
+        "sender": "Sender",
+        "off": {
+          "title": "Mail is not set up",
+          "body": "FinTrack works without it. You pass on invitations and password links as links."
+        }
+      },
+      "testMail": {
+        "send": "Send me a test mail",
+        "to": "Goes to {address}",
+        "sent": "Test mail sent. Check your inbox.",
+        "failed": "The test mail didn’t reach the mail server. Check the SMTP values.",
+        "signedInAgain": "You’re signed in again, but the test mail hasn’t been sent.",
+        "unanswered": "No answer from FinTrack. The test mail may have been sent. Check your inbox before you try again."
+      },
+      "network": {
+        "title": "Network",
+        "instance": "Address of the instance",
+        "client": "Your detected address",
+        "footer": "If your address is wrong, your reverse proxy is missing in TRUSTED_PROXIES.",
+        "gateway": {
+          "title": "IP check has no effect",
+          "body": "All requests come from the same address. Blocking after failed attempts then hits everyone at once."
+        }
+      },
+      "database": {
+        "title": "Database and jobs",
+        "postgres": "PostgreSQL",
+        "connected": "Connected",
+        "size": "Size of the database",
+        "rates": "Savings rates last executed",
+        "never": "Never",
+        "footer": "FinTrack does not create backups itself. Back up the database regularly; the documentation explains how."
+      }
     },
     "version": "Version",
     "versionOf": "FinTrack {version}",

@@ -54,6 +54,10 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- “You are the administrator” after the setup (ADR 0010, A08): whoever has created the first user account learns once what the role means, and can choose at once who may create an account. No migration, no new environment variables; `REGISTRATION_MODE` is still the first value.
+- Numbers and notes on the start page of the administration (ADR 0030, S30): how many user accounts there are and how many are deactivated, whether the status has a note, and a warning if the reverse proxy is missing in `TRUSTED_PROXIES`.
+- “Send me a test mail” in the status (ADR 0030, S34): the administrator learns in the app whether the mail server takes a mail.
+- “Status and configuration” in the administration (ADR 0030, ADR 0020, S34): the administrator sees whether FinTrack is set up correctly – second factor, mail server and sender, address of FinTrack, the own address as FinTrack sees it, size of the database, last run of the savings rates – and which variable changes a value. It warns if the reverse proxy is missing in `TRUSTED_PROXIES`. No migration, no new environment variables.
 - Transfer the role of the administrator in the app (ADR 0030, B38): under “Administration” → “Role” the administrator chooses another active person with two-factor sign-in and confirms with password and code. After a lost connection the app finds out whether it has worked and never sends it twice.
 - “Delete user account” tells the administrator right away that the role has to go to another person first, and leads there (ADR 0030, B26).
 - The titles of the notifications wrap on a small phone instead of being cut (S18).

@@ -4,7 +4,9 @@ import type {
   AdminInvitation,
   AdminLogEntry,
   AdminLogPage,
+  AdminOverview,
   AdminRegistration,
+  AdminStatus,
   AdminUserInfo,
   AdminUserSummary,
   ConfigResponse,
@@ -18,6 +20,32 @@ export const USERS_URL = '/api/admin/users';
 export const TRANSFER_URL = '/api/admin/transfer';
 export const MIA_ID = '66666666-6666-4666-8666-666666666666';
 export const MIA_URL = `${USERS_URL}/${MIA_ID}`;
+
+export const OVERVIEW_URL = '/api/admin/overview';
+
+/** One user, and nothing to note. */
+export const adminOverview = (overrides: Partial<AdminOverview> = {}): AdminOverview => ({
+  users: { total: 1, deactivated: 0 },
+  registrationMode: 'invite',
+  openInvitations: 0,
+  notes: { clientAddress: false, mailDisabled: false },
+  ...overrides,
+});
+
+export const STATUS_URL = '/api/admin/status';
+export const TEST_MAIL_URL = '/api/admin/test-mail';
+
+/** A FinTrack without mail behind a reverse proxy that it knows. */
+export const adminStatus = (overrides: Partial<AdminStatus> = {}): AdminStatus => ({
+  localMfa: 'optional',
+  mail: null,
+  appUrl: 'https://fintrack.example.org',
+  clientAddress: '192.168.1.23',
+  clientAddressIsGateway: false,
+  databaseSizeBytes: 48_300_000,
+  lastRatesRunAt: null,
+  ...overrides,
+});
 
 export const LOG_URL = '/api/admin/audit-events';
 

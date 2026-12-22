@@ -14,7 +14,7 @@ Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (pro
 - Always a `pn-icon-group` on the right of the header: bell (notifications, count as `badge`) plus at most one more icon (“+”, “…” More actions, or Export). Edit lives in the “More actions” `pn-menu`.
 - List rows that navigate use `(click)` with `Router.navigate` (`pn-list-row` does not detect `routerLink`).
 - Sheets have no route of their own; detail pages do (deep links from notifications). Opening a record of a household that is not active switches the active household first (online only).
-- Before sign-in: while no user exists, every route leads to [A00](A00-instance-setup.md); invitation links lead to [A05](A05-accept-invitation.md).
+- Before sign-in: while no user exists, every route leads to [A00](A00-instance-setup.md), which goes on to [A08](A08-you-are-the-administrator.md) once; invitation links lead to [A05](A05-accept-invitation.md).
 
 ## Language
 

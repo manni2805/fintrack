@@ -1,3 +1,4 @@
+import { violations } from '../support/axe.ts';
 import { password } from '../support/environment.ts';
 import { expect, test } from '../support/base.ts';
 import { Texts } from '../support/texts.ts';
@@ -28,6 +29,11 @@ test('the first visitor sets the instance up and becomes its administrator', asy
 
   await page.getByLabel(t('auth.field.password'), { exact: true }).fill(password());
   await page.getByRole('button', { name: t('auth.setup.submit') }).click();
+  await expect(page.getByRole('heading', { name: t('auth.setupDone.title') })).toBeVisible();
+  await expect(page).toHaveURL('/setup/done');
+  // The page comes only once, so no other test can look at it.
+  expect.soft(await violations(page), '/setup/done').toEqual([]);
+  await page.getByRole('button', { name: t('auth.setupDone.continue') }).click();
   await expect(page.getByRole('heading', { name: t('nav.overview') })).toBeVisible();
   await expect(page.getByText(t('empty.overview.title'))).toBeVisible();
 

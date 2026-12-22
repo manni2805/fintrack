@@ -129,6 +129,24 @@
       "offline": "Du bist offline. Zum Einrichten von FinTrack brauchst du eine Internetverbindung.",
       "doneBody": "Melde dich mit deinem Konto an."
     },
+    "setupDone": {
+      "title": "Du bist Administrator",
+      "intro": "Du hast das erste Benutzerkonto dieses FinTrack erstellt.",
+      "users": {
+        "title": "Nutzer und Einladungen",
+        "text": "Du bestimmst, wer ein Benutzerkonto erstellen darf."
+      },
+      "status": {
+        "title": "Status der Instanz",
+        "text": "Du siehst, ob Mail, Netzwerk und Datenbank funktionieren."
+      },
+      "privacy": {
+        "title": "Keine fremden Finanzdaten",
+        "text": "Konten und Sparziele anderer Personen bleiben für dich unsichtbar."
+      },
+      "later": "Du kannst das später unter „Administration“ ändern.",
+      "continue": "Weiter"
+    },
     "welcome": {
       "tagline": "Spare gezielt für das, was dir wichtig ist – allein oder gemeinsam als Haushalt.",
       "benefitGoals": "Sparziele mit Fortschritt",
@@ -1216,6 +1234,63 @@
     "noAccess": {
       "title": "Kein Zugriff",
       "body": "Nur der Administrator dieser Instanz kann diese Seite sehen."
+    },
+    "overview": {
+      "deactivated": "{n} deaktiviert",
+      "fine": "Alles in Ordnung",
+      "notes": "{n, plural, one {# Hinweis} other {# Hinweise}}",
+      "withInvitations": "{mode} · {n, plural, one {# offene Einladung} other {# offene Einladungen}}",
+      "gateway": {
+        "body": "Alle Anfragen kommen von derselben Adresse. Trage deinen Reverse Proxy in TRUSTED_PROXIES ein.",
+        "action": "Ansehen"
+      }
+    },
+    "status": {
+      "title": "Status",
+      "entry": "Status und Konfiguration",
+      "intro": "Einstellungen mit Variablennamen änderst du in deiner .env. Danach führst du „docker compose up -d“ aus.",
+      "signIn": "Anmeldung",
+      "localSignIn": "Lokale Anmeldung",
+      "on": "An",
+      "mfa": "Zwei-Faktor-Anmeldung",
+      "optional": "Freiwillig",
+      "required": "Pflicht",
+      "mail": {
+        "title": "Mail",
+        "server": "Server",
+        "sender": "Absender",
+        "off": {
+          "title": "Mail ist nicht eingerichtet",
+          "body": "FinTrack funktioniert auch so. Einladungen und Passwort-Links gibst du als Link weiter."
+        }
+      },
+      "testMail": {
+        "send": "Test-Mail an mich senden",
+        "to": "Geht an {address}",
+        "sent": "Test-Mail gesendet. Schau in dein Postfach.",
+        "failed": "Die Test-Mail kam nicht beim Mailserver an. Prüf die SMTP-Werte.",
+        "signedInAgain": "Du bist wieder angemeldet, aber die Test-Mail wurde nicht gesendet.",
+        "unanswered": "Keine Antwort von FinTrack. Die Test-Mail wurde vielleicht gesendet. Schau in dein Postfach, bevor du es noch einmal versuchst."
+      },
+      "network": {
+        "title": "Netzwerk",
+        "instance": "Adresse der Instanz",
+        "client": "Deine erkannte Adresse",
+        "footer": "Stimmt deine Adresse nicht, fehlt dein Reverse Proxy in TRUSTED_PROXIES.",
+        "gateway": {
+          "title": "IP-Prüfung wirkungslos",
+          "body": "Alle Anfragen kommen von derselben Adresse. Sperren nach Fehlversuchen treffen dann alle zugleich."
+        }
+      },
+      "database": {
+        "title": "Datenbank und Aufgaben",
+        "postgres": "PostgreSQL",
+        "connected": "Verbunden",
+        "size": "Größe der Datenbank",
+        "rates": "Sparraten zuletzt ausgeführt",
+        "never": "Noch nie",
+        "footer": "FinTrack erstellt selbst keine Backups. Sichere die Datenbank regelmäßig, die Anleitung findest du in der Dokumentation."
+      }
     },
     "version": "Version",
     "versionOf": "FinTrack {version}",

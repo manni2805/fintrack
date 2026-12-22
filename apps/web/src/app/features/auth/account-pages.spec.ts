@@ -42,7 +42,7 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
       expect(root.querySelector('ft-password-rules')).not.toBeNull();
     });
 
-    it('creates the admin and opens the start page', async () => {
+    it('creates the admin and says what the role means (A08)', async () => {
       const { root, refresh } = await openPage('/setup', { setupRequired: true });
       fill(root);
       click(root, 'Create administrator account');
@@ -61,7 +61,7 @@ describe('creating an account: A00 instance setup, A02 sign-up', () => {
         .expectOne('/api/auth/me')
         .flush(me({ isInstanceAdmin: true }));
       await refresh();
-      expect(TestBed.inject(Router).url).toBe('/');
+      expect(TestBed.inject(Router).url).toBe('/setup/done');
     });
 
     it('leads to the set-up of a required second factor (A07)', async () => {

@@ -1,7 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
-import { LOG_URL, USERS_URL, adminMe, openAdmin } from '../../../testing/admin';
+import { type AdminOverview, ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
+import {
+  LOG_URL,
+  OVERVIEW_URL,
+  STATUS_URL,
+  USERS_URL,
+  adminMe,
+  adminOverview,
+  openAdmin,
+  readAgainNow,
+  refuseAdmin,
+} from '../../../testing/admin';
 import { ENROLMENT, RECOVERY_CODES, mfaStatus } from '../../../testing/mfa';
 import { noAnswer } from '../../../testing/offline';
 import {
@@ -41,12 +51,30 @@ describe('S30 administration', () => {
   });
 
   const page = (root: HTMLElement) => root.querySelector<HTMLElement>('.ft-page')!;
+  const row = (root: HTMLElement, name: string) =>
+    [...page(root).querySelectorAll('pn-list-row')].find(
+      (item) => textOf(item.querySelector('.pn-row-title')) === name,
+    )!;
+  /** What stands below the title of a row, and beside it. */
+  const details = (root: HTMLElement, name: string) =>
+    ['sub', 'value'].map((part) => textOf(row(root, name).querySelector(`.pn-row-${part}`)));
+  const banners = (root: HTMLElement) =>
+    [...page(root).querySelectorAll('.pn-banner-title')].map(textOf);
   const title = (root: HTMLElement) =>
     root.querySelector<HTMLElement>(`ft-page-header :is(${LEVEL_1})`);
 
-  async function open(status: MfaStatusResponse = mfaStatus(), user = adminMe()) {
-    const opened = await openAdmin('/admin', user);
+  function answer(status = mfaStatus(), overview = adminOverview()) {
     http().expectOne(MFA).flush(status);
+    http().expectOne(OVERVIEW_URL).flush(overview);
+  }
+
+  async function open(
+    status: MfaStatusResponse = mfaStatus(),
+    user = adminMe(),
+    overview: AdminOverview = adminOverview(),
+  ) {
+    const opened = await openAdmin('/admin', user);
+    answer(status, overview);
     await opened.refresh();
     return opened;
   }
@@ -69,7 +97,7 @@ describe('S30 administration', () => {
 
       click(page(root), 'Administration');
       await refresh();
-      http().expectOne(MFA).flush(mfaStatus());
+      answer();
       await refresh();
       expect(TestBed.inject(Router).url).toBe('/admin');
       const entry = [...root.querySelectorAll('.pn-sidebar button')].find(
@@ -94,12 +122,13 @@ describe('S30 administration', () => {
     expect([...page(root).querySelectorAll('.pn-row-title')].map(textOf)).toEqual([
       'Users',
       'Sign-up',
+      'Status and configuration',
       'Log',
       `FinTrack ${APP_VERSION}`,
       'Transfer administrator role',
     ]);
     // The version leads nowhere.
-    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(4);
+    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(5);
     const role = [...page(root).querySelectorAll('pn-list')].at(-1)!;
     expect(textOf(role.querySelector('.pn-list-head'))).toBe('Role');
     expect(textOf(role.querySelector('.pn-list-foot'))).toContain(
@@ -120,32 +149,45 @@ describe('S30 administration', () => {
     ['log', 'Log', '/admin/log', LOG_URL],
   ])('opens the %s', async (_, title, url, request) => {
     const { root, refresh } = await open();
-    [...page(root).querySelectorAll<HTMLElement>('button.pn-row')]
-      .find((row) => textOf(row.querySelector('.pn-row-title')) === title)!
-      .click();
+    row(root, title).querySelector('button')!.click();
     await refresh();
     expect(TestBed.inject(Router).url).toBe(url);
     http().expectOne(request);
     http().match(USERS_URL);
   });
 
+  it('opens the status', async () => {
+    const { root, refresh } = await open();
+    row(root, 'Status and configuration').querySelector('button')!.click();
+    await refresh();
+    expect(TestBed.inject(Router).url).toBe('/admin/status');
+    http().match(STATUS_URL);
+  });
+
   it.each([
-    ['open', 'Open'],
-    ['invite', 'Invite only'],
-    ['closed', 'Closed'],
-  ] as const)('says that sign-up is %s, and opens its page', async (registrationMode, text) => {
-    const { root, refresh } = await openAdmin('/admin', adminMe(), { registrationMode });
+    ['open', 0, 'Open'],
+    ['invite', 0, 'Invite only'],
+    ['invite', 2, 'Invite only · 2 open invitations'],
+    ['closed', 1, 'Closed'],
+  ] as const)(
+    'says that sign-up is %s with %i invitations, and opens its page',
+    async (registrationMode, openInvitations, text) => {
+      const overview = adminOverview({ registrationMode, openInvitations });
+      const { root, refresh } = await open(mfaStatus(), adminMe(), overview);
+      expect(details(root, 'Sign-up')).toEqual([text, '']);
+      row(root, 'Sign-up').querySelector('button')!.click();
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/admin/registration');
+      http().match(() => true);
+    },
+  );
+
+  it('takes the mode from the configuration while the overview is missing', async () => {
+    const { root, refresh } = await openAdmin('/admin', adminMe(), { registrationMode: 'closed' });
     http().expectOne(MFA).flush(mfaStatus());
+    failWith(OVERVIEW_URL, 500, ErrorCode.INTERNAL_ERROR);
     await refresh();
-    const row = page(root).querySelectorAll<HTMLElement>('button.pn-row')[1]!;
-    expect(['title', 'sub'].map((part) => textOf(row.querySelector(`.pn-row-${part}`)))).toEqual([
-      'Sign-up',
-      text,
-    ]);
-    row.click();
-    await refresh();
-    expect(TestBed.inject(Router).url).toBe('/admin/registration');
-    http().match(() => true);
+    expect(details(root, 'Sign-up')).toEqual(['Closed', '']);
   });
 
   it('leads back to More on the phone, and has no way back beside the sidebar', async () => {
@@ -178,13 +220,97 @@ describe('S30 administration', () => {
     await settle();
     http().expectOne('/api/me/mfa/enrolment/confirm').flush({ recoveryCodes: RECOVERY_CODES });
     await refresh();
-    http().expectOne(MFA).flush(mfaStatus());
+    answer();
     await refresh();
     expect(textOf(sheet())).toContain(RECOVERY_CODES[0]);
     click(sheet(), 'I have saved the codes');
     await refresh();
     expect(banner()).toBeNull();
     expect(document.activeElement).toBe(title(root));
+  });
+
+  describe('numbers and notes', () => {
+    const STATUS = 'Status and configuration';
+    const openWith = (overview: Partial<AdminOverview>, language: 'de' | 'en' = 'en') =>
+      open(mfaStatus(), adminMe(language), adminOverview(overview));
+
+    it.each([
+      ['en', 'Users', 4, 0, '', '4'],
+      ['en', 'Users', 4, 1, '1 deactivated', '4'],
+      ['en', 'Users', 1200, 2, '2 deactivated', '1,200'],
+      ['de', 'Nutzer', 1200, 1, '1 deaktiviert', '1.200'],
+    ] as const)(
+      'says how many users there are (%s, %s: %i, %i)',
+      async (language, name, total, deactivated, below, beside) => {
+        const { root } = await openWith({ users: { total, deactivated } }, language);
+        expect(details(root, name)).toEqual([below, beside]);
+      },
+    );
+
+    it('says that everything is fine', async () => {
+      const { root } = await openWith({});
+      expect(details(root, STATUS)).toEqual(['Everything is fine', '']);
+      expect(row(root, STATUS).querySelector('pn-badge')).toBeNull();
+      expect(banners(root)).toEqual([]);
+    });
+
+    it.each([
+      ['en', STATUS, false, true, '1 note', 'neutral'],
+      ['en', STATUS, true, false, '1 note', 'warning'],
+      ['en', STATUS, true, true, '2 notes', 'warning'],
+      ['de', 'Status und Konfiguration', false, true, '1 Hinweis', 'neutral'],
+      ['de', 'Status und Konfiguration', true, true, '2 Hinweise', 'warning'],
+    ] as const)(
+      'counts the notes of the status (%s, %s, address %s, mail %s)',
+      async (language, name, clientAddress, mailDisabled, text, tone) => {
+        const { root } = await openWith({ notes: { clientAddress, mailDisabled } }, language);
+        const badge = row(root, name).querySelector('pn-badge')!;
+        expect(textOf(badge)).toBe(text);
+        // Pane has no class for `neutral`, its default.
+        expect(badge.classList.contains('pn-badge-warning')).toBe(tone === 'warning');
+      },
+    );
+
+    it('warns above the second factor that the IP check has no effect, and leads there', async () => {
+      const notes = { clientAddress: true, mailDisabled: false };
+      const { root, refresh } = await open(OFF, adminMe(), adminOverview({ notes }));
+      expect(banners(root)).toEqual(['IP check has no effect', 'Secure your user account']);
+      expect(textOf(page(root).querySelector('pn-banner'))).toContain(
+        'All requests come from the same address. Add your reverse proxy to TRUSTED_PROXIES.',
+      );
+      click(page(root), 'View');
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/admin/status');
+      http().match(() => true);
+    });
+
+    it('keeps the way to the pages without the numbers, and tries again', async () => {
+      const { root, refresh } = await openAdmin('/admin');
+      http().expectOne(MFA).flush(OFF);
+      failWith(OVERVIEW_URL, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(textOf(page(root))).toContain('Something went wrong.');
+      expect(banners(root)).toContain('Secure your user account');
+      expect(details(root, 'Users')).toEqual(['', '']);
+      expect(details(root, STATUS)).toEqual(['', '']);
+      button(root, 'Retry')!.focus();
+      click(root, 'Retry');
+      await refresh();
+      answer(OFF, adminOverview({ users: { total: 3, deactivated: 0 } }));
+      await refresh();
+      expect(details(root, 'Users')).toEqual(['', '3']);
+      expect(textOf(page(root))).not.toContain('Something went wrong.');
+      expect(document.activeElement).toBe(title(root));
+    });
+
+    it('closes when the API says that the role is gone', async () => {
+      const { root, refresh } = await open();
+      readAgainNow();
+      await refresh();
+      http().expectOne(MFA).flush(mfaStatus());
+      await refuseAdmin(OVERVIEW_URL, refresh);
+      expect(textOf(page(root))).toContain('No access');
+    });
   });
 
   describe('states', () => {
@@ -199,18 +325,19 @@ describe('S30 administration', () => {
         },
         { timeout: 2500 },
       );
-      http().expectOne(MFA).flush(mfaStatus());
+      answer();
     });
 
     it('says what went wrong, and tries again', async () => {
       const { root, refresh } = await openAdmin('/admin');
       failWith(MFA, 500, ErrorCode.INTERNAL_ERROR);
+      http().expectOne(OVERVIEW_URL).flush(adminOverview());
       await refresh();
       expect(textOf(page(root))).toContain('Something went wrong.');
       button(root, 'Retry')!.focus();
       click(root, 'Retry');
       await refresh();
-      http().expectOne(MFA).flush(mfaStatus());
+      answer();
       await refresh();
       expect(textOf(page(root))).toContain('Users');
       expect(document.activeElement).toBe(title(root));
@@ -222,11 +349,12 @@ describe('S30 administration', () => {
         'No access Only the administrator of this instance can see this page.',
       );
       http().expectNone(MFA);
+      http().expectNone(OVERVIEW_URL);
     });
 
     it('closes at once when the role goes to somebody else', async () => {
       const { root, refresh } = await open();
-      button(page(root), 'Users')?.focus();
+      row(root, 'Users').querySelector('button')!.focus();
       TestBed.inject(SessionService).updateUser(me().user);
       await refresh();
       expect(textOf(page(root))).toContain('No access');
@@ -235,6 +363,7 @@ describe('S30 administration', () => {
 
     it('is not available offline', async () => {
       const { root, refresh } = await openAdmin('/admin');
+      await noAnswer(OVERVIEW_URL);
       await noAnswer(MFA);
       await refresh();
       expect(textOf(page(root))).toContain('Not available offline');

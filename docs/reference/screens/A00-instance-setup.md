@@ -22,7 +22,7 @@ Create the instance admin of a fresh FinTrack: the first account, with its priva
 
 ## Actions
 
-- Create administrator account → signed in, home S01 (empty state), afterwards the one-time install offer (B28). With `AUTH_LOCAL_MFA=required` (answer `mfaEnrolmentRequired`) → [A07](A07-required-two-factor-setup.md) first.
+- Create administrator account → signed in, once [A08](A08-you-are-the-administrator.md), then S01 (empty state) with the one-time install offer (B28). With `AUTH_LOCAL_MFA=required` (answer `mfaEnrolmentRequired`) → [A07](A07-required-two-factor-setup.md) first.
 
 ## Rules
 
@@ -30,7 +30,7 @@ Create the instance admin of a fresh FinTrack: the first account, with its priva
 - No one-time code (owner decision). The risk and the advice to finish the setup first are in the self-hosting guide and [arc42 §11](../../architecture/11-risks.md).
 - Password: 12 to 128 characters, not a common password, no composition rules ([ADR 0012](../../adr/0012-passwords-and-sessions.md)).
 - The account becomes the one administrator (`instance_settings.admin_user_id`, [ADR 0030](../../adr/0030-instance-administration.md)) and gets a private household and its person (E2); the language chosen on this page is saved to `user_preferences.language_code`.
-- The registration mode starts with the value of `REGISTRATION_MODE` (default `invite`); the page shows it as a short note (“New accounts: only with an invitation.”). The administrator changes it on [S33](S33-sign-up.md).
+- The registration mode starts with the value of `REGISTRATION_MODE` (default `invite`); the page shows it as a short note (“New accounts: only with an invitation.”). The administrator can change it right afterwards on [A08](A08-you-are-the-administrator.md), and later on [S33](S33-sign-up.md).
 - Offline: banner “You are offline. You need an internet connection to set up FinTrack.”; the button is disabled.
 
 ## Data
@@ -55,5 +55,5 @@ FinTrack-own: password rules checklist (`ft-password-rules`, see [A02](A02-sign-
 
 - Built in `features/auth/setup-page.ts` with the shared account form `ft-account-form`. Route `/setup`, reachable only while `setupRequired`; every other route leads here until then.
 - The active language (the device language, or the one switched on this page) is sent as the admin's account language. `409 SETUP_ALREADY_COMPLETED` shows a note with "Sign in" → A03. Offline the primary action is disabled and a warning banner explains why.
-- The answer can be `mfaEnrolmentRequired` (`AUTH_LOCAL_MFA=required`): A07 opens instead of the start page.
+- The answer can be `mfaEnrolmentRequired` (`AUTH_LOCAL_MFA=required`): A07 opens first, then A08.
 - Deferred: the common-password rule cannot be checked while typing (the list lives in the API; open question). The large-to-compact nav bar on scroll is not built.
