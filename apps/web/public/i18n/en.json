@@ -831,6 +831,17 @@
       "hint": "You can make changes again once FinTrack answers."
     }
   },
+  "update": {
+    "reload": "Reload",
+    "ready": {
+      "title": "A new version is ready",
+      "body": "Reload to use it now. Otherwise it starts the next time you open FinTrack."
+    },
+    "broken": {
+      "title": "FinTrack is no longer complete on this device",
+      "body": "Some files of the app are missing. Reload to fetch them again."
+    }
+  },
   "error": {
     "notSaved": {
       "title": "Not saved",

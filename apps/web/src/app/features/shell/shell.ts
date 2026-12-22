@@ -22,6 +22,7 @@ import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { readAgain } from '../../core/network/read-again';
+import { SHOWS_UPDATES } from '../../core/update/app-update';
 import { HouseholdActions } from '../household/household-actions';
 import { LanguageService } from '../../i18n/language.service';
 
@@ -50,6 +51,7 @@ const OVERVIEW = 'overview';
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [{ provide: SHOWS_UPDATES, useValue: true }],
   template: `
     <pn-app-shell
       [items]="[]"

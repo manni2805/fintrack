@@ -831,6 +831,17 @@
       "hint": "Ändern geht wieder, sobald FinTrack antwortet."
     }
   },
+  "update": {
+    "reload": "Neu laden",
+    "ready": {
+      "title": "Eine neue Version ist da",
+      "body": "Lade neu, um sie jetzt zu nutzen. Sonst startet sie, wenn du FinTrack das nächste Mal öffnest."
+    },
+    "broken": {
+      "title": "FinTrack ist auf diesem Gerät nicht mehr vollständig",
+      "body": "Einige Dateien der App fehlen. Lade neu, um sie wieder zu holen."
+    }
+  },
   "error": {
     "notSaved": {
       "title": "Nicht gespeichert",

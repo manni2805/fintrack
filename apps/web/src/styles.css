@@ -567,6 +567,12 @@ h1[tabindex='-1']:focus-visible {
   display: none;
 }
 
+/* The message about a new version stands between the header and the content of a page. */
+.ft-update-banner {
+  display: block;
+  margin-bottom: var(--space-6);
+}
+
 /* The auth pages have their own column with space-4 at the sides. */
 .ft-auth {
   --ft-pad: var(--space-4);
