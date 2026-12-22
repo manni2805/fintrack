@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type HouseholdSharing, type MeResponse } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
+import { PN_ICON_PATHS } from '@manni2805/pane/core';
 import { accountInfo, outdatedCash } from '../../../testing/accounts';
 import {
   PRIVATE_ID,
@@ -27,6 +28,7 @@ import {
 import { CLOCK } from '../../core/clock';
 import { FakeWideQuery } from '../../../testing/wide-layout';
 import { WIDE_LAYOUT_QUERY } from '../../core/layout/wide-layout';
+import { FINTRACK_ICONS, provideFinTrackIcons } from '../../core/icons/fintrack-icons';
 import { HouseholdsService } from '../../core/households/households.service';
 import { OfflineCache } from '../../core/offline/offline-cache';
 import { routes } from '../../app.routes';
@@ -198,6 +200,23 @@ describe('shell, S14 More and the start page', () => {
     const name = head?.children[1];
     expect(textOf(name ?? null)).toBe('FinTrack');
     expect(name?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('has a house for the overview, people for the household and three lines for More', async () => {
+    TestBed.configureTestingModule({ providers: [provideFinTrackIcons()] });
+    const { root } = await openSignedIn('/more');
+    const drawing = (box: Element | null | undefined) =>
+      box?.querySelector('pn-icon path')?.getAttribute('d');
+    const entry = (bar: string, name: string) =>
+      [...root.querySelectorAll(bar + ' button')].find((e) => textOf(e).includes(name));
+    expect(drawing(entry('.pn-tabbar', 'Overview'))).toBe(PN_ICON_PATHS.home);
+    expect(drawing(entry('.pn-tabbar', 'More'))).toBe(PN_ICON_PATHS.menu);
+    expect(drawing(entry('.pn-sidebar-body', 'Overview'))).toBe(PN_ICON_PATHS.home);
+    expect(drawing(entry('.pn-sidebar-body', 'Household'))).toBe(FINTRACK_ICONS['users']);
+    const row = [...root.querySelectorAll('pn-list-row')].find((e) =>
+      textOf(e).includes('Household'),
+    );
+    expect(drawing(row)).toBe(FINTRACK_ICONS['users']);
   });
 
   it('opens the overview as the start page', async () => {

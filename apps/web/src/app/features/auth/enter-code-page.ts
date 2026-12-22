@@ -12,7 +12,6 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
-import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { ApiError } from '../../core/api/api-error';
 import { SessionService } from '../../core/auth/session.service';
 import { SignInFlow } from '../../core/auth/sign-in-flow';
@@ -21,6 +20,7 @@ import { MfaCodeField } from '../mfa/code-field';
 import { focusStep } from '../mfa/focus-step';
 import { MfaLimitedBanner } from '../mfa/limited-banner';
 import { StepErrors } from '../mfa/step-errors';
+import { AuthHeader } from './auth-header';
 
 /**
  * A06 · Enter code: finishes the sign-in of an account with a second factor (ADR 0024). One field
@@ -30,15 +30,16 @@ import { StepErrors } from '../mfa/step-errors';
  */
 @Component({
   selector: 'ft-enter-code-page',
-  imports: [MfaCodeField, MfaLimitedBanner, PageHeader, PnBanner, PnButton, TranslocoDirective],
+  imports: [MfaCodeField, MfaLimitedBanner, AuthHeader, PnBanner, PnButton, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <ft-page-header [title]="t('auth.code.title')" (navigate)="back()" />
+      <ft-auth-header [title]="t('auth.code.title')" (navigate)="back()">
+        <p class="t-body ft-muted">{{ t(recovery() ? 'auth.code.recovery' : 'auth.code.app') }}</p>
+      </ft-auth-header>
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
       }
-      <p class="t-body ft-muted">{{ t(recovery() ? 'auth.code.recovery' : 'auth.code.app') }}</p>
       <form class="ft-form" novalidate (submit)="send($event)">
         <ft-mfa-limited [message]="errors.limited()" [recoveryHelps]="!recovery()" />
         <ft-mfa-code-field

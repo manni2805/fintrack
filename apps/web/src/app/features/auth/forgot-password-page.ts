@@ -7,10 +7,10 @@ import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnTextField } from '@manni2805/pane/text-field';
 import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
-import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { AuthHeader } from './auth-header';
 
 /**
  * A04 · Forgot password. With mail (ADR 0001) the user asks for a reset link by e-mail
@@ -20,11 +20,15 @@ import { Connectivity } from '../../core/network/connectivity';
  */
 @Component({
   selector: 'ft-forgot-password-page',
-  imports: [PageHeader, PnBanner, PnButton, PnEmptyState, PnTextField, TranslocoDirective],
+  imports: [AuthHeader, PnBanner, PnButton, PnEmptyState, PnTextField, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <ft-page-header [title]="t('auth.forgot.title')" (navigate)="back()" />
+      <ft-auth-header [title]="t('auth.forgot.title')" (navigate)="back()">
+        @if (mailEnabled() && !sent()) {
+          <p class="t-body ft-muted">{{ t('auth.forgot.intro') }}</p>
+        }
+      </ft-auth-header>
       @if (!mailEnabled()) {
         <pn-empty-state icon="lock" [title]="t('auth.forgot.noMailTitle')">
           {{ t('auth.forgot.noMail') }}
@@ -41,7 +45,6 @@ import { Connectivity } from '../../core/network/connectivity';
           <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
         }
         <form class="ft-form" novalidate (submit)="send($event)">
-          <p>{{ t('auth.forgot.intro') }}</p>
           @let emailError = errors()['email'];
           <pn-text-field
             name="email"
