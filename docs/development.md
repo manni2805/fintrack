@@ -112,6 +112,14 @@ Register every new migration in `apps/api/src/database/migrations/index.ts` and 
 - **End-to-end tests** (`pnpm test:e2e`, `e2e/`): Playwright against the production images, see [below](#end-to-end-tests).
 - New behaviour is written test-first; the failing run is shown in the report, not committed.
 
+### Web specs on a busy computer
+
+The spec files of one worker share the page and the TestBed. `apps/web/src/test-setup.ts` resets both after every test, also after a failed one, so a failure stays the only one. The rest is up to the spec:
+
+- **Pages are lazy.** The first test that opens a page would load its files within its own time limit. Name the pages in the `describe`: `loadPages(routes, 'profile', 'admin/users')` (`src/testing/load-pages.ts`) loads them before the first test.
+- **A button that waits longer than 300 ms shows its loading state** and stays disabled for at least another 500 ms. A test that clicks it again or expects the focus on it calls `withoutLoadingStates()` (`src/testing/loading-states.ts`), but not a test of the loading state itself.
+- **Wait for a result, not for a time:** `await vi.waitFor(() => expect(…))`. A longer time limit is the last resort and says why.
+
 ### End-to-end tests
 
 `pnpm test:e2e` needs only Docker. `tools/e2e.mjs` builds both images as `fintrack-api:e2e` and `fintrack-web:e2e`, starts `compose.yaml` with `e2e/compose.e2e.yaml` as the Compose project `fintrack-e2e` on free ports, runs Playwright and removes containers, volume, networks and secrets again, also after a failure or Ctrl+C. The images stay for the next run. It never touches `fintrack-dev`, a FinTrack installed on the same machine or a `.env` file.
