@@ -30,6 +30,7 @@ import { delayedLoading } from '../../building-blocks/loading-delay/loading-dela
 import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
+import { BanksService } from '../../core/banks/banks.service';
 import { HOME_URL } from '../../core/auth/session.service';
 import { BookingsService } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
@@ -169,7 +170,12 @@ export interface AccountsPageState {
                   (click)="go('/accounts/' + account.id)"
                 >
                   @if (bank) {
-                    <pn-avatar pnIcon shape="square" [initials]="initials(bank)" />
+                    <pn-avatar
+                      pnIcon
+                      shape="square"
+                      [initials]="initials(bank)"
+                      [src]="logos.logoOf(account.bankKey)"
+                    />
                   }
                   <span pnSubtitle>
                     {{ bank ?? t('account.type.' + account.type) }}
@@ -222,6 +228,7 @@ export class AccountsPage {
   protected readonly icons = ACCOUNT_ICONS;
   protected readonly bankOf = accountBank;
   protected readonly initials = bankInitials;
+  protected readonly logos = inject(BanksService);
 
   /** Without the right to create accounts the action is missing (ADR 0011). */
   protected readonly mayAdd = computed(

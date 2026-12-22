@@ -22,6 +22,7 @@ Chosen option 4: a layer at the HTTP client (`core/offline/`), directly on Index
 ### What is kept
 
 - An **allowlist** of the addresses that pages read (`offline-endpoints.ts`). Never: tokens, second factor, sessions, invitations, setup, exports, health, and what only a sheet asks in order to change something. A test compares the OpenAPI document with both lists and fails for a new `GET` nobody has decided on.
+- Pictures are not kept: the layer keeps JSON. The list of banks with the versions of their logos is on the allowlist (added on 2026-12-22), the logos are not; offline the app shows the initials.
 - `GET /api/auth/me` and `GET /api/config` are kept as the **owner** of the data. They are written only when the server has confirmed the session.
 - The key of an answer is its address with sorted parameters. Limits, oldest first out: **10** pages or filters per list, **200** answers, **5 million** characters of JSON together; an answer of more than 1 million is not kept.
 

@@ -9,6 +9,7 @@ import {
   type GoalInfo,
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { PnAvatar } from '@manni2805/pane/avatar';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnDialogComponent } from '@manni2805/pane/dialog';
@@ -21,12 +22,14 @@ import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnStat } from '@manni2805/pane/stat';
 import { PnTooltip } from '@manni2805/pane/tooltip';
+import { bankInitials } from '../../building-blocks/bank-logo/bank-logo';
 import { BookingRows } from '../../building-blocks/booking-rows/booking-rows';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
+import { BanksService } from '../../core/banks/banks.service';
 import { BookingsService } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
@@ -36,7 +39,7 @@ import { BookingLink } from '../bookings/booking-link';
 import { NotificationBell } from '../notifications/notification-bell';
 import { AccountActions, type AccountInUse } from './account-actions';
 import type { AccountsPageState } from './accounts-page';
-import { accountBank } from './account-view';
+import { ACCOUNT_ICONS, accountBank } from './account-view';
 
 /** What belongs to the savings goals of an account; `null` for a member who cannot see the goals. */
 interface AccountGoals {
@@ -56,6 +59,7 @@ interface AccountGoals {
     NotificationBell,
     OfflineBanner,
     PageHeader,
+    PnAvatar,
     PnBanner,
     PnButton,
     PnDialogComponent,
@@ -156,11 +160,17 @@ interface AccountGoals {
           <section>
             <pn-section-header [title]="t('account.details')" />
             <pn-list>
-              <pn-list-row [title]="t('account.field.type')">
+              <pn-list-row [icon]="icons[current.type]" [title]="t('account.field.type')">
                 <span pnValue>{{ t('account.type.' + current.type) }}</span>
               </pn-list-row>
               @if (bankOf(current); as bank) {
                 <pn-list-row [title]="t('account.field.bank')">
+                  <pn-avatar
+                    pnIcon
+                    shape="square"
+                    [initials]="initials(bank)"
+                    [src]="logos.logoOf(current.bankKey)"
+                  />
                   <span pnValue>{{ bank }}</span>
                 </pn-list-row>
               }
@@ -238,6 +248,9 @@ export class AccountPage {
 
   protected readonly checkDays = BALANCE_CHECK_DAYS;
   protected readonly bankOf = accountBank;
+  protected readonly icons = ACCOUNT_ICONS;
+  protected readonly initials = bankInitials;
+  protected readonly logos = inject(BanksService);
   protected readonly account = this.page.record;
   /** `null` until they are loaded, and for a member who cannot see the goals. */
   protected readonly parts = this.page.parts;

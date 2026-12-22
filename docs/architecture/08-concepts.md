@@ -43,6 +43,7 @@ For a new feature this means:
 - `Connectivity.online()` is false without a network **and** while FinTrack does not answer; it is all a page needs to disable a write. The page shows `ft-offline-banner`, which takes the time from `DataAge`.
 - A page or service that reads calls `readAgain()`, so that it reads again when FinTrack is back.
 - A read that a decision depends on carries `NO_COPY`.
+- Pictures are not kept. An own bank logo gives way to the initials while FinTrack cannot be reached; `BanksService` then has no address for it.
 
 ## App files and new versions
 

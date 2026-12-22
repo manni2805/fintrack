@@ -37,8 +37,8 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
  * account (`PATCH /api/me/preferences`, E3); offline it applies on this device only, without a
  * deferred write (ADR 0014). The language is the account's: it never replaces the device choice
  * under `fintrack-lang` (owner decision of 2026-12-09). “App” has “Install app” (B28) where
- * the browser can install FinTrack, and leads to the notification settings (S19); Banks & logos comes
- * with its slice.
+ * the browser can install FinTrack, and leads to the notification settings (S19) and to the banks and
+ * their logos (S17).
  */
 @Component({
   selector: 'ft-settings-page',
@@ -119,6 +119,7 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
               [title]="t('nav.notifications')"
               (click)="openNotifications()"
             />
+            <pn-list-row chevron icon="landmark" [title]="t('banks.title')" (click)="openBanks()" />
           </pn-list>
         </section>
 
@@ -213,6 +214,11 @@ export class SettingsPage {
   /** S19. */
   protected openNotifications(): void {
     void this.router.navigateByUrl('/settings/notifications');
+  }
+
+  /** S17. */
+  protected openBanks(): void {
+    void this.router.navigateByUrl('/settings/banks');
   }
 
   /** Saves a choice to the account; offline it stays on this device (ADR 0014). */

@@ -807,6 +807,27 @@
     },
     "notSaved": "The setting couldn’t be saved to your account. It applies on this device."
   },
+  "banks": {
+    "title": "Banks & logos",
+    "ownLogo": "Own logo",
+    "initials": "Initials",
+    "about": "These logos belong to the household “{name}”. All its members see them.",
+    "aboutPrivate": "These logos belong to your private household. Only you see them.",
+    "managersOnly": "Only managers can change them.",
+    "footer": "FinTrack comes without logos of banks. A bank without an own logo shows its initials.",
+    "source": "Source",
+    "trademark": "Logos are trademarks of their owners. Upload only an image you may use.",
+    "formats": "PNG, JPEG or WebP, at most {maxMegabytes} MB. FinTrack makes a small picture of it and doesn’t keep the file.",
+    "upload": "Upload logo",
+    "replace": "Replace logo",
+    "uploaded": "Logo of {bank} uploaded",
+    "remove": {
+      "action": "Remove own logo",
+      "title": "Remove the logo of {bank}?",
+      "text": "The initials are shown again in this household. FinTrack can’t bring the logo back.",
+      "done": "Logo of {bank} removed"
+    }
+  },
   "filter": {
     "toggle": "{count, plural, =0 {Filters} other {Filters · #}}",
     "toggleLabel": "{count, plural, =0 {Filters} other {Filters · # active}}",
