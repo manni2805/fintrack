@@ -4,8 +4,10 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import type {
@@ -224,7 +226,7 @@ export class RegistrationPage {
     return { settings, invitations };
   });
   protected readonly invitations = computed(() => this.read.data()?.invitations ?? []);
-  /** B35. */
+  /** B35. Opens by itself for somebody who comes from B20, as soon as the page stands there. */
   protected readonly creating = signal(false);
   /** The invitation B36 shows. */
   protected readonly selected = signal<AdminInvitation | null>(null);
@@ -257,6 +259,18 @@ export class RegistrationPage {
       return { value: mode, label: t('choice', { mode: t(`mode.${mode}`), text }) };
     });
   });
+
+  constructor() {
+    const info = this.router.currentNavigation()?.extras.info as
+      { createInvitation?: boolean } | undefined;
+    if (!info?.createInvitation) return;
+    const arrival = effect(() => {
+      const settings = this.read.data()?.settings;
+      if (!settings) return;
+      arrival.destroy();
+      if (settings.registrationMode !== 'closed') untracked(() => this.creating.set(true));
+    });
+  }
 
   protected chooseMode(value: string | undefined): void {
     const registrationMode = MODES.find((mode) => mode === value);

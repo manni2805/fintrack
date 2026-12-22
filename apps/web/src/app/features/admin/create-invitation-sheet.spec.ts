@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { ErrorCode } from '@fintrack/shared';
+import { Router } from '@angular/router';
+import { ErrorCode, type RegistrationMode } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane/toast';
 import {
   INVITATIONS_URL,
@@ -12,7 +13,7 @@ import {
   sendChange,
   signInAgain,
 } from '../../../testing/admin';
-import { expectLabelsToWrap, keptByBrowser } from '../../../testing/mfa';
+import { expectLabelsToWrap, keptByBrowser, mfaStatus } from '../../../testing/mfa';
 import {
   button,
   click,
@@ -243,6 +244,36 @@ describe('B35 create invitation', () => {
     http().expectNone(CREATE);
     expect(textOf(sheet())).toContain('You’re signed in again, but nothing has been changed yet.');
     expect(value('note')).toBe('Lena');
+  });
+
+  describe('coming from B20', () => {
+    async function arrive(registrationMode: RegistrationMode) {
+      const page = await openAdmin('/admin', adminMe());
+      http().expectOne('/api/me/mfa').flush(mfaStatus());
+      await page.refresh();
+      const info = { createInvitation: true };
+      await TestBed.inject(Router).navigateByUrl('/admin/registration', { info });
+      await page.refresh();
+      http().expectOne(REGISTRATION_URL).flush(registration({ registrationMode }));
+      http().expectOne(INVITATIONS_URL).flush([]);
+      await page.refresh();
+      return page;
+    }
+
+    it('is open, and the address says nothing about it', async () => {
+      const { refresh } = await arrive('invite');
+      expect(sheetTitle()).toBe('Create invitation');
+      expect(await keptByBrowser()).not.toContain('createInvitation');
+      expect(TestBed.inject(Router).url).toBe('/admin/registration');
+      sheet().querySelector<HTMLElement>('button[aria-label="Close"]')!.click();
+      await refresh();
+      await isClosed();
+    });
+
+    it('stays closed while sign-up is closed', async () => {
+      await arrive('closed');
+      expect(sheet()).toBeNull();
+    });
   });
 
   it('goes with the page when the role is gone', async () => {

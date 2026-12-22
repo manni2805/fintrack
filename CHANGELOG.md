@@ -55,7 +55,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 ### Added
 
 - “Sign-up” in the administration (ADR 0010, S33): the administrator chooses in the app who may create an account – everybody, only with an invitation, or nobody – and whether an invitation to a household is enough. It is saved at once. No migration, no new environment variables.
-- Invite people to FinTrack in the app (ADR 0010, B35): the administrator creates a link for one person, with a note and, if wanted, for one address only. FinTrack shows it once. The command `invite` stays.
+- Invite people to FinTrack in the app (ADR 0010, B35): the administrator creates a link for one person, with a note and, if wanted, for one address only. FinTrack shows it once. The command `invite` stays. “Invite person” of a household leads the administrator there when somebody needs an account first (B20).
 - Open invitations in the app (ADR 0010, S33, B36): the administrator sees the open invitations to FinTrack, also those made with the command `invite`, and can withdraw one.
 - Overview of the administration, API (ADR 0030, S30): number of accounts and open invitations, the sign-up mode, and whether the status has a note, in one request.
 - Test mail, API (ADR 0030, S34): the administrator can send a mail to the own address and learns at once whether the mail server took it. At most 5 an hour.

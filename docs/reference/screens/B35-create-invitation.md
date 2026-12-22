@@ -2,7 +2,7 @@
 
 Source: design 1.2.0 of the instance administration, 21 Dec 2026 (private, not part of the repository). Decisions: [ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md), [ADR 0012](../../adr/0012-passwords-and-sessions.md).
 
-Sheet (declarative `pn-sheet`), opened from [S33](S33-sign-up.md) and [S31](S31-users.md). Primary action in `.pn-sheet-actions`, `lg block`. Closed by X, swipe or a tap outside.
+Sheet (declarative `pn-sheet`), opened from [S33](S33-sign-up.md) and [S31](S31-users.md); for somebody who comes from [B20](B20-invite-person.md) it opens by itself over S33. Primary action in `.pn-sheet-actions`, `lg block`. Closed by X, swipe or a tap outside.
 
 ## Purpose
 

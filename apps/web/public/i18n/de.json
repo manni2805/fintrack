@@ -319,7 +319,7 @@
       "emailHint": "Per E-Mail: Nur diese Adresse kann annehmen.",
       "linkHint": "Wer den Link hat, kann ihn einmal annehmen.",
       "accountNeeded": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Hat sie keins, muss sie zuerst jemand zu FinTrack einladen, der es verwaltet.",
-      "accountAdmin": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Hat sie keins, lade sie zuerst zu FinTrack ein, mit dem Befehl „invite“ auf dem Server.",
+      "accountAdmin": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Hat sie keins, lade sie zuerst zu FinTrack ein.",
       "accountClosed": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Neue können gerade nicht angelegt werden.",
       "canEditHint": "Sonst nur ansehen. Gilt für Sparziele, Sparraten, Buchungen und Kontostände geteilter Bereiche.",
       "send": "Einladung senden",

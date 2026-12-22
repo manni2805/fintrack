@@ -319,7 +319,7 @@
       "emailHint": "By email: only this address can accept.",
       "linkHint": "Anyone with the link can accept it once.",
       "accountNeeded": "The person needs a user account on this FinTrack. If they have none, the administrator has to invite them to FinTrack first.",
-      "accountAdmin": "The person needs a user account on this FinTrack. If they have none, invite them to FinTrack first, with the command “invite” on the server.",
+      "accountAdmin": "The person needs a user account on this FinTrack. If they have none, invite them to FinTrack first.",
       "accountClosed": "The person needs a user account on this FinTrack. New ones can’t be created right now.",
       "canEditHint": "Otherwise view only. Applies to savings goals, savings rates, bookings and balances of shared areas.",
       "send": "Send invitation",

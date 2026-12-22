@@ -58,20 +58,26 @@ import { Connectivity } from '../../core/network/connectivity';
         @if (invitation(); as current) {
           <div class="ft-form">
             <pn-list [footer]="t('admin.invitations.linkGone')">
-              <pn-list-row [title]="t('admin.invitations.note')">
+              <pn-list-row>
+                <span pnTitle class="ft-row-title-wrap">{{ t('admin.invitations.note') }}</span>
                 <span pnValue class="ft-long-name">{{
                   current.note ?? t('admin.invitations.noNote')
                 }}</span>
               </pn-list-row>
               @if (current.email) {
-                <pn-list-row [title]="t('auth.field.email')">
+                <pn-list-row>
+                  <span pnTitle class="ft-row-title-wrap">{{ t('auth.field.email') }}</span>
                   <span pnValue class="ft-long-name">{{ current.email }}</span>
                 </pn-list-row>
               }
-              <pn-list-row [title]="t('admin.user.created')">
+              <pn-list-row>
+                <span pnTitle class="ft-row-title-wrap">{{ t('admin.user.created') }}</span>
                 <span pnValue>{{ format.moment(current.createdAt) }}</span>
               </pn-list-row>
-              <pn-list-row [title]="t('household.invitation.validUntilLabel')">
+              <pn-list-row>
+                <span pnTitle class="ft-row-title-wrap">{{
+                  t('household.invitation.validUntilLabel')
+                }}</span>
                 <span pnValue>{{ format.date(current.expiresAt) }}</span>
               </pn-list-row>
             </pn-list>
