@@ -9,7 +9,7 @@ import {
   TestClock,
   cookieHeader,
   createAppInvitation,
-  CONTROL_CHARACTER_EMAILS,
+  BLANK_OR_INVISIBLE_EMAILS,
   createTestApp,
   createTestDatabase,
   fetchCsrf,
@@ -192,7 +192,7 @@ describe('sign-up and app invitations (ADR 0010)', () => {
       [{ password: 'PasswordPassword' }, 'password', 'PASSWORD_TOO_COMMON', {}],
       [{ email: 'not-an-address' }, 'email', 'IS_EMAIL', {}],
       [{ email: 'er\u0000ika@example.org' }, 'email', 'IS_EMAIL', {}],
-      ...CONTROL_CHARACTER_EMAILS.map((email): [object, string, string, object] => [
+      ...BLANK_OR_INVISIBLE_EMAILS.map((email): [object, string, string, object] => [
         { email },
         'email',
         'IS_EMAIL',

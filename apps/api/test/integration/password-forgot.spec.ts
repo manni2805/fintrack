@@ -11,7 +11,7 @@ import {
   TestClock,
   auditEvents,
   captureLogs,
-  CONTROL_CHARACTER_EMAILS,
+  BLANK_OR_INVISIBLE_EMAILS,
   createTestApp,
   createTestDatabase,
   fetchCsrf,
@@ -268,7 +268,7 @@ describe('password reset by mail (A04, ADR 0001, ADR 0012)', () => {
     expect(await mailsTo('forgot.csrf@example.test')).toHaveLength(0);
   });
 
-  it.each(['not-an-address', 'erika\u0000@example.org', ...CONTROL_CHARACTER_EMAILS])(
+  it.each(['not-an-address', 'erika\u0000@example.org', ...BLANK_OR_INVISIBLE_EMAILS])(
     'refuses %j',
     async (email) => {
       const response = await forgot(server, email);
