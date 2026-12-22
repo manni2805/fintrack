@@ -90,7 +90,7 @@ Docs are updated **in the same pull request** as the code:
 
 ## Diagrams
 
-Diagrams are D2 files that import the shared `_style.d2` from Pane, rendered with the TALA layout engine. Run `pnpm docs:diagrams` (planned) and commit the SVG next to the source; CI fails if they differ.
+Diagrams are D2 files that import the shared `_style.d2` from Pane, rendered with the TALA layout engine. Run `pnpm docs:diagrams` and commit the SVG next to the source; CI fails if they differ.
 
 ## Releases
 

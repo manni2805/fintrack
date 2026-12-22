@@ -4,25 +4,40 @@ This guide sets up FinTrack on a Linux host of your home lab with Docker Compose
 
 > **Finish the setup before anyone else can reach FinTrack.** While no user exists, whoever opens FinTrack first creates the instance admin ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)). Make FinTrack reachable from the internet (DNS, port forwarding, a public reverse proxy route) only after you created the admin account.
 
+> **FinTrack has no release yet.** Until 0.1.0 you run the branch `develop`. It is good for trying FinTrack out, but it changes often, it can break, and there is no promise that an update works. Make a [backup](backup-and-restore.md) before every [update](update.md).
+
 ## Requirements
 
 - Docker Engine 24 or newer with the Compose plugin (`docker compose version`).
-- A reverse proxy with a TLS certificate for the name users will open, e.g. `fintrack.example.org` (Caddy, Traefik, nginx …). FinTrack itself does not terminate TLS and requires `https` in `APP_URL`.
-- Git, to fetch the source (the images are built on your host).
+- A reverse proxy with a TLS certificate for the name users will open, e.g. `fintrack.example.org` (Caddy, Traefik, nginx …). FinTrack itself does not terminate TLS and requires `https` in `APP_URL`. The certificate must be [valid on every device](#a-name-and-a-certificate-that-phones-accept).
+- Git, to fetch the source. The images are built on your host; the build needs about 1 GB of free memory.
 
 FinTrack needs PostgreSQL 15 or newer; the Compose file brings PostgreSQL 18. No service other than `web` publishes a port.
+
+### A name and a certificate that phones accept
+
+Phones and computers must open FinTrack by a name, over HTTPS, with a certificate they trust. Clicking a certificate warning away is not enough:
+
+- The session cookie has the prefix `__Host-`; browsers keep it only over HTTPS.
+- Browsers run the service worker, which keeps the app on the device, only with a valid certificate.
+
+The easiest way is a name in a domain you own, with a certificate from a public authority such as Let's Encrypt. FinTrack does not have to be reachable from the internet for that: with the DNS challenge (DNS-01), your reverse proxy proves through a DNS record that you own the domain. In your home network, the name only has to lead to your reverse proxy. A certificate authority of your own works too, but you have to install its certificate on every device.
+
+Give FinTrack a name of its own, such as `fintrack.example.org`, not `example.org` itself: FinTrack tells browsers to use only HTTPS for its name **and all names below it**, for a year.
 
 ## 1. Get the source
 
 ```sh
 git clone https://github.com/manni2805/fintrack.git
 cd fintrack
-git checkout vX.Y.Z   # the release you want to run
+git checkout develop
 ```
+
+Once there are releases, check out the tag of the newest one instead (`git checkout vX.Y.Z`). The branch `main` holds only releases; until the first one there is nothing to run on it.
 
 ## 2. Create the secrets
 
-Secrets are files in `./secrets/`, never variables in `.env`. Create them once and keep them with your backups – **without `secrets/pepper` no existing password works any more**.
+Secrets are files in `./secrets/`, never variables in `.env`. Create them once and [back them up](backup-and-restore.md) – **without `secrets/pepper` no existing password works any more**.
 
 ```sh
 mkdir -m 700 secrets
@@ -50,10 +65,10 @@ Edit `.env`:
 
 ```sh
 docker compose up -d --build
-docker compose ps
+docker compose ps --all
 ```
 
-The first build takes a few minutes. Compose starts PostgreSQL, then the one-shot `migrate` service, which creates or updates the database schema and exits; the API starts only after it succeeded, and `web` only after the API is healthy. `docker compose ps` shows `postgres`, `api` and `web` as `healthy` and `migrate` as `exited (0)`.
+The first build takes a few minutes. Compose starts PostgreSQL, then the one-shot `migrate` service, which creates or updates the database schema and exits; the API starts only after it succeeded, and `web` only after the API is healthy. `docker compose ps --all` shows `postgres`, `api` and `web` as `healthy` and `migrate` as `Exited (0)`.
 
 If the API does not start, `docker compose logs api` shows the configuration problems (names only, never values); `docker compose logs migrate` shows migration errors.
 
@@ -78,11 +93,24 @@ curl https://fintrack.example.org/api/health
 
 ## 6. Finish the setup
 
-Open `APP_URL` in your browser – still only reachable from your own network – and create the instance admin. Only then open FinTrack to others (DNS, port forwarding, public route of your reverse proxy).
+1. Open `APP_URL` in your browser, while FinTrack is still reachable only from your own network. FinTrack shows the setup page.
+2. Enter your name, your e-mail address and a password of at least 12 characters. This account is the instance admin.
+3. Only now open FinTrack to others, if you want that (DNS, port forwarding, public route of your reverse proxy).
 
-The API is ready for the setup (`POST /api/setup`); the setup page of the web app arrives with the sign-in screens. Until then FinTrack shows its start page only.
+New users need an invitation from you, unless you chose another `REGISTRATION_MODE`: [invite a new user](password-reset-without-mail.md#invite-a-new-user).
+
+## 7. Put FinTrack on the home screen of a phone
+
+Open `APP_URL` on the phone and sign in. Then:
+
+- **Android (Chrome):** menu (⋮) → **Add to home screen**.
+- **iPhone and iPad (Safari):** Share → **Add to Home Screen**.
+
+FinTrack cannot be installed as an app of its own yet. The icon on the home screen is a shortcut, and depending on the phone FinTrack opens in a browser tab.
 
 ## Next steps
 
+- [Back up FinTrack](backup-and-restore.md) every day, starting today.
 - [Configure FinTrack](configuration.md): registration mode, mail, pepper rotation.
-- Back up `secrets/` together with the database. A backup and restore guide and an update guide follow ([how-to guides](../README.md)).
+- [Make two-factor sign-in mandatory](two-factor-sign-in.md).
+- [Update FinTrack](update.md).
