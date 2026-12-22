@@ -452,6 +452,25 @@ Changes: the own account answers `403 FORBIDDEN` before anything is counted, and
 
 These need no password. A change answers `403 FORBIDDEN` if the role moved while the request waited.
 
+**Log**
+
+| Method | Path                                             | Purpose                                                                                                                                 | Screen   |
+| ------ | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| GET    | `/api/admin/audit-events?group=&userId=&cursor=` | 30 events per page, newest first, of the [audit log](data-model.md#audit_event) that the administrator sees, as `{ items, nextCursor }` | S35, B37 |
+
+An entry is `{ id, occurredAt, action, subject, actor, origin, ip, changes }`:
+
+- `action` is one of those in the [data model](data-model.md#audit_event). Events of households, shared tax exemption data and exports are never listed, and neither are `admin.proof.failed` and `rateLimit.exceeded`.
+- `subject` is the account the event is about and `actor` who did it, each `{ id, name }` or `null`. `name` is `null` if the account no longer exists. An actor that was deleted is `null`. A failed attempt has no actor, and without an account no subject either.
+- `origin` is `cli`, `admin` or `null` if it was not recorded; `ip` is the client address or `null`.
+- `changes` is only for `admin.registration.updated`: `registrationMode` and `householdInviteSignup`, each `{ from, to }` and only if it changed. Otherwise `null`.
+
+`group` is `signIn`, `failed`, `signUp` or `administration`, `userId` a user who did it or whom it is about. Both are optional and combine with AND. An unknown group or a malformed id answers `400` with `group: IS_IN` or `userId: IS_UUID`; an unknown user has an empty list.
+
+`nextCursor` is the `cursor` of the next page, with the same filters, and `null` at the end; there is no total. It is a place in the order, so new events do not move the pages, and a deleted entry does not break it. The app passes it on as it is. Anything else answers `400` with `cursor: MATCHES`.
+
+The reason of a failed sign-in is not in the answer. Events older than 180 days are not listed, even if they are not deleted yet. Reading is not recorded and has no limit.
+
 No answer has amounts, accounts, savings goals or names of households; `admin-privacy.spec.ts` has the list of the allowed fields.
 
 ### Notifications, banks, operations

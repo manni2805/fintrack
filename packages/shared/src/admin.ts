@@ -71,3 +71,61 @@ export interface CreatedAdminInvitation {
   /** ISO 8601, 7 days from now. */
   expiresAt: string;
 }
+
+/** The filter “Event” of the log (S35); without one the log has all of them. */
+export const ADMIN_LOG_GROUPS = ['signIn', 'failed', 'signUp', 'administration'] as const;
+export type AdminLogGroup = (typeof ADMIN_LOG_GROUPS)[number];
+
+/** Every event the log can have (S35, ADR 0030). The API decides which of them it shows, and when. */
+export type AdminLogAction =
+  | 'auth.signIn.succeeded'
+  | 'auth.signIn.failed'
+  | 'auth.mfa.failed'
+  | 'auth.signUp'
+  | 'setup.completed'
+  | 'auth.account.deleted'
+  | 'admin.user.deactivated'
+  | 'admin.user.activated'
+  | 'auth.password.resetLinkCreated'
+  | 'auth.mfa.reset'
+  | 'auth.session.ended'
+  | 'admin.registration.updated'
+  | 'invitation.app.created'
+  | 'invitation.app.revoked'
+  | 'admin.role.transferred'
+  | 'admin.mail.tested';
+
+/** An account in the log; `name` is `null` if it no longer exists. */
+export interface AdminLogPerson {
+  id: string;
+  name: string | null;
+}
+
+/** What a change of the sign-up settings changed; only the fields that did. */
+export interface AdminLogChanges {
+  registrationMode?: { from: RegistrationMode; to: RegistrationMode };
+  householdInviteSignup?: { from: boolean; to: boolean };
+}
+
+/** An event in the log of the administrator (S35, B37). */
+export interface AdminLogEntry {
+  id: string;
+  occurredAt: string;
+  action: AdminLogAction;
+  /** The account the event is about, or `null`: about none, or not known any more. */
+  subject: AdminLogPerson | null;
+  /** Who did it, or `null`: the command line, nobody signed in, or an account that was deleted. */
+  actor: AdminLogPerson | null;
+  /** Where a link, an invitation or a reset came from, if that was recorded. */
+  origin: 'cli' | 'admin' | null;
+  ip: string | null;
+  /** Only for `admin.registration.updated`. */
+  changes: AdminLogChanges | null;
+}
+
+/** A page of `GET /api/admin/audit-events`, newest first. */
+export interface AdminLogPage {
+  items: AdminLogEntry[];
+  /** The `cursor` of the next page; `null` at the end. */
+  nextCursor: string | null;
+}
