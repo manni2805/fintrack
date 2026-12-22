@@ -22,6 +22,9 @@ import { Rate } from './rate.entity.js';
  */
 export const RATES_RUN_LOCK = 1_797_290_000;
 
+/** The name of this job in `job_run` (data model: background jobs). */
+export const RATES_RUN_JOB = 'rates.run';
+
 /** The hour of the daily run in `RATES_TIME_ZONE`. */
 const RUN_HOUR = 6;
 
@@ -92,6 +95,7 @@ export class RatesRun implements OnApplicationBootstrap, OnApplicationShutdown {
       }
       try {
         await this.bookAll(result);
+        if (result.failed === 0) await this.recordSuccess();
       } finally {
         await runner.query('SELECT pg_advisory_unlock($1)', [RATES_RUN_LOCK]);
       }
@@ -102,6 +106,22 @@ export class RatesRun implements OnApplicationBootstrap, OnApplicationShutdown {
       await runner.release();
     }
     return result;
+  }
+
+  /**
+   * For the status of the administration (S34). After the bookings and in no transaction with them:
+   * if it fails, they stay, and the next good run writes it.
+   */
+  private async recordSuccess(): Promise<void> {
+    try {
+      await this.dataSource.query(
+        `INSERT INTO job_run (job, succeeded_at) VALUES ($1, $2)
+         ON CONFLICT (job) DO UPDATE SET succeeded_at = excluded.succeeded_at`,
+        [RATES_RUN_JOB, this.clock.now()],
+      );
+    } catch (error) {
+      this.logger.error('Recording the savings rates run failed', describeError(error));
+    }
   }
 
   private async bookAll(result: RatesRunResult): Promise<void> {

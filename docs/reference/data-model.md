@@ -56,6 +56,7 @@ app_user ─┬─< household_member >── household ─┬─< account ─< g
           └─< audit_event                     │                   │               └─< exemption_year_person
                                               └─< exemption_share >┘   (shares a holder into another household)
 exemption_allowance (reference data, looked up by tax year)
+job_run (when a job last went well)
 ```
 
 ## Instance
@@ -245,6 +246,10 @@ Retention: 180 days (they hold client addresses); older events are deleted by `c
 ### rate_limit_counter
 
 `key_hash` (bytea, SHA-256 of `<limiter name> NUL <subject>`; the subject is the client address (IPv6: its /64 prefix), the normalised, lower-cased e-mail address, the user id, or an account and an address together), `window_start` (timestamptz, a multiple of the window length), `hits` (int); PK (`key_hash`, `window_start`). Fixed windows, one upsert per limit and request; the limits are listed in the [API reference](api.md#rate-limits). Windows older than the longest limit (24 hours) are deleted by `cleanup.security`. `GET /api/health` has no counter ([ADR 0015](../adr/0015-public-health-endpoint.md)).
+
+### job_run
+
+`job` (text PK, the name of a [background job](#background-jobs-pg-boss)), `succeeded_at` (timestamptz): the end of its last run without a failure. One row per job, written over by every good run; so far only `rates.run`. A run in which a rate failed, or that another process kept from running, leaves it as it is; a run with nothing to book is a good one. The administrator sees it in the status (S34). Migration `JobRun1797400000000`; reverting it drops only these times.
 
 ## Households
 
@@ -646,7 +651,7 @@ Two tests guard this (`account-removal.spec.ts`): one looks for the id, the name
 
 A payout completes its cycle in the transaction of the write, not in a job (see [goal_cycle](#goal_cycle)). `rateExecuted` and `goalReached` are made in the transaction of the booking, by a user or by `rates.run` ([ADR 0026](../adr/0026-notifications-in-the-app.md)).
 
-Until pg-boss arrives, `rates.run` is a timer in the API process (`RatesRun`, [ADR 0025](../adr/0025-savings-rates-run-in-the-api-process.md)): once at start and then daily at 06:00 Europe/Berlin. The whole run holds a PostgreSQL advisory lock, so a second API process skips it; each rate is booked in its own transaction under the lock of its household, and one that fails is retried by the next run. The three `notify.*` jobs are one run after it, on the same timer (`NotificationsRun`, [ADR 0026](../adr/0026-notifications-in-the-app.md)), under an advisory lock of its own and with one transaction per household under its lock; the dedupe key of `notification` keeps repeats out. `cleanup.deleted` runs as a timer in the API process like `cleanup.security` (`DeletedCleanup`), for bookings and usages. `cleanup.security` runs as a timer in the API process (at start, then hourly) and deletes expired sessions, pre-sessions, expired password reset tokens, rate-limit windows, and invitations and audit events past their retention (rows another transaction has locked wait for the next run); an expired session is also deleted when it is presented.
+Until pg-boss arrives, `rates.run` is a timer in the API process (`RatesRun`, [ADR 0025](../adr/0025-savings-rates-run-in-the-api-process.md)): once at start and then daily at 06:00 Europe/Berlin. The whole run holds a PostgreSQL advisory lock, so a second API process skips it; each rate is booked in its own transaction under the lock of its household, and one that fails is retried by the next run. After the bookings, a run in which no rate failed writes its end into [`job_run`](#job_run); if that fails, it is only logged. The three `notify.*` jobs are one run after it, on the same timer (`NotificationsRun`, [ADR 0026](../adr/0026-notifications-in-the-app.md)), under an advisory lock of its own and with one transaction per household under its lock; the dedupe key of `notification` keeps repeats out. `cleanup.deleted` runs as a timer in the API process like `cleanup.security` (`DeletedCleanup`), for bookings and usages. `cleanup.security` runs as a timer in the API process (at start, then hourly) and deletes expired sessions, pre-sessions, expired password reset tokens, rate-limit windows, and invitations and audit events past their retention (rows another transaction has locked wait for the next run); an expired session is also deleted when it is presented.
 
 ## From the prototype to the seed
 

@@ -164,6 +164,12 @@ identity: Users and sessions {
     window_start: timestamptz {constraint: primary_key}
     hits: int
   }
+
+  job_run: {
+    shape: sql_table
+    job: text {constraint: primary_key}
+    succeeded_at: timestamptz
+  }
 }
 
 tenancy: Households {

@@ -10,6 +10,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Runs of the savings rates, database migration `JobRun1797400000000`:** the table `job_run` with the time of the last run in which nothing failed. Fast on any instance: the table is new and empty, and the next start of the API fills it. Reverting it deletes only this time. No new environment variables.
 - **Note of an invitation, database migration `AppInvitationNote1797390000000`:** a column of `app_invitation`, empty for every invitation there is. Fast on any instance. Reverting it deletes the notes and keeps the invitations. No new environment variables.
 - **Administration of users, database migration `UserAdministration1797370000000`:** two columns of `app_user`, since when an account is deactivated and when somebody signed in last. The last sign-in of existing people comes from the audit log, which goes back 180 days; whoever has not signed in since counts as never signed in until the next time. Fast on any instance. Reverting it activates every deactivated account. No new environment variables.
 - **Notifications of the administration, database migration `AdminNotifications1797380000000`:** the notifications may now be of the kind `admin`, which belongs to no household. Fast on any instance: only constraints of `notification` change. Reverting it deletes these notifications. No new environment variables.
