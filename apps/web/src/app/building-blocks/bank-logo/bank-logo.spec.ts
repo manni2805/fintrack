@@ -1,11 +1,16 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { PnAvatar, PnList, PnListRow } from '@manni2805/pane';
-import { type BankLogoView, bankInitials } from './bank-logo';
+import { bankInitials } from './bank-logo';
 
 /** A synthetic 1×1 PNG; tests never use real bank logos (CLAUDE.md). */
 const PIXEL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+interface BankLogoView {
+  name: string;
+  logoUrl?: string;
+}
 
 /** What a CSS value with Pane tokens computes to, for comparing computed styles. */
 function resolved(property: string, value: string): string {
@@ -24,21 +29,10 @@ function resolved(property: string, value: string): string {
     @let view = bank();
     <pn-list>
       <pn-list-row title="Rainy-day fund" [subtitle]="view.name">
-        <pn-avatar
-          pnIcon
-          shape="square"
-          [initials]="initials(view.name)"
-          [src]="view.logoUrl ?? undefined"
-        />
+        <pn-avatar pnIcon shape="square" [initials]="initials(view.name)" [src]="view.logoUrl" />
       </pn-list-row>
     </pn-list>
-    <pn-avatar
-      class="ft-alone"
-      shape="square"
-      size="lg"
-      [name]="view.name"
-      [src]="view.logoUrl ?? undefined"
-    />
+    <pn-avatar class="ft-alone" shape="square" size="lg" [name]="view.name" [src]="view.logoUrl" />
   `,
 })
 class Host {

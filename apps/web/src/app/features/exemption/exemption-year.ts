@@ -25,6 +25,7 @@ import { type PnShareBarPart, PnShareBar } from '@manni2805/pane/share-bar';
 import { PnStat } from '@manni2805/pane/stat';
 import { PnStatGroup } from '@manni2805/pane/stat-group';
 import { bankInitials } from '../../building-blocks/bank-logo/bank-logo';
+import { BanksService } from '../../core/banks/banks.service';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
@@ -114,7 +115,12 @@ import { orderBadge } from './order-badge';
           @for (order of shown.orders; track order.id) {
             @let bank = bankOf(order) ?? '';
             <pn-list-row chevron [title]="bank" (click)="openOrder.emit(order)">
-              <pn-avatar pnIcon shape="square" [initials]="initials(bank)" />
+              <pn-avatar
+                pnIcon
+                shape="square"
+                [initials]="initials(bank)"
+                [src]="logos.logoOf(order.bankKey)"
+              />
               <span pnSubtitle class="ft-exemption-order">
                 <span class="ft-exemption-used">{{
                   t('exemption.usedOf', {
@@ -145,6 +151,7 @@ export class ExemptionYear {
   protected readonly online = inject(Connectivity).online;
   protected readonly bankOf = accountBank;
   protected readonly initials = bankInitials;
+  protected readonly logos = inject(BanksService);
   protected readonly badge = orderBadge;
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
