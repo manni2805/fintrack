@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import type {
+  AdminInvitation,
   AdminRegistration,
   AdminRegistrationUpdateRequest,
   RegistrationMode,
@@ -17,6 +18,7 @@ import { ErrorCode } from '@fintrack/shared/error-code';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnCard } from '@manni2805/pane/card';
+import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
@@ -36,16 +38,25 @@ import {
 } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
+import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { NotificationBell } from '../notifications/notification-bell';
 import { AdminRead } from './admin-read';
 import { AdminState } from './admin-state';
+import { OpenInvitationSheet } from './open-invitation-sheet';
 
 const MODES: readonly RegistrationMode[] = ['open', 'invite', 'closed'];
 
+/** What S33 reads. */
+interface SignUp {
+  settings: AdminRegistration;
+  invitations: AdminInvitation[];
+}
+
 /**
- * S33 · Sign-up (`/admin/registration`): who can create an account on this FinTrack (ADR 0010).
+ * S33 · Sign-up (`/admin/registration`): who can create an account on this FinTrack, and the open
+ * invitations to it (ADR 0010).
  *
  * Mode and switch are saved at once, one change at a time: until the answer is here the page shows the
  * new value and neither can be changed. If it fails, the old value is back and “Not saved” with “Retry”
@@ -56,9 +67,11 @@ const MODES: readonly RegistrationMode[] = ['open', 'invite', 'closed'];
   imports: [
     AdminState,
     NotificationBell,
+    OpenInvitationSheet,
     PageHeader,
     PnBanner,
     PnCard,
+    PnEmptyState,
     PnIconGroup,
     PnList,
     PnListRow,
@@ -105,6 +118,39 @@ const MODES: readonly RegistrationMode[] = ['open', 'invite', 'closed'];
                 />
               </pn-card>
             </section>
+            @let closed = settings.registrationMode === 'closed';
+            @if (!closed || invitations().length > 0) {
+              <section class="ft-stack">
+                <pn-section-header [title]="t('admin.invitations.title')" />
+                @if (closed) {
+                  <pn-banner tone="info">{{ t('admin.invitations.closed') }}</pn-banner>
+                }
+                @if (invitations().length > 0) {
+                  <pn-list>
+                    @for (invitation of invitations(); track invitation.id) {
+                      <pn-list-row
+                        icon="mail"
+                        chevron
+                        [subtitle]="
+                          t('household.invitation.validUntil', {
+                            date: format.date(invitation.expiresAt),
+                          })
+                        "
+                        (click)="show(invitation)"
+                      >
+                        <span pnTitle class="ft-row-title-wrap ft-long-name">{{
+                          invitation.note ?? t('admin.invitations.noNote')
+                        }}</span>
+                      </pn-list-row>
+                    }
+                  </pn-list>
+                } @else {
+                  <pn-empty-state icon="mail" [title]="t('admin.invitations.none.title')">
+                    {{ t('admin.invitations.none.body') }}
+                  </pn-empty-state>
+                }
+              </section>
+            }
             @if (settings.registrationMode !== 'open') {
               <pn-list
                 [header]="t('admin.registration.household.title')"
@@ -124,6 +170,11 @@ const MODES: readonly RegistrationMode[] = ['open', 'invite', 'closed'];
                 </pn-list-row>
               </pn-list>
             }
+            <ft-open-invitation-sheet
+              [invitation]="selected()"
+              [(open)]="selectedOpen"
+              (withdrawn)="readAgain()"
+            />
           }
         </ft-admin-state>
       </div>
@@ -141,15 +192,26 @@ export class RegistrationPage {
   private readonly focusAgain = errorFocus();
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
 
-  protected readonly read = new AdminRead<AdminRegistration>(() => this.admin.registration());
+  protected readonly read = new AdminRead<SignUp>(async () => {
+    const [settings, invitations] = await Promise.all([
+      this.admin.registration(),
+      this.admin.invitations(),
+    ]);
+    return { settings, invitations };
+  });
+  protected readonly invitations = computed(() => this.read.data()?.invitations ?? []);
+  /** The invitation B36 shows. */
+  protected readonly selected = signal<AdminInvitation | null>(null);
+  protected readonly selectedOpen = signal(false);
   /** The change that is being saved. */
   private readonly saving = signal<AdminRegistrationUpdateRequest | null>(null);
   protected readonly busy = computed(() => this.saving() !== null);
   /** With the change that is being saved. */
   protected readonly shown = computed(() => {
-    const settings = this.read.data();
+    const settings = this.read.data()?.settings;
     return settings && { ...settings, ...this.saving() };
   });
   private readonly failure = signal<{
@@ -183,6 +245,17 @@ export class RegistrationPage {
     if (failed) void this.save(failed.change);
   };
 
+  protected show(invitation: AdminInvitation): void {
+    this.selected.set(invitation);
+    this.selectedOpen.set(true);
+  }
+
+  /** After B36, whose row is gone then. */
+  protected async readAgain(): Promise<void> {
+    await this.read.load();
+    this.focus.keep();
+  }
+
   protected toAdmin(): void {
     void this.router.navigateByUrl('/admin');
   }
@@ -205,8 +278,8 @@ export class RegistrationPage {
   private async settle(change: AdminRegistrationUpdateRequest): Promise<void> {
     let error: ApiError | null = null;
     try {
-      const saved = await this.admin.updateRegistration(change);
-      this.read.update(() => saved);
+      const settings = await this.admin.updateRegistration(change);
+      this.read.update((data) => ({ ...data, settings }));
     } catch (thrown) {
       error = toApiError(thrown);
     }
@@ -228,8 +301,8 @@ export class RegistrationPage {
   }
 
   private isSaved(change: AdminRegistrationUpdateRequest): boolean {
-    const settings = this.read.data();
+    const settings = this.read.data()?.settings;
     const keys = Object.keys(change) as (keyof AdminRegistration)[];
-    return settings !== null && keys.every((key) => settings[key] === change[key]);
+    return settings !== undefined && keys.every((key) => settings[key] === change[key]);
   }
 }

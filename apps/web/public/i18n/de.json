@@ -1316,6 +1316,25 @@
         "footer": "Eingeschaltet kann jedes Haushaltsmitglied mit Einladungsrecht neue Personen in dieses FinTrack holen."
       },
       "saved": "Gespeichert"
+    },
+    "invitations": {
+      "title": "Einladungen",
+      "closed": "Offene Einladungen gelten nicht, solange die Registrierung geschlossen ist.",
+      "noNote": "Ohne Notiz",
+      "none": {
+        "title": "Keine offenen Einladungen",
+        "body": "Erstelle einen Link für jede Person, die du einladen willst."
+      },
+      "one": "Einladung",
+      "note": "Notiz",
+      "linkGone": "Den Link kann FinTrack nicht noch einmal zeigen. Ging er verloren, zieh die Einladung zurück und erstelle eine neue.",
+      "withdraw": {
+        "action": "Einladung zurückziehen",
+        "title": "Einladung zurückziehen?",
+        "text": "Der Link funktioniert danach nicht mehr.",
+        "confirm": "Zurückziehen",
+        "done": "Einladung zurückgezogen"
+      }
     }
   },
   "mfa": {

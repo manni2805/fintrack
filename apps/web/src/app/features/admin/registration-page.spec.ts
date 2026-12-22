@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { type AdminRegistration, ErrorCode } from '@fintrack/shared';
+import { type AdminInvitation, type AdminRegistration, ErrorCode } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane/toast';
 import {
+  INVITATIONS_URL,
   REGISTRATION_URL,
   adminMe,
+  invitation,
   openAdmin,
   readAgainNow,
   refuseAdmin,
@@ -26,16 +28,22 @@ import {
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
 import { SessionService } from '../../core/auth/session.service';
+import { CLOCK } from '../../core/clock';
 import { provideFinTrackIcons } from '../../core/icons/fintrack-icons';
 import { Connectivity } from '../../core/network/connectivity';
 
+const NOW = new Date(2026, 11, 22, 12, 0);
 const PAGE = '/admin/registration';
 const SAVE = { method: 'PATCH', url: REGISTRATION_URL };
 
 describe('S33 sign-up', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
-      providers: [provideTestApp({ routes }), provideFinTrackIcons()],
+      providers: [
+        provideTestApp({ routes }),
+        provideFinTrackIcons(),
+        { provide: CLOCK, useValue: () => NOW },
+      ],
     }),
   );
   afterEach(() => http().verify());
@@ -58,14 +66,20 @@ describe('S33 sign-up', () => {
   const mode = () => TestBed.inject(SessionService).config()?.registrationMode;
 
   /** Answers what the page reads. */
-  const answer = (settings: AdminRegistration) =>
+  const answer = (settings: AdminRegistration, invitations: AdminInvitation[] = []) => {
     http().expectOne({ method: 'GET', url: REGISTRATION_URL }).flush(settings);
+    http().expectOne({ method: 'GET', url: INVITATIONS_URL }).flush(invitations);
+  };
 
-  async function open(settings: Partial<AdminRegistration> = {}, language: 'de' | 'en' = 'en') {
+  async function open(
+    settings: Partial<AdminRegistration> = {},
+    language: 'de' | 'en' = 'en',
+    invitations: AdminInvitation[] = [],
+  ) {
     const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
     const opened = await openAdmin(PAGE, adminMe(language));
     const { root, refresh } = opened;
-    answer(registration(settings));
+    answer(registration(settings), invitations);
     await refresh();
     const choose = async (value: string) => {
       const radio = radios(root).find((each) => each.value === value)!;
@@ -240,16 +254,58 @@ describe('S33 sign-up', () => {
       readAgainNow();
       await refresh();
       const before = http().expectOne({ method: 'GET', url: REGISTRATION_URL });
+      const invitationsBefore = http().expectOne(INVITATIONS_URL);
       await choose('closed');
       http()
         .expectOne(SAVE)
         .flush(registration({ registrationMode: 'closed' }));
       await refresh();
       before.flush(registration());
+      invitationsBefore.flush([]);
       await refresh();
       expect(chosen(root)).toEqual(['closed']);
       answer(registration({ registrationMode: 'closed' }));
       http().match('/api/config');
+    });
+  });
+
+  describe('the open invitations', () => {
+    const LONG = 'Langernotiztext'.repeat(4);
+    const rows = (root: HTMLElement) => [...page(root).querySelectorAll('button.pn-row')];
+
+    it.each(['open', 'invite', 'closed'] as const)('in the mode %s', async (registrationMode) => {
+      const { root } = await open({ registrationMode }, 'en', [
+        invitation(),
+        invitation({ id: 'second', note: null, email: 'lena@example.com' }),
+      ]);
+      expect(rows(root).map((row) => textOf(row.querySelector('.pn-row-text')))).toEqual([
+        'Tim (Fußball)Valid until 27 December',
+        'No noteValid until 27 December',
+      ]);
+      expect(banner(root)).toBe(
+        registrationMode === 'closed' ? 'Open invitations don’t work while sign-up is closed.' : '',
+      );
+    });
+
+    it.each([
+      ['open', true],
+      ['invite', true],
+      ['closed', false],
+    ] as const)('says that there are none in the mode %s: %s', async (registrationMode, says) => {
+      const { root } = await open({ registrationMode });
+      expect(textOf(page(root)).includes('No open invitations')).toBe(says);
+      expect(textOf(page(root)).includes('Invitations')).toBe(says);
+    });
+
+    it('in German, and with a long note that wraps', async () => {
+      const { root } = await open({ registrationMode: 'closed' }, 'de', [
+        invitation({ note: LONG }),
+      ]);
+      expect(textOf(rows(root)[0])).toBe(`${LONG}Gültig bis 27. Dezember`);
+      const note = root.querySelector('.pn-row-title > span')!;
+      expect(note.classList).toContain('ft-row-title-wrap');
+      expect(note.classList).toContain('ft-long-name');
+      expect(banner(root)).toContain('Offene Einladungen gelten nicht');
     });
   });
 
@@ -272,6 +328,7 @@ describe('S33 sign-up', () => {
     it('says what went wrong, and tries again', async () => {
       const { root, refresh } = await openAdmin(PAGE);
       failWith(REGISTRATION_URL, 500, ErrorCode.INTERNAL_ERROR);
+      http().expectOne(INVITATIONS_URL).flush([]);
       await refresh();
       click(root, 'Retry');
       await refresh();
@@ -283,6 +340,7 @@ describe('S33 sign-up', () => {
     it('is not available offline', async () => {
       const { root, refresh } = await openAdmin(PAGE);
       await noAnswer(REGISTRATION_URL);
+      http().match(INVITATIONS_URL);
       await refresh();
       expect(textOf(page(root))).toContain('Administration is only available online.');
       click(page(root), 'Back');

@@ -1,6 +1,7 @@
 // Fixtures and helpers for the administration of the instance (ADR 0030). Used by specs only.
 import { TestBed } from '@angular/core/testing';
 import type {
+  AdminInvitation,
   AdminRegistration,
   AdminUserInfo,
   AdminUserSummary,
@@ -16,6 +17,17 @@ export const MIA_ID = '66666666-6666-4666-8666-666666666666';
 export const MIA_URL = `${USERS_URL}/${MIA_ID}`;
 
 export const REGISTRATION_URL = '/api/admin/registration';
+
+export const INVITATIONS_URL = '/api/admin/invitations';
+
+export const invitation = (overrides: Partial<AdminInvitation> = {}): AdminInvitation => ({
+  id: '77777777-7777-4777-8777-777777777777',
+  note: 'Tim (Fußball)',
+  email: null,
+  createdAt: '2026-12-20T08:30:00.000Z',
+  expiresAt: '2026-12-27T08:30:00.000Z',
+  ...overrides,
+});
 
 export const registration = (overrides: Partial<AdminRegistration> = {}): AdminRegistration => ({
   registrationMode: 'invite',

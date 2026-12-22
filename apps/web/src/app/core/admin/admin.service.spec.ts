@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
 import {
+  INVITATIONS_URL,
   MIA_ID,
   MIA_URL,
   REGISTRATION_URL,
   USERS_URL,
   adminMe,
+  invitation,
   registration,
   userInfo,
   userSummary,
@@ -54,6 +56,18 @@ describe('AdminService', () => {
     expect(request.request.body).toEqual({ registrationMode: 'closed' });
     request.flush(registration({ registrationMode: 'closed' }));
     expect(await changed).toEqual(registration({ registrationMode: 'closed' }));
+  });
+
+  it('reads the open invitations and withdraws one', async () => {
+    const open = service().invitations();
+    http().expectOne({ method: 'GET', url: INVITATIONS_URL }).flush([invitation()]);
+    expect(await open).toEqual([invitation()]);
+    const withdrawn = service().withdrawInvitation('an id');
+    await answerCsrf();
+    http()
+      .expectOne({ method: 'DELETE', url: `${INVITATIONS_URL}/an%20id` })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await withdrawn;
   });
 
   it.each([

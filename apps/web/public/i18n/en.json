@@ -1316,6 +1316,25 @@
         "footer": "When on, every household member who may invite can bring new people onto this FinTrack."
       },
       "saved": "Saved"
+    },
+    "invitations": {
+      "title": "Invitations",
+      "closed": "Open invitations don’t work while sign-up is closed.",
+      "noNote": "No note",
+      "none": {
+        "title": "No open invitations",
+        "body": "Create a link for each person you want to invite."
+      },
+      "one": "Invitation",
+      "note": "Note",
+      "linkGone": "FinTrack can’t show the link again. If it got lost, withdraw the invitation and create a new one.",
+      "withdraw": {
+        "action": "Withdraw invitation",
+        "title": "Withdraw invitation?",
+        "text": "The link stops working.",
+        "confirm": "Withdraw",
+        "done": "Invitation withdrawn"
+      }
     }
   },
   "mfa": {

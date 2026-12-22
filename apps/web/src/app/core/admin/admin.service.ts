@@ -1,6 +1,7 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
+  AdminInvitation,
   AdminPasswordLink,
   AdminRegistration,
   AdminRegistrationUpdateRequest,
@@ -16,12 +17,13 @@ import { SessionService } from '../auth/session.service';
 
 const USERS = '/api/admin/users';
 const REGISTRATION = '/api/admin/registration';
+const INVITATIONS = '/api/admin/invitations';
 
 /** For a change: after D02 the administrator decides again. */
 const once = () => ({ context: new HttpContext().set(NO_REPLAY, true) });
 
 /**
- * The administration of the instance (ADR 0030, S31–S33, B34). Nothing is kept here or on the
+ * The administration of the instance (ADR 0030, S31–S33, B34, B36). Nothing is kept here or on the
  * device: names, addresses and a password link go straight to the page or sheet that shows them.
  *
  * - A `403 FORBIDDEN` means that the role has gone to somebody else, or that it was the own account:
@@ -80,6 +82,16 @@ export class AdminService {
 
   updateRegistration(change: AdminRegistrationUpdateRequest): Promise<AdminRegistration> {
     return this.ask(this.http.patch<AdminRegistration>(REGISTRATION, change, once()));
+  }
+
+  /** S33: the open invitations to this FinTrack, without their links. */
+  invitations(): Promise<AdminInvitation[]> {
+    return this.ask(this.http.get<AdminInvitation[]>(INVITATIONS));
+  }
+
+  /** B36. */
+  async withdrawInvitation(id: string): Promise<void> {
+    await this.ask(this.http.delete(`${INVITATIONS}/${encodeURIComponent(id)}`, once()));
   }
 
   private change<T = void>(id: string, action: string, body: object | null = null): Promise<T> {
