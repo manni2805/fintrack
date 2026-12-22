@@ -51,8 +51,8 @@ describe('the tab bar on a phone', () => {
     // In a run of all specs the document holds the same style sheet more than once.
     const steps = [...document.styleSheets].map(stepsOf).find(({ length }) => length > 0);
     expect(steps).toEqual([
-      ['(max-width: 419.98px)', 'var(--space-1)'],
-      ['(max-width: 379.98px)', '1px'],
+      ['(max-width: 400.98px)', 'var(--space-1)'],
+      ['(max-width: 359.98px)', '1px'],
     ]);
   });
 });
@@ -75,19 +75,23 @@ describe('shell, S14 More and the start page', () => {
     );
   });
 
+  it('names the goals in full in the sidebar and in short in the tab bar, where room is scarce', async () => {
+    const { root } = await openSignedIn('/more');
+    const names = (bar: string) =>
+      [...root.querySelectorAll(`${bar} button, ${bar} a`)]
+        .map((entry) => textOf(entry))
+        .filter((name) => /goals/i.test(name));
+    expect(names('.pn-tabbar')).toEqual(['Goals']);
+    expect(names('.pn-sidebar')).toEqual(['Savings goals']);
+  });
+
   describe('the tab “Tax exemption”', () => {
     const tabs = (root: HTMLElement) =>
       [...root.querySelectorAll('.pn-tabbar button')].map((tab) => textOf(tab));
 
     it('follows the accounts in the private household', async () => {
       const { root } = await openSignedIn('/more');
-      expect(tabs(root)).toEqual([
-        'Overview',
-        'Savings goals',
-        'Accounts',
-        'Tax exemption',
-        'More',
-      ]);
+      expect(tabs(root)).toEqual(['Overview', 'Goals', 'Accounts', 'Tax exemption', 'More']);
     });
 
     it('is there for every member of a shared household that has it switched on', async () => {
@@ -102,7 +106,7 @@ describe('shell, S14 More and the start page', () => {
         shareExemption: false,
       });
       const { root } = await openSignedIn('/more', null, user);
-      expect(tabs(root)).toEqual(['Overview', 'Savings goals', 'Accounts', 'More']);
+      expect(tabs(root)).toEqual(['Overview', 'Goals', 'Accounts', 'More']);
     });
   });
 
@@ -345,7 +349,7 @@ describe('the Accounts tab of the shell', () => {
   it('stays alone for a member who cannot see the savings goals', async () => {
     const { root } = await openSignedIn('/more', null, households({ shareGoals: false }));
     http().expectOne(accountsOf(SHARED_ID)).flush([]);
-    expect(textOf(root.querySelector('.pn-tabbar'))).not.toContain('Savings goals');
+    expect(textOf(root.querySelector('.pn-tabbar'))).not.toContain('Goals');
     expect(textOf(root.querySelector('.pn-sidebar'))).not.toContain('Savings goals');
   });
 

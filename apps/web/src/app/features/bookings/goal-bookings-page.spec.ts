@@ -108,9 +108,7 @@ describe('S04 transactions of a savings goal', () => {
       ['Deposit', '26 November'],
       ['Savings rate', '26 November · Deposit'],
     ]);
-    expect(textOf(root.querySelector('.pn-tabbar [aria-current="page"]'))).toContain(
-      'Savings goals',
-    );
+    expect(textOf(root.querySelector('.pn-tabbar [aria-current="page"]'))).toContain('Goals');
   });
 
   it('shows the current cycle first and reads an earlier one only when it is opened', async () => {

@@ -926,17 +926,17 @@ h1[tabindex='-1']:focus-visible {
   display: contents;
 }
 
-/* Five tabs in English need about 382 px with Pane's side padding, 342 px with space-1 and 312 px
-   with 1 px, and the bar is 32 px narrower than the screen: the last tab would stand outside it on a
-   phone (reported as a Pane candidate). The tabs share what is left, so this is only their least
-   padding. Below about 344 px the English labels are still too long. */
-@media (max-width: 419.98px) {
+/* Five tabs need a screen of about 370 px with Pane's side padding, 330 px with space-1 and 300 px
+   with 1 px, in English a little more than in German: on a narrower phone the last tab would stand
+   outside the bar (reported as a Pane candidate). The tabs share what is left, so this is only their
+   least padding. */
+@media (max-width: 400.98px) {
   .pn-shell-tabs .pn-tab {
     padding-inline: var(--space-1);
   }
 }
 
-@media (max-width: 379.98px) {
+@media (max-width: 359.98px) {
   .pn-shell-tabs .pn-tab {
     padding-inline: 1px;
   }
