@@ -50,3 +50,11 @@ export const LOGGED_ACTIONS: Readonly<Record<AdminLogAction, LoggedAction>> = {
   'admin.role.transferred': { group: 'administration' },
   'admin.mail.tested': { group: 'administration' },
 };
+
+/** SQL that is true for the rows `e` of `audit_event` that the log shows. */
+export function loggedCondition(): string {
+  const cases = Object.entries(LOGGED_ACTIONS).map(([action, { onlyIf }]) =>
+    onlyIf === undefined ? `e.action = '${action}'` : `(e.action = '${action}' AND ${onlyIf})`,
+  );
+  return `(${cases.join(' OR ')})`;
+}

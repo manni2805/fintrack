@@ -97,6 +97,10 @@ export interface AuditEntry {
 export const AUDIT_RETENTION_DAYS = 180;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Events before this are past the retention, also while they are not deleted yet. */
+export const auditRetentionStart = (now: Date): Date =>
+  new Date(now.getTime() - AUDIT_RETENTION_DAYS * DAY_MS);
+
 /** Writes rows of `audit_event`, inside the caller's transaction when one is given. */
 @Injectable()
 export class AuditService {
@@ -126,7 +130,7 @@ export class AuditService {
 
   /** Deletes events older than the retention; returns how many rows went. */
   async deleteExpired(): Promise<number> {
-    const before = new Date(this.clock.now().getTime() - AUDIT_RETENTION_DAYS * DAY_MS);
+    const before = auditRetentionStart(this.clock.now());
     const [, count] = (await this.dataSource.query(
       'DELETE FROM audit_event WHERE occurred_at < $1',
       [before],

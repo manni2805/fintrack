@@ -94,3 +94,36 @@ export type AdminLogAction =
   | 'invitation.app.revoked'
   | 'admin.role.transferred'
   | 'admin.mail.tested';
+
+/** An account in the log; `name` is `null` if it no longer exists. */
+export interface AdminLogPerson {
+  id: string;
+  name: string | null;
+}
+
+/** What a change of the sign-up settings changed; only the fields that did. */
+export interface AdminLogChanges {
+  registrationMode?: { from: RegistrationMode; to: RegistrationMode };
+  householdInviteSignup?: { from: boolean; to: boolean };
+}
+
+/** An event in the log of the administrator (S35, B37). */
+export interface AdminLogEntry {
+  id: string;
+  occurredAt: string;
+  action: AdminLogAction;
+  /** The account the event is about, or `null`: about none, or not known any more. */
+  subject: AdminLogPerson | null;
+  /** Who did it, or `null`: the command line, nobody signed in, or an account that was deleted. */
+  actor: AdminLogPerson | null;
+  /** Where a link, an invitation or a reset came from, if that was recorded. */
+  origin: 'cli' | 'admin' | null;
+  ip: string | null;
+  /** Only for `admin.registration.updated`. */
+  changes: AdminLogChanges | null;
+}
+
+/** Answer of `GET /api/admin/audit-events`, newest first. */
+export interface AdminLogPage {
+  items: AdminLogEntry[];
+}

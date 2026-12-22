@@ -68,6 +68,7 @@ Deactivating, activating, signing somebody out, invitations and the settings of 
 
 - About a person the administrator sees the name, the e-mail address, when the account was created, the last sign-in, the way of signing in, whether a second factor is on, the number of sessions and the number of households. Ids and states the screens need come with it (administrator, deactivated). Nothing else.
 - About an open invitation to the instance the administrator sees the note, the address it is bound to, when it was created and until when it is valid. Never the link. The note is personal data that the administrator wrote about somebody: it is in no log and not in the preview, and it goes with the invitation 30 days after that ended.
+- In the log the administrator sees when somebody signed in and from which client address, also for failed attempts ([The log](#the-log)).
 - No answer of the administration has amounts, accounts, savings goals or names of households. A test guards it (`admin-privacy.spec.ts`): it walks every `GET` below `/api/admin` and fails for a field that is not on its list.
 - Answers of the administration are never kept on the device: `no-store`, and not in the offline cache ([ADR 0028](0028-offline-cache-in-the-app.md)).
 
@@ -110,7 +111,12 @@ An account without a password gets no link (`409 USER_HAS_NO_PASSWORD`): the lin
 
 ### The log
 
-**Follows.** The source is `audit_event`, which is kept for 180 days. The API has a list of the actions it shows; everything else stays hidden, above all what tells who shares a household or uses which area. An entry has no device and no user agent. A deleted account appears without a name. Pages go on from the last entry (cursor), because new entries would move numbered pages.
+**Built.** The source is `audit_event`, which is kept for 180 days; what is older is not shown, even before it is deleted. Nothing more is recorded for the log, and reading it is not recorded.
+
+- One list in the API (`logged-actions.ts`) has the actions that are shown. Everything else stays hidden, above all what tells who shares a household or uses which area. A test fails for a new action that nobody decided about.
+- An action that is recorded in more cases than its label says has a condition: a wrong code but not a wrong password, a reset link of the administrator or the command line but not one that somebody asked for by mail, a sign-out by the administrator but not a session that people end themselves.
+- An entry has the time, the action, the account it is about, who did it, the client address, and for the sign-up settings what changed. No device, no user agent, no reason of a failed sign-in, and nothing else of `meta`. A deleted account appears without a name.
+- Failed proofs of the administrator (`admin.proof.failed`) and exceeded limits are recorded but not shown, because the design has no label for them.
 
 ### The status
 

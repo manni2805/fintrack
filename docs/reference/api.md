@@ -452,6 +452,21 @@ Changes: the own account answers `403 FORBIDDEN` before anything is counted, and
 
 These need no password. A change answers `403 FORBIDDEN` if the role moved while the request waited.
 
+**Log**
+
+| Method | Path                      | Purpose                                                                                                        | Screen   |
+| ------ | ------------------------- | -------------------------------------------------------------------------------------------------------------- | -------- |
+| GET    | `/api/admin/audit-events` | the newest 30 events of the [audit log](data-model.md#audit_event) that the administrator sees, as `{ items }` | S35, B37 |
+
+An entry is `{ id, occurredAt, action, subject, actor, origin, ip, changes }`:
+
+- `action` is one of those in the [data model](data-model.md#audit_event). Events of households, shared tax exemption data and exports are never listed, and neither are `admin.proof.failed` and `rateLimit.exceeded`.
+- `subject` is the account the event is about and `actor` who did it, each `{ id, name }` or `null`. `name` is `null` if the account no longer exists. An actor that was deleted is `null`. A failed attempt has no actor, and without an account no subject either.
+- `origin` is `cli`, `admin` or `null` if it was not recorded; `ip` is the client address or `null`.
+- `changes` is only for `admin.registration.updated`: `registrationMode` and `householdInviteSignup`, each `{ from, to }` and only if it changed. Otherwise `null`.
+
+The reason of a failed sign-in is not in the answer. Events older than 180 days are not listed, even if they are not deleted yet. Reading is not recorded and has no limit.
+
 No answer has amounts, accounts, savings goals or names of households; `admin-privacy.spec.ts` has the list of the allowed fields.
 
 ### Notifications, banks, operations
