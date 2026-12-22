@@ -9,6 +9,8 @@ import {
   type OverviewPaidIn,
   type OverviewResponse,
   type OverviewSaved,
+  HOME_SECTIONS,
+  type HomeSection,
 } from '@fintrack/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { BookingDto } from '../../bookings/dto/booking.dto.js';
@@ -65,6 +67,15 @@ export class OverviewBookingDto extends BookingDto implements OverviewBooking {
 }
 
 export class OverviewResponseDto implements OverviewResponse {
+  @ApiProperty({
+    enum: HOME_SECTIONS,
+    isArray: true,
+    nullable: true,
+    description:
+      'The sections the member has switched on, in the order of the page. A part of one of them that is `null` is not shared; the parts of the others are `null` because they are switched off. `null` for a member who can see neither the accounts nor the savings goals.',
+  })
+  sections!: HomeSection[] | null;
+
   @ApiProperty({
     type: OverviewBalanceDto,
     nullable: true,

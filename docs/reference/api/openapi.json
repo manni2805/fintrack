@@ -5125,7 +5125,7 @@
     },
     "/api/households/{hid}/overview": {
       "get": {
-        "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals.",
+        "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals. So is what the member has switched off (`pageViews` in the preferences); `sections` tells which.",
         "operationId": "getOverview",
         "parameters": [
           {
@@ -9966,6 +9966,22 @@
       "OverviewResponseDto": {
         "type": "object",
         "properties": {
+          "sections": {
+            "type": "array",
+            "nullable": true,
+            "description": "The sections the member has switched on, in the order of the page. A part of one of them that is `null` is not shared; the parts of the others are `null` because they are switched off. `null` for a member who can see neither the accounts nor the savings goals.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "keyFigures",
+                "goalsDue",
+                "recentBookings",
+                "depositsPerMonth",
+                "savedOverTime",
+                "ratesPerMonth"
+              ]
+            }
+          },
           "balance": {
             "nullable": true,
             "description": "The total balance; `null` for a member who cannot see the accounts.",
@@ -10016,6 +10032,7 @@
           }
         },
         "required": [
+          "sections",
           "balance",
           "saved",
           "paidIn",

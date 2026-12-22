@@ -1,5 +1,6 @@
 import type { BookingInfo } from './bookings.js';
 import type { GoalInfo } from './goals.js';
+import type { HomeSection } from './page-views.js';
 
 /** The overview shows at most this many goals coming due and recent transactions. */
 export const OVERVIEW_GOALS_DUE = 3;
@@ -33,11 +34,18 @@ export interface OverviewBooking extends BookingInfo {
 }
 
 /**
- * Answer of `GET /api/households/:hid/overview` (S01): everything the start page shows. A part that
- * the household does not share with the member is `null`, never 0.
+ * Answer of `GET /api/households/:hid/overview` (S01): everything the start page shows. A part is
+ * `null`, never 0, when the household does not share it with the member or when the member switched
+ * its section off (B23); `sections` tells which. If every field is `null`, nothing is shared.
  */
 export interface OverviewResponse {
-  /** `null` for a member who cannot see the accounts. */
+  /**
+   * The sections the member has switched on, in the order of the page: a part of one of them that is
+   * `null` is not shared. `null` when the member can see neither the accounts nor the savings goals,
+   * so there is nothing to show or hide.
+   */
+  sections: HomeSection[] | null;
+  /** Section `keyFigures`, as the two below. `null` for a member who cannot see the accounts. */
   balance: OverviewBalance | null;
   /** `null` for a member who cannot see the savings goals, as everything below. */
   saved: OverviewSaved | null;

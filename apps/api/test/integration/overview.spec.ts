@@ -66,6 +66,7 @@ describe('GET /api/households/:hid/overview', () => {
   it('answers zeros for an empty household', async () => {
     for (const person of ['admin', 'editor', 'viewer'] as const) {
       expect(await overview(person)).toEqual({
+        sections: ['keyFigures', 'goalsDue', 'recentBookings'],
         balance: { totalCents: 0, accountCount: 0, oldestUpdatedAt: null },
         saved: { totalCents: 0, goalCount: 0 },
         paidIn: { month: '2026-12', totalCents: 0 },
@@ -138,6 +139,10 @@ describe('GET /api/households/:hid/overview', () => {
             rateId: sees('rates') ? rate : null,
           };
           expect(response.body).toEqual({
+            sections:
+              sees('goals') || sees('balances')
+                ? ['keyFigures', 'goalsDue', 'recentBookings']
+                : null,
             balance: sees('balances') ? balance : null,
             saved: sees('goals') ? { totalCents: 4_500, goalCount: 1 } : null,
             paidIn: sees('goals') ? { month: '2026-12', totalCents: 4_500 } : null,
