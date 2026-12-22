@@ -6,8 +6,8 @@ import { CLOCK } from '../../core/clock';
 import { DueDateField } from './due-date-field';
 
 describe('DueDateField', () => {
-  /** The field on 30 November 2026, late in the evening of the device. */
-  async function create(value: string | null = null, now = new Date(2026, 10, 30, 23, 30)) {
+  /** The field on 30 November 2026, late in the evening in Berlin. */
+  async function create(value: string | null = null, now = new Date('2026-11-30T23:30:00+01:00')) {
     TestBed.configureTestingModule({
       providers: [...provideTestApp(), { provide: CLOCK, useValue: () => now }],
     });
