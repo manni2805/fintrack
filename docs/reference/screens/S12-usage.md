@@ -31,6 +31,7 @@ Filter all recorded usages.
 ## Implementation status
 
 - Built in `features/exemption/usage-page.ts`; the list `ft-usage-list` reads its pages with `PagedListReader`, like [S04](S04-savings-goal-transactions.md) and [S08](S08-all-transactions.md).
+- The line below the title names the tax year and the holder, as on S10: with one year there is no choice that would show it.
 - Year, holder, orders and months live in the address; a change of a filter is no step of the history. The filters always show: there are at most three. The order filter shows from two orders on.
 - What the address asks for and does not exist is left out before the list is read: the API answers `404` to an order the year does not have. If an order was deleted meanwhile, the year is read again and the filter goes.
 - Another year keeps the months and drops the orders, which belong to a year.
