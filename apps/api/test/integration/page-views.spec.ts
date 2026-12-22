@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import {
   DEFAULT_PAGE_VIEWS,
   ErrorCode,
-  HOME_SECTIONS,
+  PAGE_SECTIONS,
+  type PageKey,
   type PreferencesResponse,
 } from '@fintrack/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -34,6 +35,7 @@ describe('the visible sections of the pages', () => {
     return row?.page_views;
   };
   const home = (changes: Partial<(typeof DEFAULT_PAGE_VIEWS)['home']>) => ({
+    ...DEFAULT_PAGE_VIEWS,
     home: { ...DEFAULT_PAGE_VIEWS.home, ...changes },
   });
 
@@ -67,12 +69,56 @@ describe('the visible sections of the pages', () => {
     expect((await read('admin'))[hid]).toEqual(DEFAULT_PAGE_VIEWS);
   });
 
-  it('knows every section', async () => {
+  it.each(Object.keys(PAGE_SECTIONS) as PageKey[])('knows every section of %s', async (page) => {
     const all = Object.fromEntries(
-      HOME_SECTIONS.map((section) => [section, !DEFAULT_PAGE_VIEWS.home[section]]),
+      Object.entries(DEFAULT_PAGE_VIEWS[page]).map(([section, on]) => [section, !on]),
     );
-    const response = await patch('viewer', { [hid]: { home: all } });
-    expect(response.body.pageViews[hid]).toEqual({ home: all });
+    expect(Object.keys(all)).toEqual([...PAGE_SECTIONS[page]]);
+    const response = await patch('viewer', { [hid]: { [page]: all } });
+    expect(response.body.pageViews[hid]).toEqual({ ...DEFAULT_PAGE_VIEWS, [page]: all });
+  });
+
+  describe.each([
+    ['account', 'goals', 'recentBookings'],
+    ['exemption', 'usage', 'orders'],
+  ] as const)('of the page %s', (page, first, second) => {
+    it('are merged and put back without touching the other pages', async () => {
+      await patch('viewer', { [hid]: { home: { goalsDue: false }, [page]: { [first]: false } } });
+      const merged = await patch('viewer', { [hid]: { [page]: { [second]: false } } });
+      expect(merged.body.pageViews[hid]).toEqual({
+        ...home({ goalsDue: false }),
+        [page]: { ...DEFAULT_PAGE_VIEWS[page], [first]: false, [second]: false },
+      });
+      expect(await stored('viewer')).toEqual({
+        [hid]: { home: { goalsDue: false }, [page]: { [first]: false, [second]: false } },
+      });
+
+      const reset = await patch('viewer', { [hid]: { [page]: null } });
+      expect(reset.body.pageViews[hid]).toEqual(home({ goalsDue: false }));
+      expect(await stored('viewer')).toEqual({ [hid]: { home: { goalsDue: false } } });
+    });
+
+    it('refuse a section of another page, and nothing is stored', async () => {
+      const response = await patch('viewer', {
+        [hid]: { [page]: { [first]: false, keyFigures: false } },
+      });
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        code: ErrorCode.VALIDATION_FAILED,
+        errors: { [`pageViews.${hid}.${page}.keyFigures`]: { code: 'UNKNOWN_FIELD' } },
+      });
+      expect(await stored('viewer')).toEqual({});
+    });
+
+    it('are 404 for a household the user is not in, and nothing is stored', async () => {
+      const response = await patch('stranger', {
+        [t.users.stranger.householdId]: { [page]: { [first]: false } },
+        [hid]: { [page]: { [first]: false } },
+      });
+      expect(response.status).toBe(404);
+      expect(response.body).toMatchObject({ code: ErrorCode.NOT_FOUND, params: {} });
+      expect(await stored('stranger')).toEqual({});
+    });
   });
 
   it('puts a page back to the defaults with null, and only that one', async () => {

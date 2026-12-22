@@ -247,8 +247,23 @@ export type {
   OverviewSaved,
   OverviewSavedMonth,
 } from './overview.js';
-export { DEFAULT_PAGE_VIEWS, HOME_SECTIONS, pageViews } from './page-views.js';
-export type { HomeSection, PageKey, PageViews, PageViewsUpdate } from './page-views.js';
+export {
+  ACCOUNT_SECTIONS,
+  DEFAULT_PAGE_VIEWS,
+  EXEMPTION_SECTIONS,
+  HOME_SECTIONS,
+  PAGE_SECTIONS,
+  pageViews,
+} from './page-views.js';
+export type {
+  AccountSection,
+  ExemptionSection,
+  HomeSection,
+  PageKey,
+  PageSection,
+  PageViews,
+  PageViewsUpdate,
+} from './page-views.js';
 export { MFA_CODE_INVALID } from './mfa.js';
 export type {
   MfaCodeRequest,
