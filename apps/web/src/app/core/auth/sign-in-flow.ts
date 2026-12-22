@@ -3,6 +3,13 @@ import { Router } from '@angular/router';
 import { PendingInvitation } from './pending-invitation';
 import { HOME_URL, type PendingStep, SessionService } from './session.service';
 
+/**
+ * Where a tap on a Web Push notification leads (`PUSH_CLICK_PATH`, `PUSH_TEST_CLICK_PATH`). Only for
+ * these pages the sign-in remembers where the user wanted to go; every other one ends at the start
+ * page.
+ */
+const PUSH_URLS: readonly string[] = ['/notifications', '/settings/notifications'];
+
 const STEP_URL: Record<PendingStep, string> = {
   mfaRequired: '/login/code',
   mfaEnrolmentRequired: '/login/two-factor',
@@ -16,6 +23,13 @@ export class SignInFlow {
   private readonly invitation = inject(PendingInvitation);
   /** This tab has created the first account, and nobody has seen A08 yet. In memory only. */
   private setUp = false;
+  /** The page of a notification that was tapped before the sign-in. In memory only. */
+  private wanted: string | null = null;
+
+  /** A guard sends the user to the sign-in, or to try again, instead of `url`. */
+  interrupted(url: string): void {
+    this.wanted = PUSH_URLS.includes(url) ? url : null;
+  }
 
   /** A00 has created the account: A08 comes before anything else, once the administrator is signed in. */
   setupCompleted(): void {
@@ -34,12 +48,13 @@ export class SignInFlow {
 
   /**
    * Opens the step that the second factor still needs (ADR 0024), then A08 after the setup, then the
-   * invitation that the user came from, otherwise the start page.
+   * invitation that the user came from, then the notification they tapped, otherwise the start page.
    */
   async next(): Promise<void> {
     const step = this.session.pendingStep();
-    const target = this.invitation.waits() ? '/invitation' : HOME_URL;
+    const target = this.invitation.waits() ? '/invitation' : (this.wanted ?? HOME_URL);
     const next = this.administratorIsNew ? '/setup/done' : target;
+    if (step === null) this.wanted = null;
     await this.router.navigateByUrl(step === null ? next : STEP_URL[step]);
   }
 
