@@ -53,7 +53,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
-- Invitations to FinTrack, API (ADR 0010, S33, B35): the administrator can create an invitation link without the command line, with a note to recognise it and, if wanted, for one address only, and sees the open ones.
+- Invitations to FinTrack, API (ADR 0010, S33, B35): the administrator can create an invitation link without the command line, with a note to recognise it and, if wanted, for one address only, sees the open ones and can withdraw them.
 - Sign-up settings, API (ADR 0010, S33): the administrator can change who may create an account – everybody, only with an invitation, or nobody – and whether an invitation to a household is enough. It works at once and is recorded. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` still count only at the first start.
 - Users of the instance, API (ADR 0030, S31, S32): the administrator can list every account and see one – name, e-mail address, creation, last sign-in, second factor, number of sessions and of households, and nothing about money.
 - Deactivate a user, API (ADR 0030, S32): the administrator can keep an account from being used and activate it again. Its data and memberships stay, but every session ends, no reset link works, and the sign-in says that the account is deactivated – only after the right password. If nobody else active manages a shared household, the longest-standing active member becomes a manager as well. The administrator can also sign somebody out on every device. In the CLI, `reset-link` refuses a deactivated account and `make-admin` activates it.

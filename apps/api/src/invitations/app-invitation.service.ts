@@ -161,4 +161,32 @@ export class AppInvitationService {
     )) as [unknown, number];
     return affected === 1;
   }
+
+  /**
+   * Withdraws an open invitation and records it, inside the caller's transaction. One conditional
+   * update, like `accept`: of a withdrawal and a sign-up at the same moment exactly one succeeds.
+   * Returns false if the invitation is unknown or not open any more.
+   */
+  async revoke(
+    invitationId: string,
+    by: { userId: string; ip: string },
+    manager: EntityManager,
+  ): Promise<boolean> {
+    const [, affected] = (await manager.query(
+      `UPDATE app_invitation SET revoked_at = $2
+        WHERE id = $1 AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at > $2`,
+      [invitationId, this.clock.now()],
+    )) as [unknown, number];
+    if (affected === 0) return false;
+    await this.audit.record(
+      {
+        action: 'invitation.app.revoked',
+        actorUserId: by.userId,
+        target: { type: 'app_invitation', id: invitationId },
+        meta: { ip: by.ip },
+      },
+      manager,
+    );
+    return true;
+  }
 }

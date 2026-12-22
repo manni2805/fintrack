@@ -93,7 +93,7 @@ Deactivating, activating, signing somebody out, invitations and the settings of 
 
 **Built:** the administrator changes who can create an account, without a password. The rules are in [ADR 0010](0010-instance-setup-and-registration-mode.md#addition-changing-the-settings-2026-12-22). The change locks `instance_settings` and reads the role again there, like every change of the administrator.
 
-**Built:** the administrator creates invitations to the instance and sees the open ones. At most 20 are created in 15 minutes, counted apart from the invitations to households.
+**Built:** the administrator creates invitations to the instance, sees the open ones and withdraws them. At most 20 are created in 15 minutes, counted apart from the invitations to households.
 
 ### The limit of the role
 

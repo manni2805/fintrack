@@ -1,8 +1,10 @@
-import { Body, Controller, Get, Post, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Req } from '@nestjs/common';
 import {
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -17,6 +19,7 @@ import {
   CreatedAdminInvitationDto,
 } from './admin-invitation.dto.js';
 import { AdminInvitationsService } from './admin-invitations.service.js';
+import { InvitationIdPipe } from './invitation-id.pipe.js';
 
 const unauthenticated = problemResponse('UNAUTHENTICATED');
 const changeForbidden = problemResponse(
@@ -63,5 +66,28 @@ export class AdminInvitationsController {
     @Req() request: Request,
   ): Promise<CreatedAdminInvitationDto> {
     return this.invitations.create(invitation, admin, clientAddress(request));
+  }
+
+  @Delete(':invitationId')
+  @HttpCode(204)
+  @ApiParam({ name: 'invitationId', format: 'uuid' })
+  @ApiOperation({
+    summary: 'Withdraw an open invitation',
+    description:
+      'The link stops working at once, in every registration mode. An account that was created with it stays.',
+  })
+  @ApiNoContentResponse({ description: 'Withdrawn.' })
+  @ApiResponse({ status: 401, ...unauthenticated })
+  @ApiResponse({ status: 403, ...changeForbidden })
+  @ApiResponse({
+    status: 404,
+    ...problemResponse('NOT_FOUND: unknown, or used, withdrawn or expired in the meantime.'),
+  })
+  withdraw(
+    @Param('invitationId', InvitationIdPipe) invitationId: string,
+    @SignedIn() admin: SignedInSession,
+    @Req() request: Request,
+  ): Promise<void> {
+    return this.invitations.withdraw(invitationId, admin, clientAddress(request));
   }
 }

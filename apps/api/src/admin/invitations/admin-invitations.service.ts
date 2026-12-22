@@ -7,9 +7,10 @@ import type { SignedInSession } from '../../auth/session/auth.guard.js';
 import { AppInvitationService } from '../../invitations/app-invitation.service.js';
 import { requireAdministrator } from '../users/administrator-change.js';
 import type { AdminInvitationDto, CreatedAdminInvitationDto } from './admin-invitation.dto.js';
+import { invitationNotFound } from './invitation-id.pipe.js';
 
 /**
- * The invitations to this instance (S33, B35, ADR 0010), in every registration mode. None of the
+ * The invitations to this instance (S33, B35, B36, ADR 0010), in every registration mode. None of the
  * changes needs a proof beyond the session (ADR 0030).
  */
 @Injectable()
@@ -56,5 +57,14 @@ export class AdminInvitationsService {
       );
     });
     return { id: created.id, link: created.link, expiresAt: created.expiresAt.toISOString() };
+  }
+
+  /** The link stops working at once. 404 if the invitation is not open (any more). */
+  async withdraw(invitationId: string, admin: SignedInSession, ip: string): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await requireAdministrator(admin, manager);
+      const by = { userId: admin.userId, ip };
+      if (!(await this.invitations.revoke(invitationId, by, manager))) throw invitationNotFound();
+    });
   }
 }

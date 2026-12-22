@@ -29,6 +29,7 @@ export type AuditAction =
   | 'auth.session.ended'
   | 'auth.session.endedOthers'
   | 'invitation.app.created'
+  | 'invitation.app.revoked'
   | 'household.created'
   | 'household.updated'
   | 'household.dissolved'
