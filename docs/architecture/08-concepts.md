@@ -47,7 +47,9 @@ pg-boss in PostgreSQL runs the daily savings-rate booking (06:00 Europe/Berlin, 
 
 ## Testing
 
-Test first. Unit tests for domain logic; API tests for every endpoint including error codes, unauthenticated access and **access from another household**; integration tests against a real PostgreSQL with Testcontainers (no database mocks); Playwright E2E in German and English. Vitest everywhere ([ADR 0008](../adr/0008-vitest-with-swc-for-the-api.md)).
+Test first. Unit tests for domain logic; API tests for every endpoint including error codes, unauthenticated access and **access from another household**; integration tests against a real PostgreSQL with Testcontainers (no database mocks); Vitest everywhere ([ADR 0008](../adr/0008-vitest-with-swc-for-the-api.md)).
+
+The main flows run end to end with Playwright in German and English, on a desktop and a phone, against the production images behind a TLS proxy, so that cookies, CSP, service worker and nginx are the real ones ([development](../development.md#end-to-end-tests)). A console error or CSP violation on any page fails the test ([ADR 0013](../adr/0013-csp-and-security-headers.md)), and axe checks the main pages. The API has no endpoint for tests: data comes through the public API, each test in a household of its own.
 
 ## UI and Pane
 

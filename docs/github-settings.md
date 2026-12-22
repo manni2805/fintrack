@@ -85,7 +85,9 @@ GitHub adds default parameters to the answer that the JSON file leaves out (`req
 
 Branches do **not** have to be up to date with the base branch before merging (`strict_required_status_checks_policy: false`). This saves CI runs while several pull requests are open; GitHub still reports conflicts, and every push to `develop` runs the full CI again.
 
-The job names are part of the ruleset: rename a job only together with `github-ruleset.json`, and re-apply it in the same step. New required jobs (E2E) are added here when their pull requests are merged. "Integration tests" and "Docker build" became required on 2026-12-08.
+The job names are part of the ruleset: rename a job only together with `github-ruleset.json`, and re-apply it in the same step. "Integration tests" and "Docker build" became required on 2026-12-08.
+
+**Open step for the owner:** the job `e2e` with the check "End-to-end tests" runs on pull requests and pushes, but is not required yet. Once it has been stable for a while, add `{ "context": "End-to-end tests", "integration_id": 15368 }` to `required_status_checks` in `github-ruleset.json` in a pull request, re-apply the ruleset with the `PUT` command above after that pull request is merged, and add the row to this table.
 
 ## Security
 
