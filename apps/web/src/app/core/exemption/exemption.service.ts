@@ -1,21 +1,42 @@
 import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type {
+  BankKey,
   ExemptionAllowanceInfo,
+  ExemptionBanksResponse,
+  ExemptionOrderCreateRequest,
+  ExemptionOrderInfo,
+  ExemptionOrderUpdateRequest,
+  ExemptionYearCreateRequest,
   ExemptionYearDetail,
   ExemptionYearInfo,
+  ExemptionYearUpdateRequest,
   PersonCreateRequest,
   PersonInfo,
   PersonUpdateRequest,
 } from '@fintrack/shared';
+import { ErrorCode } from '@fintrack/shared/error-code';
+import { type Observable, catchError, of, throwError } from 'rxjs';
+import { type ApiError, SessionOverError, hasErrorCode, toApiError } from '../api/api-error';
 import { SessionService } from '../auth/session.service';
 import { HouseholdList } from '../households/household-list';
 import { HouseholdsService } from '../households/households.service';
 
+/** The refusals of a new year that may be there already, e.g. after an answer that got lost. */
+const YEAR_MAY_EXIST = [ErrorCode.EXEMPTION_YEAR_EXISTS, ErrorCode.ID_CONFLICT];
+
+/** A year as the list has it: without its orders. */
+function summaryOf(year: ExemptionYearDetail): ExemptionYearInfo {
+  const summary: ExemptionYearInfo & { orders?: unknown } = { ...year };
+  delete summary.orders;
+  return summary;
+}
+
 /**
  * The tax exemption of the user's private household (S09, B32; ADR 0002, ADR 0027): its persons and
  * its exemption years with their holders. Reading never writes: a holder and a year exist only once
- * the user has made one, so a person without a year is known from the persons alone.
+ * the user has made one, so a person without a year is known from the persons alone. Every change goes
+ * through here, so the list and the opened year follow at once.
  *
  * Only the managing user has it, in the private household. The tax exemption that others share into a
  * household comes later; until then the area does not exist there.
@@ -34,6 +55,10 @@ export class ExemptionService {
   });
   /** The years that were opened, with their orders. */
   private readonly details = signal<ReadonlyMap<string, ExemptionYearDetail>>(new Map());
+  /** Why a year could not be read the last time. */
+  private readonly failures = signal<ReadonlyMap<string, ApiError>>(new Map());
+  /** Counts the changes made here, to notice a year that was read before one of them. */
+  private writes = 0;
   private readonly allowanceRows = signal<ExemptionAllowanceInfo[] | null>(null);
 
   /** Whether the active household has the area. */
@@ -48,7 +73,10 @@ export class ExemptionService {
   readonly allowances = this.allowanceRows.asReadonly();
 
   constructor() {
-    const subscription = inject(SessionService).ended.subscribe(() => this.details.set(new Map()));
+    const subscription = inject(SessionService).ended.subscribe(() => {
+      this.details.set(new Map());
+      this.failures.set(new Map());
+    });
     inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
   }
 
@@ -57,19 +85,165 @@ export class ExemptionService {
     await Promise.all([this.personRecords.load(), this.yearRecords.load()]);
   }
 
+  /** The same after a refusal or a lost answer: what the app knows may be out of date. */
+  async refresh(): Promise<void> {
+    await Promise.all([this.personRecords.reload(), this.yearRecords.reload()]);
+  }
+
   /** A year with its orders as it was read last; `null` if it was not, or in another household. */
   year(id: string): ExemptionYearDetail | null {
     const year = this.details().get(id);
     return year?.householdId === this.households.activeId() ? year : null;
   }
 
-  /** Reads a year with its orders for `year()`. */
+  /** Why the year could not be read the last time; `null` if it was. */
+  yearError(id: string): ApiError | null {
+    return this.failures().get(id) ?? null;
+  }
+
+  /** Reads a year with its orders for `year()`; a failure is in `yearError()`. */
   async loadYear(id: string): Promise<void> {
-    const year = await this.households.send(
-      this.http.get<ExemptionYearDetail>(`/api/exemption-years/${id}`),
-    );
+    if (!this.available()) return;
+    this.fail(id, null);
+    try {
+      let year: ExemptionYearDetail;
+      let writes: number;
+      do {
+        writes = this.writes;
+        year = await this.households.send(
+          this.http.get<ExemptionYearDetail>(`/api/exemption-years/${id}`),
+        );
+      } while (writes !== this.writes);
+      this.keep(year);
+    } catch (thrown) {
+      const error = toApiError(thrown);
+      if (error instanceof SessionOverError) return;
+      this.fail(id, error);
+      // Deleted meanwhile, e.g. on another device: the list no longer has it.
+      if (error.status === 404) await this.refresh();
+    }
+  }
+
+  private fail(id: string, error: ApiError | null): void {
+    this.failures.update((known) => {
+      const failures = new Map(known);
+      if (error) failures.set(id, error);
+      else failures.delete(id);
+      return failures;
+    });
+  }
+
+  /** Keeps a year as the API answered it, and brings its sums into the list. */
+  private keep(year: ExemptionYearDetail): void {
     if (year.householdId !== this.households.activeId()) return;
-    this.details.update((known) => new Map(known).set(id, year));
+    this.details.update((known) => new Map(known).set(year.id, year));
+    const summary = summaryOf(year);
+    const listed = this.years()?.find(({ id }) => id === year.id);
+    if (JSON.stringify(listed) !== JSON.stringify(summary)) this.yearRecords.put(summary);
+  }
+
+  /** The years of a person, alone or in a couple. */
+  yearsOf(personId: string): ExemptionYearInfo[] {
+    return (this.years() ?? []).filter(({ holder }) =>
+      holder.persons.some(({ id }) => id === personId),
+    );
+  }
+
+  /** The year of a person in a tax year: they have at most one. */
+  yearWith(personId: string, taxYear: number): ExemptionYearInfo | null {
+    return this.yearsOf(personId).find((year) => year.taxYear === taxYear) ?? null;
+  }
+
+  /**
+   * Starts a year of a person or a couple. The same body can be sent again after a lost answer (ADR
+   * 0017). If exactly these persons have one already, it is that one.
+   */
+  async startYear(
+    householdId: string,
+    body: ExemptionYearCreateRequest,
+  ): Promise<ExemptionYearInfo> {
+    const url = `/api/households/${householdId}/exemption-years`;
+    try {
+      return await this.change(this.http.post<ExemptionYearDetail>(url, body));
+    } catch (error) {
+      if (!YEAR_MAY_EXIST.some((code) => hasErrorCode(error, code))) throw error;
+      await this.refresh();
+      const { personIds, taxYear } = body;
+      const found = personIds.map((id) => this.yearWith(id, taxYear));
+      const [year] = found;
+      const same = found.every((one) => one?.id === year?.id);
+      if (year && same && year.holder.persons.length === personIds.length) return year;
+      throw error;
+    }
+  }
+
+  /** B15: the year goes with its orders to the holder of these persons. */
+  assess(id: string, personIds: string[]): Promise<ExemptionYearDetail> {
+    const body: ExemptionYearUpdateRequest = { personIds };
+    return this.change(this.http.patch<ExemptionYearDetail>(`/api/exemption-years/${id}`, body));
+  }
+
+  /** Copies the orders of a year into the next tax year, which must have none; answers that year. */
+  takeOver(id: string): Promise<ExemptionYearDetail> {
+    return this.change(
+      this.http.post<ExemptionYearDetail>(`/api/exemption-years/${id}/rollover`, null),
+    );
+  }
+
+  /** Deletes a year without orders; one that is gone already is no failure. */
+  removeYear(id: string): Promise<void> {
+    const request = this.http.delete<null>(`/api/exemption-years/${id}`).pipe(
+      catchError((error: unknown) => {
+        return toApiError(error).status === 404 ? of(null) : throwError(() => error);
+      }),
+    );
+    return this.yearRecords.remove(request, id);
+  }
+
+  private async change(request: Observable<ExemptionYearDetail>): Promise<ExemptionYearDetail> {
+    const year = await this.households.send(request);
+    this.writes++;
+    this.keep(year);
+    return year;
+  }
+
+  /** B12. The same body can be sent again after a lost answer (ADR 0017). */
+  addOrder(yearId: string, body: ExemptionOrderCreateRequest): Promise<ExemptionOrderInfo> {
+    const url = `/api/exemption-years/${yearId}/orders`;
+    return this.changeOrder(yearId, this.http.post<ExemptionOrderInfo>(url, body));
+  }
+
+  /** B12 in edit mode: only the fields to change. */
+  updateOrder(
+    { id, exemptionYearId }: ExemptionOrderInfo,
+    body: ExemptionOrderUpdateRequest,
+  ): Promise<ExemptionOrderInfo> {
+    const url = `/api/exemption-orders/${id}`;
+    return this.changeOrder(exemptionYearId, this.http.patch<ExemptionOrderInfo>(url, body));
+  }
+
+  /** Deletes an order for good; `409 EXEMPTION_ORDER_HAS_USAGES` while it has usages. */
+  async removeOrder({ id, exemptionYearId }: ExemptionOrderInfo): Promise<void> {
+    const url = `/api/exemption-orders/${id}`;
+    await this.changeOrder(exemptionYearId, this.http.delete<null>(url));
+  }
+
+  /** The sums of the year come from the API, so it is read after the change; that may fail alone. */
+  private async changeOrder<T>(yearId: string, request: Observable<T>): Promise<T> {
+    const answer = await this.households.send(request);
+    this.writes++;
+    await this.loadYear(yearId);
+    return answer;
+  }
+
+  /** The banks of the accounts the user can see, for B12; none if they cannot be read. */
+  async ownBanks(householdId: string): Promise<readonly BankKey[]> {
+    const url = `/api/households/${householdId}/exemption-banks`;
+    try {
+      return (await this.households.send(this.http.get<ExemptionBanksResponse>(url))).bankKeys;
+    } catch {
+      return [];
+    }
   }
 
   /** Reads the allowances, which are the same for everybody; without them only a text is shorter. */
@@ -84,13 +258,6 @@ export class ExemptionService {
     } catch {
       // Asked for again the next time.
     }
-  }
-
-  /** Whether the person has an exemption year, alone or in a couple, and so cannot be deleted. */
-  hasYears(personId: string): boolean {
-    return (this.years() ?? []).some(({ holder }) =>
-      holder.persons.some(({ id }) => id === personId),
-    );
   }
 
   /** B32. The same body can be sent again after a lost answer (ADR 0017). */

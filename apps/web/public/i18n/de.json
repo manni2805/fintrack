@@ -623,10 +623,13 @@
         "title": "„{name}“ löschen?",
         "text": "Die Person wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
         "blocked": "{name} hat Freistellungsaufträge und kann nicht gelöscht werden.",
-        "done": "„{name}“ gelöscht"
+        "done": "„{name}“ gelöscht",
+        "joint": "Damit entfällt auch die Zusammenveranlagung für {years}.",
+        "changed": "Die Freistellung von {name} hat sich inzwischen geändert. Sieh sie dir an, bevor du die Person löschst."
       },
       "name": "Name",
-      "hint": "Für ein Kind oder jemanden ohne eigenes FinTrack-Konto. Nur du siehst und führst diese Freistellung."
+      "hint": "Für ein Kind oder jemanden ohne eigenes FinTrack-Konto. Nur du siehst und führst diese Freistellung.",
+      "editNamed": "{name} bearbeiten"
     },
     "orders": "Aufträge",
     "ordersFrom": "Aufträge aus {year}",
@@ -641,6 +644,51 @@
     "mode": {
       "single": "Einzel­veranlagung",
       "joint": "Zusammen­veranlagung"
+    },
+    "usedUp": "Ausgeschöpft",
+    "orderForm": {
+      "add": "Auftrag hinzufügen",
+      "added": "Auftrag hinzugefügt",
+      "about": "Freistellung {year} · {name}",
+      "allowance": "Pauschbetrag {allowanceCents}",
+      "bankPlaceholder": "Bank wählen",
+      "bankHint": "Deine Banken zuerst, dann alle anderen. Banken mit einem Auftrag für {year} lassen sich nicht wählen.",
+      "amount": "Höhe des Auftrags",
+      "free": "Schon auf andere Banken verteilt: {distributedCents}. Noch frei: {freeCents}.",
+      "tooMuch": "Höchstens {freeCents} sind noch frei.",
+      "nothingFree": "Der Pauschbetrag ist ganz verteilt. Senke oder lösche zuerst einen anderen Auftrag.",
+      "yearGone": "Die Freistellung {year} wurde inzwischen gelöscht. Versuche es noch einmal, dann wird sie neu angelegt.",
+      "updated": "Auftrag gespeichert",
+      "gone": "Diesen Auftrag gibt es nicht mehr.",
+      "delete": {
+        "action": "Auftrag löschen",
+        "title": "Auftrag bei {bank} löschen?",
+        "text": "Der Auftrag wird endgültig gelöscht. Das lässt sich nicht rückgängig machen. Bei der Bank bleibt er gültig, bis du ihn dort änderst.",
+        "blocked": "Dieser Auftrag hat Nutzungen und kann nicht gelöscht werden.",
+        "done": "Auftrag gelöscht"
+      },
+      "edit": "Auftrag bearbeiten"
+    },
+    "takeOver": {
+      "action": "Aufträge aus {year} übernehmen",
+      "done": "Aufträge für {year} übernommen",
+      "failed": "Aufträge nicht übernommen",
+      "notEmpty": "{year} hat schon Aufträge. Hier sind sie.",
+      "gone": "Es gibt keine Aufträge aus {year} mehr.",
+      "otherHolder": "Für {year} gibt es schon eine Freistellung mit einer anderen Veranlagung. Wähle sie unter „Für“.",
+      "tooMuch": "Die Aufträge aus {from} ergeben zusammen {distributedCents}, für {year} sind aber höchstens {allowanceCents} möglich. Füge sie einzeln mit niedrigeren Beträgen hinzu."
+    },
+    "assessment": {
+      "title": "Veranlagung",
+      "single": "Einzel ({amountCents})",
+      "joint": "Zusammen ({amountCents})",
+      "partner": "Partner",
+      "partnerPlaceholder": "Person wählen",
+      "saved": "Veranlagung gespeichert",
+      "ordersStay": "Die Aufträge bleiben bei {name}.",
+      "partnerHasYear": "{name} hat für {year} schon eigene Aufträge. Lösche sie zuerst oder wähle die Zusammenveranlagung ab {next}.",
+      "tooMuch": "Die Aufträge ergeben zusammen {distributedCents}, bei Einzelveranlagung sind höchstens {allowanceCents} möglich. Senke oder lösche zuerst Aufträge um {excessCents}.",
+      "replaces": "Die Zusammenveranlagung von {names} für {year} hat keine Aufträge und wird dabei gelöscht."
     }
   },
   "settings": {

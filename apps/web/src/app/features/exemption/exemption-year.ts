@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import {
   EXEMPTION_NOTICE_PERCENT,
   type ExemptionOrderInfo,
@@ -9,6 +9,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnAmount } from '@manni2805/pane/amount';
 import { PnAvatar } from '@manni2805/pane/avatar';
 import { PnBadge } from '@manni2805/pane/badge';
+import { PnButton } from '@manni2805/pane/button';
 import { PnCard } from '@manni2805/pane/card';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
@@ -18,6 +19,7 @@ import { PnStat } from '@manni2805/pane/stat';
 import { PnStatGroup } from '@manni2805/pane/stat-group';
 import { bankInitials } from '../../building-blocks/bank-logo/bank-logo';
 import { FormatService } from '../../core/format/format.service';
+import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { accountBank } from '../accounts/account-view';
 
@@ -31,6 +33,7 @@ import { accountBank } from '../accounts/account-view';
     PnAmount,
     PnAvatar,
     PnBadge,
+    PnButton,
     PnCard,
     PnList,
     PnListRow,
@@ -79,11 +82,24 @@ import { accountBank } from '../accounts/account-view';
         </pn-stat-group>
       </section>
       <section>
-        <pn-section-header [title]="t('exemption.orders')" />
+        <pn-section-header [title]="t('exemption.orders')">
+          <button
+            pnButton
+            pnAction
+            variant="tinted"
+            size="sm"
+            type="button"
+            aria-haspopup="dialog"
+            [disabled]="!online()"
+            (click)="addOrder.emit()"
+          >
+            {{ t('exemption.orderForm.add') }}
+          </button>
+        </pn-section-header>
         <pn-list>
           @for (order of shown.orders; track order.id) {
             @let bank = bankOf(order) ?? '';
-            <pn-list-row [title]="bank">
+            <pn-list-row chevron [title]="bank" (click)="openOrder.emit(order)">
               <pn-avatar pnIcon shape="square" [initials]="initials(bank)" />
               <span pnSubtitle class="ft-exemption-order">
                 <span class="ft-exemption-used">{{
@@ -92,8 +108,8 @@ import { accountBank } from '../accounts/account-view';
                     amount: format.money(order.amountCents),
                   })
                 }}</span>
-                @if (almostUsedUp(order)) {
-                  <pn-badge tone="warning">{{ t('exemption.almostUsedUp') }}</pn-badge>
+                @if (badge(order); as key) {
+                  <pn-badge tone="warning">{{ t(key) }}</pn-badge>
                 }
               </span>
             </pn-list-row>
@@ -105,16 +121,21 @@ import { accountBank } from '../accounts/account-view';
 })
 export class ExemptionYear {
   readonly year = input.required<ExemptionYearDetail>();
+  readonly addOrder = output();
+  readonly openOrder = output<ExemptionOrderInfo>();
 
   protected readonly format = inject(FormatService);
+  protected readonly online = inject(Connectivity).online;
   protected readonly bankOf = accountBank;
   protected readonly initials = bankInitials;
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
 
   /** Compared in cents: a percentage would be rounded. */
-  protected almostUsedUp({ usedCents, amountCents }: ExemptionOrderInfo): boolean {
-    return usedCents * 100 >= amountCents * EXEMPTION_NOTICE_PERCENT;
+  protected badge({ usedCents, amountCents }: ExemptionOrderInfo): string | null {
+    if (usedCents >= amountCents) return 'exemption.usedUp';
+    const almost = usedCents * 100 >= amountCents * EXEMPTION_NOTICE_PERCENT;
+    return almost ? 'exemption.almostUsedUp' : null;
   }
 
   /** Read by the share bar, which follows a language switch by itself. */

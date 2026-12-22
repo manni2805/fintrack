@@ -622,10 +622,13 @@
         "title": "Delete “{name}”?",
         "text": "The person will be permanently deleted. This can’t be undone.",
         "blocked": "{name} has exemption orders and can’t be deleted.",
-        "done": "“{name}” deleted"
+        "done": "“{name}” deleted",
+        "joint": "The joint assessment for {years} goes as well.",
+        "changed": "The tax exemption of {name} has changed meanwhile. Check it before you delete the person."
       },
       "name": "Name",
-      "hint": "For a child or someone without their own FinTrack account. Only you see and keep their tax exemption."
+      "hint": "For a child or someone without their own FinTrack account. Only you see and keep their tax exemption.",
+      "editNamed": "Edit {name}"
     },
     "orders": "Orders",
     "ordersFrom": "Orders from {year}",
@@ -641,6 +644,51 @@
     "mode": {
       "single": "Single assessment",
       "joint": "Joint assessment"
+    },
+    "usedUp": "Used up",
+    "orderForm": {
+      "add": "Add order",
+      "added": "Order added",
+      "about": "Tax exemption {year} · {name}",
+      "allowance": "allowance {allowanceCents}",
+      "bankPlaceholder": "Choose bank",
+      "bankHint": "Your banks first, then all others. Banks with an order in {year} can’t be chosen.",
+      "amount": "Order amount",
+      "free": "Already distributed to other banks: {distributedCents}. Still free: {freeCents}.",
+      "tooMuch": "At most {freeCents} is still free.",
+      "nothingFree": "The allowance is fully distributed. Lower or delete another order first.",
+      "yearGone": "The tax exemption for {year} was deleted meanwhile. Try again to create it anew.",
+      "updated": "Order saved",
+      "gone": "This order no longer exists.",
+      "delete": {
+        "action": "Delete order",
+        "title": "Delete the order at {bank}?",
+        "text": "The order will be permanently deleted. This can’t be undone. At the bank it stays valid until you change it there.",
+        "blocked": "This order has usages and can’t be deleted.",
+        "done": "Order deleted"
+      },
+      "edit": "Edit order"
+    },
+    "takeOver": {
+      "action": "Take over orders from {year}",
+      "done": "Orders taken over into {year}",
+      "failed": "Orders not taken over",
+      "notEmpty": "{year} already has orders. Here they are.",
+      "gone": "There are no orders from {year} any more.",
+      "otherHolder": "There’s already a tax exemption for {year} with another assessment. Choose it under “For”.",
+      "tooMuch": "The orders from {from} add up to {distributedCents}, but at most {allowanceCents} is possible for {year}. Add them one by one with lower amounts."
+    },
+    "assessment": {
+      "title": "Assessment",
+      "single": "Single ({amountCents})",
+      "joint": "Joint ({amountCents})",
+      "partner": "Partner",
+      "partnerPlaceholder": "Choose person",
+      "saved": "Assessment saved",
+      "ordersStay": "The orders stay with {name}.",
+      "partnerHasYear": "{name} already has own orders for {year}. Delete them first, or choose joint assessment from {next}.",
+      "tooMuch": "The orders add up to {distributedCents}, but single assessment allows at most {allowanceCents}. Lower or delete orders by {excessCents} first.",
+      "replaces": "The joint assessment of {names} for {year} has no orders and is deleted when you save."
     }
   },
   "settings": {

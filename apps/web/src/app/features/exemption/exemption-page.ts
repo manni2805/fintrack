@@ -5,13 +5,12 @@ import {
   computed,
   effect,
   inject,
-  signal,
   untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { ExemptionYearInfo, PersonInfo } from '@fintrack/shared';
+import type { ExemptionOrderInfo, ExemptionYearInfo, PersonInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnFieldGroup } from '@manni2805/pane/field-group';
@@ -27,7 +26,6 @@ import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
-import { type ApiError, toApiError } from '../../core/api/api-error';
 import { HOME_URL } from '../../core/auth/session.service';
 import { CLOCK } from '../../core/clock';
 import { ExemptionService } from '../../core/exemption/exemption.service';
@@ -157,19 +155,25 @@ const ADD_PERSON = 'add-person';
               </pn-field-group>
             }
           </div>
-          @if (holder(); as shown) {
+          @let shown = holder();
+          @if (shown) {
             @if (!current()) {
               <ft-exemption-empty
                 [holder]="shown"
                 [taxYear]="taxYear()"
                 [before]="before()"
                 [previous]="detail()"
+                (addOrder)="openOrder(shown)"
               />
             }
           }
           @if (detail(); as year) {
-            @if (current()) {
-              <ft-exemption-year [year]="year" />
+            @if (shown && current()) {
+              <ft-exemption-year
+                [year]="year"
+                (addOrder)="openOrder(shown)"
+                (openOrder)="openOrder(shown, $event)"
+              />
             }
           } @else if (yearError(); as error) {
             <ft-load-problem [error]="error" (retry)="retry()" (back)="go(homeUrl)" />
@@ -239,11 +243,9 @@ export class ExemptionPage {
     const id = this.yearId();
     return id === null ? null : this.exemption.year(id);
   });
-  /** Why a year could not be read; only the one that is shown counts. */
-  private readonly failed = signal<{ id: string; error: ApiError } | null>(null);
   protected readonly yearError = computed(() => {
-    const failed = this.failed();
-    return failed && failed.id === this.yearId() ? failed.error : null;
+    const id = this.yearId();
+    return id === null ? null : this.exemption.yearError(id);
   });
   /** Why what the page shows may not be up to date. */
   protected readonly outdated = computed(
@@ -262,15 +264,21 @@ export class ExemptionPage {
   /** Everything that can be done with the holder; without an entry there is no menu. */
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
     const holder = this.holder();
-    const person = holder?.assessment === 'single' ? holder.persons[0] : undefined;
-    // The name of the user is that of their account.
-    if (!person || person.hasAccount) return [];
+    if (!holder) return [];
     return [
       {
-        label: this.text('exemption.person.edit'),
-        icon: 'edit',
-        onSelect: () => void this.editPerson(person),
+        label: this.text('exemption.assessment.title'),
+        icon: 'user',
+        onSelect: () => void this.openAssessment(holder),
       },
+      ...holder.persons
+        // The name of the user is that of their account.
+        .filter(({ hasAccount }) => !hasAccount)
+        .map((person) => ({
+          label: this.text('exemption.person.editNamed', { name: person.name }),
+          icon: 'edit' as const,
+          onSelect: () => void this.editPerson(person),
+        })),
     ];
   });
   private readonly holderSelect = viewChild<PnSelect>('holderSelect');
@@ -289,7 +297,7 @@ export class ExemptionPage {
     });
     effect(() => {
       const id = this.yearId();
-      if (id !== null) untracked(() => void this.readYear(id));
+      if (id !== null) untracked(() => void this.exemption.loadYear(id));
     });
   }
 
@@ -298,25 +306,9 @@ export class ExemptionPage {
     return year && year.orderCount > 0 ? year : null;
   }
 
-  private async readYear(id: string): Promise<void> {
-    if (this.failed()?.id === id) this.failed.set(null);
-    try {
-      await this.exemption.loadYear(id);
-      const listed = this.exemption.years()?.find((year) => year.id === id);
-      const read = this.exemption.year(id);
-      // Changed meanwhile, e.g. on another device: whether the year is empty depends on the list.
-      if (listed && read && listed.orderCount !== read.orderCount) await this.exemption.load();
-    } catch (thrown) {
-      const error = toApiError(thrown);
-      this.failed.set({ id, error });
-      // Deleted meanwhile, e.g. on another device: the list no longer has it.
-      if (error.status === 404) await this.exemption.load();
-    }
-  }
-
   protected async retry(): Promise<void> {
     const id = this.yearId();
-    await Promise.all([this.exemption.load(), id === null ? undefined : this.readYear(id)]);
+    await Promise.all([this.exemption.load(), id === null ? null : this.exemption.loadYear(id)]);
     // “Retry” had the focus and is gone.
     this.focus.keep();
   }
@@ -343,9 +335,24 @@ export class ExemptionPage {
 
   private async editPerson(person: PersonInfo): Promise<void> {
     if ((await this.persons.editPerson(person)) || this.destroyRef.destroyed) return;
-    // Without the person the page shows the user; the menu is gone with them.
+    // Without the person the page shows the user.
     this.show(undefined, this.taxYear());
     this.focus.keep();
+  }
+
+  /** B12, to add an order or to edit one. */
+  protected openOrder({ persons }: HolderChoice, order?: ExemptionOrderInfo): void {
+    void this.persons.openOrder({ persons, taxYear: this.taxYear(), order });
+  }
+
+  /** B15; afterwards the page shows the holder the year has moved to. */
+  private async openAssessment({ persons }: HolderChoice): Promise<void> {
+    const year = await this.persons.openAssessment({ persons, taxYear: this.taxYear() });
+    if (this.destroyRef.destroyed) return;
+    if (year) return this.show(year.holder.id, year.taxYear);
+    // A refusal may have been about orders that changed elsewhere.
+    const id = this.yearId();
+    if (id !== null) void this.exemption.loadYear(id);
   }
 
   protected showYear(year: string | undefined): void {

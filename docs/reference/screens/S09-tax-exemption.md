@@ -16,16 +16,16 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 ## Layout
 
 - Holder picker “For” (`pn-select`): in the private household the user’s own holders (single “Alex · single”, couple “Alex & Sam · joint”) and persons without a year yet; its last option “Add person …” opens [B32](B32-add-person.md) (private household only). In a shared household the holders shared into it. Hidden when there is only one option and nothing can be added. Next to it the year picker (up to three years `pn-segmented`, from four years `pn-select`, no picker for a single year): the years with data, the current year and, from 1 October (Europe/Berlin), the next year. Both in a `pn-field-group`.
-- No section for persons or shares: persons are added from “For” (B32), renamed or deleted through “…” → “Edit person”; shares through “…” → “Show in households” ([B33](B33-show-in-households.md)).
+- No section for persons or shares: persons are added from “For” (B32), renamed or deleted through “…” → “Edit {name}”; shares through “…” → “Show in households” ([B33](B33-show-in-households.md)).
 - Later ([ADR 0027](../../adr/0027-tax-exemption-screens-and-first-scope.md)): from autumn a hint card “Prepare year change 2027” with the carry-over sheet B31 (per order the bank and the amount for the next year, prefilled from the S11 recommendation).
 - Section “Distribution”: amount distributed of the holder’s allowance (from `exemption_allowance` of the year: €1,000 single / €2,000 joint from 2023), `pn-share-bar` per bank with a legend, a EUR `format` from `FormatService` and “Still free” as a `muted` part.
 - Section “Usage” with “Show all”: used, remaining, share.
-- Section “Orders” with “Add order” (`tinted sm`): per bank the logo, used of order, badge “Almost used up” (`pn-badge tone="warning"`) from 80 %.
+- Section “Orders” with “Add order” (`tinted sm`): per bank the logo, used of order, badge “Almost used up” (`pn-badge tone="warning"`) from 80 %, “Used up” at 100 %.
 - Row “Annual review 2026” (later, with S11).
 
 ## Actions
 
-- … (private household only) → Add usage (B13), Assessment (B15), Show in households (B33), Edit person (B32, only for a person without an account)
+- … (private household only) → Add usage (B13), Assessment (B15), Show in households (B33), Edit {name} (B32, one entry per person without an account)
 - For → Add person … → B32
 - Take over orders from {year} → `rollover` of the previous year, then the filled year
 - Add order → B12
@@ -47,10 +47,13 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 - Looking creates nothing. “For” is worked out from the persons and the years (`exemption-choice.ts`): the holders with years, then the persons who are in none; `holder` in the address is the id of the holder, or of a person without one. What the address asks for and does not exist falls back to the user's own holder and the current tax year in Berlin. A choice replaces the entry in the history, so Back leaves the page.
 - The year picker leaves out a year that a person has with another holder: a person has one exemption year per tax year, so “Alex · single” would show an empty 2026 although Alex and Sam have joint orders in it.
 - Only the segmented year stands in a `pn-field-group`. A `pn-select` has its own label, and Pane has no group for a single field with a label.
-- “Remaining” and “Share” are of the allowance, not of the distributed amount; the share is rounded down. “Almost used up” compares cents, and stays at 100 %.
-- “Edit person” is in “…” while a person without an account is selected alone. A partner who exists only in a couple is chosen nowhere alone, so they cannot be renamed here yet.
+- “Remaining” and “Share” are of the allowance, not of the distributed amount; the share is rounded down. The badges compare cents: “Almost used up” from 80 %, “Used up” at 100 %.
+- “…” has “Assessment” and an entry “Edit {name}” for every person of the holder without an account, so a partner who exists only in a couple can be renamed too.
+- An order opens B12 in edit mode until S10 exists.
+- The exemption year is created with the first thing the user saves: an order (B12), the take-over or the assessment (B15). After B15 the page and its address show the holder the year has moved to.
+- “Take over orders from {year}” is sent once for a double tap. After a lost answer the years are read again and tell whether it was done. If the year got orders elsewhere, the page shows them and says so; if the orders do not fit into the allowance of the new year, a message above the buttons says to add them one by one with lower amounts.
 - “No tax exemption orders yet” is for a holder without orders in any year; otherwise the title names the year.
-- Not built yet: everything that changes orders and years (“Add order” B12, “Take over orders from {year}”, “Assessment” B15), usages (“Show all” S12, S10, B13), “Show in households” (B33) and the view in a shared household. The rows of the orders lead nowhere until S10 exists, and no button stands for what is missing.
+- Not built yet: usages (“Show all” S12, S10, B13), “Show in households” (B33) and the view in a shared household. No button stands for what is missing.
 
 ## Data
 

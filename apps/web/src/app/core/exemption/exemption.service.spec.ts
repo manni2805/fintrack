@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ErrorCode } from '@fintrack/shared';
+import { ErrorCode, type ExemptionOrderInfo, type ExemptionYearInfo } from '@fintrack/shared';
 import {
   ALLOWANCES,
   ALLOWANCES_URL,
@@ -17,6 +17,7 @@ import {
 import {
   PRIVATE_ID,
   SHARED_ID,
+  answerRefresh,
   privateSummary,
   sharedSummary,
   withHouseholds,
@@ -42,6 +43,11 @@ describe('ExemptionService', () => {
   const service = () => TestBed.inject(ExemptionService);
   const switchTo = (activeHouseholdId: string) =>
     TestBed.inject(SessionService).updatePreferences({ ...me().preferences, activeHouseholdId });
+
+  const answerLists = (years: ExemptionYearInfo[]) => {
+    http().expectOne(PERSONS_URL).flush([alex, sam]);
+    http().expectOne(YEARS_URL).flush(years);
+  };
 
   /** Signs in with the persons and years of the private household loaded. */
   async function loaded(user = me()): Promise<ExemptionService> {
@@ -98,8 +104,32 @@ describe('ExemptionService', () => {
       await reading;
       const again = exemption.loadYear(YEAR.id);
       failWith(yearUrl(YEAR.id), 500, ErrorCode.INTERNAL_ERROR);
-      await expect(again).rejects.toMatchObject({ status: 500 });
+      await again;
+      expect(exemption.yearError(YEAR.id)?.status).toBe(500);
       expect(exemption.year(YEAR.id)).toEqual(YEAR);
+      const retry = exemption.loadYear(YEAR.id);
+      expect(exemption.yearError(YEAR.id)).toBeNull();
+      http().expectOne(yearUrl(YEAR.id)).flush(YEAR);
+      await retry;
+    });
+
+    it('brings its sums into the list when they have changed', async () => {
+      const exemption = await loaded();
+      const changed = withOrders(yearInfo(2026), [orderInfo({ amountCents: 70_000 })]);
+      const reading = exemption.loadYear(YEAR.id);
+      http().expectOne(yearUrl(YEAR.id)).flush(changed);
+      await reading;
+      expect(exemption.years()).toEqual([summaryOf(changed)]);
+    });
+
+    it('reads the lists again when it was deleted meanwhile (404)', async () => {
+      const exemption = await loaded();
+      const reading = exemption.loadYear(YEAR.id);
+      failWith(yearUrl(YEAR.id), 404, ErrorCode.NOT_FOUND);
+      await answerRefresh(me(), [privateSummary()]);
+      answerLists([]);
+      await reading;
+      expect(exemption.years()).toEqual([]);
     });
 
     it('is not shown in another household, also when the answer comes after the switch', async () => {
@@ -128,6 +158,199 @@ describe('ExemptionService', () => {
       expect(exemption.years()).toBeNull();
       expect(exemption.persons()).toBeNull();
     });
+  });
+
+  describe('writing years', () => {
+    const id = '0193c000-0000-7000-8000-0000000000f1';
+    const body = { id, taxYear: 2026, personIds: [alex.id] };
+    const POST = { method: 'POST', url: YEARS_URL };
+    const lastYear = withOrders(yearInfo(2025), [orderInfo()]);
+
+    /** Signs in with these years. */
+    async function withYears(...years: ExemptionYearInfo[]) {
+      await startSession({}, me());
+      const loading = service().load();
+      answerLists(years);
+      await loading;
+      return service();
+    }
+
+    it('starts a year and shows it at once', async () => {
+      const exemption = await withYears();
+      const starting = exemption.startYear(PRIVATE_ID, body);
+      await answerCsrf();
+      const request = http().expectOne(POST);
+      expect(request.request.body).toEqual(body);
+      const started = withOrders(yearInfo(2026), []);
+      request.flush(started);
+      expect(await starting).toMatchObject({ id: started.id });
+      expect(exemption.year(started.id)).toEqual(started);
+      expect(exemption.years()).toEqual([summaryOf(started)]);
+    });
+
+    it.each([ErrorCode.EXEMPTION_YEAR_EXISTS, ErrorCode.ID_CONFLICT])(
+      'takes the year of these persons that is there already (%s)',
+      async (code) => {
+        const exemption = await withYears();
+        const starting = exemption.startYear(PRIVATE_ID, body);
+        await answerCsrf();
+        failWith(POST, 409, code);
+        await settle();
+        answerLists([yearInfo(2026)]);
+        expect(await starting).toEqual(yearInfo(2026));
+      },
+    );
+
+    it('does not take a year that a person has with somebody else', async () => {
+      const exemption = await withYears();
+      const starting = exemption.startYear(PRIVATE_ID, body);
+      const refused = expect(starting).rejects.toMatchObject({ code: 'EXEMPTION_YEAR_EXISTS' });
+      await answerCsrf();
+      failWith(POST, 409, ErrorCode.EXEMPTION_YEAR_EXISTS);
+      await settle();
+      answerLists([yearInfo(2026, [alex, sam])]);
+      await refused;
+      expect(exemption.yearWith(alex.id, 2026)?.holder.assessment).toBe('joint');
+    });
+
+    it('changes whose year it is', async () => {
+      const exemption = await loaded();
+      const assessing = exemption.assess(YEAR.id, [alex.id, sam.id]);
+      await answerCsrf();
+      const request = http().expectOne({ method: 'PATCH', url: yearUrl(YEAR.id) });
+      expect(request.request.body).toEqual({ personIds: [alex.id, sam.id] });
+      const joint = { ...withOrders(yearInfo(2026, [alex, sam]), YEAR.orders), id: YEAR.id };
+      request.flush(joint);
+      await assessing;
+      expect(exemption.year(YEAR.id)).toEqual(joint);
+      expect(exemption.years()).toEqual([summaryOf(joint)]);
+    });
+
+    it('takes the orders over into the next year, without a body', async () => {
+      const exemption = await withYears(summaryOf(lastYear));
+      const taking = exemption.takeOver(lastYear.id);
+      await answerCsrf();
+      const request = http().expectOne({
+        method: 'POST',
+        url: `${yearUrl(lastYear.id)}/rollover`,
+      });
+      expect(request.request.body).toBeNull();
+      request.flush(YEAR);
+      await taking;
+      expect(exemption.year(YEAR.id)).toEqual(YEAR);
+      expect(exemption.years()).toEqual([summaryOf(lastYear), summaryOf(YEAR)]);
+    });
+
+    it.each([204, 404])('deletes a year, also one that is gone already (%i)', async (status) => {
+      const exemption = await withYears(yearInfo(2026));
+      const deleting = exemption.removeYear(YEAR.id);
+      await answerCsrf();
+      const url = { method: 'DELETE', url: yearUrl(YEAR.id) };
+      if (status === 404) failWith(url, 404, ErrorCode.NOT_FOUND);
+      else http().expectOne(url).flush(null, { status, statusText: 'No Content' });
+      await deleting;
+      expect(exemption.years()).toEqual([]);
+    });
+
+    it('does not keep a year that was read before a change', async () => {
+      const exemption = await loaded();
+      const reading = exemption.loadYear(YEAR.id);
+      const early = http().expectOne(yearUrl(YEAR.id));
+      const assessing = exemption.assess(YEAR.id, [alex.id, sam.id]);
+      await answerCsrf();
+      const joint = { ...withOrders(yearInfo(2026, [alex, sam]), YEAR.orders), id: YEAR.id };
+      http()
+        .expectOne({ method: 'PATCH', url: yearUrl(YEAR.id) })
+        .flush(joint);
+      await assessing;
+      early.flush(YEAR);
+      await settle();
+      http().expectOne(yearUrl(YEAR.id)).flush(joint);
+      await reading;
+      expect(exemption.year(YEAR.id)).toEqual(joint);
+    });
+  });
+
+  describe('writing orders', () => {
+    const [ing] = YEAR.orders as [ExemptionOrderInfo];
+    const added = orderInfo({ bankKey: 'dkb', amountCents: 10_000 });
+    const one = (id: string) => `/api/exemption-orders/${id}`;
+    /** The API answers the order; the year with its new sums is read after it. */
+    const answerYear = async (orders: ExemptionOrderInfo[]) => {
+      await settle();
+      http()
+        .expectOne(yearUrl(YEAR.id))
+        .flush(withOrders(yearInfo(2026), orders));
+    };
+    const expectOrders = (exemption: ExemptionService, orders: ExemptionOrderInfo[]) => {
+      const year = withOrders(yearInfo(2026), orders);
+      expect(exemption.year(YEAR.id)).toEqual(year);
+      expect(exemption.years()).toEqual([summaryOf(year)]);
+    };
+
+    it('adds one', async () => {
+      const exemption = await loaded();
+      const body = { id: added.id, bankKey: 'dkb' as const, bankName: null, amountCents: 10_000 };
+      const adding = exemption.addOrder(YEAR.id, body);
+      await answerCsrf();
+      const request = http().expectOne({ method: 'POST', url: `${yearUrl(YEAR.id)}/orders` });
+      expect(request.request.body).toEqual(body);
+      request.flush(added);
+      await answerYear([ing, added]);
+      expect(await adding).toEqual(added);
+      expectOrders(exemption, [ing, added]);
+    });
+
+    it('changes one', async () => {
+      const exemption = await loaded();
+      const changing = exemption.updateOrder(ing, { amountCents: 60_000 });
+      await answerCsrf();
+      const request = http().expectOne({ method: 'PATCH', url: one(ing.id) });
+      expect(request.request.body).toEqual({ amountCents: 60_000 });
+      const changed = { ...ing, amountCents: 60_000 };
+      request.flush(changed);
+      await answerYear([changed]);
+      await changing;
+      expectOrders(exemption, [changed]);
+    });
+
+    it('deletes one', async () => {
+      const exemption = await loaded();
+      const deleting = exemption.removeOrder(ing);
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'DELETE', url: one(ing.id) })
+        .flush(null);
+      await answerYear([]);
+      await deleting;
+      expectOrders(exemption, []);
+    });
+
+    it('is done also when the year cannot be read after it, which is kept as an error', async () => {
+      const exemption = await loaded();
+      const deleting = exemption.removeOrder(ing);
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'DELETE', url: one(ing.id) })
+        .flush(null);
+      await settle();
+      failWith(yearUrl(YEAR.id), 500, ErrorCode.INTERNAL_ERROR);
+      await deleting;
+      expect(exemption.yearError(YEAR.id)?.status).toBe(500);
+    });
+  });
+
+  it('knows the banks of the user, or none when they cannot be read', async () => {
+    const exemption = await loaded();
+    const url = `/api/households/${PRIVATE_ID}/exemption-banks`;
+    const reading = exemption.ownBanks(PRIVATE_ID);
+    http()
+      .expectOne(url)
+      .flush({ bankKeys: ['ing'] });
+    expect(await reading).toEqual(['ing']);
+    const failing = exemption.ownBanks(PRIVATE_ID);
+    failWith(url, 500, ErrorCode.INTERNAL_ERROR);
+    expect(await failing).toEqual([]);
   });
 
   it('reads the allowances once and works without them', async () => {
@@ -178,7 +401,7 @@ describe('ExemptionService', () => {
       expect(exemption.persons()).toEqual([alex]);
     });
 
-    it('knows who has a year, alone or in a couple', async () => {
+    it('knows the years of everybody, alone or in a couple', async () => {
       await startSession({}, me());
       const loading = service().load();
       http().expectOne(PERSONS_URL).flush([alex, sam, mia]);
@@ -186,7 +409,8 @@ describe('ExemptionService', () => {
         .expectOne(YEARS_URL)
         .flush([yearInfo(2025, [alex, sam])]);
       await loading;
-      expect([alex, sam, mia].map(({ id }) => service().hasYears(id))).toEqual([true, true, false]);
+      const years = [alex, sam, mia].map(({ id }) => service().yearsOf(id).length);
+      expect(years).toEqual([1, 1, 0]);
     });
   });
 });

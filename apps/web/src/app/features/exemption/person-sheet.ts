@@ -31,6 +31,9 @@ export type PersonSheetData = { householdId: string } | { person: PersonInfo };
 /** The person as saved; `gone` when they, or the household, no longer exist (404). */
 export type PersonSheetResult = PersonInfo | 'deleted' | 'gone';
 
+/** The person has got a year, or a year of theirs an order, e.g. on another device. */
+const GOT_A_YEAR = [ErrorCode.PERSON_HAS_HOLDERS, ErrorCode.EXEMPTION_YEAR_HAS_ORDERS];
+
 let nextId = 0;
 
 /**
@@ -38,8 +41,8 @@ let nextId = 0;
  *
  * The id is made here when the sheet opens, so sending the form again after a lost answer does not
  * create a second person (ADR 0017); after the server has refused the time in it, the next try takes a
- * new one. In edit mode it renames the person or, after a question, deletes them for good; a person
- * with a year, alone or in a couple, cannot be deleted.
+ * new one. In edit mode it renames the person or, after a question, deletes them for good, together
+ * with their years without orders; a person with orders, alone or in a couple, cannot be deleted.
  */
 @Component({
   selector: 'ft-person-sheet',
@@ -89,12 +92,12 @@ let nextId = 0;
             aria-haspopup="dialog"
             [loading]="showDeleting()"
             [disabled]="busy() || !online() || !deletable()"
-            [attr.aria-describedby]="hasYears() ? blockedId : online() ? null : offlineId"
+            [attr.aria-describedby]="hasOrders() ? blockedId : online() ? null : offlineId"
             (click)="remove(edited)"
           >
             {{ t('exemption.person.delete.action') }}
           </button>
-          @if (hasYears()) {
+          @if (hasOrders()) {
             <p class="t-footnote ft-muted ft-sheet-reason ft-long-name" [id]="blockedId">
               {{ t('exemption.person.delete.blocked', { name: edited.name }) }}
             </p>
@@ -127,11 +130,14 @@ export class PersonSheet {
   protected readonly changed = computed(
     () => this.tried() || this.name().trim() !== this.person?.name,
   );
-  protected readonly hasYears = computed(
-    () => this.person !== null && this.exemption.hasYears(this.person.id),
+  private readonly years = computed(() =>
+    this.person === null ? [] : this.exemption.yearsOf(this.person.id),
+  );
+  protected readonly hasOrders = computed(() =>
+    this.years().some(({ orderCount }) => orderCount > 0),
   );
   protected readonly deletable = computed(
-    () => this.exemption.years() !== null && !this.hasYears(),
+    () => this.exemption.years() !== null && !this.hasOrders(),
   );
   protected readonly error = signal<Message | undefined>(undefined);
   protected readonly formError = signal<Message | null>(null);
@@ -182,10 +188,14 @@ export class PersonSheet {
 
   /** Asks, then deletes the person for good; a name that was changed in the form is dropped. */
   protected async remove({ id, name }: PersonInfo): Promise<void> {
-    const t = (key: string) => this.transloco.translate<string>(key, { name });
+    const years = this.years();
+    const joint = years.filter(({ holder }) => holder.assessment === 'joint');
+    const params = { name, years: joint.map(({ taxYear }) => taxYear).join(', ') };
+    const t = (key: string) => this.transloco.translate<string>(key, params);
+    const text = t('exemption.person.delete.text');
     const confirmed = await this.dialog.confirm({
       title: t('exemption.person.delete.title'),
-      text: t('exemption.person.delete.text'),
+      text: joint.length > 0 ? `${t('exemption.person.delete.joint')} ${text}` : text,
       confirmLabel: t('exemption.person.delete.action'),
       cancelLabel: t('common.cancel'),
       kind: 'destructive',
@@ -194,16 +204,19 @@ export class PersonSheet {
     this.formError.set(null);
     this.sending.set('delete');
     try {
+      for (const year of years) await this.exemption.removeYear(year.id);
       await this.exemption.deletePerson(id);
       this.ref.close('deleted');
     } catch (error) {
       if (isGone(error)) return this.ref.close('gone');
-      this.formError.set(sheetError(error));
-      const used = hasErrorCode(error, ErrorCode.PERSON_HAS_HOLDERS);
-      // With the years the button is disabled and says why, so the focus goes to the name.
-      if (used) await this.exemption.load();
+      const changed = GOT_A_YEAR.some((code) => hasErrorCode(error, code));
+      if (changed) await this.exemption.refresh();
+      this.formError.set(
+        changed ? { key: 'exemption.person.delete.changed', params: { name } } : sheetError(error),
+      );
+      // With orders the button is disabled and says why, so the focus goes to the name.
       const field = this.nameField().nativeElement.querySelector('input') ?? undefined;
-      this.focusError(used ? field : this.deleteButton()?.nativeElement);
+      this.focusError(this.deletable() ? this.deleteButton()?.nativeElement : field);
     } finally {
       this.sending.set(null);
     }

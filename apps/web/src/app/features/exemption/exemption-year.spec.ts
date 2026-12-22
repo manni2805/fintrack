@@ -2,7 +2,7 @@ import { Component, provideZonelessChangeDetection, signal } from '@angular/core
 import { TestBed } from '@angular/core/testing';
 import type { ExemptionYearDetail } from '@fintrack/shared';
 import { orderInfo, withOrders, yearInfo } from '../../../testing/exemption';
-import { provideTestApp, textOf } from '../../../testing/test-app';
+import { click, provideTestApp, textOf } from '../../../testing/test-app';
 import { LanguageService } from '../../i18n/language.service';
 import { ExemptionYear } from './exemption-year';
 
@@ -11,15 +11,24 @@ const YEAR = withOrders(yearInfo(2026), [
   orderInfo({ bankKey: 'trade-republic', amountCents: 30_000, usedCents: 12_995 }),
 ]);
 
+/** What the page is asked to do. */
+const done: unknown[] = [];
+
 @Component({
   imports: [ExemptionYear],
-  template: `<ft-exemption-year [year]="year()" />`,
+  template: `<ft-exemption-year
+    [year]="year()"
+    (openOrder)="done.push($event)"
+    (addOrder)="done.push('add')"
+  />`,
 })
 class Host {
+  readonly done = done;
   readonly year = signal<ExemptionYearDetail>(YEAR);
 }
 
 describe('ft-exemption-year', () => {
+  beforeEach(() => done.splice(0));
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection(), ...provideTestApp()],
@@ -110,19 +119,27 @@ describe('ft-exemption-year', () => {
         initials: textOf(row.querySelector('pn-avatar')),
       }));
 
-    it('lists the banks with what is used, and leads nowhere yet', async () => {
+    it('lists the banks with what is used', async () => {
       const root = await show(YEAR);
       expect(rows(root)).toEqual([
         { bank: 'ING', used: '€411.85 of €500.00', badge: 'Almost used up', initials: 'I' },
         { bank: 'Trade Republic', used: '€129.95 of €300.00', badge: '', initials: 'TR' },
       ]);
-      expect(section(root, 'Orders').querySelector('button, a')).toBeNull();
+    });
+
+    it('opens an order, and adds one', async () => {
+      const root = await show(YEAR);
+      section(root, 'Orders').querySelector<HTMLElement>('pn-list-row button')?.click();
+      expect(done).toEqual([YEAR.orders[0]]);
+      click(root, 'Add order');
+      expect(done.at(-1)).toBe('add');
     });
 
     it.each([
       [39_999, ''],
       [40_000, 'Almost used up'],
-      [50_000, 'Almost used up'],
+      [49_999, 'Almost used up'],
+      [50_000, 'Used up'],
     ])('marks an order of 50000 cents with %i used: %j', async (usedCents, badge) => {
       const root = await show(withOrders(yearInfo(2026), [orderInfo({ usedCents })]));
       expect(rows(root)[0]?.badge).toBe(badge);
