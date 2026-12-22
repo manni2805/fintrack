@@ -4,6 +4,13 @@
 /* Styles of FinTrack components live here, not in component `styles` / `styleUrl`: Angular would
    inject those as <style> elements, which the CSP (style-src 'self', ADR 0021) blocks. */
 
+/* The app covers the whole screen (viewport-fit=cover in index.html). On a phone held sideways the
+   page keeps clear of the notch; top and bottom are up to the bars, sheets and toasts. */
+body {
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
 /* Goal card (building-blocks/goal/goal-card): a pn-card that opens the goal. The name is the only
    button; its ::after covers the card, so the whole card is the click area. */
 .ft-goal-card {
@@ -420,8 +427,14 @@
   display: block;
 }
 
-/* S04: the savings goal the entries belong to. */
-.ft-goal-name {
+/* B27: the large logo stands alone above the form. */
+.ft-bank-sheet-logo {
+  align-self: center;
+}
+
+/* S04: the savings goal the entries belong to. S17: the household the logos belong to. */
+.ft-goal-name,
+.ft-banks-about {
   margin: 0;
 }
 
@@ -433,6 +446,21 @@
 }
 .ft-booking-list-head > p {
   margin: 0;
+}
+
+/* S01: the name of a chart, and its room, which is there before the code of the chart. */
+.ft-chart-title {
+  margin: 0 0 var(--space-2);
+}
+
+.ft-chart-room > p {
+  margin: 0;
+}
+
+/* B23: the name of a section wraps next to its switch instead of being cut on a small phone. */
+.ft-view-section {
+  display: block;
+  white-space: normal;
 }
 
 /* Text for screen readers only. */
@@ -543,6 +571,22 @@ h1[tabindex='-1']:focus-visible {
 .ft-bar-large > .pn-nav::after,
 .ft-bar-flat > .pn-nav::after {
   display: none;
+}
+
+/* The benefits and the steps of B28. */
+.ft-install-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-6);
+}
+
+/* The message about a new version stands between the header and the content of a page. */
+.ft-update-banner {
+  display: block;
+  max-width: var(--size-content-max);
+  margin-bottom: var(--space-6);
 }
 
 /* The auth pages have their own column with space-4 at the sides. */
@@ -842,4 +886,73 @@ h1[tabindex='-1']:focus-visible {
 .ft-notification-bell,
 .ft-export-button {
   display: contents;
+}
+
+/* Five tabs in German need 331 px with Pane's side padding, so “Mehr” would stand outside the bar on
+   a small phone (reported as a Pane candidate). */
+@media (max-width: 379.98px) {
+  .pn-shell-tabs .pn-tab {
+    padding-inline: 3px;
+  }
+}
+
+/* S09: the sections of a year stand in the page with its gap, not in a box of their own; so does the
+   note of B15, which is mostly empty. */
+ft-exemption-year,
+ft-exemption-empty,
+ft-shared-where {
+  display: contents;
+}
+
+/* S09: the badge of an order beside what is used, below it where both do not fit. */
+.ft-exemption-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+/* S09: the allowance and the assessment, then whose it is: on a line of its own below 600 px. */
+.ft-exemption-sub {
+  margin: 0;
+}
+
+.ft-exemption-names {
+  display: block;
+}
+
+@media (min-width: 600px) {
+  .ft-exemption-names {
+    display: inline;
+  }
+
+  .ft-exemption-names::before {
+    content: ' · ';
+    white-space: pre;
+  }
+}
+
+/* S09: “For” and the year side by side where both fit. */
+.ft-exemption-pickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* S09: what is distributed, above the share bar of the banks. */
+.ft-exemption-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ft-exemption-card p {
+  margin: 0;
+}
+
+/* Why an action of a sheet is not possible, below its button. */
+.ft-sheet-reason {
+  margin: 0;
+  text-align: center;
 }

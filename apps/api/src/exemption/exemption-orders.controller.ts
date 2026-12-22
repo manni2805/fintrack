@@ -22,7 +22,7 @@ import { ExemptionOrdersService } from './exemption-orders.service.js';
 import { ExemptionUsagesService } from './exemption-usages.service.js';
 
 const orderNotFound = problemResponse(
-  'NOT_FOUND: no such exemption order, or one of another household (never 403).',
+  'NOT_FOUND: no such exemption order, or one the user cannot read (never 403); a change by anyone but the managing user.',
 );
 
 /** One exemption order (S09, B12). The short path finds the household from the order (ADR 0011). */

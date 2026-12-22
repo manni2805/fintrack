@@ -144,3 +144,25 @@ jobs:
         run: docker build --file apps/web/Dockerfile --tag fintrack-web:ci .
       - name: Client address forwarded by the web container
         run: node tools/check-web-proxy.mjs fintrack-web:ci
+
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Builds the production images, installs the browser that belongs to the pinned
+      # @playwright/test, starts the stack and removes it again.
+      - name: Playwright against the production images
+        run: pnpm test:e2e
+      # Text without secrets and screenshots; tools/e2e.mjs deletes everything else.
+      - name: Keep the screenshots and logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: e2e/test-results/
+          retention-days: 7

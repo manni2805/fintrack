@@ -20,10 +20,10 @@ Target OWASP ASVS 5.0 Level 2.
 
 - Authentication, sessions, CSRF, one-time tokens, rate limits: [ADR 0012](../adr/0012-passwords-and-sessions.md). Every route needs a signed-in session unless it is marked public (health, config, setup, CSRF token, sign-in, second factor of a pending sign-in, sign-up, invitation preview, password reset); the order of the checks is global rate limit, session (`401`), origin and CSRF token (`403`). Per-route and per-account limits count in PostgreSQL; the global limit counts in memory ([ADR 0020](../adr/0020-client-address-and-rate-limits.md)).
 - Second factor ([ADR 0024](../adr/0024-mfa-for-local-sign-in.md)): TOTP and single-use recovery codes for the sign-in with a password, mandatory with `AUTH_LOCAL_MFA=required`. It fails closed: between password and code there is only a pending sign-in, which no other endpoint takes for a user. One service completes every sign-in, so OIDC can join there later. Authenticator secrets are encrypted with a key derived from the pepper.
-- Authorisation and household isolation: [ADR 0011](../adr/0011-household-permissions-and-isolation.md), enforced by two global guards that fail closed – one for paths with `:hid`, one for the short paths of single records – and by a test that walks all routes. One documented exception: tax exemption data shared into another household through `exemption_share`, read-only there.
+- Authorisation and household isolation: [ADR 0011](../adr/0011-household-permissions-and-isolation.md), enforced by two global guards that fail closed – one for paths with `:hid`, one for the short paths of single records – and by a test that walks all routes. One documented exception: tax exemption data shared into another household through `exemption_share`, read-only there; every read checks membership, share and switch again in one snapshot, and a test lists every route of the tax exemption.
 - Browser hardening: [ADR 0013](../adr/0013-csp-and-security-headers.md). Styles come only from files (`style-src 'self'`): FinTrack components keep their styles in global stylesheets, because runtime-injected styles would need a nonce that conflicts with the service worker (spike and result: [ADR 0021](../adr/0021-styles-without-nonce.md)).
 - Client IP for rate limits and audit: the API trusts one hop, `web`; `web` derives the address with nginx `real_ip` from `TRUSTED_PROXIES` ([ADR 0012](../adr/0012-passwords-and-sessions.md), [ADR 0020](../adr/0020-client-address-and-rate-limits.md), [§7](07-deployment.md)).
-- Input: DTO whitelist validation ([ADR 0017](../adr/0017-api-conventions.md)); uploads (profile photo, bank logo) limited in size, checked by magic bytes, re-encoded to PNG/WebP, no SVG.
+- Input: DTO whitelist validation ([ADR 0017](../adr/0017-api-conventions.md)); uploads (bank logo; later the profile photo) are limited in size while reading and in pixels before decoding, recognised by their content, drawn anew without metadata, one at a time, and never kept as they came; no SVG and no animation ([ADR 0029](../adr/0029-uploaded-images.md)).
 - Output: problem+json without internals; CSV formula-injection protection; exports `no-store`.
 - Secrets only from environment variables or files (`*_FILE`), never in the repository or the database.
 - One-time links (app invitations, password reset): 256-bit tokens, only SHA-256 stored, carried in the URL fragment, built from `APP_URL`, single use by a conditional update in the transaction that uses them; reset links are mailed when SMTP is configured, otherwise created by the CLI in the `api` container until admin screens exist; household invitation links are returned once or, for e-mail invitations, only mailed ([ADR 0001](../adr/0001-optional-smtp-mail.md), [ADR 0012](../adr/0012-passwords-and-sessions.md)).
@@ -35,11 +35,31 @@ Structured JSON logs with a request id. No personal data, amounts, notes, tokens
 
 ## Offline
 
-Read-only, cache per user, at most 30 days, cleared on sign-out, session expiry and user change; no write queue; export online-only ([ADR 0014](../adr/0014-offline-read-only.md)).
+Read-only, cache per user, at most 30 days, cleared on sign-out, session expiry and user change; no write queue; export online-only ([ADR 0014](../adr/0014-offline-read-only.md)). The app keeps the answers itself, in IndexedDB; the service worker only has the files of the app ([ADR 0028](../adr/0028-offline-cache-in-the-app.md)).
+
+For a new feature this means:
+
+- Every new `GET` needs a decision: on the allowlist in `core/offline/offline-endpoints.ts`, or with a reason in its spec, which fails otherwise.
+- `Connectivity.online()` is false without a network **and** while FinTrack does not answer; it is all a page needs to disable a write. The page shows `ft-offline-banner`, which takes the time from `DataAge`.
+- A page or service that reads calls `readAgain()`, so that it reads again when FinTrack is back.
+- A read that a decision depends on carries `NO_COPY`.
+- Pictures are not kept. An own bank logo gives way to the initials while FinTrack cannot be reached; `BanksService` then has no address for it.
+
+## App files and new versions
+
+The service worker (`ngsw-config.json`) has the files of the app, including the manifest and the icons, as one version: a page never mixes two of them. nginx lets a browser keep only files with a hash in their name; everything else (`index.html`, `ngsw.json`, `ngsw-worker.js`, the manifest, the icons) carries `no-cache`, so a browser asks each time whether it changed. `tools/check-web-proxy.mjs` checks that against the built image.
+
+`AppUpdate` (`core/update/`) listens to the service worker from the start of the app and asks it for a new version when the app comes back to the foreground, at most once per hour. `ft-page-header` shows the message on every page of the signed-in frame ([states](../reference/screens/states.md#new-version)). A page with input outside a sheet sets `unsaved` on its header, and the message waits. Nothing but its button reloads the page.
+
+`InstallPrompt` (`core/install/`) keeps the browser's offer to install FinTrack from the start of the app, because it may come before the sign-in and is not repeated. `Install` says whether and how this browser can install it, and the shell offers it once with [B28](../reference/screens/B28-install-app.md).
 
 ## Error handling
 
 The API answers `application/problem+json` with a code from `@fintrack/shared` and parameters; the client shows field errors at the field, "Not saved" banners in sheets and toasts for actions outside sheets ([states](../reference/screens/states.md)). A 401 during input opens the re-login dialog (E5).
+
+## Schema and version
+
+The database schema and the code must fit exactly. The API and the admin commands compare the applied migrations with their own list before they do anything else, and refuse a database with pending or unknown migrations; the migration command refuses unknown ones ([ADR 0022](../adr/0022-container-images-and-migrations.md)).
 
 ## Jobs
 
@@ -47,7 +67,9 @@ pg-boss in PostgreSQL runs the daily savings-rate booking (06:00 Europe/Berlin, 
 
 ## Testing
 
-Test first. Unit tests for domain logic; API tests for every endpoint including error codes, unauthenticated access and **access from another household**; integration tests against a real PostgreSQL with Testcontainers (no database mocks); Playwright E2E in German and English. Vitest everywhere ([ADR 0008](../adr/0008-vitest-with-swc-for-the-api.md)).
+Test first. Unit tests for domain logic; API tests for every endpoint including error codes, unauthenticated access and **access from another household**; integration tests against a real PostgreSQL with Testcontainers (no database mocks); Vitest everywhere ([ADR 0008](../adr/0008-vitest-with-swc-for-the-api.md)).
+
+The main flows run end to end with Playwright in German and English, on a desktop and a phone, against the production images behind a TLS proxy, so that cookies, CSP, service worker and nginx are the real ones ([development](../development.md#end-to-end-tests)). A console error or CSP violation on any page fails the test ([ADR 0013](../adr/0013-csp-and-security-headers.md)), and axe checks the main pages. The API has no endpoint for tests: data comes through the public API, each test in a household of its own.
 
 ## UI and Pane
 

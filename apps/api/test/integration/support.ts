@@ -164,14 +164,17 @@ export async function captureLogs(action: () => Promise<void>): Promise<string> 
 }
 
 /**
- * E-mail addresses with a control character in the quoted part, which `isEmail()` of validator.js
- * accepts.
+ * E-mail addresses that `isEmail()` of validator.js accepts, but with a blank, a control or an
+ * invisible character: a mail could go to another address.
  */
-export const CONTROL_CHARACTER_EMAILS = [
+export const BLANK_OR_INVISIBLE_EMAILS = [
   '"a\r\nBcc: evil"@example.org',
   '"a\nb"@example.org',
   '"a\tb"@example.org',
   '"a\u007Fb"@example.org',
+  '"a b"@example.org',
+  'vic\u2003tim@example.org',
+  'erika@exam\u200Bple.org',
 ];
 
 /** The app's origin in testConfig and the headers of a same-origin request from the web app. */

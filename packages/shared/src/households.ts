@@ -100,6 +100,11 @@ export interface HouseholdInvitationPage {
   total: number;
   page: number;
   pageSize: number;
+  /**
+   * Whether somebody without an account may create one with an invitation into a household
+   * (ADR 0010), as in the preview (A05). If not, whoever runs FinTrack has to invite them first.
+   */
+  signupAllowed: boolean;
 }
 
 /** Body of `POST /api/households/:hid/invitations` (B20). */

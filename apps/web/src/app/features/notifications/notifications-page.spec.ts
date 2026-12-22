@@ -255,6 +255,8 @@ describe('S18 notifications', () => {
 
   it('leads Back to the page that opened it', async () => {
     const { root, refresh } = await openSignedIn('/settings', null, me({}, 'en'));
+    // The bell of that page reads them first.
+    http().expectOne(LIST).flush(notificationList([]));
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/notifications', { state: { from: '/settings' } });
     await refresh();

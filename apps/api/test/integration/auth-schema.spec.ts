@@ -63,7 +63,7 @@ describe('authentication schema', () => {
     return id;
   };
 
-  it('creates the tables of the authentication and household slices, of the accounts, the savings goals, their bookings, savings rates, notifications and the tax exemption with its usages, and nothing for later slices', async () => {
+  it('creates the tables of the authentication and household slices, of the accounts, the savings goals, their bookings, savings rates, notifications and the tax exemption with its usages and shares and the bank logos, and nothing for later slices', async () => {
     const rows: { table_name: string }[] = await dataSource.query(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`,
     );
@@ -72,10 +72,12 @@ describe('authentication schema', () => {
       'app_invitation',
       'app_user',
       'audit_event',
+      'bank_logo',
       'booking',
       'exemption_allowance',
       'exemption_holder',
       'exemption_order',
+      'exemption_share',
       'exemption_usage',
       'exemption_year',
       'exemption_year_person',

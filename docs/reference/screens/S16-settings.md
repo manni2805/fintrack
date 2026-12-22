@@ -59,8 +59,9 @@ Language switch: `pn-segmented` with `lang` per `PnSegmentedOption` (`{ value: '
 - Every choice applies at once and is saved with `PATCH /api/me/preferences` while online. The account language applies for the session only and never overwrites the device choice `fintrack-lang` (owner decision of 2026-12-09).
 - The source code link comes from the build configuration (`core/about.ts`), not from `GET /api/config`.
 - Offline a choice applies on this device for the session and is not saved to the account. Open question for the owner: CLAUDE.md says a language changed offline "stays on the device", while the account language never writes `fintrack-lang`; the slice keeps it for the session only.
-- “App” (2026-12-18) has one row so far, “Notifications” (bell icon, chevron), which opens [S19](S19-notification-settings.md).
-- Deferred: Install app (B28, PWA slice), Banks & logos (S17).
+- “App” has “Notifications” (bell icon, chevron), which opens [S19](S19-notification-settings.md), and above it since 2026-12-22 “Install app” (download icon, “On the home screen” or “On this computer”), which opens [B28](B28-install-app.md) at any time. That row is there only where the browser can install FinTrack and not in the installed app.
+- The bell stands alone in the `pn-icon-group` of the header and opens S18; the row “Notifications” opens their settings (S19). Back on [S18](S18-notifications.md) leads here again.
+- “App” also has “Banks & logos” (bank icon, chevron), which opens [S17](S17-banks-and-logos.md), for every member.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

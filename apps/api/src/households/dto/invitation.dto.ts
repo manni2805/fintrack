@@ -74,6 +74,12 @@ export class HouseholdInvitationPageDto implements HouseholdInvitationPage {
 
   @ApiProperty()
   pageSize!: number;
+
+  @ApiProperty({
+    description:
+      'Whether somebody without an account may create one with a household invitation of this instance, as `signupAllowed` of the preview says.',
+  })
+  signupAllowed!: boolean;
 }
 
 export class HouseholdInvitationCreateRequestDto implements HouseholdInvitationCreateRequest {

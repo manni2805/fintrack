@@ -18,11 +18,16 @@ import { ApiException } from '../../http/api-exception.js';
 /** Metadata key of `@HouseholdAction()`. */
 export const HOUSEHOLD_ACTION = 'fintrack:householdAction';
 
+/** What a route does: at least one action. */
+export type HouseholdActions = readonly [Action, ...Action[]];
+
 /**
  * Declares what a route under `/api/households/:hid/…` does (an action of the permission policy
- * in `@fintrack/shared`). The central `HouseholdGuard` refuses every `:hid` route without it.
+ * in `@fintrack/shared`), or several that the user must all be allowed. The central `HouseholdGuard`
+ * refuses every `:hid` route without it.
  */
-export const HouseholdAction = (action: Action) => SetMetadata(HOUSEHOLD_ACTION, action);
+export const HouseholdAction = (...actions: HouseholdActions) =>
+  SetMetadata(HOUSEHOLD_ACTION, actions);
 
 /** The household of a request, resolved once by the guard for the signed-in user. */
 export interface HouseholdContext {
@@ -108,6 +113,19 @@ export async function lockHousehold(manager: EntityManager, householdId: string)
 }
 
 /**
+ * Locks several households in the one order every transaction keeps, by id, so no two wait for each
+ * other. PostgreSQL compares UUIDs by their bytes, as the strings in lower case do.
+ */
+export async function lockHouseholds(
+  manager: EntityManager,
+  householdIds: readonly string[],
+): Promise<void> {
+  for (const id of [...new Set(householdIds.map((value) => value.toLowerCase()))].sort()) {
+    await lockHousehold(manager, id);
+  }
+}
+
+/**
  * Scoped access to households (ADR 0011): the only way to learn the user's membership, always by
  * household id **and** user id. The guard uses it once per request; write services use it again
  * inside their transaction with `lock`, so concurrent changes of memberships (two admins demoting
@@ -140,17 +158,17 @@ export class HouseholdAccess {
     return row === undefined ? null : membershipOf(row);
   }
 
-  /** The household context for an action: 404 for non-members and hidden areas, 403 if forbidden. */
+  /** The household context for the actions: 404 for non-members and hidden areas, 403 if forbidden. */
   async require(
     userId: string,
     householdId: string,
-    action: Action,
+    actions: Action | readonly Action[],
     manager: EntityManager = this.dataSource.manager,
     options: { lock?: boolean } = {},
   ): Promise<HouseholdContext> {
     const membership = await this.membership(userId, householdId, manager, options);
     if (membership === null) throw householdNotFound();
-    authorize(membership, action);
+    authorize(membership, actions);
     // As stored: a UUID in the path may be in upper case.
     return { householdId: householdId.toLowerCase(), userId, membership };
   }

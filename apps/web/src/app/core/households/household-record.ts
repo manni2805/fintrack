@@ -1,8 +1,10 @@
 import { DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { type ApiError, toApiError } from '../api/api-error';
+import { ErrorCode } from '@fintrack/shared/error-code';
+import { ApiError, toApiError } from '../api/api-error';
 import { Connectivity } from '../network/connectivity';
+import { readAgain } from '../network/read-again';
 import type { HouseholdRecord } from './household-list';
 import { HouseholdsService } from './households.service';
 
@@ -12,6 +14,11 @@ export interface RecordSource<T, P> {
   get: (id: string) => Promise<T>;
   /** Reads what else the page shows; `null` when the user cannot see it. */
   parts: (record: T) => Promise<P | null>;
+  /**
+   * The household that shows the record, if that need not be the one it belongs to (the shared tax
+   * exemption, ADR 0011); `null` when none does, and then the record does not exist for the user.
+   */
+  shownIn?: (record: T) => Promise<string | null>;
   /** The page of all records, where Back leads. */
   listUrl: string;
 }
@@ -40,14 +47,18 @@ export class HouseholdRecordPage<T extends HouseholdRecord, P> {
   private loads = 0;
   private reading = 0;
   private household = this.households.activeId();
+  /** The household that shows the record. */
+  private home: string | null = null;
 
   constructor(private readonly source: RecordSource<T, P>) {
     this.destroyRef.onDestroy(() => this.loads++);
+    readAgain(() => void this.load());
     effect(() => {
       this.id();
       untracked(() => {
         this.record.set(null);
         this.parts.set(null);
+        this.home = null;
         void this.load();
       });
     });
@@ -55,7 +66,7 @@ export class HouseholdRecordPage<T extends HouseholdRecord, P> {
       const active = this.households.activeId();
       if (!active || active === this.household) return;
       this.household = active;
-      if (active !== untracked(this.record)?.householdId) this.goToList();
+      if (active !== this.home) this.goToList();
     });
   }
 
@@ -66,10 +77,13 @@ export class HouseholdRecordPage<T extends HouseholdRecord, P> {
     try {
       const record = await this.source.get(this.id());
       if (load !== this.loads) return;
+      const home = this.source.shownIn ? await this.source.shownIn(record) : record.householdId;
+      if (load !== this.loads) return;
+      if (home === null) throw new ApiError(404, ErrorCode.NOT_FOUND);
+      this.home = home;
       this.record.set(record);
-      if (record.householdId !== this.households.activeId() && this.online()) {
-        await this.households.switchTo(record.householdId);
-      }
+      if (home !== this.households.activeId() && this.online())
+        await this.households.switchTo(home);
       const parts = await this.source.parts(record);
       if (load === this.loads) this.parts.set(parts);
     } catch (thrown) {

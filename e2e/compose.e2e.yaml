@@ -1,0 +1,29 @@
+# Changes to compose.yaml for the end-to-end tests. Only tools/e2e.mjs uses this file: it builds the
+# images, creates the secrets in a temporary folder (E2E_DIR) and removes everything afterwards.
+services:
+  # Image names of their own, so that a run never replaces the images of `docker compose up`.
+  migrate:
+    image: fintrack-api:e2e
+    pull_policy: never
+  api:
+    image: fintrack-api:e2e
+    pull_policy: never
+  web:
+    image: fintrack-web:e2e
+    pull_policy: never
+
+networks:
+  # Another range than in compose.yaml: a FinTrack on the same machine keeps running.
+  frontend:
+    ipam:
+      config: !override
+        - subnet: 10.91.81.0/24
+          gateway: 10.91.81.1
+
+secrets:
+  db_password:
+    file: ${E2E_DIR:?Run pnpm test:e2e}/db_password
+  pepper:
+    file: ${E2E_DIR:?Run pnpm test:e2e}/pepper
+  smtp_password:
+    file: ${E2E_DIR:?Run pnpm test:e2e}/smtp_password

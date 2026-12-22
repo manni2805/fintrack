@@ -30,13 +30,22 @@ Self-hosters run FinTrack with Docker Compose ([ADR 0007](0007-stack-and-monorep
 - **Migrations:** a one-shot `migrate` service (the API image, `node dist/database/migrate.js run`) runs after PostgreSQL is healthy; `api` starts only after it completed successfully. The API itself never migrates: at start it checks for pending migrations and exits with a clear message if there are any. This differs from "runs migrations on start" in the first draft of [arc42 §7](../architecture/07-deployment.md), now updated.
 - The integration tests read the PostgreSQL image from `compose.dev.yaml`, so tests, development and production use the same digest. PostgreSQL 15 is the minimum (`ON DELETE SET NULL (column)`).
 
+**A database that is newer than the API (2026-12-22)**
+
+- After going back to an older version, the database can have migrations that version does not know. It could fail or write wrong data, so it refuses: `migrate run`, `revert` and `show`, the start of the API and the admin commands (`cli.js`, which write to the same database) stop with exit code 1 before they write anything. The message names the unknown migrations and the guide for going back.
+- "Newer" means that `typeorm_migrations` has a name that is not in the list of this version. Versions and timestamps are not compared: a migration merged late can have an older timestamp. An unknown migration is reported before pending ones. The check is one query at the start.
+- There is no switch to ignore it. An older version cannot know whether a newer schema is harmless; the way back is the backup, the way forward the newer version.
+- Docker restarts a refused API again and again. Nest's messages are therefore held back until the check has passed, so each attempt logs one line, the reason. The price: while the database does not answer, the failed attempts to connect appear in the log only when the API gives up (about 15 seconds if the connection is refused), no longer one by one.
+
 ### Consequences
 
 - Good: a failed migration stops the start visibly (`docker compose ps` shows `migrate` exited non-zero) instead of an API that crash-loops or serves an old schema; the API process needs no DDL logic at runtime.
 - Good: small images without package managers or shells needed at runtime beyond Alpine's base.
+- Good: an older version cannot damage a newer database, and going back by mistake costs nothing: the newer version still starts.
+- Bad: versions from before 2026-12-22 do not have the check.
 - Bad: building on the self-hoster's host takes minutes and needs the source; published images would need a registry, signing and a release workflow.
 - Bad: a PostgreSQL major upgrade (e.g. 18 → 19) needs a dump and restore; Dependabot PRs for it must not be merged without notes for self-hosters.
 
 ## More information
 
-- `compose.yaml`, `compose.dev.yaml`, `apps/*/Dockerfile`, `apps/api/src/database/migrate.ts`; [install guide](../how-to/self-hosting/install.md)
+- `compose.yaml`, `compose.dev.yaml`, `apps/*/Dockerfile`, `apps/api/src/database/migrate.ts`, `apps/api/src/create-app.ts`; [update guide](../how-to/self-hosting/update.md#go-back-to-the-version-before); [install guide](../how-to/self-hosting/install.md)

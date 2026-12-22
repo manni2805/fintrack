@@ -27,6 +27,7 @@ import {
   settle,
   startSession,
 } from '../../../testing/test-app';
+import { ExemptionLink } from '../exemption/exemption-link';
 import { NotificationLink } from './notification-link';
 
 @Component({ template: '' })
@@ -45,6 +46,7 @@ describe('NotificationLink', () => {
           { path: 'notifications', component: Blank },
           { path: 'goals/:id', component: Blank },
           { path: 'accounts/:id', component: Blank },
+          { path: 'exemption/orders/:id', component: Blank },
           { path: 'household', component: Blank },
         ],
       }),
@@ -88,6 +90,34 @@ describe('NotificationLink', () => {
     await opening;
     expect(router().url).toBe(`/accounts/${ACCOUNT_ID}`);
     expect(state()).toMatchObject({ accountsUrl: '/notifications' });
+  });
+
+  describe('of a tax exemption order (S10)', () => {
+    const notification = notificationInfo({
+      kind: 'exemption80',
+      params: { taxYear: 2026, bankKey: 'ing', personNames: ['Mia'], percent: 82 },
+      target: { orderId: 'order-1' },
+    });
+
+    it('opens the order, whose Back leads to S18', async () => {
+      await onS18();
+      router().setUpLocationChangeListener();
+      const opening = link().open(notification);
+      await answerRead();
+      await opening;
+      expect(router().url).toBe('/exemption/orders/order-1');
+      await TestBed.inject(ExemptionLink).leave('/exemption');
+      expect(router().url).toBe('/notifications');
+    });
+
+    it('switches to the private household first when another one is active', async () => {
+      await onS18(inShared());
+      const opening = link().open(notification);
+      await answerRead();
+      await answerSwitch(inPrivate());
+      await opening;
+      expect(router().url).toBe('/exemption/orders/order-1');
+    });
   });
 
   it('opens the household (S13) without a target', async () => {

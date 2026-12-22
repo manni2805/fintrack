@@ -1,6 +1,6 @@
 import { ErrorCode } from '@fintrack/shared';
 import { ApiException } from '../../http/api-exception.js';
-import { type ExclusiveSlot, SlotTimeout } from './exclusive-slot.js';
+import { type ExclusiveSlot, SlotTimeout } from '../../common/exclusive-slot.js';
 
 /**
  * The one slot for PDF exports of this API process (owner decision on PR 60): a PDF of 10,000

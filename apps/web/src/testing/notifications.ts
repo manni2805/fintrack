@@ -2,6 +2,7 @@
 // `GET /api/me/preferences` answer. Used by specs only.
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
+  DEFAULT_PAGE_VIEWS,
   type NotificationInfo,
   type NotificationListResponse,
   type NotificationPreferences,
@@ -46,4 +47,5 @@ export const preferencesWith = (
     goalDue: { ...DEFAULT_NOTIFICATION_PREFERENCES.goalDue },
     ...notifications,
   },
+  pageViews: { [PRIVATE_ID]: DEFAULT_PAGE_VIEWS },
 });

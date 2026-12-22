@@ -72,6 +72,7 @@ describe('POST /api/goals/:id/rates (B06)', () => {
         status: 'active',
         endedAt: null,
         executedCount: 0,
+        lastRunOn: null,
         bookedCents: 0,
         nextDate: '2026-12-15',
         createdAt: now.toISOString(),
@@ -104,7 +105,12 @@ describe('POST /api/goals/:id/rates (B06)', () => {
     const response = await create('admin', sent);
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({
-      rate: { executedCount: 1, bookedCents: 100_000, nextDate: '2027-01-14' },
+      rate: {
+        executedCount: 1,
+        lastRunOn: '2026-12-14',
+        bookedCents: 100_000,
+        nextDate: '2027-01-14',
+      },
       goals: [{ id: goal, savedCents: 100_000 }],
       events: [{ type: 'goalReached', goalId: goal, cycleNo: 1 }],
     });

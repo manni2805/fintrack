@@ -10,8 +10,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import type { RateInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnMultiSelect } from '@manni2805/pane/multi-select';
 import { PnSegmented } from '@manni2805/pane/segmented';
@@ -19,16 +19,27 @@ import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { FilterBar } from '../../building-blocks/filter-bar/filter-bar';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { type BookingFilter, BookingsService } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
+import { RatesService } from '../../core/rates/rates.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
 import { LanguageService } from '../../i18n/language.service';
 import { NotificationBell } from '../notifications/notification-bell';
-import { filterParams, fitFilter, goalsOn, readFilter } from './booking-filter';
+import {
+  addressParams,
+  chosenGoals,
+  filterParams,
+  fitFilter,
+  goalsOn,
+  ratesOf,
+  readFilter,
+} from './booking-filter';
 import { BookingLink } from './booking-link';
 import { BookingList } from './booking-list';
 import type { ExportSheetData } from './export-sheet';
@@ -46,8 +57,8 @@ const options = (records: readonly { id: string; name: string }[]) =>
 
 /**
  * S08 · All transactions: the bookings of the active household, with filters that live in the address
- * (`readFilter()`). What the address names is checked against the accounts, goals and years of the
- * household before anything is asked for. A switch of the household drops the filters.
+ * (`readFilter()`). What the address names is checked against the accounts, goals, savings rates and
+ * years of the household before anything is asked for. A switch of the household drops the filters.
  */
 @Component({
   selector: 'ft-bookings-page',
@@ -57,8 +68,8 @@ const options = (records: readonly { id: string; name: string }[]) =>
     FilterBar,
     LoadProblem,
     NotificationBell,
+    OfflineBanner,
     PageHeader,
-    PnBanner,
     PnIconGroup,
     PnMultiSelect,
     PnSegmented,
@@ -79,9 +90,7 @@ const options = (records: readonly { id: string; name: string }[]) =>
       <div class="ft-page">
         @if (filter(); as current) {
           @if (!online() && list()?.known()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              <span [id]="offlineHint">{{ t('offline.sheetHint') }}</span>
-            </pn-banner>
+            <ft-offline-banner [hintId]="offlineHint" />
           }
           @if (!list()?.nothing()) {
             <div class="ft-stack">
@@ -117,6 +126,15 @@ const options = (records: readonly { id: string; name: string }[]) =>
                   [value]="texts(current.goalId)"
                   (valueChange)="change({ goalId: $event })"
                 />
+                @if (rateChoices()?.length) {
+                  <pn-multi-select
+                    [label]="t('filter.rate')"
+                    [options]="rateOptions()"
+                    [value]="texts(current.rateId)"
+                    [disabled]="rateOptions().length === 0"
+                    (valueChange)="change({ rateId: $event })"
+                  />
+                }
               </ft-filter-bar>
               <pn-segmented
                 [label]="t('transaction.type')"
@@ -153,6 +171,7 @@ export class BookingsPage {
   protected readonly online = inject(Connectivity).online;
   private readonly goals = inject(GoalsService);
   private readonly accounts = inject(AccountsService);
+  private readonly rates = inject(RatesService);
   private readonly bookings = inject(BookingsService);
   private readonly link = inject(BookingLink);
   private readonly route = inject(ActivatedRoute);
@@ -172,13 +191,24 @@ export class BookingsPage {
   protected readonly accountChoices = computed(() =>
     this.accounts.visible() ? this.accounts.list() : null,
   );
+  protected readonly rateChoices = computed(() =>
+    this.rates.visible() ? this.rates.list() : null,
+  );
+
+  /** What the address needs and the app does not know yet. */
+  private readonly missing = computed<GoalsService | AccountsService | RatesService | null>(() => {
+    const { accountId, rateId } = this.asked();
+    if (this.goals.list() === null) return this.goals;
+    if (accountId && this.accounts.visible() && !this.accountChoices()) return this.accounts;
+    if (rateId && this.rates.visible() && !this.rateChoices()) return this.rates;
+    return null;
+  });
 
   /** The filters that are used; `null` while something the address names is not known yet. */
   protected readonly filter = computed<BookingFilter | null>(
     () => {
       const asked = this.asked();
-      if (this.goals.list() === null) return null;
-      if (asked.accountId && this.accounts.visible() && !this.accountChoices()) return null;
+      if (this.missing() !== null) return null;
       if (asked.year && this.knownYears() === null) return null;
       return this.fit(asked);
     },
@@ -186,9 +216,7 @@ export class BookingsPage {
   );
   protected readonly narrowed = computed(() => Object.keys(this.filter() ?? {}).length > 0);
   /** Why there is no filter. */
-  protected readonly problem = computed(() =>
-    this.goals.list() === null ? this.goals.error() : this.accounts.error(),
-  );
+  protected readonly problem = computed(() => this.missing()?.error() ?? null);
   protected readonly skeleton = delayedLoading(
     computed(() => this.filter() === null && this.problem() === null),
   );
@@ -200,6 +228,17 @@ export class BookingsPage {
   protected readonly goalChoices = computed(() =>
     goalsOn(this.goals.list() ?? [], this.filter()?.accountId),
   );
+  /** The savings rates of the chosen goals; without a choice those of the goals to choose from. */
+  protected readonly rateOptions = computed(() => {
+    const goals = chosenGoals(this.goalChoices(), this.filter()?.goalId);
+    const rates = ratesOf(this.rateChoices() ?? [], goals);
+    const names = rates.map((rate) => this.rateName(rate));
+    return rates.map((rate) => {
+      const name = this.rateName(rate);
+      const twin = names.filter((other) => other === name).length > 1;
+      return { value: rate.id, label: twin ? this.rateName(rate, true) : name };
+    });
+  });
   protected readonly yearOptions = computed(() =>
     texts(this.knownYears() ?? []).map((value) => ({ value, label: value })),
   );
@@ -208,8 +247,8 @@ export class BookingsPage {
   );
   /** How many filters “Filters” hides below 840 px. */
   protected readonly hiddenFilters = computed(() => {
-    const { month, accountId, goalId } = this.filter() ?? {};
-    return [month, accountId, goalId].filter(Boolean).length;
+    const { month, accountId, goalId, rateId } = this.filter() ?? {};
+    return [month, accountId, goalId, rateId].filter(Boolean).length;
   });
   /** B11 with the filters in use; none while they are not known, or nothing was booked at all. */
   protected readonly exportData = computed<ExportSheetData | null>(() => {
@@ -218,7 +257,8 @@ export class BookingsPage {
     const list = this.list();
     if (!filter || !householdId || !list?.known() || list.nothing()) return null;
     const accountNames = new Map(this.accountChoices()?.map(({ id, name }) => [id, name]));
-    return { householdId, filter, accountNames, goalNames: this.goalNames() };
+    const rateNames = new Map(this.rateOptions().map(({ value, label }) => [value, label]));
+    return { householdId, filter, accountNames, goalNames: this.goalNames(), rateNames };
   });
   protected readonly offlineHint = `ft-transactions-offline-${++nextId}`;
   protected readonly filtersOpen = signal(this.link.filtersOpen());
@@ -232,6 +272,7 @@ export class BookingsPage {
   });
 
   constructor() {
+    readAgain(() => this.load());
     let household = this.households.activeId();
     effect(() => {
       const active = this.households.activeId();
@@ -251,6 +292,7 @@ export class BookingsPage {
   protected load(): void {
     void this.goals.load();
     void this.accounts.load();
+    void this.rates.load();
     void this.loadYears();
   }
 
@@ -272,7 +314,25 @@ export class BookingsPage {
       years: this.knownYears() ?? [],
       accounts: this.accountChoices(),
       goals: this.goals.list() ?? [],
+      rates: this.rateChoices(),
     });
+  }
+
+  /** “Urlaub · €45.00 monthly”, if asked its first deposit, and that the rate has ended. */
+  private rateName(rate: RateInfo, withStart = false): string {
+    this.language.lang();
+    return [
+      this.goalNames().get(rate.goalId),
+      this.format.rate(rate),
+      ...(withStart
+        ? [
+            this.transloco.translate<string>('rate.from', {
+              date: this.format.date(rate.startDate),
+            }),
+          ]
+        : []),
+      ...(rate.status === 'ended' ? [this.transloco.translate<string>('rate.ended')] : []),
+    ].join(' · ');
   }
 
   /**
@@ -281,7 +341,7 @@ export class BookingsPage {
    */
   protected change(change: { [K in keyof BookingFilter]: BookingFilter[K] | undefined }): void {
     const filter = filterParams({ ...this.filter(), ...change });
-    this.link.changeQuery(this.route, { ...this.fit(filter) });
+    this.link.changeQuery(this.route, addressParams(this.fit(filter)));
   }
 
   protected openFilters(open: boolean): void {

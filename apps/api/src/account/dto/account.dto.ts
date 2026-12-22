@@ -12,15 +12,16 @@ import {
   THEMES,
   type Theme,
 } from '@fintrack/shared';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiExtraModels, ApiProperty, ApiPropertyOptional, getSchemaPath } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsIn, IsNotEmpty, IsObject, IsString, IsUUID, ValidateNested } from 'class-validator';
-import { IfPresent, MaxCodePoints, OneLine } from '../../http/dto-fields.js';
+import { IfPresent, MaxCodePoints, OneLine, UuidKeys } from '../../http/dto-fields.js';
 import { NAME_MAX_LENGTH } from '../../instance/dto/setup-request.dto.js';
 import {
   NotificationPreferencesDto,
   NotificationPreferencesUpdateDto,
 } from '../../notifications/dto/notification-preferences.dto.js';
+import { PageViewsDto, PageViewsUpdateDto } from './page-views.dto.js';
 
 export class SessionInfoDto implements SessionInfo {
   @ApiProperty({ format: 'uuid', description: 'Random id; never the internal session id.' })
@@ -50,6 +51,7 @@ export class SessionParamsDto {
   publicId!: string;
 }
 
+@ApiExtraModels(PageViewsDto)
 export class PreferencesResponseDto implements PreferencesResponse {
   @ApiProperty({
     format: 'uuid',
@@ -78,10 +80,19 @@ export class PreferencesResponseDto implements PreferencesResponse {
 
   @ApiProperty({ type: NotificationPreferencesDto })
   notifications!: NotificationPreferencesDto;
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { $ref: getSchemaPath(PageViewsDto) },
+    description:
+      'The visible sections by household id: every household of the user, with the defaults filled in.',
+  })
+  pageViews!: Record<string, PageViewsDto>;
 }
 
 /** Only the fields to change; `null` is not a value of any of them. */
-export class PreferencesUpdateRequestDto implements PreferencesUpdateRequest {
+@ApiExtraModels(PageViewsUpdateDto)
+export class PreferencesUpdateRequestDto implements Omit<PreferencesUpdateRequest, 'pageViews'> {
   @ApiPropertyOptional({
     format: 'uuid',
     description: 'A household the user is a member of; otherwise 404 NOT_FOUND.',
@@ -120,6 +131,20 @@ export class PreferencesUpdateRequestDto implements PreferencesUpdateRequest {
   @ValidateNested()
   @Type(() => NotificationPreferencesUpdateDto)
   notifications?: NotificationPreferencesUpdateDto;
+
+  /** By household id; a `Map`, so that every entry is validated like a field. */
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { $ref: getSchemaPath(PageViewsUpdateDto) },
+    description:
+      'By household id, only what changes. A household the user is not a member of: 404 NOT_FOUND. Unknown pages and sections are refused (UNKNOWN_FIELD).',
+  })
+  @IfPresent()
+  @IsObject()
+  @UuidKeys()
+  @ValidateNested()
+  @Type(() => PageViewsUpdateDto)
+  pageViews?: Map<string, PageViewsUpdateDto>;
 }
 
 export class ProfileUpdateRequestDto implements ProfileUpdateRequest {

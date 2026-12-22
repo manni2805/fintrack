@@ -12,6 +12,7 @@ import { SessionService } from '../auth/session.service';
 import { CLOCK } from '../clock';
 import { HouseholdsService } from '../households/households.service';
 import { Connectivity } from '../network/connectivity';
+import { readAgain } from '../network/read-again';
 
 const LIST_URL = '/api/notifications';
 
@@ -23,8 +24,7 @@ export const NOTIFICATIONS_URL = '/notifications';
  * (`GET /api/notifications`, ADR 0026). The list is read when a session starts, after a switch of
  * the household, when the app returns to the foreground (as often as `ForegroundRefresh` reads the
  * rights) and after S18 changed something; there is no polling timer. A read is quiet while signed
- * out or offline, and only the answer of the last read counts. Nothing is kept beyond the session
- * and nothing on the device (ADR 0014).
+ * out, and only the answer of the last read counts. Nothing is kept beyond the session.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
@@ -60,6 +60,7 @@ export class NotificationsService {
       this.list.set(null);
       this.errorState.set(null);
     });
+    readAgain(() => void this.refresh());
     const returned = inject(ForegroundRefresh).returned.subscribe(() => void this.refresh());
     inject(DestroyRef).onDestroy(() => {
       ended.unsubscribe();
@@ -68,11 +69,12 @@ export class NotificationsService {
   }
 
   /**
-   * Reads the list for the bell: only while signed in and online, and quietly. A read on its way
-   * that nothing has overtaken is enough (S18 and the start of a session read at the same time).
+   * Reads the list for the bell: only while signed in, and quietly; offline only as long as nothing is
+   * known, which the device may know (ADR 0028). A read on its way that nothing has overtaken is
+   * enough (S18 and the start of a session read at the same time).
    */
   async refresh(): Promise<void> {
-    if (!this.session.user() || !this.online()) return;
+    if (!this.session.user() || (!this.online() && this.list())) return;
     if (this.running?.read === this.reads) await this.running.answer;
     else await this.load();
   }

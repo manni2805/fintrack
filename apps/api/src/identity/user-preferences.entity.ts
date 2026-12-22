@@ -1,8 +1,8 @@
 import { Column, Entity, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
 /**
- * Account settings of a user (data model: user_preferences). The JSON columns keep their database
- * defaults until the preferences API arrives.
+ * Account settings of a user (data model: user_preferences). The JSON columns are
+ * not here: the preferences API merges them in SQL or under a lock of the row.
  */
 @Entity({ name: 'user_preferences' })
 export class UserPreferences {

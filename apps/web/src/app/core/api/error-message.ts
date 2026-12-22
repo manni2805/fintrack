@@ -13,12 +13,14 @@ import {
   GOAL_UNKNOWN,
   HOUSEHOLD_NAME_TAKEN,
   MAIL_DISABLED,
+  PERSON_UNKNOWN,
   RATE_DATE_TAKEN,
   MFA_CODE_INVALID,
+  USAGE_DATE_OUTSIDE_TAX_YEAR,
   WITHDRAWAL_EXCEEDS_SAVED,
   isErrorCode,
 } from '@fintrack/shared';
-import { ApiError } from './api-error';
+import { ApiError, isUnanswered } from './api-error';
 
 /** A translation key with its parameters: `t(message.key, message.params)`. */
 export interface Message {
@@ -54,6 +56,8 @@ const FIELD_CODES = new Set([
   END_BEFORE_START,
   COUNT_BELOW_EXECUTED,
   RATE_DATE_TAKEN,
+  PERSON_UNKNOWN,
+  USAGE_DATE_OUTSIDE_TAX_YEAR,
 ]);
 
 /** Above this many minutes the waiting time is given in hours (a daily limit of codes, ADR 0024). */
@@ -74,7 +78,7 @@ function waitingTime(seconds: number): { unit: 'seconds' | 'minutes' | 'hours'; 
  */
 export function errorMessage(error: unknown): Message {
   if (!(error instanceof ApiError)) return { key: 'errors.code.INTERNAL_ERROR', params: {} };
-  if (error.status === 0) return { key: 'errors.network', params: {} };
+  if (isUnanswered(error)) return { key: 'errors.network', params: {} };
   if (error.code === ErrorCode.RATE_LIMITED) {
     const seconds = error.retryAfterSeconds;
     if (seconds === null) return { key: 'errors.rateLimitedLater', params: {} };

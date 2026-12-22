@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AccountModule } from './account/account.module.js';
 import { AccountsModule } from './accounts/accounts.module.js';
+import { BanksModule } from './banks/banks.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { SessionTokenCheck } from './auth/csrf/session-token.check.js';
@@ -47,6 +48,7 @@ export class AppModule {
         InvitationsModule,
         AccountModule,
         AccountsModule,
+        BanksModule,
         GoalsModule,
         BookingsModule,
         RatesModule,

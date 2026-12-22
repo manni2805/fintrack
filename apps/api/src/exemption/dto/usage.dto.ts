@@ -51,7 +51,8 @@ export class ExemptionUsageDto implements ExemptionUsageInfo {
     type: String,
     format: 'uuid',
     nullable: true,
-    description: 'The account the money came to; `null` once that account is deleted.',
+    description:
+      'The account the money came to; `null` once that account is deleted, and always for somebody who reads the usage through a shared household.',
   })
   accountId!: string | null;
 

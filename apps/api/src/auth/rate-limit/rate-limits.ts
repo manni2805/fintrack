@@ -138,6 +138,11 @@ export const RATE_LIMITS = {
   ],
   /** The same per client address, from every account together. */
   bookingExportIp: { name: 'bookingExport.ip', limit: 30, windowMs: 15 * MINUTE },
+  /**
+   * `PUT /api/households/:hid/bank-logos/:bankKey` per account, from every household: decoding an
+   * image is expensive. Enough to give every bank of the catalogue a logo and to try some again.
+   */
+  bankLogoUploadAccount: { name: 'bankLogoUpload.account', limit: 30, windowMs: 15 * MINUTE },
 } as const satisfies Record<string, RateLimit | readonly RateLimit[]>;
 
 /** Windows older than this are over for every limit and are deleted by the clean-up. */

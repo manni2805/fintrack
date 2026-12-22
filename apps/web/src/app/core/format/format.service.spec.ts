@@ -318,6 +318,17 @@ describe('FormatService', () => {
     );
   });
 
+  describe('shortMonth', () => {
+    it.each<[AppLang, string, string, string]>([
+      ['de', '2026-12', '2026-12', 'Dez'],
+      ['en', '2026-07', '2026-12', 'Jul'],
+      ['de', '2026-12', '2027-02', 'Dez ’26'],
+      ['en', '2026-12', '2027-02', 'Dec ’26'],
+    ])('in %s names %s seen from %s “%s”', (lang, month, latest, expected) => {
+      expect(setup(lang).shortMonth(month, latest)).toBe(expected);
+    });
+  });
+
   describe('relativeDay', () => {
     it.each<[AppLang, string, string]>([
       ['de', '2026-12-05', '5. Dezember'],
@@ -339,6 +350,13 @@ describe('FormatService', () => {
       const format = setup('de');
       expect(format.relativeDay('2026-12-31')).toBe('Gestern');
       expect(format.relativeDay('2026-12-30')).toBe('Vorgestern');
+    });
+
+    it('is written small inside a sentence, but a month keeps its capital', () => {
+      const format = setup('de');
+      expect(format.relativeDayInSentence('2026-12-08')).toBe('heute');
+      expect(format.relativeDayInSentence('2026-12-07')).toBe('gestern');
+      expect(format.relativeDayInSentence('2026-12-05')).toBe('5. Dezember');
     });
 
     it('follows a language switch', () => {

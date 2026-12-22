@@ -22,6 +22,7 @@ import {
 import {
   LEVEL_1,
   answerCsrf,
+  button,
   click,
   failWith,
   http,
@@ -60,11 +61,12 @@ describe('S13 household', () => {
     role: 'admin' | 'member',
     invitations: HouseholdInvitationInfo[] | null,
     others = [OTHER],
+    signupAllowed = true,
   ) {
     const page = await openSignedIn('/household', null, sharedUser(role));
     const summary = sharedSummary({ role, canEdit: role === 'admin' });
     const self = memberInfo({ role, canEdit: role === 'admin', email: null });
-    await answerHousehold(detailOf(summary), [self, ...others], invitations);
+    await answerHousehold(detailOf(summary), [self, ...others], invitations, signupAllowed);
     await page.refresh();
     return page;
   }
@@ -234,6 +236,34 @@ describe('S13 household', () => {
       document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
     });
 
+    it.each([true, false])(
+      'tells B20 whether the invitation allows sign-up: %s',
+      async (signupAllowed) => {
+        const { root, refresh } = await openShared('admin', [], [OTHER], signupAllowed);
+        (await menuItems(root, refresh)).find((i) => textOf(i) === 'Invite person')?.click();
+        await refresh();
+        const sheet = document.querySelector<HTMLElement>('.pn-sheet')!;
+        expect(textOf(sheet).includes('The person needs a user account')).toBe(!signupAllowed);
+        sheet.remove();
+      },
+    );
+
+    it('invites without a hint when the invitations could not be read', async () => {
+      const page = await openSignedIn('/household', null, sharedUser());
+      const { root, refresh } = page;
+      await answerHousehold(detailOf(sharedSummary()), [memberInfo(), OTHER]);
+      http()
+        .expectOne(`/api/households/${SHARED_ID}/invitations?page=1&pageSize=100`)
+        .error(new ProgressEvent('error'));
+      await refresh();
+      (await menuItems(root, refresh)).find((i) => textOf(i) === 'Invite person')?.click();
+      await refresh();
+      const sheet = document.querySelector<HTMLElement>('.pn-sheet')!;
+      expect(textOf(sheet)).not.toContain('user account');
+      expect(button(sheet, 'Create link')).toBeDefined();
+      sheet.remove();
+    });
+
     it('opens B21 from an invitation and reads the invitations again', async () => {
       const { root, refresh } = await openShared('admin', [invitationInfo()]);
       root.querySelector<HTMLButtonElement>('.ft-invitations button.pn-row')?.click();
@@ -362,6 +392,19 @@ describe('S13 household', () => {
       expect(TestBed.inject(Router).url).toBe('/');
     });
 
+    it('says that the tax exemption the user shares there goes with them', async () => {
+      const { root, refresh } = await openShared('member', null);
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
+      const shares = 'The others no longer see a tax exemption that you share there.';
+      await chooseLeave(root, refresh, [memberInfo(), OTHER]);
+      expect(confirm.mock.lastCall?.[0].text).toContain(shares);
+
+      await choose(root, refresh, 'Leave household');
+      failWith(MEMBERS, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(confirm.mock.lastCall?.[0].text).toContain(shares);
+    });
+
     it('says that everything is deleted when the last member leaves', async () => {
       const { root, refresh } = await openShared('admin', [], []);
       const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
@@ -386,11 +429,22 @@ describe('S13 household', () => {
       const { root, refresh } = await openShared('admin', []);
       const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(false);
       await choose(root, refresh, 'Leave household');
-      http().expectOne(MEMBERS).error(new ProgressEvent('error'));
+      failWith(MEMBERS, 500, ErrorCode.INTERNAL_ERROR);
       await refresh();
       const text = confirm.mock.calls[0]?.[0].text;
       expect(text).toContain('If you are the last member, the household and all its data');
       expect(text).toContain('deleted for good');
+    });
+
+    it('asks nothing when FinTrack cannot be reached', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+      const toast = vi.spyOn(TestBed.inject(PnToast), 'show');
+      await choose(root, refresh, 'Leave household');
+      http().expectOne(MEMBERS).error(new ProgressEvent('error'));
+      await refresh();
+      expect(confirm).not.toHaveBeenCalled();
+      expect(toast.mock.calls[0]?.[0]).toContain('once you are online');
     });
 
     it('asks nothing when the page was left while the members were read', async () => {
@@ -491,7 +545,7 @@ describe('S13 household', () => {
       ] as const)('is not sent again by itself: %s', async (_, request, action, members, text) => {
         const { toast } = await confirmed(async ({ root, refresh }) => {
           await choose(root, refresh, action);
-          if (members === 'unknown') http().expectOne(MEMBERS).error(new ProgressEvent('error'));
+          if (members === 'unknown') failWith(MEMBERS, 500, ErrorCode.INTERNAL_ERROR);
           else if (members)
             http()
               .expectOne(MEMBERS)

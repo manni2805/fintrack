@@ -13,6 +13,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnDialog } from '@manni2805/pane/dialog';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PnSheet } from '@manni2805/pane/sheet';
@@ -22,13 +23,16 @@ import { PnToast } from '@manni2805/pane/toast';
 import { firstValueFrom } from 'rxjs';
 import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { SessionOverError } from '../../core/api/api-error';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
 import type { AsksBeforeLeaving } from '../../core/routing/may-leave.guard';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { NotificationBell } from '../notifications/notification-bell';
 import { type DeleteAccountData, DeleteAccountSheet } from './delete-account-sheet';
 import { describeDevice } from './device';
 import { SecuritySection } from './security-section';
@@ -50,9 +54,12 @@ interface SessionRow {
 @Component({
   selector: 'ft-profile-page',
   imports: [
+    NotificationBell,
+    OfflineBanner,
     PageHeader,
     PnBanner,
     PnButton,
+    PnIconGroup,
     PnList,
     PnListRow,
     PnSkeleton,
@@ -63,10 +70,19 @@ interface SessionRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header inSidebar [title]="t('nav.profile')" (navigate)="go('/more')" />
+      <ft-page-header
+        inSidebar
+        [title]="t('nav.profile')"
+        [unsaved]="typed()"
+        (navigate)="go('/more')"
+      >
+        <pn-icon-group pnTrailing [label]="t('nav.profile')">
+          <ft-notification-bell />
+        </pn-icon-group>
+      </ft-page-header>
       <div class="ft-page">
         @if (!online()) {
-          <pn-banner tone="warning">{{ t('offline.sheetHint') }}</pn-banner>
+          <ft-offline-banner />
         }
         <form class="ft-form" novalidate (submit)="saveName($event)">
           @let nameError = errors()['name'];
@@ -200,9 +216,8 @@ export class ProfilePage implements AsksBeforeLeaving {
 
   protected readonly email = computed(() => this.session.user()?.email ?? '');
   protected readonly name = signal(this.session.user()?.name ?? '');
-  protected readonly changed = computed(
-    () => this.name().trim() !== '' && this.name() !== (this.session.user()?.name ?? ''),
-  );
+  protected readonly typed = computed(() => this.name() !== (this.session.user()?.name ?? ''));
+  protected readonly changed = computed(() => this.name().trim() !== '' && this.typed());
   private readonly focusError = errorFocus();
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);
@@ -225,6 +240,7 @@ export class ProfilePage implements AsksBeforeLeaving {
   protected readonly hasOthers = computed(() => (this.sessions() ?? []).some((s) => !s.current));
 
   constructor() {
+    readAgain(() => this.refreshSessions());
     void this.load();
   }
 
@@ -334,7 +350,7 @@ export class ProfilePage implements AsksBeforeLeaving {
         : { key: 'profile.unknownDevice', params: {} },
       lastUsed: {
         key: 'profile.lastUsed',
-        params: { when: this.format.relativeDay(info.lastSeenAt) },
+        params: { when: this.format.relativeDayInSentence(info.lastSeenAt) },
       },
     };
   }

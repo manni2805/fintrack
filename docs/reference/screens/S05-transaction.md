@@ -37,15 +37,15 @@ One booking in detail.
 - The cycle stands next to “Savings goal” while the goal repeats, or has had more than one cycle. The note has a section of its own with its line breaks, because Pane cuts the subtitle of a row to two lines; without a note there is none. “Created” names a person only in a shared household.
 - The amount and rhythm of a savings rate come from the rates of the goal. Only “Savings rate” shows when the rate is not among them: deleted, not shared with the user, or the booking has moved to another goal.
 - “Edit” and “Delete” only with `goals.write`; both are disabled offline, and what is loaded stays readable.
-- The question before deleting says what is saved afterwards, and when the goal is then no longer reached or the cycle before goes on. The API does not say which payout completed a cycle, so the latter is only said when it is the single withdrawal of that cycle; the toast afterwards always says it.
+- The question before deleting says what is saved afterwards, and when the goal is then no longer reached or the cycle before goes on. The latter is said exactly when the booking is the payout that completed the cycle before the current one (`payoutBookingId` of `GET /api/goals/:id/cycles`) and the current one has no bookings; when that cannot be read, the question leaves it out, and the toast afterwards says it.
 - A refusal is explained in a dialog, because its text is too long for a toast. A delete whose answer got lost and that then finds nothing counts as done.
 - After the delete the page before opens again, with the focus on its title. “Undo” is offered for 30 seconds instead of Pane's 8, so that a keyboard or screen reader can reach it; screen readers hear where it is. When the restore was not sent or not answered, “Undo” is offered again; a refusal is said in words. The offer ends with the session and with a switch of the household.
 - S02, S03, S04, S07 and S08 follow an edit, a delete and “Undo” without a reload; moving a booking changes both goals.
-- Not built yet: the bell.
+- The header has the bell first and “More actions” after it; a member who may only view has the bell alone. Back on [S18](S18-notifications.md) leads here again, and from here to the savings goal, as after a direct visit.
 
 ## Data
 
-- `GET /api/bookings/:id`, `GET /api/goals/:id`, `GET /api/goals/:id/rates` (only for a booking of a savings rate)
+- `GET /api/bookings/:id`, `GET /api/goals/:id`, `GET /api/goals/:id/rates` (only for a booking of a savings rate), `GET /api/goals/:id/cycles` (before deleting a payout of the cycle before)
 - `DELETE /api/bookings/:id`, `POST /api/bookings/:id/restore`
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).

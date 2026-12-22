@@ -110,7 +110,7 @@ describe('B22 member', () => {
       expect.objectContaining({
         title: 'Remove Zweite Person?',
         text: expect.stringContaining(
-          'Their accounts stay in the household without an owner.',
+          'Their accounts stay in the household without an owner. A tax exemption they share here is no longer shown.',
         ) as string,
         kind: 'destructive',
       }),

@@ -29,7 +29,7 @@ import { ExemptionUsagesService } from './exemption-usages.service.js';
 import { ExemptionYearsService } from './exemption-years.service.js';
 
 export const yearNotFound = problemResponse(
-  'NOT_FOUND: no such exemption year, or one of another household (never 403).',
+  'NOT_FOUND: no such exemption year, or one the user cannot read (never 403); a change by anyone but the managing user.',
 );
 
 /** One exemption year (S09, B15). The short path finds the household from the year (ADR 0011). */

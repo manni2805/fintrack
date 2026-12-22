@@ -15,6 +15,7 @@ import {
   HOUSEHOLD_NAME_TAKEN,
   MAIL_DISABLED,
   RATE_DATE_TAKEN,
+  USAGE_DATE_OUTSIDE_TAX_YEAR,
   WITHDRAWAL_EXCEEDS_SAVED,
 } from '@fintrack/shared';
 import { TranslocoService } from '@jsverse/transloco';
@@ -66,7 +67,9 @@ describe('error messages (ADR 0017)', () => {
 
   it('tells a request that never reached the server from a server error', () => {
     expect(errorMessage(new ApiError(0, null)).key).toBe('errors.network');
-    expect(errorMessage(new ApiError(502, null)).key).toBe('errors.code.INTERNAL_ERROR');
+    // A proxy in front of a FinTrack that is not running; with a code it is an answer of the API.
+    expect(errorMessage(new ApiError(502, null)).key).toBe('errors.network');
+    expect(errorMessage(new ApiError(500, null)).key).toBe('errors.code.INTERNAL_ERROR');
     expect(errorMessage(new Error('anything')).key).toBe('errors.code.INTERNAL_ERROR');
   });
 
@@ -104,12 +107,13 @@ describe('error messages (ADR 0017)', () => {
     END_BEFORE_START,
     COUNT_BELOW_EXECUTED,
     RATE_DATE_TAKEN,
+    USAGE_DATE_OUTSIDE_TAX_YEAR,
   ])('translates the field error %s in both languages', (code) => {
     const error = new ApiError(
       400,
       ErrorCode.VALIDATION_FAILED,
       {},
-      { name: { code, params: { minCents: 1, maxCents: 1, executedCount: 1 } } },
+      { name: { code, params: { minCents: 1, maxCents: 1, executedCount: 1, taxYear: 2026 } } },
     );
     const message = fieldMessages(error)['name']!;
     expect(message.key).toBe(`errors.field.${code}`);

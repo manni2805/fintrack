@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { type BookingInfo, ErrorCode, type GoalEvent, type GoalInfo } from '@fintrack/shared';
+import {
+  type BookingInfo,
+  ErrorCode,
+  type GoalCycleInfo,
+  type GoalEvent,
+  type GoalInfo,
+} from '@fintrack/shared';
 import { PnDialog } from '@manni2805/pane/dialog';
 import { PnToast } from '@manni2805/pane/toast';
 import { GOAL_ID, NOW, bookingInfo, goalInfo } from '../../../testing/accounts';
@@ -185,10 +191,13 @@ describe('S05 deleting a transaction', () => {
       repeatRule: { type: 'yearly' },
     });
     const current = `/api/households/${PRIVATE_ID}/bookings?goalId=${GOAL_ID}&cycleNo=2&pageSize=5`;
-    const answerCycle = async (paidOutCents: number, bookings: BookingInfo[] = []) => {
+    const answerCycle = async (
+      cycle: Partial<GoalCycleInfo> = {},
+      bookings: BookingInfo[] = [],
+    ) => {
       http()
         .expectOne(`/api/goals/${GOAL_ID}/cycles`)
-        .flush([cycleInfo({ paidOutCents })]);
+        .flush([cycleInfo({ paidOutCents: 8_000, payoutBookingId: payout.id, ...cycle })]);
       http()
         .expectOne(current)
         .flush({ items: bookings, total: bookings.length, page: 1, pageSize: 5 });
@@ -198,7 +207,7 @@ describe('S05 deleting a transaction', () => {
     it('reopens it: the dialog and the toast say so', async () => {
       const page = await openBooking(payout, { goal: next });
       const { text, toast } = await remove(page);
-      await answerCycle(8_000);
+      await answerCycle();
       expect(text()).toBe(
         'Cycle 1 of “Urlaub Portugal” then goes on. You can undo this right afterwards.',
       );
@@ -210,13 +219,18 @@ describe('S05 deleting a transaction', () => {
       expect(toast.mock.calls[0]).toEqual(['Withdrawal deleted – cycle 1 goes on', withUndo]);
     });
 
-    // The API does not say which payout completed a cycle, so only a single one is certain.
-    it.each<[string, number, BookingInfo[]]>([
-      ['there were several payouts', 9_000, []],
-      ['the new cycle has bookings', 8_000, [bookingInfo({ id: 'n', cycleNo: 2 })]],
-    ])('does not promise it when %s', async (_, paidOut, bookings) => {
+    it('says so too when it was not the only withdrawal of the cycle', async () => {
       const { text } = await remove(await openBooking(payout, { goal: next }), false);
-      await answerCycle(paidOut, bookings);
+      await answerCycle({ paidOutCents: 9_000 });
+      expect(text()).toContain('Cycle 1 of “Urlaub Portugal” then goes on.');
+    });
+
+    it.each<[string, Partial<GoalCycleInfo>, BookingInfo[]]>([
+      ['another withdrawal completed it', { payoutBookingId: 'other' }, []],
+      ['the new cycle has bookings', {}, [bookingInfo({ id: 'n', cycleNo: 2 })]],
+    ])('does not promise it when %s', async (_, cycle, bookings) => {
+      const { text } = await remove(await openBooking(payout, { goal: next }), false);
+      await answerCycle(cycle, bookings);
       expect(text()).toBe('You can undo this right afterwards.');
     });
 
@@ -224,7 +238,7 @@ describe('S05 deleting a transaction', () => {
       const page = await openBooking(payout, { goal: next });
       await remove(page, false);
       const { confirm } = await remove(page, false);
-      await answerCycle(8_000);
+      await answerCycle();
       expect(confirm).toHaveBeenCalledOnce();
     });
 

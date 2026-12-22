@@ -47,7 +47,8 @@ Pane 0.3.0: `pn-nav-bar mode="large"` (FinTrack switches it to the compact bar o
 - Built in `features/more/more-page.ts` (`/more`) with the profile row and "Settings". It was the start page until S01 existed; the profile, settings and household pages still lead back to it.
 - Offline the page works unchanged: it only links to S15 and S16, which handle offline themselves.
 - "Manage" with "Household" (the active name, or the translated private name) → S13 was added with the households slice; on desktop the sidebar has the same group.
-- Deferred: "Instance" (admin screens), "Banks & logos" (S17), notifications.
+- The bell stands alone in the `pn-icon-group` beside the large title. Back on [S18](S18-notifications.md) leads here again.
+- Deferred: "Instance" (admin screens). "Banks & logos" ([S17](S17-banks-and-logos.md)) is under "Settings".
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

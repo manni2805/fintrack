@@ -23,6 +23,10 @@ import type { Request } from 'express';
 import { RateLimiter } from '../auth/rate-limit/rate-limiter.js';
 import { RATE_LIMITS } from '../auth/rate-limit/rate-limits.js';
 import { clientAddress } from '../http/client-address.js';
+import {
+  InstanceSettingsService,
+  householdInviteAllowsSignup,
+} from '../instance/instance-settings.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { problemResponse } from '../openapi/problem-response.js';
 import {
@@ -70,6 +74,7 @@ export class HouseholdInvitationsController {
     private readonly invitations: HouseholdInvitationsService,
     private readonly limiter: RateLimiter,
     private readonly mail: MailService,
+    private readonly settings: InstanceSettingsService,
   ) {}
 
   @Get()
@@ -77,18 +82,23 @@ export class HouseholdInvitationsController {
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'Invitations with their derived status, newest first (admins)',
-    description: 'Never contains a token or link: only the hash is stored.',
+    description:
+      'Never contains a token or link: only the hash is stored. `signupAllowed` says whether somebody without an account may create one with a household invitation.',
   })
   @ApiOkResponse({ type: HouseholdInvitationPageDto })
   @ApiResponse({ status: 400, ...problemResponse('VALIDATION_FAILED: page or pageSize.') })
   @ApiResponse({ status: 401, ...unauthenticated })
   @ApiResponse({ status: 403, ...forbiddenResponse })
   @ApiResponse({ status: 404, ...notFoundResponse })
-  list(
+  async list(
     @CurrentHousehold() household: HouseholdContext,
     @Query() query: InvitationListQueryDto,
   ): Promise<HouseholdInvitationPageDto> {
-    return this.invitations.list(household.householdId, query.page ?? 1, query.pageSize ?? 10);
+    const [page, settings] = await Promise.all([
+      this.invitations.list(household.householdId, query.page ?? 1, query.pageSize ?? 10),
+      this.settings.get(),
+    ]);
+    return { ...page, signupAllowed: householdInviteAllowsSignup(settings) };
   }
 
   @Post()

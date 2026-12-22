@@ -122,6 +122,18 @@ export interface ExemptionHolderInfo {
   assessment: ExemptionAssessment;
   /** One person, or two for a couple, in the order they were given when the holder was created. */
   persons: ExemptionHolderPerson[];
+  /**
+   * The name of the managing user, only for somebody who reads the holder through a shared household
+   * (“View only. Shared by …”, S09). Missing for the managing user.
+   */
+  sharedByName?: string;
+}
+
+/** A shared household a holder is shared into (B33); its name and switch are in the households. */
+export interface ExemptionShareInfo {
+  householdId: string;
+  /** ISO 8601. */
+  createdAt: string;
 }
 
 /** An exemption order at one bank (B12, S10). */
@@ -239,7 +251,10 @@ export interface ExemptionUsageInfo {
   /** `YYYY-MM-DD`, in the tax year of the order's year. */
   usageDate: string;
   note: string | null;
-  /** The account the money came to, for information; `null` once that account is deleted. */
+  /**
+   * The account the money came to, for information; `null` once that account is deleted, and always
+   * for somebody who reads the usage through a shared household.
+   */
   accountId: string | null;
   /** ISO 8601. */
   createdAt: string;

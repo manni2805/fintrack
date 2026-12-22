@@ -21,7 +21,10 @@ import { SessionService } from '../../core/auth/session.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
+import { SHOWS_UPDATES } from '../../core/update/app-update';
 import { HouseholdActions } from '../household/household-actions';
+import { InstallOffer } from '../install/install-offer';
 import { LanguageService } from '../../i18n/language.service';
 
 /** The value of the start page `/` (S01) in the navigation. */
@@ -29,12 +32,14 @@ const OVERVIEW = 'overview';
 
 /**
  * The signed-in frame (`_foundations.md` → Navigation): `pn-app-shell` with a tab bar below
- * 840 px and the sidebar from there. Only entries whose pages exist are listed; a later slice adds
- * Tax exemption. "Overview" comes first for every member; "Savings goals" and "Accounts" are missing for a member
- * who cannot see them; the badge of the accounts counts those with “Check balance”. "More" is phone only,
+ * 840 px and the sidebar from there. Only entries whose pages exist are listed. "Overview" comes first
+ * for every member; "Savings goals" and "Accounts" are missing for a member who cannot see them; the
+ * badge of the accounts counts those with “Check balance”. "Tax exemption" is there in the private
+ * household, and in a shared one while its switch is on, also when nothing is shared into it. "More" is phone only,
  * "Household" and "Settings" desktop only, in the groups "Manage" and "App"; the profile sits at
  * the bottom of the sidebar. From 1200 px the household switcher (B17) follows the app name in
- * the sidebar head; the narrow rail shows only the app mark.
+ * the sidebar head; the narrow rail shows only the app mark. On the overview it offers to install
+ * the app (B28).
  */
 @Component({
   selector: 'ft-shell',
@@ -48,6 +53,7 @@ const OVERVIEW = 'overview';
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [{ provide: SHOWS_UPDATES, useValue: true }],
   template: `
     <pn-app-shell
       [items]="[]"
@@ -125,6 +131,7 @@ export class Shell {
       icon: 'wallet',
       badge: this.accounts.toCheck() || undefined,
     };
+    const exemption: PnNavItem = { value: 'exemption', label: t('nav.exemption'), icon: 'percent' };
     const household: PnNavItem = {
       value: 'household',
       label: t('nav.household'),
@@ -136,6 +143,7 @@ export class Shell {
       overview,
       ...(this.goals.visible() ? [goals] : []),
       ...(this.accounts.visible() ? [accounts] : []),
+      ...(this.households.can('exemption.read') ? [exemption] : []),
     ];
     return [
       { items: areas },
@@ -151,6 +159,10 @@ export class Shell {
   });
 
   constructor() {
+    inject(InstallOffer).watch(computed(() => this.active() === OVERVIEW));
+    readAgain(() => {
+      if (this.accounts.allowed()) void this.accounts.load();
+    });
     effect(() => {
       // Again when the user gets the right to see them.
       if (this.households.activeId() && this.accounts.allowed()) {

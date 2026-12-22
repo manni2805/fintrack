@@ -10,6 +10,7 @@ import { HouseholdInvitationsService } from '../../src/households/household-invi
 import { HouseholdsService } from '../../src/households/households.service.js';
 import { type RowLock, householdLock, whileLocked } from './locks.js';
 import { enrolAuthenticator } from './mfa-support.js';
+import { png } from '../images.js';
 import {
   type SeededUser,
   TestClock,
@@ -174,6 +175,16 @@ describe('removing an account', () => {
        VALUES ($1, $2, $3, 2500, '2026-03-31', $4, $5, now())`,
       [usage, user.householdId, order, privateAccount, user.id],
     );
+    await dataSource.query(
+      `INSERT INTO exemption_share (household_id, holder_id, shared_by, created_at)
+       VALUES ($1, $2, $3, now())`,
+      [shared, holder, user.id],
+    );
+    await dataSource.query(
+      `INSERT INTO bank_logo (household_id, bank_key, image, version, uploaded_by, uploaded_at)
+       SELECT h, 'ing', $2, gen_random_uuid(), $3, now() FROM unnest($1::uuid[]) h`,
+      [[shared, former, user.householdId], await png(128, 128), user.id],
+    );
     await signIn(server, user, '192.0.2.10');
     await enrolAuthenticator(app, clock, user);
     // This sign-in waits for a code.
@@ -189,8 +200,10 @@ describe('removing an account', () => {
       expect.arrayContaining([
         'account',
         'app_invitation',
+        'bank_logo',
         'booking',
         'exemption_holder',
+        'exemption_share',
         'exemption_usage',
         'goal',
         'household',
@@ -242,6 +255,11 @@ describe('removing an account', () => {
     expect(
       await dataSource.query('SELECT goal_id, created_by FROM rate WHERE id = $1', [sharedRate]),
     ).toEqual([{ goal_id: sharedGoal, created_by: null }]);
+    expect(
+      await dataSource.query('SELECT uploaded_by FROM bank_logo WHERE household_id = ANY($1)', [
+        [shared, former, user.householdId],
+      ]),
+    ).toEqual([{ uploaded_by: null }, { uploaded_by: null }]);
     expect(await members(shared)).toEqual([[other.id, 'admin']]);
     expect(await members(former)).toEqual([[other.id, 'admin']]);
     expect(await exists('household', other.householdId)).toBe(true);
