@@ -15,11 +15,12 @@ import { MfaSetUpSheet } from '../mfa/set-up-sheet';
 import { NotificationBell } from '../notifications/notification-bell';
 import { AdminRead } from './admin-read';
 import { AdminState } from './admin-state';
+import { TransferSheet } from './transfer-sheet';
 
 /**
  * S30 · Administration (`/admin`), the start for the one person who runs this FinTrack (ADR 0030):
- * the users (S31) and the version. While the administrator has no second factor, a banner offers to set
- * it up (B29). Sign-up, status, log and handing the role on come with their own pages.
+ * the users (S31), the version and handing the role on (B38). While the administrator has no second
+ * factor, a banner offers to set it up (B29). Sign-up, status and log come with their own pages.
  */
 @Component({
   selector: 'ft-admin-page',
@@ -32,6 +33,7 @@ import { AdminState } from './admin-state';
     PnIconGroup,
     PnList,
     PnListRow,
+    TransferSheet,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,8 +64,15 @@ import { AdminState } from './admin-state';
                 (click)="go('/admin/users')"
               />
             </pn-list>
-            <pn-list [header]="t('admin.version')" [footer]="t('admin.footer')">
+            <pn-list [header]="t('admin.version')">
               <pn-list-row icon="info" [title]="t('admin.versionOf', { version })" />
+            </pn-list>
+            <pn-list [header]="t('admin.role')" [footer]="t('admin.footer')">
+              <pn-list-row icon="arrow-left-right" chevron (click)="transferOpen.set(true)"
+                ><span pnTitle class="ft-row-title-wrap">{{
+                  t('admin.transfer.title')
+                }}</span></pn-list-row
+              >
             </pn-list>
           }
         </ft-admin-state>
@@ -73,6 +82,13 @@ import { AdminState } from './admin-state';
         [open]="setUpOpen()"
         (openChange)="setUpChanged($event)"
         (changed)="mfa.load()"
+      />
+      <!-- Not inside either: it still has to end the transfer when the content has gone with the role. -->
+      <ft-transfer-sheet
+        [(open)]="transferOpen"
+        [mfaEnabled]="mfa.data()?.enabled ?? false"
+        (setUp)="setUpInstead()"
+        (mfaMissing)="mfa.load()"
       />
     </ng-container>
   `,
@@ -87,6 +103,7 @@ export class AdminPage implements AsksBeforeLeaving {
   protected readonly homeUrl = HOME_URL;
   protected readonly mfa = new AdminRead(() => this.service.status());
   protected readonly setUpOpen = signal(false);
+  protected readonly transferOpen = signal(false);
 
   /** Recovery codes that are not saved yet ask before they are lost. */
   async mayLeave(): Promise<boolean> {
@@ -94,6 +111,12 @@ export class AdminPage implements AsksBeforeLeaving {
   }
 
   protected readonly openSetUp = (): void => this.setUpOpen.set(true);
+
+  /** B38 needs a second factor. */
+  protected setUpInstead(): void {
+    this.transferOpen.set(false);
+    this.openSetUp();
+  }
 
   protected setUpChanged(open: boolean): void {
     this.setUpOpen.set(open);
