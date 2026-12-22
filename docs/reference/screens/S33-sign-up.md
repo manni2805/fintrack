@@ -31,7 +31,7 @@ Decide who can create a user account on this FinTrack, and see the open invitati
 - Only for the administrator; for everybody else “No access”, as on S30.
 - **Choice and switch are saved at once** (toast “Saved”), one change at a time: until the answer is there, the page shows the new value and nothing can be changed. The focus stays where it was.
 - **It fails:** the old value is back, and `pn-banner tone="danger"` “Not saved” with “Retry” stands at the top.
-- **Nothing is sent again by itself**, neither after [D02](D02-dialog-sign-in-again.md) (“You’re signed in again, but nothing has been changed yet.”) nor after a lost answer. Then the page reads what is true: if the change is there, it has worked. If that read fails too, “Not saved” stays until a later one shows the change.
+- **Nothing is sent again by itself**, neither after [D02](D02-dialog-sign-in-again.md) (“You’re signed in again, but nothing has been changed yet.”) nor after a lost answer. Then the page reads what is true: if the change is there, it has worked. If that read fails too, “Not saved” stays until a later one shows the change. If the page is left before that, the app reads its own configuration (`GET /api/config`) again.
 - After a change, also one that only a later read shows, the app reads `GET /api/config` again, so that S30 and the pages without a session know the new mode.
 - The choice is a radio group: one tab stop, arrow keys, and the browser says which mode is chosen. The explanation is the description of its mode, and it wraps.
 - The note wraps, also in the middle of a very long word.

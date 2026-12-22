@@ -96,7 +96,7 @@ describe('S34 status', () => {
     expect(page(root).querySelector('pn-banner')).toBeNull();
     // Only to look at.
     expect(page(root).querySelector('.pn-list button')).toBeNull();
-    expect(textOf(page(root).querySelector('#ft-test-mail-to'))).toBe('Goes to user@example.com');
+    expect(textOf(page(root).querySelector('#ft-test-mail-to'))).toBe('Goes to user@example.com.');
   });
 
   it('speaks German', async () => {
@@ -142,7 +142,7 @@ describe('S34 status', () => {
         clientAddress: '2001:db8:85a3::8a2e:370:7334',
       }),
     );
-    const addresses = [...page(root).querySelectorAll('.ft-address-row [pnValue]')];
+    const addresses = [...page(root).querySelectorAll('[pnValue][translate]')];
     expect(addresses.map(textOf)).toEqual([
       'fintrack.example.org:8443',
       '2001:db8:85a3::8a2e:370:7334',

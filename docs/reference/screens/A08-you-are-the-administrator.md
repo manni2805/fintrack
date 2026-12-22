@@ -13,7 +13,7 @@ Tell the person who has just created the first user account what the role means,
 
 ## Layout
 
-- Icon `sliders`, title “You are the administrator”, “You created the first user account of this FinTrack.”
+- Icon `sliders` on an `accent-tint` tile, title “You are the administrator”, “You created the first user account of this FinTrack.” (`ink-muted`)
 - Three points:
   - `users` “Users and invitations” – “You decide who can create a user account.”
   - `server` “Status of the instance” – “You see whether mail, network and database work.”

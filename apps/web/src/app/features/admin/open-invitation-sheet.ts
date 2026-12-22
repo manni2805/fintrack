@@ -62,23 +62,23 @@ import { Connectivity } from '../../core/network/connectivity';
         @if (invitation(); as current) {
           <div class="ft-form">
             <pn-list [footer]="t('admin.invitations.linkGone')">
-              <pn-list-row>
+              <pn-list-row class="ft-long-value-row">
                 <span pnTitle class="ft-row-title-wrap">{{ t('admin.invitations.note') }}</span>
                 <span pnValue class="ft-long-name">{{
                   current.note ?? t('admin.invitations.noNote')
                 }}</span>
               </pn-list-row>
               @if (current.email) {
-                <pn-list-row>
+                <pn-list-row class="ft-long-value-row">
                   <span pnTitle class="ft-row-title-wrap">{{ t('auth.field.email') }}</span>
                   <span pnValue class="ft-long-name">{{ current.email }}</span>
                 </pn-list-row>
               }
-              <pn-list-row>
+              <pn-list-row class="ft-long-value-row">
                 <span pnTitle class="ft-row-title-wrap">{{ t('admin.user.created') }}</span>
-                <span pnValue>{{ format.moment(current.createdAt) }}</span>
+                <span pnValue>{{ format.relativeMoment(current.createdAt) }}</span>
               </pn-list-row>
-              <pn-list-row>
+              <pn-list-row class="ft-long-value-row">
                 <span pnTitle class="ft-row-title-wrap">{{
                   t('household.invitation.validUntilLabel')
                 }}</span>

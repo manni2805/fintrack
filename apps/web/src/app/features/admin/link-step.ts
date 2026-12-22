@@ -25,7 +25,7 @@ import { focusStep } from '../mfa/focus-step';
     <div class="ft-form" *transloco="let t">
       <p class="t-body ft-long-name">{{ text() }}</p>
       <pn-card class="ft-mfa-key-card ft-link-card">
-        <p class="t-body ft-mfa-key">{{ link() }}</p>
+        <p class="t-footnote ft-mfa-key">{{ link() }}</p>
         <button
           #copyButton
           pnButton

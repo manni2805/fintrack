@@ -27,7 +27,7 @@ Intro: “Change settings that show a variable name in your .env. Then run “do
 |                   | Size of the database        | e.g. 48 MB                          | –                |
 |                   | Savings rates last executed | “Today, 07:22”, or “Never”          | –                |
 
-- With mail, below its rows: “Send me a test mail” (`tinted lg block`, `send`) and “Goes to {address}”, the address of the administrator.
+- With mail, below its rows: “Send me a test mail” (`tinted lg block`, `send`) and “Goes to {address}.”, the address of the administrator.
 - Without mail, instead of its rows: `pn-banner tone="info"` “Mail is not set up” – “FinTrack works without it. You pass on invitations and password links as links.”
 - Every request comes from the gateway: `pn-banner tone="warning"` “IP check has no effect” – “All requests come from the same address. Blocking after failed attempts then hits everyone at once.” above the rows of the network.
 - Footer of the network, always: “If your address is wrong, your reverse proxy is missing in TRUSTED_PROXIES.” The check does not find a proxy on another machine.
@@ -50,7 +50,7 @@ Intro: “Change settings that show a variable name in your .env. Then run “do
 - Only for the administrator; for everybody else “No access”, as on S30.
 - **Never a secret:** no password, no pepper, no access to the database, not even whether one is set, and not `SMTP_USER`.
 - Without the database there is no answer at all, so “Connected” is the only value.
-- Nothing is cut. An address that does not fit next to its title stands below it, and breaks only if it is longer than the row.
+- Nothing is cut. An address or a time that does not fit next to its title stands below it, and breaks only if it is longer than the row.
 - Names of variables, files and commands are monospace, stay in one piece and are left alone by a translation of the browser (`translate="no"`), and so are the addresses.
 - The last run is the last one in which no savings rate failed.
 - The test mail is never sent again by itself.

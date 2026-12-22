@@ -102,7 +102,7 @@ describe('B36 open invitation', () => {
     await open();
     expect(details()).toEqual([
       ['Note', 'Tim (Fußball)'],
-      ['Created', expect.stringMatching(/^20 December, \d\d:30/)],
+      ['Created', expect.stringMatching(/^2 days ago, \d\d:30$/)],
       ['Valid until', '27 December'],
     ]);
     expect(textOf(sheet())).toContain('FinTrack can’t show the link again.');

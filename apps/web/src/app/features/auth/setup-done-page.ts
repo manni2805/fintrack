@@ -65,7 +65,7 @@ const POINTS = [
     <main class="ft-auth" *transloco="let t">
       <pn-icon class="ft-setup-done-icon" name="sliders" [size]="32" />
       <h1 class="t-large-title">{{ t('auth.setupDone.title') }}</h1>
-      <p class="t-body">{{ t('auth.setupDone.intro') }}</p>
+      <p class="t-body ft-muted">{{ t('auth.setupDone.intro') }}</p>
       <pn-list>
         @for (point of points; track point.name) {
           <pn-list-row class="ft-row-sub-wrap" [icon]="point.icon">
@@ -97,7 +97,7 @@ const POINTS = [
           [describedBy]="online() ? null : 'ft-setup-done-offline'"
           (valueChange)="save($event)"
         />
-        <p class="ft-section-hint t-footnote">{{ t('auth.setupDone.later') }}</p>
+        <p class="ft-section-hint ft-list-inset t-footnote">{{ t('auth.setupDone.later') }}</p>
       </section>
       <button pnButton variant="filled" size="lg" block type="button" (click)="continue()">
         {{ t('auth.setupDone.continue') }}
