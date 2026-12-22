@@ -453,13 +453,15 @@ Changes: the own account answers `403 FORBIDDEN` before anything is counted, and
 
 These need no password. A change answers `403 FORBIDDEN` if the role moved while the request waited.
 
-**Status**
+**Overview and status**
 
 | Method | Path                   | Purpose                                             | Screen |
 | ------ | ---------------------- | --------------------------------------------------- | ------ |
+| GET    | `/api/admin/overview`  | the numbers of the start page, in one request       | S30    |
 | GET    | `/api/admin/status`    | whether FinTrack is set up correctly; no password   | S34    |
 | POST   | `/api/admin/test-mail` | send a test mail to the own address; no body, `204` | S34    |
 
+- **`GET /api/admin/overview`** → `{ users: { total, deactivated }, registrationMode, openInvitations, notes: { clientAddress, mailDisabled } }`. `total` has the deactivated accounts too, `openInvitations` counts in every mode. `notes` are booleans: `clientAddress` is `clientAddressIsGateway` of the status, `mailDisabled` that there is no SMTP.
 - **`GET /api/admin/status`** → `{ localMfa, mail, appUrl, clientAddress, clientAddressIsGateway, databaseSizeBytes, lastRatesRunAt }`. `mail` is `{ server, sender }` (`host:port` and the address of `SMTP_FROM`) or `null` without SMTP; `appUrl` is the origin. The values of environment variables can only be seen. There is never `SMTP_USER`, a password, the pepper or the access to the database, nor whether one is set.
 - `clientAddress` is the address FinTrack sees for this request. `clientAddressIsGateway` is `true` if that is the gateway of the container: then every request seems to come from there, because the reverse proxy is missing in `TRUSTED_PROXIES` ([what the check finds](../adr/0020-client-address-and-rate-limits.md#the-check-in-the-administration)).
 - `lastRatesRunAt` is the end of the last run of the savings rates in which none failed ([`job_run`](data-model.md#job_run)), `null` before the first.

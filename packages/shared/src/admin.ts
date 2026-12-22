@@ -64,6 +64,28 @@ export interface AdminStatus {
   lastRatesRunAt: string | null;
 }
 
+export interface AdminUserCounts {
+  /** Every account, the deactivated ones too. */
+  total: number;
+  deactivated: number;
+}
+
+/** What the status (S34) has a note about. */
+export interface AdminOverviewNotes {
+  /** `clientAddressIsGateway` of the status. */
+  clientAddress: boolean;
+  mailDisabled: boolean;
+}
+
+/** The start page of the administration (S30); answer of `GET /api/admin/overview`. */
+export interface AdminOverview {
+  users: AdminUserCounts;
+  registrationMode: RegistrationMode;
+  /** In every registration mode; the app decides when to show it. */
+  openInvitations: number;
+  notes: AdminOverviewNotes;
+}
+
 /** Only what changes. */
 export type AdminRegistrationUpdateRequest = Partial<AdminRegistration>;
 

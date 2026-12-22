@@ -7771,6 +7771,48 @@
         ]
       }
     },
+    "/api/admin/overview": {
+      "get": {
+        "operationId": "get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The numbers of the administration, in one request",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/status": {
       "get": {
         "description": "Only to look at: the values come from environment variables and the database. Never a secret, nor whether one is set.",
@@ -12454,6 +12496,73 @@
           "id",
           "link",
           "expiresAt"
+        ]
+      },
+      "AdminUserCountsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Every account, the deactivated ones too."
+          },
+          "deactivated": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "deactivated"
+        ]
+      },
+      "AdminOverviewNotesDto": {
+        "type": "object",
+        "properties": {
+          "clientAddress": {
+            "type": "boolean",
+            "description": "`clientAddressIsGateway` of `GET /api/admin/status`."
+          },
+          "mailDisabled": {
+            "type": "boolean",
+            "description": "No mail server is set."
+          }
+        },
+        "required": [
+          "clientAddress",
+          "mailDisabled"
+        ]
+      },
+      "AdminOverviewDto": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "$ref": "#/components/schemas/AdminUserCountsDto"
+          },
+          "registrationMode": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite",
+              "closed"
+            ]
+          },
+          "openInvitations": {
+            "type": "integer",
+            "description": "Not used, withdrawn or expired; in every registration mode."
+          },
+          "notes": {
+            "description": "What the status has a note about.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminOverviewNotesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "users",
+          "registrationMode",
+          "openInvitations",
+          "notes"
         ]
       },
       "AdminMailServerDto": {

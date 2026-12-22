@@ -40,6 +40,16 @@ const USER_FIELDS = [
  */
 const ALLOWED_FIELDS: Readonly<Record<string, readonly string[]>> = {
   'GET /api/admin/invitations': ['id', 'note', 'email', 'createdAt', 'expiresAt'],
+  'GET /api/admin/overview': [
+    'users',
+    'total',
+    'deactivated',
+    'registrationMode',
+    'openInvitations',
+    'notes',
+    'clientAddress',
+    'mailDisabled',
+  ],
   'GET /api/admin/registration': ['registrationMode', 'householdInviteSignup'],
   'GET /api/admin/status': [
     'localMfa',
@@ -65,6 +75,7 @@ const INVITED = 'invited@example.org';
 /** What an answer that is not about the person has at least. */
 const CONTENT: Readonly<Record<string, string>> = {
   'GET /api/admin/invitations': INVITED,
+  'GET /api/admin/overview': 'openInvitations',
   'GET /api/admin/registration': 'registrationMode',
   'GET /api/admin/status': 'databaseSizeBytes',
 };

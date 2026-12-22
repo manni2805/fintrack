@@ -54,6 +54,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- Overview of the administration, API (ADR 0030, S30): number of accounts and open invitations, the sign-up mode, and whether the status has a note, in one request.
 - Test mail, API (ADR 0030, S34): the administrator can send a mail to the own address and learns at once whether the mail server took it. At most 5 an hour.
 - Status of FinTrack, API (ADR 0030, ADR 0020, S34): the administrator can see how FinTrack is set up – second factor, mail server and sender, address of the instance, size of the database, last run of the savings rates – and whether the reverse proxy is missing in `TRUSTED_PROXIES`. Never a password or another secret.
 - Invitations to FinTrack, API (ADR 0010, S33, B35): the administrator can create an invitation link without the command line, with a note to recognise it and, if wanted, for one address only, sees the open ones and can withdraw them.

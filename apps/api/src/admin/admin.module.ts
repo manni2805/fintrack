@@ -11,6 +11,8 @@ import { AdminInvitationsController } from './invitations/admin-invitations.cont
 import { AdminInvitationsService } from './invitations/admin-invitations.service.js';
 import { AdminRegistrationController } from './registration/admin-registration.controller.js';
 import { AdminRegistrationService } from './registration/admin-registration.service.js';
+import { AdminOverviewController } from './status/admin-overview.controller.js';
+import { AdminOverviewService } from './status/admin-overview.service.js';
 import { AdminStatusController } from './status/admin-status.controller.js';
 import { AdminStatusService } from './status/admin-status.service.js';
 import { AdminTestMailController } from './status/admin-test-mail.controller.js';
@@ -39,6 +41,7 @@ import { AdminUsersService } from './users/admin-users.service.js';
   controllers: [
     AdminRegistrationController,
     AdminInvitationsController,
+    AdminOverviewController,
     AdminStatusController,
     AdminTestMailController,
     AdminUsersController,
@@ -46,6 +49,7 @@ import { AdminUsersService } from './users/admin-users.service.js';
   providers: [
     AdminRegistrationService,
     AdminInvitationsService,
+    AdminOverviewService,
     AdminStatusService,
     AdminTestMailService,
     GatewayCheck,
