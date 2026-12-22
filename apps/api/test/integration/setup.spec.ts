@@ -61,6 +61,8 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
         registrationMode: 'open',
         localMfa: 'optional',
         mailEnabled: false,
+        pushEnabled: false,
+        vapidPublicKey: null,
       });
     });
 

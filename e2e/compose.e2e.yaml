@@ -27,3 +27,5 @@ secrets:
     file: ${E2E_DIR:?Run pnpm test:e2e}/pepper
   smtp_password:
     file: ${E2E_DIR:?Run pnpm test:e2e}/smtp_password
+  vapid_private_key:
+    file: ${E2E_DIR:?Run pnpm test:e2e}/vapid_private_key

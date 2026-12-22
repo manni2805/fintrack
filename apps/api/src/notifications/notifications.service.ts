@@ -23,6 +23,7 @@ import {
   type MembershipRow,
   membershipOf,
 } from '../households/access/household-access.js';
+import { announceNotifications } from '../push/push-outbox.js';
 import type { Rate } from '../rates/rate.entity.js';
 
 /** A notification to make for the members of one household; who gets it is decided here. */
@@ -73,7 +74,8 @@ export class NotificationsService {
   /**
    * Stores the drafts for every member who may see their area now (ADR 0011) and has the kind
    * switched on, at most once per user, kind, subject and day, and keeps only the newest
-   * `NOTIFICATIONS_KEPT` of each user. Returns how many were made.
+   * `NOTIFICATIONS_KEPT` of each user. Web Push follows after the commit (ADR 0031). Returns how many
+   * were made.
    */
   async notify(
     manager: EntityManager,
@@ -122,10 +124,14 @@ export class NotificationsService {
                 id uuid, user_id uuid, household_id uuid, kind text, subject_id uuid,
                 about_date date, params jsonb, target jsonb, created_at timestamptz)
        ON CONFLICT (user_id, kind, subject_id, about_date) DO NOTHING
-       RETURNING user_id`,
+       RETURNING id, user_id`,
       [JSON.stringify(rows)],
-    )) as { user_id: string }[];
+    )) as { id: string; user_id: string }[];
     if (created.length > 0) {
+      announceNotifications(
+        manager,
+        created.map((row) => row.id),
+      );
       await this.prune(manager, [...new Set(created.map((row) => row.user_id))]);
     }
     return created.length;
@@ -257,12 +263,14 @@ export class NotificationsService {
     event: AdminNotificationEvent,
   ): Promise<void> {
     const now = this.clock.now();
+    const id = uuidv7(now);
     await manager.query(
       `INSERT INTO notification (id, user_id, household_id, kind, subject_id, about_date, params,
                                  target, created_at)
        VALUES ($1, $2, NULL, 'admin', $3, $4, $5, '{}', $6)`,
-      [uuidv7(now), userId, uuidv7(now), rateToday(now), { event }, now],
+      [id, userId, uuidv7(now), rateToday(now), { event }, now],
     );
+    announceNotifications(manager, [id]);
     await this.prune(manager, [userId]);
   }
 

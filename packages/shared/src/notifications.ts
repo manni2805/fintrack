@@ -48,7 +48,7 @@ export type HouseholdActivityChange = (typeof HOUSEHOLD_ACTIVITY_CHANGES)[number
 export const NOTIFICATION_LEADS = [1, 3, 7] as const;
 export type NotificationLead = (typeof NOTIFICATION_LEADS)[number];
 
-/** What a Web Push notification shows on the lock screen (S19); not used by the API yet. */
+/** What a Web Push notification shows on the lock screen (S19, ADR 0031). */
 export const LOCK_SCREEN_MODES = ['full', 'noAmounts', 'minimal'] as const;
 export type LockScreenMode = (typeof LOCK_SCREEN_MODES)[number];
 
