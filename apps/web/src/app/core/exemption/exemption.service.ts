@@ -123,6 +123,12 @@ export class ExemptionService {
     const readIn = this.households.activeId();
     if (readIn === null || !this.available()) return;
     this.fail(id, null);
+    if (!this.canChange() && !this.years()) {
+      // Only its list says whether a year is shared into the household.
+      await this.load();
+      const error = this.error();
+      if (!this.years() && error) return this.fail(id, error);
+    }
     try {
       let year: ExemptionYearDetail;
       let writes: number;

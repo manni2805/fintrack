@@ -34,7 +34,7 @@ type YearFilter = UsageFilter & { yearId: string };
 /**
  * The usages of a tax year for a filter (S10, S12), the newest first, with their number and sum as the
  * API has them; how the pages work says `PagedList`. A row opens the usage (`open`), which the page
- * does. It reads again when a usage of the year has changed.
+ * does, unless the list is `readOnly` (a shared household). It reads again when a usage of the year has changed.
  */
 @Component({
   selector: 'ft-usage-list',
@@ -71,15 +71,21 @@ type YearFilter = UsageFilter & { yearId: string };
               @for (usage of list.items; track usage.id) {
                 @let date = format.date(usage.usageDate);
                 @let bank = bankNames()?.get(usage.orderId);
-                <pn-list-row chevron [attr.data-id]="usage.id" (click)="open.emit(usage)">
-                  <span pnTitle class="ft-long-name">{{
-                    usage.note ?? t('exemption.usageOne')
-                  }}</span>
-                  <span pnSubtitle class="ft-long-name">{{
-                    bank ? t('exemption.usageLine', { date, bank }) : date
-                  }}</span>
-                  <span pnValue>{{ format.money(usage.amountCents) }}</span>
-                </pn-list-row>
+                @let line = bank ? t('exemption.usageLine', { date, bank }) : date;
+                @let title = usage.note ?? t('exemption.usageOne');
+                @if (readOnly()) {
+                  <pn-list-row [attr.data-id]="usage.id">
+                    <span pnTitle class="ft-long-name">{{ title }}</span>
+                    <span pnSubtitle class="ft-long-name">{{ line }}</span>
+                    <span pnValue>{{ format.money(usage.amountCents) }}</span>
+                  </pn-list-row>
+                } @else {
+                  <pn-list-row chevron [attr.data-id]="usage.id" (click)="open.emit(usage)">
+                    <span pnTitle class="ft-long-name">{{ title }}</span>
+                    <span pnSubtitle class="ft-long-name">{{ line }}</span>
+                    <span pnValue>{{ format.money(usage.amountCents) }}</span>
+                  </pn-list-row>
+                }
               }
             </pn-list>
           } @else if (!nothing()) {
@@ -96,10 +102,12 @@ type YearFilter = UsageFilter & { yearId: string };
             </pn-empty-state>
           } @else {
             <pn-empty-state icon="coins" [title]="t('empty.usage.title')">
-              @if (startsOn(); as day) {
-                {{ t('empty.usage.notStarted', { date: format.date(day) }) }}
-              } @else {
-                {{ t('empty.usage.body') }}
+              @if (!readOnly()) {
+                @if (startsOn(); as day) {
+                  {{ t('empty.usage.notStarted', { date: format.date(day) }) }}
+                } @else {
+                  {{ t('empty.usage.body') }}
+                }
               }
             </pn-empty-state>
           }
@@ -146,6 +154,8 @@ export class UsageList extends PagedList<ExemptionUsageInfo, YearFilter, Exempti
   readonly narrowed = input(false, { transform: booleanAttribute });
   /** Only the newest ones, without their number: the page leads to the others. */
   readonly preview = input(false, { transform: booleanAttribute });
+  /** The rows only show the usages, and nothing says how to enter one. */
+  readonly readOnly = input(false, { transform: booleanAttribute });
   /** The first day of a year that has not started: until then there can be no usage. */
   readonly startsOn = input<string | null>(null);
   readonly open = output<ExemptionUsageInfo>();
@@ -185,9 +195,9 @@ export class UsageList extends PagedList<ExemptionUsageInfo, YearFilter, Exempti
   }
 
   protected focusRow(id: string): boolean {
-    const row = this.element.querySelector<HTMLElement>(
-      `[data-id="${CSS.escape(id)}"] button.pn-row`,
-    );
+    const row = this.element.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] .pn-row`);
+    // A row that opens nothing is no stop of the Tab key, but the way on after “Load more”.
+    if (row && this.readOnly()) row.tabIndex = -1;
     row?.focus();
     return row !== null;
   }
