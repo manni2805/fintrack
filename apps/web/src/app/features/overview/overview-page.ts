@@ -53,8 +53,8 @@ import { HouseholdFeedback } from '../household/household-feedback';
 import { NotificationBell } from '../notifications/notification-bell';
 
 /** Whether the household shares nothing of what the overview shows with the user. */
-const sharesNothing = (overview: OverviewResponse): boolean =>
-  Object.values(overview).every((part) => part === null);
+const sharesNothing = ({ facts }: OverviewResponse): boolean =>
+  Object.values(facts).every((fact) => fact === null);
 
 /**
  * S01 · Overview, the start page: the key figures, the goals coming due and the newest bookings of

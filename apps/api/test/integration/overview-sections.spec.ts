@@ -68,7 +68,7 @@ describe('the sections of the overview', () => {
     const only = await read('viewer');
     expect(only.sections).toEqual([section]);
     for (const [field, value] of Object.entries(only)) {
-      if (field === 'sections') continue;
+      if (field === 'sections' || field === 'facts') continue;
       if ((parts as string[]).includes(field)) expect(value, field).not.toBeNull();
       else expect(value, field).toBeNull();
     }
@@ -99,8 +99,9 @@ describe('the sections of the overview', () => {
   it('leaves out everything about the goals for a member who cannot see them', async () => {
     const hidden = await t.household({ goals: false, rates: true, balances: true });
     await choose('viewer', all(true), hidden);
-    const { sections, balance, ...others } = await read('viewer', hidden);
+    const { sections, facts, balance, ...others } = await read('viewer', hidden);
     expect(sections).toEqual(HOME_SECTIONS);
+    expect(facts).toEqual({ accountCount: 0, goalCount: null, hasSavings: null });
     expect(balance).not.toBeNull();
     expect(Object.values(others).filter((part) => part !== null)).toEqual([]);
   });
@@ -118,20 +119,27 @@ describe('the sections of the overview', () => {
   it('is null in every field for a member with whom nothing is shared, whatever they chose', async () => {
     const hidden = await t.household({ goals: false, rates: true, balances: false });
     await choose('viewer', all(true), hidden);
-    expect(Object.values(await read('viewer', hidden)).every((part) => part === null)).toBe(true);
+    const { facts, ...parts } = await read('viewer', hidden);
+    expect(Object.values(parts).every((part) => part === null)).toBe(true);
+    expect(Object.values(facts).every((fact) => fact === null)).toBe(true);
   });
 
-  it('does not read what is switched off', async () => {
+  it('only counts for the facts of what is switched off', async () => {
     await choose('viewer', all(false));
     const runner = t.dataSource.createQueryRunner();
     const query = vi.spyOn(Object.getPrototypeOf(runner) as QueryRunner, 'query');
     try {
-      expect((await read('viewer')).sections).toEqual([]);
+      expect(await read('viewer')).toMatchObject({
+        sections: [],
+        facts: { accountCount: 1, goalCount: 1, hasSavings: true },
+      });
       const statements = query.mock.calls.map(([sql]) => sql);
       expect(statements.join('\n')).toContain('page_views');
-      expect(
-        statements.filter((sql) => /\b(FROM|JOIN) "?(account|goal|booking|rate)\b/i.test(sql)),
-      ).toEqual([]);
+      const reading = statements.filter((sql) =>
+        /\b(FROM|JOIN) "?(account|goal|booking|rate)\b/i.test(sql),
+      );
+      expect(reading).toHaveLength(2);
+      for (const sql of reading) expect(sql).toMatch(/^\s*SELECT count\(/i);
     } finally {
       query.mockRestore();
       await runner.release();

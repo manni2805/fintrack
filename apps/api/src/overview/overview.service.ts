@@ -18,7 +18,7 @@ import { bookingQuery, namedBookings, newestFirst } from '../bookings/booking-qu
 import { CLOCK, type Clock } from '../common/clock.js';
 import { centsTransformer } from '../database/cents.transformer.js';
 import { goalDto } from '../goals/goals.service.js';
-import { type SavedGoal, readSavedGoals } from '../goals/saved-goals.js';
+import { type SavedGoal, goalFacts, readGoalFacts, readSavedGoals } from '../goals/saved-goals.js';
 import { readMonthlyRates } from '../rates/monthly-rates.js';
 import type { HouseholdContext } from '../households/access/household-access.js';
 import type {
@@ -66,6 +66,9 @@ async function readBalance(
     oldestUpdatedAt: row?.oldest?.toISOString() ?? null,
   };
 }
+
+const countAccounts = (manager: EntityManager, householdId: string): Promise<number> =>
+  manager.getRepository(Account).countBy({ householdId });
 
 /** The deposits with a booking date in `month` (`YYYY-MM`), whatever cycle they belong to. */
 async function readPaidIn(
@@ -129,8 +132,8 @@ const goalsDue = (goals: readonly SavedGoal[], membership: HouseholdMembership) 
 
 /**
  * The start page of a household in one answer (S01). It adds no rules of its own: rights, saved
- * amounts and deleted bookings are those of the other endpoints. What the member may not see, or has
- * switched off, is not even read.
+ * amounts and deleted bookings are those of the other endpoints. What the member may not see is not
+ * even read; of what they have switched off only the `facts` are, unless a visible part has them.
  */
 @Injectable()
 export class OverviewService {
@@ -157,6 +160,7 @@ export class OverviewService {
     const { householdId, membership } = household;
     const answer: OverviewResponseDto = {
       sections: null,
+      facts: { accountCount: null, goalCount: null, hasSavings: null },
       balance: null,
       saved: null,
       paidIn: null,
@@ -173,14 +177,21 @@ export class OverviewService {
     const sections = await readSections(manager, household);
     answer.sections = sections;
     const shows = (...some: HomeSection[]) => some.some((section) => sections.includes(section));
-    if (seesAccounts && shows('keyFigures')) {
-      answer.balance = await readBalance(manager, householdId);
+    if (seesAccounts) {
+      if (shows('keyFigures')) answer.balance = await readBalance(manager, householdId);
+      answer.facts.accountCount =
+        answer.balance?.accountCount ?? (await countAccounts(manager, householdId));
     }
     if (!seesGoals) return answer;
 
     const showsRates = shows('ratesPerMonth') && canPerform(membership, 'rates.read');
     const showsGoals = shows('keyFigures', 'goalsDue', 'recentBookings', 'savedOverTime');
-    const goals = showsGoals || showsRates ? await readSavedGoals(manager, householdId) : [];
+    const readsGoals = showsGoals || showsRates;
+    const goals = readsGoals ? await readSavedGoals(manager, householdId) : [];
+    Object.assign(
+      answer.facts,
+      readsGoals ? goalFacts(goals) : await readGoalFacts(manager, householdId),
+    );
     // The month of today in Europe/Berlin (ADR 0025).
     const month = rateToday(this.clock.now()).slice(0, 7);
     if (shows('keyFigures')) {

@@ -9,6 +9,7 @@ import {
   type OverviewBalance,
   type OverviewBooking,
   type OverviewDepositMonth,
+  type OverviewFacts,
   type OverviewGoalRates,
   type OverviewPaidIn,
   type OverviewRates,
@@ -125,6 +126,35 @@ export class OverviewRatesDto implements OverviewRates {
   goals!: OverviewGoalRatesDto[];
 }
 
+/** `null` is not shared, never switched off. */
+export class OverviewFactsDto implements OverviewFacts {
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    minimum: 0,
+    maximum: ACCOUNTS_PER_HOUSEHOLD,
+    description: '`null` for a member who cannot see the accounts.',
+  })
+  accountCount!: number | null;
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    minimum: 0,
+    maximum: GOALS_PER_HOUSEHOLD,
+    description: '`null` for a member who cannot see the savings goals.',
+  })
+  goalCount!: number | null;
+
+  @ApiProperty({
+    type: Boolean,
+    nullable: true,
+    description:
+      'Whether a savings goal has something saved in its current cycle; `null` for a member who cannot see the savings goals.',
+  })
+  hasSavings!: boolean | null;
+}
+
 export class OverviewResponseDto implements OverviewResponse {
   @ApiProperty({
     enum: HOME_SECTIONS,
@@ -134,6 +164,12 @@ export class OverviewResponseDto implements OverviewResponse {
       'The sections the member has switched on, in the order of the page. A part of one of them that is `null` is not shared; the parts of the others are `null` because they are switched off. `null` for a member who can see neither the accounts nor the savings goals.',
   })
   sections!: HomeSection[] | null;
+
+  @ApiProperty({
+    type: OverviewFactsDto,
+    description: 'Always there, also when every section is switched off.',
+  })
+  facts!: OverviewFactsDto;
 
   @ApiProperty({
     type: OverviewBalanceDto,

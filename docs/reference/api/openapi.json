@@ -5125,7 +5125,7 @@
     },
     "/api/households/{hid}/overview": {
       "get": {
-        "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals, the savings rates per month also without access to the rates. So is what the member has switched off (`pageViews` in the preferences); `sections` tells which.",
+        "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals, the savings rates per month also without access to the rates. So is what the member has switched off (`pageViews` in the preferences); `sections` tells which, and `facts` are there in any case.",
         "operationId": "getOverview",
         "parameters": [
           {
@@ -9806,6 +9806,35 @@
           "read"
         ]
       },
+      "OverviewFactsDto": {
+        "type": "object",
+        "properties": {
+          "accountCount": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "`null` for a member who cannot see the accounts."
+          },
+          "goalCount": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "`null` for a member who cannot see the savings goals."
+          },
+          "hasSavings": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether a savings goal has something saved in its current cycle; `null` for a member who cannot see the savings goals."
+          }
+        },
+        "required": [
+          "accountCount",
+          "goalCount",
+          "hasSavings"
+        ]
+      },
       "OverviewBalanceDto": {
         "type": "object",
         "properties": {
@@ -10070,6 +10099,14 @@
               ]
             }
           },
+          "facts": {
+            "description": "Always there, also when every section is switched off.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewFactsDto"
+              }
+            ]
+          },
           "balance": {
             "nullable": true,
             "description": "The total balance; `null` for a member who cannot see the accounts.",
@@ -10151,6 +10188,7 @@
         },
         "required": [
           "sections",
+          "facts",
           "balance",
           "saved",
           "paidIn",

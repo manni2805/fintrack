@@ -232,6 +232,7 @@ export type {
   OverviewBalance,
   OverviewBooking,
   OverviewDepositMonth,
+  OverviewFacts,
   OverviewGoalRates,
   OverviewPaidIn,
   OverviewRates,
