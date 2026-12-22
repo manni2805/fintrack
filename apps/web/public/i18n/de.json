@@ -1218,6 +1218,14 @@
           "body": "FinTrack funktioniert auch so. Einladungen und Passwort-Links gibst du als Link weiter."
         }
       },
+      "testMail": {
+        "send": "Test-Mail an mich senden",
+        "to": "Geht an {address}",
+        "sent": "Test-Mail gesendet. Schau in dein Postfach.",
+        "failed": "Die Test-Mail kam nicht beim Mailserver an. Prüf die SMTP-Werte.",
+        "signedInAgain": "Du bist wieder angemeldet, aber die Test-Mail wurde nicht gesendet.",
+        "unanswered": "Keine Antwort von FinTrack. Die Test-Mail wurde vielleicht gesendet. Schau in dein Postfach, bevor du es noch einmal versuchst."
+      },
       "network": {
         "title": "Netzwerk",
         "instance": "Adresse der Instanz",

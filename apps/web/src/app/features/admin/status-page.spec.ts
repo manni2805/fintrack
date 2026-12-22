@@ -3,11 +3,14 @@ import { Router } from '@angular/router';
 import { type AdminStatus, ErrorCode } from '@fintrack/shared';
 import {
   STATUS_URL,
+  TEST_MAIL_URL,
   adminMe,
   adminStatus,
   openAdmin,
   readAgainNow,
   refuseAdmin,
+  sendChange,
+  signInAgain,
 } from '../../../testing/admin';
 import { noAnswer } from '../../../testing/offline';
 import {
@@ -17,9 +20,12 @@ import {
   failWith,
   http,
   me,
+  problem,
   provideTestApp,
+  settle,
   textOf,
 } from '../../../testing/test-app';
+import { PnToast } from '@manni2805/pane/toast';
 import { routes } from '../../app.routes';
 import { CLOCK } from '../../core/clock';
 import { provideFinTrackIcons } from '../../core/icons/fintrack-icons';
@@ -90,6 +96,7 @@ describe('S34 status', () => {
     expect(page(root).querySelector('pn-banner')).toBeNull();
     // Only to look at.
     expect(page(root).querySelector('.pn-list button')).toBeNull();
+    expect(textOf(page(root).querySelector('#ft-test-mail-to'))).toBe('Goes to user@example.com');
   });
 
   it('speaks German', async () => {
@@ -122,6 +129,7 @@ describe('S34 status', () => {
       expect(values.at(-1)).toBe(never);
       expect(rows(root)).toHaveLength(7);
       expect(textOf(page(root))).not.toContain('SMTP');
+      expect(page(root).querySelector('[pnButton]')).toBeNull();
       expect(banner(root, 'info')).toContain(noMail);
       expect(banner(root, 'warning')).toContain(noCheck);
     },
@@ -158,6 +166,136 @@ describe('S34 status', () => {
     await refresh();
     expect(TestBed.inject(Router).url).toBe('/admin');
     http().match(() => true);
+  });
+
+  describe('test mail', () => {
+    const SEND = 'Send me a test mail';
+    const shown = () => TestBed.inject(PnToast).current();
+    const toast = () => vi.waitFor(() => expect(shown()).not.toBeNull()).then(() => shown()!);
+
+    async function press(language: 'de' | 'en' = 'en') {
+      const opened = await open(SET_UP, language);
+      const send = button(opened.root, language === 'en' ? SEND : 'Test-Mail an mich senden')!;
+      send.focus();
+      send.click();
+      await sendChange();
+      return { ...opened, send };
+    }
+
+    it('says that it was sent, and keeps the focus', async () => {
+      const { refresh, send } = await press();
+      http().expectOne(TEST_MAIL_URL).flush(null);
+      await refresh();
+      expect(await toast()).toMatchObject({
+        message: 'Test mail sent. Check your inbox.',
+        tone: 'success',
+      });
+      expect(document.activeElement).toBe(send);
+    });
+
+    it('shows that it runs, and sends no second one meanwhile', async () => {
+      const { refresh, send } = await press();
+      send.click();
+      await vi.waitFor(async () => {
+        await refresh();
+        expect(send.getAttribute('aria-busy')).toBe('true');
+      });
+      send.click();
+      await sendChange();
+      // Fails if there were two.
+      http().expectOne(TEST_MAIL_URL).flush(null);
+      await vi.waitFor(async () => {
+        await refresh();
+        expect(send.disabled).toBe(false);
+      });
+      expect(document.activeElement).toBe(send);
+    });
+
+    it.each([
+      ['en', 'The test mail didn’t reach the mail server. Check the SMTP values.'],
+      ['de', 'Die Test-Mail kam nicht beim Mailserver an. Prüf die SMTP-Werte.'],
+    ] as const)('says that the mail server did not take it (%s)', async (language, message) => {
+      const { refresh } = await press(language);
+      failWith(TEST_MAIL_URL, 503, ErrorCode.MAIL_DELIVERY_FAILED);
+      await refresh();
+      expect(await toast()).toMatchObject({ message, tone: 'warning' });
+    });
+
+    it('says how long to wait after too many', async () => {
+      const { refresh } = await press();
+      failWith(TEST_MAIL_URL, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '1800' } });
+      await refresh();
+      expect((await toast()).message).toBe('Too many attempts. Try again in 30 minutes.');
+    });
+
+    it('reads the page again if mail is off by now', async () => {
+      const { root, refresh } = await press();
+      failWith(TEST_MAIL_URL, 409, ErrorCode.MAIL_DISABLED);
+      await settle();
+      http().expectOne(STATUS_URL).flush(adminStatus());
+      await refresh();
+      expect(banner(root, 'info')).toContain('Mail is not set up');
+      expect(button(root, SEND)).toBeUndefined();
+      expect(document.activeElement).toBe(title(root));
+      expect(shown()).toBeNull();
+    });
+
+    it.each(['no network', 504] as const)(
+      'does not know whether it was sent without an answer (%s)',
+      async (how) => {
+        const { refresh } = await press();
+        await noAnswer(TEST_MAIL_URL, how);
+        await refresh();
+        expect(await toast()).toMatchObject({
+          message:
+            'No answer from FinTrack. The test mail may have been sent. Check your inbox before you try again.',
+          tone: 'warning',
+        });
+        http().expectNone(TEST_MAIL_URL);
+      },
+    );
+
+    it('is not sent by itself after signing in again', async () => {
+      const { refresh } = await press();
+      failWith(TEST_MAIL_URL, 401, ErrorCode.UNAUTHENTICATED);
+      await signInAgain();
+      await refresh();
+      expect((await toast()).message).toBe(
+        'You’re signed in again, but the test mail hasn’t been sent.',
+      );
+      http().expectNone(TEST_MAIL_URL);
+    });
+
+    it('closes the page when the role is gone', async () => {
+      const { root, refresh } = await press();
+      await refuseAdmin(TEST_MAIL_URL, refresh);
+      expect(textOf(page(root))).toContain('No access');
+      expect(shown()).toBeNull();
+    });
+
+    it('says how it ended when the page has been left', async () => {
+      const { root, refresh } = await press();
+      const request = http().expectOne(TEST_MAIL_URL);
+      root.querySelector<HTMLElement>('ft-page-header button[aria-label="Back"]')!.click();
+      await refresh();
+      request.flush(problem(503, ErrorCode.MAIL_DELIVERY_FAILED), {
+        status: 503,
+        statusText: 'Error',
+      });
+      await refresh();
+      expect((await toast()).tone).toBe('warning');
+      http().match(() => true);
+    });
+
+    it('is not possible offline, which the line above explains', async () => {
+      const { root, refresh } = await open();
+      TestBed.inject(Connectivity).lost();
+      await refresh();
+      const send = button(root, SEND)!;
+      expect(send.disabled).toBe(true);
+      const hint = root.querySelector(`#${send.getAttribute('aria-describedby')}`);
+      expect(textOf(hint)).toContain('You can make changes again once FinTrack answers.');
+    });
   });
 
   describe('states', () => {

@@ -1,16 +1,38 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import type { AdminStatus } from '@fintrack/shared';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { ErrorCode } from '@fintrack/shared/error-code';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
+import { PnButton } from '@manni2805/pane/button';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
+import { PnToast, type PnToastTone } from '@manni2805/pane/toast';
+import { errorFocus } from '../../building-blocks/error-focus/error-focus';
+import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AdminService } from '../../core/admin/admin.service';
+import {
+  type ApiError,
+  SessionOverError,
+  hasErrorCode,
+  toApiError,
+} from '../../core/api/api-error';
+import { errorMessage } from '../../core/api/error-message';
+import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
+import { Connectivity } from '../../core/network/connectivity';
 import { NotificationBell } from '../notifications/notification-bell';
 import { AdminRead } from './admin-read';
 import { AdminState } from './admin-state';
@@ -31,6 +53,9 @@ interface StatusRow {
 /**
  * S34 · Status (`/admin/status`): whether FinTrack is set up correctly. Only to look at; what comes
  * from the environment names its variable (ADR 0018). The API never says anything about a secret.
+ *
+ * With mail the administrator can send a test mail to the own address. It is never sent twice by
+ * itself: after a lost answer or D02 the page says what is known, and the administrator decides.
  */
 @Component({
   selector: 'ft-status-page',
@@ -41,6 +66,7 @@ interface StatusRow {
     NotificationBell,
     PageHeader,
     PnBanner,
+    PnButton,
     PnIconGroup,
     PnList,
     PnListRow,
@@ -69,7 +95,7 @@ interface StatusRow {
         }
       </ng-template>
       <div class="ft-page">
-        <ft-admin-state height="320" [read]="read" (back)="toAdmin()">
+        <ft-admin-state height="320" hintId="ft-status-offline" [read]="read" (back)="toAdmin()">
           @if (groups(); as group) {
             <p class="ft-status-intro t-body"><ft-code-text [text]="t('admin.status.intro')" /></p>
             <pn-list [header]="t('admin.status.signIn')">
@@ -81,6 +107,24 @@ interface StatusRow {
                 <pn-list>
                   <ng-container *ngTemplateOutlet="rows; context: { $implicit: mail }" />
                 </pn-list>
+                <button
+                  pnButton
+                  class="ft-test-mail"
+                  variant="tinted"
+                  size="lg"
+                  block
+                  type="button"
+                  icon="send"
+                  [loading]="showSending()"
+                  [disabled]="!online()"
+                  [attr.aria-describedby]="online() ? 'ft-test-mail-to' : 'ft-status-offline'"
+                  (click)="sendTestMail()"
+                >
+                  {{ t('admin.status.testMail.send') }}
+                </button>
+                <p class="ft-section-hint ft-long-name t-footnote" id="ft-test-mail-to">
+                  {{ t('admin.status.testMail.to', { address: address() }) }}
+                </p>
               } @else {
                 <pn-banner tone="info" [title]="t('admin.status.mail.off.title')">
                   {{ t('admin.status.mail.off.body') }}
@@ -117,6 +161,14 @@ export class StatusPage {
   private readonly admin = inject(AdminService);
   private readonly router = inject(Router);
   private readonly format = inject(FormatService);
+  private readonly session = inject(SessionService);
+  private readonly toast = inject(PnToast);
+  private readonly transloco = inject(TranslocoService);
+  private readonly focus = inject(PageFocus);
+  private readonly focusAgain = errorFocus();
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  protected readonly online = inject(Connectivity).online;
 
   protected readonly read = new AdminRead<AdminStatus>(() => this.admin.status());
 
@@ -125,8 +177,55 @@ export class StatusPage {
     return status && this.rowsOf(status);
   });
 
+  protected readonly address = computed(() => this.session.user()?.email);
+  private readonly sending = signal(false);
+  protected readonly showSending = delayedLoading(this.sending, LOADING_DELAY.button);
+
   protected toAdmin(): void {
     void this.router.navigateByUrl('/admin');
+  }
+
+  protected async sendTestMail(): Promise<void> {
+    if (this.sending() || !this.online() || !this.read.allowed()) return;
+    const pressed = this.document.activeElement;
+    this.sending.set(true);
+    try {
+      await this.settle();
+    } finally {
+      this.sending.set(false);
+      // Back to the button, which could not keep the focus; if it is gone, to the title.
+      if (pressed instanceof HTMLElement && pressed.isConnected) this.focusAgain(pressed);
+      this.focus.keep();
+    }
+  }
+
+  private async settle(): Promise<void> {
+    let error: ApiError | null = null;
+    try {
+      await this.admin.sendTestMail();
+    } catch (thrown) {
+      error = toApiError(thrown);
+    }
+    // Somebody else is here now, or nobody.
+    if (error instanceof SessionOverError || !this.read.allowed()) return;
+    if (error === null) return this.say('admin.status.testMail.sent', 'success');
+    if (hasErrorCode(error, ErrorCode.MAIL_DISABLED)) {
+      // The page then says so itself.
+      if (!this.destroyRef.destroyed) await this.read.load();
+    } else if (hasErrorCode(error, ErrorCode.MAIL_DELIVERY_FAILED)) {
+      this.say('admin.status.testMail.failed', 'warning');
+    } else if (hasErrorCode(error, ErrorCode.UNAUTHENTICATED)) {
+      this.say('admin.status.testMail.signedInAgain', 'warning');
+    } else if (error.code === null) {
+      this.say('admin.status.testMail.unanswered', 'warning');
+    } else {
+      const { key, params } = errorMessage(error);
+      this.say(key, 'danger', params);
+    }
+  }
+
+  private say(key: string, tone: PnToastTone, params: Record<string, unknown> = {}): void {
+    this.toast.show(this.transloco.translate(key, params), { tone });
   }
 
   private rowsOf(status: AdminStatus): Record<'signIn' | 'network' | 'database', StatusRow[]> & {

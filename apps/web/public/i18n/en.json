@@ -1218,6 +1218,14 @@
           "body": "FinTrack works without it. You pass on invitations and password links as links."
         }
       },
+      "testMail": {
+        "send": "Send me a test mail",
+        "to": "Goes to {address}",
+        "sent": "Test mail sent. Check your inbox.",
+        "failed": "The test mail didn’t reach the mail server. Check the SMTP values.",
+        "signedInAgain": "You’re signed in again, but the test mail hasn’t been sent.",
+        "unanswered": "No answer from FinTrack. The test mail may have been sent. Check your inbox before you try again."
+      },
       "network": {
         "title": "Network",
         "instance": "Address of the instance",

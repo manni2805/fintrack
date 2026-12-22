@@ -4,6 +4,7 @@ import {
   MIA_ID,
   MIA_URL,
   STATUS_URL,
+  TEST_MAIL_URL,
   USERS_URL,
   adminMe,
   adminStatus,
@@ -48,6 +49,15 @@ describe('AdminService', () => {
     const status = service().status();
     http().expectOne({ method: 'GET', url: STATUS_URL }).flush(adminStatus());
     expect(await status).toEqual(adminStatus());
+  });
+
+  it('asks for a test mail without saying to whom', async () => {
+    const sent = service().sendTestMail();
+    await answerCsrf();
+    const request = http().expectOne({ method: 'POST', url: TEST_MAIL_URL });
+    expect(request.request.body).toBeNull();
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await sent;
   });
 
   it.each([

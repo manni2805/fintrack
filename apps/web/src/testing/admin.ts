@@ -10,6 +10,7 @@ export const MIA_ID = '66666666-6666-4666-8666-666666666666';
 export const MIA_URL = `${USERS_URL}/${MIA_ID}`;
 
 export const STATUS_URL = '/api/admin/status';
+export const TEST_MAIL_URL = '/api/admin/test-mail';
 
 /** A FinTrack without mail behind a reverse proxy that it knows. */
 export const adminStatus = (overrides: Partial<AdminStatus> = {}): AdminStatus => ({
