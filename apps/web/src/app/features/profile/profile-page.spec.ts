@@ -59,6 +59,13 @@ describe('S15 Profile', () => {
     expect(textOf(rows[1])).toContain('Safari on iOS');
   });
 
+  it('says when another session was last used, with the day written small', async () => {
+    const used = [session(OTHER, false, new Date().toISOString()), sessions[1]!];
+    const { root } = await openSignedIn('/profile', used);
+    const rows = root.querySelectorAll('.ft-sessions pn-list-row');
+    expect(textOf(rows[1])).toContain('Last used today');
+  });
+
   it('ends another session', async () => {
     const { root, refresh } = await openSignedIn('/profile', sessions);
     const end = root.querySelector<HTMLButtonElement>('.ft-sessions pn-list-row button');

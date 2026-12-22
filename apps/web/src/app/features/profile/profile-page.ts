@@ -350,7 +350,7 @@ export class ProfilePage implements AsksBeforeLeaving {
         : { key: 'profile.unknownDevice', params: {} },
       lastUsed: {
         key: 'profile.lastUsed',
-        params: { when: this.format.relativeDay(info.lastSeenAt) },
+        params: { when: this.format.relativeDayInSentence(info.lastSeenAt) },
       },
     };
   }
