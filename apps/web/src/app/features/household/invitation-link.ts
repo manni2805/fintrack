@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterNextRender,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnButton } from '@manni2805/pane/button';
 import { PnTextField } from '@manni2805/pane/text-field';
@@ -9,7 +17,8 @@ import { accountHint } from './account-hint';
  * The link of a created or renewed invitation (B20, B21), shown once: only its hash is stored
  * (ADR 0012). A read-only field with the link, "Copy link" (`filled lg block`, toast "Link
  * copied") and "Done" (`plain lg block`); where the link does not let somebody without an account
- * sign up, it says so (`accountHint`). It brings its own `.pn-sheet-actions`, so it replaces the
+ * sign up, it says so (`accountHint`). The field takes the focus, because the button that was pressed
+ * is gone with the content before. It brings its own `.pn-sheet-actions`, so it replaces the
  * whole content of the sheet; its host takes no room of its own (`display: contents`).
  */
 @Component({
@@ -45,6 +54,11 @@ export class InvitationLink {
   protected readonly accountHint = accountHint(this.signupAllowed);
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterNextRender(() => host.querySelector<HTMLElement>('input[name="link"]')?.focus());
+  }
 
   protected async copy(): Promise<void> {
     try {

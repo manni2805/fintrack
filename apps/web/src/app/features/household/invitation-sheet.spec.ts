@@ -16,6 +16,7 @@ import {
   button,
   click,
   failWith,
+  focused,
   http,
   me,
   provideTestApp,
@@ -79,6 +80,8 @@ describe('B21 invitation', () => {
       .flush({ ...INVITATION, link: LINK });
     await refresh();
     expect(sheet.querySelector<HTMLInputElement>('input[name="link"]')?.value).toBe(LINK);
+    // The button that had the focus is gone.
+    expect(focused()).toBe('link');
   });
 
   it('says next to the new link that the person needs an account', async () => {

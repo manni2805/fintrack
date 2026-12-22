@@ -85,6 +85,8 @@ describe('B20 invite person', () => {
     post.flush({ ...invitationInfo({ canEdit: true }), link: LINK });
     await refresh();
     expect(sheet.querySelector<HTMLInputElement>('input[name="link"]')?.value).toBe(LINK);
+    // The button that had the focus is gone.
+    expect(focused()).toBe('link');
     expect(textOf(sheet)).toContain('It is shown only now.');
     click(sheet, 'Copy link');
     await refresh();
