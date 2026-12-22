@@ -114,6 +114,10 @@ Constraints (migration `InvitationsAndResetTokens1796900000000`): `token_hash` i
 | password_changed_at | timestamptz null   | null together with the two columns above (`ck_app_user_password_complete`)                                                                                                                                                      |
 | photo               | bytea null         | re-encoded PNG/WebP, at most 2 MB before re-encoding                                                                                                                                                                            |
 | created_at          | timestamptz        |                                                                                                                                                                                                                                 |
+| deactivated_at      | timestamptz null   | since when the administrator keeps the account from being used ([ADR 0030](../adr/0030-instance-administration.md)); null for an active one                                                                                     |
+| last_sign_in_at     | timestamptz null   | the last completed sign-in, sign-up or setup, after the second factor; not a pending sign-in and not a session that is only replaced                                                                                            |
+
+Migration `UserAdministration1797370000000` adds the last two columns and fills `last_sign_in_at` from the newest `auth.signIn.succeeded` of each user that `audit_event` still has. Reverting it drops both, so a deactivated account can sign in again.
 
 ### user_session
 

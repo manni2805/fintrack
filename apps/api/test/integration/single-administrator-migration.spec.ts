@@ -1,7 +1,7 @@
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createDataSourceOptions } from '../../src/database/data-source-options.js';
-import { createTestDatabase } from './support.js';
+import { createTestDatabase, undoThrough } from './support.js';
 
 const MIGRATION = 'SingleAdministrator1797360000000';
 
@@ -13,7 +13,7 @@ describe('the migration to one administrator', () => {
     dataSource = new DataSource(createDataSourceOptions(await createTestDatabase()));
     await dataSource.initialize();
     await dataSource.runMigrations({ transaction: 'each' });
-    await dataSource.undoLastMigration({ transaction: 'each' });
+    await revert();
   });
 
   beforeEach(async () => {
@@ -41,7 +41,7 @@ describe('the migration to one administrator', () => {
   };
   const migrate = async () =>
     (await dataSource.runMigrations({ transaction: 'each' })).map(({ name }) => name);
-  const revert = () => dataSource.undoLastMigration({ transaction: 'each' });
+  const revert = () => undoThrough(dataSource, MIGRATION);
   const administrator = () =>
     dataSource.query('SELECT admin_user_id, setup_completed_at FROM instance_settings');
   const flagged = () =>
@@ -51,7 +51,7 @@ describe('the migration to one administrator', () => {
     await settings(true);
     await user('member', false, '2026-11-01T08:00:00Z');
     const admin = await user('admin', true);
-    expect(await migrate()).toEqual([MIGRATION]);
+    expect(await migrate()).toContain(MIGRATION);
     expect(await administrator()).toEqual([
       { admin_user_id: admin, setup_completed_at: new Date('2026-12-01T08:00:00Z') },
     ]);
@@ -79,7 +79,7 @@ describe('the migration to one administrator', () => {
 
   it('leaves an instance alone that is not set up', async () => {
     await settings(false);
-    expect(await migrate()).toEqual([MIGRATION]);
+    expect(await migrate()).toContain(MIGRATION);
     expect(await administrator()).toEqual([{ admin_user_id: null, setup_completed_at: null }]);
     await revert();
   });
@@ -99,7 +99,7 @@ describe('the migration to one administrator', () => {
     expect(await flagged()).toEqual([]);
 
     await dataSource.query('UPDATE app_user SET is_instance_admin = true');
-    expect(await migrate()).toEqual([MIGRATION]);
+    expect(await migrate()).toContain(MIGRATION);
     await revert();
   });
 
