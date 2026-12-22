@@ -64,7 +64,7 @@ Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps
 | `apps/api/`        | NestJS 12 API with TypeORM: modules per feature, migrations, CLI commands                   |
 | `packages/shared/` | API types, error codes and enums shared by web and api                                      |
 | `e2e/`             | Playwright tests, projects for desktop and phone in each language                           |
-| `tools/`           | cross-platform Node scripts (pinning check, D2, release checks)                             |
+| `tools/`           | cross-platform Node scripts (pinning check, D2, E2E runner, hooks)                          |
 | `docs/`            | Diátaxis docs, arc42 architecture, ADRs, reference, diagrams                                |
 
 ## Local development stack
