@@ -22,6 +22,7 @@ See what an invitation to FinTrack is for, and withdraw it.
 - The word is “withdraw” (“zurückziehen”) here; household invitations are revoked (“widerrufen”, [B21](B21-invitation.md)).
 - **The invitation is gone** (`404`: used, expired or withdrawn meanwhile): the sheet closes, toast “This invitation no longer exists.”, S33 reads its list again.
 - **Lost answer:** the list is read. If the invitation is not in it any more, it counts as gone; otherwise “Not saved” stands above the button. Nothing is sent again by itself, also not after [D02](D02-dialog-sign-in-again.md).
+- **Closed while the request runs:** the result still counts, and a toast says it, also a failure (“Not saved: …”). The sheet of another invitation that is open by then stays as it is; the list is read again if the invitation is gone.
 - Values wrap, also a very long note or address.
 - The role is gone (`403`): “No access” replaces the page and the sheet.
 - Offline: the action is disabled, with the usual line.

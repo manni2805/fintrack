@@ -30,6 +30,7 @@ import {
   toApiError,
 } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
+import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
 
@@ -39,6 +40,9 @@ import { Connectivity } from '../../core/network/connectivity';
  *
  * If the invitation is gone meanwhile (used, expired or withdrawn), the sheet closes and says so. After
  * a lost answer it looks whether the invitation is still open; nothing is sent again by itself.
+ *
+ * It can be closed while the request runs, and another invitation opened. The answer then leaves that
+ * one alone: a toast says what happened.
  */
 @Component({
   selector: 'ft-open-invitation-sheet',
@@ -117,6 +121,7 @@ export class OpenInvitationSheet {
   readonly withdrawn = output();
 
   private readonly admin = inject(AdminService);
+  private readonly session = inject(SessionService);
   private readonly dialog = inject(PnDialog);
   private readonly toast = inject(PnToast);
   private readonly transloco = inject(TranslocoService);
@@ -161,16 +166,33 @@ export class OpenInvitationSheet {
     let error: ApiError;
     try {
       await this.admin.withdrawInvitation(id);
-      return this.finish('admin.invitations.withdraw.done', 'success');
+      return this.finish(id, 'admin.invitations.withdraw.done', 'success');
     } catch (thrown) {
       error = toApiError(thrown);
     }
     if (error instanceof SessionOverError) return;
     const gone = error.status === 404 || (error.code === null && (await this.isGone(id)));
-    if (gone) this.finish('household.invitation.gone', 'warning');
-    else if (hasErrorCode(error, ErrorCode.UNAUTHENTICATED)) {
-      this.problem.set({ key: 'admin.user.signedInAgain', params: {} });
-    } else this.problem.set(errorMessage(error));
+    if (gone) return this.finish(id, 'household.invitation.gone', 'warning');
+    this.fail(
+      id,
+      hasErrorCode(error, ErrorCode.UNAUTHENTICATED)
+        ? { key: 'admin.user.signedInAgain', params: {} }
+        : errorMessage(error),
+    );
+  }
+
+  /** Whether the sheet still shows this invitation; the user may have opened another one meanwhile. */
+  private shows(id: string): boolean {
+    return !this.destroyRef.destroyed && this.open() && this.invitation()?.id === id;
+  }
+
+  private fail(id: string, message: Message): void {
+    if (this.shows(id)) return this.problem.set(message);
+    // Without the role the page says “No access”, which explains it.
+    if (!this.session.user()?.isInstanceAdmin) return;
+    const title = this.transloco.translate<string>('error.notSaved.title');
+    const text = this.transloco.translate<string>(message.key, message.params);
+    this.toast.show(`${title}: ${text}`, { tone: 'danger' });
   }
 
   /** After a lost answer; without another one nobody knows. */
@@ -182,10 +204,9 @@ export class OpenInvitationSheet {
     }
   }
 
-  private finish(key: string, tone: 'success' | 'warning'): void {
+  private finish(id: string, key: string, tone: 'success' | 'warning'): void {
     this.toast.show(this.transloco.translate(key), { tone });
-    if (this.destroyRef.destroyed) return;
-    this.open.set(false);
-    this.withdrawn.emit();
+    if (this.shows(id)) this.open.set(false);
+    if (!this.destroyRef.destroyed) this.withdrawn.emit();
   }
 }
