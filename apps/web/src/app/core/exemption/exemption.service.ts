@@ -210,7 +210,7 @@ export class ExemptionService {
   /** B12. The same body can be sent again after a lost answer (ADR 0017). */
   addOrder(yearId: string, body: ExemptionOrderCreateRequest): Promise<ExemptionOrderInfo> {
     const url = `/api/exemption-years/${yearId}/orders`;
-    return this.changeOrder(yearId, this.http.post<ExemptionOrderInfo>(url, body));
+    return this.changeIn(yearId, this.http.post<ExemptionOrderInfo>(url, body));
   }
 
   /** B12 in edit mode: only the fields to change. */
@@ -219,17 +219,20 @@ export class ExemptionService {
     body: ExemptionOrderUpdateRequest,
   ): Promise<ExemptionOrderInfo> {
     const url = `/api/exemption-orders/${id}`;
-    return this.changeOrder(exemptionYearId, this.http.patch<ExemptionOrderInfo>(url, body));
+    return this.changeIn(exemptionYearId, this.http.patch<ExemptionOrderInfo>(url, body));
   }
 
   /** Deletes an order for good; `409 EXEMPTION_ORDER_HAS_USAGES` while it has usages. */
   async removeOrder({ id, exemptionYearId }: ExemptionOrderInfo): Promise<void> {
     const url = `/api/exemption-orders/${id}`;
-    await this.changeOrder(exemptionYearId, this.http.delete<null>(url));
+    await this.changeIn(exemptionYearId, this.http.delete<null>(url));
   }
 
-  /** The sums of the year come from the API, so it is read after the change; that may fail alone. */
-  private async changeOrder<T>(yearId: string, request: Observable<T>): Promise<T> {
+  /**
+   * Sends a change of an order or a usage of a year. The sums of the year come from the API, so it is
+   * read after the change; that may fail alone.
+   */
+  async changeIn<T>(yearId: string, request: Observable<T>): Promise<T> {
     const answer = await this.households.send(request);
     this.writes++;
     await this.loadYear(yearId);
