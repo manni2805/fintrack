@@ -11,7 +11,6 @@ import { Router } from '@angular/router';
 import type { BookingInfo, BookingWriteResponse, GoalInfo, RateInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnAmount } from '@manni2805/pane/amount';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnCard } from '@manni2805/pane/card';
 import { PnDialogComponent } from '@manni2805/pane/dialog';
 import { PnIcon } from '@manni2805/pane/icon';
@@ -25,6 +24,7 @@ import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnTooltip } from '@manni2805/pane/tooltip';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { BookingsService } from '../../core/bookings/bookings.service';
@@ -58,9 +58,9 @@ interface BookingParts {
   imports: [
     BookingSheet,
     LoadProblem,
+    OfflineBanner,
     PageHeader,
     PnAmount,
-    PnBanner,
     PnCard,
     PnDialogComponent,
     PnIcon,
@@ -116,9 +116,7 @@ interface BookingParts {
       <div class="ft-page">
         @if (booking(); as current) {
           @if (!online()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              {{ t('offline.sheetHint') }}
-            </pn-banner>
+            <ft-offline-banner />
           }
           <div class="ft-booking-head">
             <span class="ft-goal-icon">

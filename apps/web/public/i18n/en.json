@@ -199,6 +199,7 @@
     "viewOnly": "View only",
     "invitationsTitle": "Invitations",
     "noInvitations": "No open invitations.",
+    "invitationsOffline": "Invitations are not available offline.",
     "invitation": {
       "byLink": "Invitation by link",
       "validUntil": "Valid until {date}",
@@ -795,7 +796,13 @@
     "sheetHint": "You are offline. You can make changes again once you are online.",
     "notAvailable": {
       "title": "Not available offline",
-      "body": "This page hasn’t been opened yet."
+      "body": "This page hasn’t been opened yet.",
+      "entries": "These entries haven’t been opened yet."
+    },
+    "unreachable": {
+      "title": "FinTrack can’t be reached",
+      "asOf": "As of: {when}. You can make changes again once FinTrack answers.",
+      "hint": "You can make changes again once FinTrack answers."
     }
   },
   "error": {

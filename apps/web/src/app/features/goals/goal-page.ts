@@ -24,7 +24,6 @@ import {
   goalProgress,
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnIconButton } from '@manni2805/pane/icon-button';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
@@ -39,6 +38,7 @@ import { BookingRows } from '../../building-blocks/booking-rows/booking-rows';
 import { GoalHeaderCard } from '../../building-blocks/goal/goal-header-card';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { isFocusLost } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
@@ -79,8 +79,8 @@ interface GoalParts {
     BookingSheet,
     GoalHeaderCard,
     LoadProblem,
+    OfflineBanner,
     PageHeader,
-    PnBanner,
     PnButton,
     PnIconButton,
     PnIconGroup,
@@ -118,9 +118,7 @@ interface GoalParts {
       <div class="ft-page">
         @if (goal(); as current) {
           @if (!online()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              {{ t('offline.sheetHint') }}
-            </pn-banner>
+            <ft-offline-banner />
           }
           @let repeats = current.repeatRule.type !== 'none';
           <div class="ft-stack">

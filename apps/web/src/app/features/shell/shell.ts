@@ -21,6 +21,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
 import { HouseholdActions } from '../household/household-actions';
 import { LanguageService } from '../../i18n/language.service';
 
@@ -154,6 +155,9 @@ export class Shell {
   });
 
   constructor() {
+    readAgain(() => {
+      if (this.accounts.allowed()) void this.accounts.load();
+    });
     effect(() => {
       // Again when the user gets the right to see them.
       if (this.households.activeId() && this.accounts.allowed()) {

@@ -12,7 +12,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import type { RateInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnMultiSelect } from '@manni2805/pane/multi-select';
 import { PnSegmented } from '@manni2805/pane/segmented';
@@ -20,6 +19,7 @@ import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { FilterBar } from '../../building-blocks/filter-bar/filter-bar';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { type BookingFilter, BookingsService } from '../../core/bookings/bookings.service';
@@ -28,6 +28,7 @@ import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { RatesService } from '../../core/rates/rates.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
 import { LanguageService } from '../../i18n/language.service';
 import { NotificationBell } from '../notifications/notification-bell';
 import {
@@ -67,8 +68,8 @@ const options = (records: readonly { id: string; name: string }[]) =>
     FilterBar,
     LoadProblem,
     NotificationBell,
+    OfflineBanner,
     PageHeader,
-    PnBanner,
     PnIconGroup,
     PnMultiSelect,
     PnSegmented,
@@ -89,9 +90,7 @@ const options = (records: readonly { id: string; name: string }[]) =>
       <div class="ft-page">
         @if (filter(); as current) {
           @if (!online() && list()?.known()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              <span [id]="offlineHint">{{ t('offline.sheetHint') }}</span>
-            </pn-banner>
+            <ft-offline-banner [hintId]="offlineHint" />
           }
           @if (!list()?.nothing()) {
             <div class="ft-stack">
@@ -273,6 +272,7 @@ export class BookingsPage {
   });
 
   constructor() {
+    readAgain(() => this.load());
     let household = this.households.activeId();
     effect(() => {
       const active = this.households.activeId();

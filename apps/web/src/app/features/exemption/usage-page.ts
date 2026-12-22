@@ -11,7 +11,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import type { ExemptionUsageInfo } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnFieldGroup } from '@manni2805/pane/field-group';
 import { PnIconButton } from '@manni2805/pane/icon-button';
@@ -23,6 +22,7 @@ import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnTooltip } from '@manni2805/pane/tooltip';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { CLOCK } from '../../core/clock';
@@ -31,6 +31,7 @@ import { ExemptionService } from '../../core/exemption/exemption.service';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
 import { accountBank } from '../accounts/account-view';
 import { NotificationBell } from '../notifications/notification-bell';
 import { ExemptionActions } from './exemption-actions';
@@ -63,8 +64,8 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
     LoadProblem,
     NothingShared,
     NotificationBell,
+    OfflineBanner,
     PageHeader,
-    PnBanner,
     PnEmptyState,
     PnFieldGroup,
     PnIconButton,
@@ -101,9 +102,7 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
       <div class="ft-page">
         @if (choices()) {
           @if (!online()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              {{ t('offline.sheetHint') }}
-            </pn-banner>
+            <ft-offline-banner />
           }
           @if (holder(); as shown) {
             @if (!canChange()) {
@@ -281,6 +280,10 @@ export class UsagePage {
   });
 
   constructor() {
+    readAgain(() => {
+      void this.exemption.load();
+      void this.readYear();
+    });
     leaveWhenHidden();
     effect(() => {
       if (this.households.activeId() && this.exemption.available()) {

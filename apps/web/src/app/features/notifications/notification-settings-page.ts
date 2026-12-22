@@ -9,7 +9,6 @@ import {
   type PreferencesUpdateRequest,
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
@@ -20,11 +19,13 @@ import { PnToast } from '@manni2805/pane/toast';
 import { firstValueFrom } from 'rxjs';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { type ApiError, SessionOverError, toApiError } from '../../core/api/api-error';
 import { errorMessage } from '../../core/api/error-message';
 import { SessionService } from '../../core/auth/session.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
 import { LanguageService } from '../../i18n/language.service';
 
 const PREFERENCES_URL = '/api/me/preferences';
@@ -82,8 +83,8 @@ const isOn = (preferences: NotificationPreferences, key: Key): boolean => {
   selector: 'ft-notification-settings-page',
   imports: [
     LoadProblem,
+    OfflineBanner,
     PageHeader,
-    PnBanner,
     PnList,
     PnListRow,
     PnSectionHeader,
@@ -99,9 +100,7 @@ const isOn = (preferences: NotificationPreferences, key: Key): boolean => {
       <div class="ft-page">
         @if (preferences(); as current) {
           @if (!online()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              {{ t('offline.sheetHint') }}
-            </pn-banner>
+            <ft-offline-banner />
           }
           @for (group of groups; track group.title) {
             @let section = t('notificationSettings.' + group.title);
@@ -175,6 +174,7 @@ export class NotificationSettingsPage {
   private readonly changes = new Map<Key, number>();
 
   constructor() {
+    readAgain(() => void this.load());
     void this.load();
   }
 
