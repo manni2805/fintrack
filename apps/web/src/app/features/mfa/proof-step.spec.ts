@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ErrorCode, type MfaProofRequest } from '@fintrack/shared';
-import { renderStep, setUpStepTest } from '../../../testing/mfa';
+import { expectBefore, renderStep, setUpStepTest } from '../../../testing/mfa';
 import {
   button,
   expectAnnouncedEachTime,
@@ -81,6 +81,23 @@ describe('password and code step', () => {
     expect(document.activeElement).toBe(button(root, 'Delete'));
   });
 
+  it('says above the fields that there were too many attempts', async () => {
+    const { root, refresh, host } = await renderStep(Host);
+    host.askCode.set(true);
+    await refresh();
+    typeInto(root, 'code', '123456');
+    host.answer = () => Promise.reject(new ApiError(429, ErrorCode.RATE_LIMITED));
+    await sendFrom(root);
+    await refresh();
+    expect(textOf(root.querySelector('.pn-banner-title'))).toBe('Too many attempts');
+    expect(textOf(root.querySelector('.pn-banner-text'))).toBe(
+      'Try again later. A recovery code may still work.',
+    );
+    expectBefore(root, 'pn-banner', 'pn-text-field');
+    expect(root.querySelector('.pn-sheet-actions pn-banner')).toBeNull();
+    expect(document.activeElement).toBe(button(root, 'Delete'));
+  });
+
   it('shows the text a failure brings along', async () => {
     const { root, refresh, host } = await renderStep(Host);
     host.answer = () => Promise.reject(new StepFailure({ key: 'mfa.code.missing', params: {} }));
@@ -156,8 +173,11 @@ describe('password and code step', () => {
 
     it('is announced every time the button is pressed', async () => {
       const { root } = await renderStep(Host);
-      await expectAnnouncedEachTime(root, 'Fill in this field.', () =>
-        button(root, 'Delete')!.click(),
+      await expectAnnouncedEachTime(
+        root,
+        'Fill in this field.',
+        () => button(root, 'Delete')!.click(),
+        'pn-text-field + [role="alert"]',
       );
     });
   });

@@ -81,6 +81,7 @@ const PROOF_TEXTS: Record<MfaAction, { title: string; text: string; submit: stri
               [prove]="prove[current.action]"
             >
               <button
+                ftProofAction
                 pnButton
                 variant="plain"
                 size="lg"
@@ -101,6 +102,7 @@ const PROOF_TEXTS: Record<MfaAction, { title: string; text: string; submit: stri
               [confirm]="confirmReplacement"
             >
               <button
+                ftStepAction
                 pnButton
                 variant="plain"
                 size="lg"

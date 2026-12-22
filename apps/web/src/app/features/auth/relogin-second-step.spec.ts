@@ -7,7 +7,7 @@ import { App } from '../../app';
 import { routes } from '../../app.routes';
 import { SessionService } from '../../core/auth/session.service';
 import { OfflineCache } from '../../core/offline/offline-cache';
-import { expectLabelsToWrap } from '../../../testing/mfa';
+import { expectBefore, expectLabelsToWrap } from '../../../testing/mfa';
 import {
   answerCsrf,
   button,
@@ -160,7 +160,9 @@ describe('D02 with a second factor', () => {
     await send('000000');
     failWith(VERIFY, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '45' } });
     await refresh();
+    expect(textOf(dialog().querySelector('.pn-banner-warning'))).toContain('Too many attempts');
     expect(textOf(dialog().querySelector('pn-banner'))).toContain('Try again in 45 seconds.');
+    expectBefore(dialog(), 'pn-banner', 'ft-mfa-code-field');
     expect(textOf(dialog().querySelector('pn-banner'))).toContain(
       'A recovery code may still work.',
     );

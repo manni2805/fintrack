@@ -58,7 +58,7 @@ type State =
         (navigate)="back()"
       />
       @if (current.kind !== 'codes') {
-        <p class="t-body">{{ t('mfa.setUp.required') }}</p>
+        <p class="t-body ft-muted">{{ t('mfa.setUp.required') }}</p>
       }
       @switch (current.kind) {
         @case ('loading') {

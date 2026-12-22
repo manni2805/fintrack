@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode } from '@fintrack/shared';
-import { keptByBrowser } from '../../../testing/mfa';
+import { expectBefore, keptByBrowser } from '../../../testing/mfa';
 import {
   LEVEL_1,
   MemoryStorage,
@@ -156,7 +156,9 @@ describe('A06 enter code', () => {
       }),
     );
     expect(textOf(fieldOf(root(), 'code'))).toContain('The code is wrong');
-    expect(textOf(root().querySelector('[role="alert"]'))).toContain('The code is wrong');
+    expect(textOf(root().querySelector('ft-mfa-code-field [role="alert"]'))).toContain(
+      'The code is wrong',
+    );
     expect(document.activeElement).toBe(input());
     expect(url()).toBe('/login/code');
   });
@@ -190,9 +192,15 @@ describe('A06 enter code', () => {
     const limited = (path: string) =>
       failWith(path, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '45' } });
     await send('000000', limited);
-    const banner = () => textOf(root().querySelector('pn-banner'));
+    const banner = () => textOf(root().querySelector('.pn-banner-warning'));
+    expect(textOf(root().querySelector('.pn-banner-title'))).toBe('Too many attempts');
     expect(banner()).toContain('Try again in 45 seconds.');
     expect(banner()).toContain('A recovery code may still work.');
+    expectBefore(root(), 'pn-banner', 'ft-mfa-code-field');
+    // A warning is only polite in Pane, and the focus is in the field already.
+    expect(textOf(root().querySelector('ft-mfa-limited [role="alert"]'))).toContain(
+      'Too many attempts',
+    );
 
     click(root(), 'Use a recovery code');
     await refresh();
@@ -230,12 +238,18 @@ describe('A06 enter code', () => {
     failWith(VERIFY, 401, ErrorCode.MFA_SIGN_IN_EXPIRED);
     await refresh();
     expect(url()).toBe('/login');
-    expect(textOf(root().querySelector('pn-banner'))).toBe(
+    expect(textOf(root().querySelector('.pn-banner-warning'))).toBe(
       'The sign-in has expired. Sign in again.',
     );
+    const email = () => root().querySelector<HTMLInputElement>('input[name="email"]')?.value;
+    expect(email()).toBe('user@example.com');
+    // In memory only: not on the device, not in the address.
+    expect(await keptByBrowser()).not.toContain('user@example.com');
+    expect(storage.length).toBe(0);
     await harness.navigateByUrl('/forgot-password');
     await harness.navigateByUrl('/login');
     expect(root().querySelector('pn-banner')).toBeNull();
+    expect(email()).toBe('');
   });
 
   it('stays with the error when the new session cannot be read', async () => {
@@ -333,6 +347,7 @@ describe('A06 enter code', () => {
     expect(url()).toBe('/login');
     expect(TestBed.inject(SessionService).pendingStep()).toBeNull();
     expect(root().querySelector('pn-banner')).toBeNull();
+    expect(root().querySelector<HTMLInputElement>('input[name="email"]')?.value).toBe('');
   });
 
   it('opened without a pending sign-in (a reload) it leads to A03', async () => {

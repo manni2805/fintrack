@@ -25,7 +25,7 @@ import { NoSignUp } from './no-sign-up';
         <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
       }
       @if (open()) {
-        <p class="t-body">{{ t('auth.signUp.intro') }}</p>
+        <p class="t-body ft-muted">{{ t('auth.signUp.intro') }}</p>
         <ft-account-form [submitLabel]="t('auth.createAccount')" [submit]="signUp" />
         <button pnButton variant="plain" size="lg" block (click)="go('/login')">
           {{ t('auth.signUp.haveAccount') }}

@@ -141,7 +141,11 @@ describe('B29 set up two-factor sign-in', () => {
     await answerCsrf('old');
     failWith(START, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '120' } });
     await refresh();
-    expect(textOf(sheet().querySelector('pn-banner'))).toContain('Try again in 2 minutes.');
+    expect(textOf(sheet().querySelector('.pn-banner-warning'))).toContain(
+      'Try again in 2 minutes.',
+    );
+    // Only a password was asked for.
+    expect(textOf(sheet())).not.toContain('A recovery code may still work.');
   });
 
   it('set up in another tab meanwhile: says so, and the page reads the state again', async () => {

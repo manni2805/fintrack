@@ -62,6 +62,7 @@ type State = 'form' | 'done' | 'expired';
             @let passwordError = errors()['password'];
             <pn-text-field
               name="password"
+              icon="lock"
               autocomplete="new-password"
               [type]="showPassword() ? 'text' : 'password'"
               [label]="t('auth.field.newPassword')"

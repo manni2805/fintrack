@@ -45,6 +45,7 @@ import { Connectivity } from '../../core/network/connectivity';
           @let emailError = errors()['email'];
           <pn-text-field
             name="email"
+            icon="mail"
             type="email"
             autocomplete="username"
             [label]="t('auth.field.email')"
