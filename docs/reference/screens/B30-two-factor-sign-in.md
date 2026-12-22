@@ -28,7 +28,7 @@ Look after the second factor: new recovery codes, another authenticator app, or 
 - “Back” (`plain lg block`, at the end of the content) returns to the overview and drops what was typed; the recovery codes have no Back.
 - A recovery code that was used here is gone, also when the next step is left: the number is read again. It is also read when the sheet opens, because signing in again ([D02](D02-dialog-sign-in-again.md)) can use one up; until the answer is here, and if reading fails, the known number stays.
 - An empty password is not sent, because the API would count it as a wrong one: “Fill in this field.” at the field, with the focus and announced at every try, as an empty code is (“Enter the code.”).
-- Errors: wrong password or code at the field; `429` with the waiting time, for an app code with the hint to a recovery code; `409 MFA_NOT_ENABLED` (turned off in another tab): the sheet closes with the text of the error as a toast, S15 reads the state again; `403` on turning off (the policy changed meanwhile): the state is read again and the line above explains it.
+- Errors: wrong password or code at the field; `429` as a `warning` above the fields, as on [A06](A06-enter-code.md); `409 MFA_NOT_ENABLED` (turned off in another tab): the sheet closes with the text of the error as a toast, S15 reads the state again; `403` on turning off (the policy changed meanwhile): the state is read again and the line above explains it.
 - Offline: the state is readable, the actions are disabled with the offline line ([ADR 0014](../../adr/0014-offline-read-only.md)); session expired: [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Data

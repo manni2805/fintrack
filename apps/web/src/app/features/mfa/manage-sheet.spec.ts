@@ -270,14 +270,15 @@ describe('B30 two-factor sign-in', () => {
     await answerCsrf('old');
     failWith(CODES, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '17940' } });
     await refresh();
-    const banner = () => textOf(sheet().querySelector('.pn-banner-danger'));
+    const banner = () => textOf(sheet().querySelector('.pn-banner-warning'));
+    expect(banner()).toContain('Too many attempts');
     expect(banner()).toContain('Try again in about 5 hours.');
     expect(banner()).toContain('A recovery code may still work.');
     expect(button(sheet(), 'Create new codes')?.disabled).toBe(false);
 
     click(sheet(), 'Use a recovery code');
     await refresh();
-    expect(sheet().querySelector('.pn-banner-danger')).toBeNull();
+    expect(sheet().querySelector('.pn-banner-warning')).toBeNull();
     expect(sheet().querySelector<HTMLInputElement>('input[name="currentPassword"]')?.value).toBe(
       PROOF.currentPassword,
     );

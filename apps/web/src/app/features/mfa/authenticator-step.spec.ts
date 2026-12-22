@@ -1,6 +1,12 @@
 import { Component } from '@angular/core';
 import { ErrorCode } from '@fintrack/shared';
-import { ENROLMENT, expectLabelsToWrap, renderStep, setUpStepTest } from '../../../testing/mfa';
+import {
+  ENROLMENT,
+  expectBefore,
+  expectLabelsToWrap,
+  renderStep,
+  setUpStepTest,
+} from '../../../testing/mfa';
 import { button, click, fieldOf, pasteInto, textOf, typeInto } from '../../../testing/test-app';
 import { FakeWideQuery } from '../../../testing/wide-layout';
 import { QR_MATRIX } from '../../building-blocks/qr-code/qr-code';
@@ -124,13 +130,16 @@ describe('connecting the authenticator app', () => {
     expect(document.activeElement).toBe(root.querySelector('input[name="code"]'));
   });
 
-  it('shows the waiting time of a 429 above the button', async () => {
+  it('shows the waiting time of a 429 above the field', async () => {
     const { root, refresh, host } = await renderStep(AuthenticatorHost);
     host.error = new ApiError(429, ErrorCode.RATE_LIMITED, {}, {}, 120);
     typeInto(root, 'code', '123456');
     click(root, 'Turn on');
     await refresh();
-    expect(textOf(root.querySelector('pn-banner'))).toContain('Try again in 2 minutes.');
+    expect(textOf(root.querySelector('.pn-banner-warning'))).toContain('Try again in 2 minutes.');
+    expectBefore(root, 'pn-banner', 'ft-mfa-code-field');
+    // The new app has no recovery codes yet.
+    expect(textOf(root)).not.toContain('A recovery code may still work.');
   });
 
   it('offline: the action is disabled and says why', async () => {

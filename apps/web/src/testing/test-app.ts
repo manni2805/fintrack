@@ -432,8 +432,9 @@ export async function expectAnnouncedEachTime(
   root: HTMLElement,
   text: string,
   press: () => void,
+  region = '[role="alert"]',
 ): Promise<void> {
-  const alert = root.querySelector('[role="alert"]');
+  const alert = root.querySelector(region);
   if (!alert) throw new Error('no live region');
   const announced: string[] = [];
   const observer = new MutationObserver(() => announced.push(textOf(alert)));

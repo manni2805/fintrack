@@ -21,6 +21,7 @@ import type { Message } from '../../core/api/error-message';
 import { Connectivity } from '../../core/network/connectivity';
 import { MfaCodeField } from './code-field';
 import { focusStep } from './focus-step';
+import { MfaLimitedBanner } from './limited-banner';
 import { StepErrors, StepFailure } from './step-errors';
 
 let nextId = 0;
@@ -37,6 +38,7 @@ let nextId = 0;
   selector: 'ft-mfa-proof-step',
   imports: [
     MfaCodeField,
+    MfaLimitedBanner,
     PnBanner,
     PnButton,
     PnCheckbox,
@@ -50,6 +52,7 @@ let nextId = 0;
       <ng-content select="[ftProofSubject]" />
       <p class="t-body">{{ text() }}</p>
       <ng-content select="[ftProofDetails]" />
+      <ft-mfa-limited [message]="errors.limited()" [recoveryHelps]="askCode() && !recovery()" />
       @let passwordError = errors.fields()['currentPassword'];
       <pn-text-field
         #passwordField
@@ -82,12 +85,7 @@ let nextId = 0;
           <p pnSheetOffline [id]="offlineId">{{ t('offline.sheetHint') }}</p>
         }
         @if (banner(); as message) {
-          <pn-banner tone="danger">
-            {{ t(message.key, message.params) }}
-            @if (askCode() && errors.limited() && !recovery()) {
-              {{ t('mfa.code.recoveryStillWorks') }}
-            }
-          </pn-banner>
+          <pn-banner tone="danger">{{ t(message.key, message.params) }}</pn-banner>
         }
         <button
           pnButton
@@ -132,7 +130,7 @@ export class MfaProofStep {
   protected readonly code = signal('');
   protected readonly recovery = signal(false);
   protected readonly showPassword = signal(false);
-  protected readonly errors = new StepErrors();
+  protected readonly errors = new StepErrors(true);
   private readonly tried = signal(false);
   protected readonly banner = computed(
     () => this.errors.form() ?? (this.tried() ? undefined : this.reason()),

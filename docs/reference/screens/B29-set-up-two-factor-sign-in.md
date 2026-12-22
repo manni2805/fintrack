@@ -33,7 +33,7 @@ Primary action (`filled lg block`): “Continue” → “Turn on” → “I ha
 - Focus: the password step moves it to the field; the authenticator app and the recovery codes to their heading, so that a screen reader starts with what to do.
 - A field that gets the focus scrolls clear of the bottom edge with its label and error (WCAG 2.4.11), here and in every other sheet with one action at the bottom edge: a scroll margin in `src/styles.css`. A banner above the action takes up part of the room for the error.
 - An empty password is not sent, because the API would count it as a wrong one: “Fill in this field.” at the field, with the focus and announced at every try.
-- Errors: wrong password or code at the field; `429` with the waiting time; `409 MFA_ENROLMENT_EXPIRED` (the key was not confirmed within an hour) back to the password with the text of the error; `409 MFA_ALREADY_ENABLED` (set up in another tab) the text of the error, S15 reads the state again.
+- Errors: wrong password or code at the field; `429` as a `warning` above the field, as on [A06](A06-enter-code.md); `409 MFA_ENROLMENT_EXPIRED` (the key was not confirmed within an hour) back to the password with the text of the error; `409 MFA_ALREADY_ENABLED` (set up in another tab) the text of the error, S15 reads the state again.
 - Offline: the primary actions are disabled, with the offline line above the buttons; session expired: [D02](D02-dialog-sign-in-again.md) (E5).
 
 ## Data

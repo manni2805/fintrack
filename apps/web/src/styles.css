@@ -1033,6 +1033,13 @@ ft-admin-state {
   outline: none;
 }
 
+/* Its banner is an item of the form, so the form's gap is there only with the banner. In D02 it does
+   not take over the centred text of the dialog. */
+.ft-mfa-limited {
+  text-align: start;
+  display: contents;
+}
+
 /* The second factor (features/mfa): the key of the authenticator and the recovery codes. */
 .ft-mfa-key,
 .ft-mfa-codes {

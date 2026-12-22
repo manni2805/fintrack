@@ -1543,6 +1543,11 @@
     }
   },
   "mfa": {
+    "limited": {
+      "title": "Too many attempts",
+      "text": "Try again in {unit, select, seconds {{n, plural, one {# second} other {# seconds}}} hours {about {n, plural, one {# hour} other {# hours}}} other {{n, plural, one {# minute} other {# minutes}}}}.",
+      "later": "Try again later."
+    },
     "setUp": {
       "qrFailed": "The QR code can’t be shown. Enter the key by hand instead.",
       "scanTitle": "Connect your authenticator app",

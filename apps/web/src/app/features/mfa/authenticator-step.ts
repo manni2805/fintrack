@@ -21,6 +21,7 @@ import { Connectivity } from '../../core/network/connectivity';
 import { MfaCodeField } from './code-field';
 import { CopyText } from './copy-text';
 import { focusStep } from './focus-step';
+import { MfaLimitedBanner } from './limited-banner';
 import { StepErrors } from './step-errors';
 
 let nextId = 0;
@@ -36,7 +37,16 @@ let nextId = 0;
  */
 @Component({
   selector: 'ft-mfa-authenticator-step',
-  imports: [MfaCodeField, PnBanner, PnButton, PnCard, PnSheetOffline, QrCode, TranslocoDirective],
+  imports: [
+    MfaCodeField,
+    MfaLimitedBanner,
+    PnBanner,
+    PnButton,
+    PnCard,
+    PnSheetOffline,
+    QrCode,
+    TranslocoDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="ft-form" novalidate (submit)="send($event)" *transloco="let t">
@@ -88,6 +98,7 @@ let nextId = 0;
         </div>
       }
       <p class="t-body">{{ t('mfa.setUp.enterCode') }}</p>
+      <ft-mfa-limited [message]="errors.limited()" />
       <ft-mfa-code-field [error]="errors.fields()['code']" [(value)]="code" />
       @if (note(); as text) {
         <p class="t-footnote ft-muted">{{ text }}</p>
@@ -143,7 +154,7 @@ export class MfaAuthenticatorStep {
     ),
   );
   protected readonly code = signal('');
-  protected readonly errors = new StepErrors();
+  protected readonly errors = new StepErrors(true);
   readonly busy = signal(false);
   protected readonly showBusy = delayedLoading(this.busy, LOADING_DELAY.button);
 

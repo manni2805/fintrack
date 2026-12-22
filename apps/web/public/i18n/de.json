@@ -1543,6 +1543,11 @@
     }
   },
   "mfa": {
+    "limited": {
+      "title": "Zu viele Versuche",
+      "text": "Versuch es in {unit, select, seconds {{n, plural, one {# Sekunde} other {# Sekunden}}} hours {etwa {n, plural, one {# Stunde} other {# Stunden}}} other {{n, plural, one {# Minute} other {# Minuten}}}} noch einmal.",
+      "later": "Versuch es später noch einmal."
+    },
     "setUp": {
       "qrFailed": "Der QR-Code lässt sich nicht anzeigen. Gib den Schlüssel stattdessen von Hand ein.",
       "scanTitle": "Authenticator-App verbinden",
