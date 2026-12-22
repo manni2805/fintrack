@@ -22,6 +22,7 @@ interface HouseholdRow {
   role: HouseholdSummaryDto['role'];
   can_edit: boolean;
   member_count: number;
+  time_zone: string;
   share_goals: boolean;
   share_rates: boolean;
   share_balances: boolean;
@@ -33,6 +34,7 @@ interface HouseholdRow {
 const HOUSEHOLD_SELECT = `
   SELECT h.id, h.name, h.is_private, m.role, m.can_edit,
          (SELECT count(*)::int FROM household_member c WHERE c.household_id = h.id) AS member_count,
+         h.time_zone,
          h.share_goals, h.share_rates, h.share_balances, h.share_exemption, h.created_at
     FROM household_member m
     JOIN household h ON h.id = m.household_id
@@ -45,6 +47,7 @@ const summaryOf = (row: HouseholdRow): HouseholdSummaryDto => ({
   role: row.role,
   canEdit: row.can_edit,
   memberCount: row.member_count,
+  timeZone: row.time_zone,
 });
 
 const detailOf = (row: HouseholdRow): HouseholdDetailDto => ({
@@ -187,8 +190,8 @@ export class HouseholdsService {
     if (row?.taken === true) throw nameTaken();
   }
   /**
-   * Renames the household and switches sharing (B19, S13). The guard has checked
-   * `household.rename`; under the lock of the household row the membership is checked again, and
+   * Renames the household, changes its time zone and switches sharing (B19, S13). The guard has
+   * checked `household.rename`, which every admin has, also in the private household; under the lock of the household row the membership is checked again, and
    * `household.changeSharing` when a switch is sent (never in the private household).
    */
   async update(
@@ -219,6 +222,10 @@ export class HouseholdsService {
         values.push(changes.name);
         sets.push(`name = $${values.length}`);
       }
+      if (changes.timeZone !== undefined) {
+        values.push(changes.timeZone);
+        sets.push(`time_zone = $${values.length}`);
+      }
       for (const field of switches) {
         values.push(changes[field]);
         sets.push(`${SHARING_COLUMNS[field]} = $${values.length}`);
@@ -226,6 +233,7 @@ export class HouseholdsService {
       if (sets.length > 0) {
         await manager.query(`UPDATE household SET ${sets.join(', ')} WHERE id = $1`, values);
         const meta: Record<string, boolean> = { renamed: changes.name !== undefined };
+        if (changes.timeZone !== undefined) meta['timeZoneChanged'] = true;
         for (const field of switches) meta[field] = changes[field] === true;
         await this.audit.record(
           {

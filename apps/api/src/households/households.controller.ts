@@ -78,14 +78,16 @@ export class HouseholdsController {
   @HouseholdAction('household.rename')
   @ApiParam({ name: 'hid', format: 'uuid' })
   @ApiOperation({
-    summary: 'Rename a household and switch sharing (admins)',
+    summary: 'Rename a household, choose its time zone and switch sharing (admins)',
     description:
-      'Only the fields sent change. The private household can be renamed, but its sharing cannot be switched off (403 FORBIDDEN).',
+      'Only the fields sent change. The private household can be renamed and has a time zone, but its sharing cannot be switched off (403 FORBIDDEN).',
   })
   @ApiOkResponse({ type: HouseholdDetailDto })
   @ApiResponse({
     status: 400,
-    ...problemResponse('VALIDATION_FAILED; field error `name: HOUSEHOLD_NAME_TAKEN`.'),
+    ...problemResponse(
+      'VALIDATION_FAILED; field errors `name: HOUSEHOLD_NAME_TAKEN`, `timeZone: TIME_ZONE_UNKNOWN`.',
+    ),
   })
   @ApiResponse({ status: 401, ...unauthenticated })
   @ApiResponse({ status: 403, ...forbiddenResponse })

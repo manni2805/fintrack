@@ -116,6 +116,7 @@ describe('list and create households (B17, B18)', () => {
         role: 'admin',
         canEdit: true,
         memberCount: 1,
+        timeZone: 'Europe/Berlin',
         shareGoals: true,
         shareRates: true,
         shareBalances: true,

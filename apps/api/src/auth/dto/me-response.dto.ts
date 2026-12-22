@@ -62,6 +62,12 @@ export class MeHouseholdDto implements MeHousehold {
 
   @ApiProperty()
   canEdit!: boolean;
+
+  @ApiProperty({
+    example: 'Europe/Berlin',
+    description: 'Decides which day is today in the household (ADR 0031).',
+  })
+  timeZone!: string;
 }
 
 export class ActiveMembershipDto implements ActiveMembership {

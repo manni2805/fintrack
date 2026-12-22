@@ -1385,7 +1385,7 @@
         ]
       },
       "patch": {
-        "description": "Only the fields sent change. The private household can be renamed, but its sharing cannot be switched off (403 FORBIDDEN).",
+        "description": "Only the fields sent change. The private household can be renamed and has a time zone, but its sharing cannot be switched off (403 FORBIDDEN).",
         "operationId": "update",
         "parameters": [
           {
@@ -1419,7 +1419,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_FAILED; field error `name: HOUSEHOLD_NAME_TAKEN`.",
+            "description": "VALIDATION_FAILED; field errors `name: HOUSEHOLD_NAME_TAKEN`, `timeZone: TIME_ZONE_UNKNOWN`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1459,7 +1459,7 @@
             }
           }
         },
-        "summary": "Rename a household and switch sharing (admins)",
+        "summary": "Rename a household, choose its time zone and switch sharing (admins)",
         "tags": [
           "households"
         ]
@@ -8803,6 +8803,11 @@
           },
           "canEdit": {
             "type": "boolean"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Europe/Berlin",
+            "description": "Decides which day is today in the household (ADR 0031)."
           }
         },
         "required": [
@@ -8810,7 +8815,8 @@
           "name",
           "isPrivate",
           "role",
-          "canEdit"
+          "canEdit",
+          "timeZone"
         ]
       },
       "ActiveMembershipDto": {
@@ -9179,6 +9185,11 @@
           "memberCount": {
             "type": "number",
             "minimum": 1
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Europe/Berlin",
+            "description": "The name of a time zone (IANA). It decides which day is today in the household: savings rates, reminders, months (ADR 0031)."
           }
         },
         "required": [
@@ -9187,7 +9198,8 @@
           "isPrivate",
           "role",
           "canEdit",
-          "memberCount"
+          "memberCount",
+          "timeZone"
         ]
       },
       "HouseholdCreateRequestDto": {
@@ -9235,6 +9247,11 @@
             "type": "number",
             "minimum": 1
           },
+          "timeZone": {
+            "type": "string",
+            "example": "Europe/Berlin",
+            "description": "The name of a time zone (IANA). It decides which day is today in the household: savings rates, reminders, months (ADR 0031)."
+          },
           "shareGoals": {
             "type": "boolean",
             "description": "Sharing switch; always true in the private household."
@@ -9263,6 +9280,7 @@
           "role",
           "canEdit",
           "memberCount",
+          "timeZone",
           "shareGoals",
           "shareRates",
           "shareBalances",
@@ -9277,6 +9295,12 @@
             "type": "string",
             "maxLength": 30,
             "description": "Stored trimmed; must differ (without regard to case) from the names of the admin’s other households (field error HOUSEHOLD_NAME_TAKEN). The private household can be renamed too."
+          },
+          "timeZone": {
+            "type": "string",
+            "maxLength": 64,
+            "example": "Europe/Berlin",
+            "description": "The name of a time zone (IANA) that the server knows (field error TIME_ZONE_UNKNOWN), not an offset. The private household has one too. What is booked stays; from now on it decides which day is today (ADR 0031)."
           },
           "shareGoals": {
             "type": "boolean",
