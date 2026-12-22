@@ -11,6 +11,7 @@ db: PostgreSQL {class: block}
 timer -> rates: start of the API, then every morning
 rates -> db: pg_try_advisory_lock(rates run) {class: flow}
 rates -> db: per due rate, one transaction under the household lock:\nbook the dates, one rateExecuted, goalReached {class: flow}
+rates -> db: no rate failed: job_run.succeeded_at {class: flow}
 rates -> notify: then the reminders {class: flow}
 notify -> db: pg_try_advisory_lock(notifications run) {class: flow}
 db -> notify: taken by another process: skip {class: later}

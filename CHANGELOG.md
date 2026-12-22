@@ -10,6 +10,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Notes for self-hosters
 
+- **Runs of the savings rates, database migration `JobRun1797400000000`:** the table `job_run` with the time of the last run in which nothing failed. Fast on any instance: the table is new and empty, and the next start of the API fills it. Reverting it deletes only this time. No new environment variables.
 - **Note of an invitation, database migration `AppInvitationNote1797390000000`:** a column of `app_invitation`, empty for every invitation there is. Fast on any instance. Reverting it deletes the notes and keeps the invitations. No new environment variables.
 - **Administration of users, database migration `UserAdministration1797370000000`:** two columns of `app_user`, since when an account is deactivated and when somebody signed in last. The last sign-in of existing people comes from the audit log, which goes back 180 days; whoever has not signed in since counts as never signed in until the next time. Fast on any instance. Reverting it activates every deactivated account. No new environment variables.
 - **Notifications of the administration, database migration `AdminNotifications1797380000000`:** the notifications may now be of the kind `admin`, which belongs to no household. Fast on any instance: only constraints of `notification` change. Reverting it deletes these notifications. No new environment variables.
@@ -55,6 +56,9 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 - Log in the app (ADR 0030, S35): under “Administration” the administrator sees day by day who signed in, which attempts failed, and what was changed about user accounts and access.
 - One event of the log in the app (ADR 0030, B37): when it was, who did it, from which client address, and what was changed about the sign-up.
+- Overview of the administration, API (ADR 0030, S30): number of accounts and open invitations, the sign-up mode, and whether the status has a note, in one request.
+- Test mail, API (ADR 0030, S34): the administrator can send a mail to the own address and learns at once whether the mail server took it. At most 5 an hour.
+- Status of FinTrack, API (ADR 0030, ADR 0020, S34): the administrator can see how FinTrack is set up – second factor, mail server and sender, address of the instance, size of the database, last run of the savings rates – and whether the reverse proxy is missing in `TRUSTED_PROXIES`. Never a password or another secret.
 - Log, API (ADR 0030, S35, B37): the administrator can read who signed in, which attempts failed, which accounts were created and what was changed about accounts and access, for the last 180 days. It never shows who shares a household, who uses the tax exemption or what was exported.
 - Invitations to FinTrack, API (ADR 0010, S33, B35): the administrator can create an invitation link without the command line, with a note to recognise it and, if wanted, for one address only, sees the open ones and can withdraw them.
 - Sign-up settings, API (ADR 0010, S33): the administrator can change who may create an account – everybody, only with an invitation, or nobody – and whether an invitation to a household is enough. It works at once and is recorded. `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP` still count only at the first start.
@@ -199,6 +203,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- The log says why a mail could not be sent: `errorCode` has the code of the mail library, for example `EAUTH` for a wrong user or password. Until now the value was masked.
 - A sign-up reads the registration mode again before it creates the account (ADR 0010). One that had begun before new accounts were switched off could still finish afterwards.
 - Changing the own second factor (turn it off, new recovery codes, new authenticator) looks at the session and the password again before it changes anything (ADR 0024, ADR 0030). A session that was ended elsewhere, or a password that was changed, in the moment the old password was checked could still do it before.
 - **Profile:** the warning about few recovery codes no longer touches the list above it, and “Last used today” is written with a small letter in the list of active sessions.

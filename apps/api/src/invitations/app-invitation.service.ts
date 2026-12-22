@@ -120,6 +120,16 @@ export class AppInvitationService {
     )) as OpenInvitation[];
   }
 
+  /** How many `listOpen` would return. */
+  async countOpen(): Promise<number> {
+    const [row] = (await this.dataSource.query(
+      `SELECT count(*)::int AS open FROM app_invitation
+        WHERE revoked_at IS NULL AND accepted_at IS NULL AND expires_at > $1`,
+      [this.clock.now()],
+    )) as [{ open: number }];
+    return row.open;
+  }
+
   /** The link for a token, built from `APP_URL` only (never from the `Host` header). */
   link(token: string): string {
     return `${this.config.appOrigin}/invitation#token=${token}`;
