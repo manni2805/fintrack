@@ -16,10 +16,10 @@ import type {
   PersonUpdateRequest,
 } from '@fintrack/shared';
 import { ErrorCode } from '@fintrack/shared/error-code';
-import { type Observable, catchError, of, throwError } from 'rxjs';
+import { type Observable, catchError, firstValueFrom, of, throwError } from 'rxjs';
 import { type ApiError, SessionOverError, hasErrorCode, toApiError } from '../api/api-error';
 import { SessionService } from '../auth/session.service';
-import { HouseholdList } from '../households/household-list';
+import { type HouseholdRecord, HouseholdList, visibleOrNull } from '../households/household-list';
 import { HouseholdsService } from '../households/households.service';
 
 /** The refusals of a new year that may be there already, e.g. after an answer that got lost. */
@@ -32,14 +32,21 @@ function summaryOf(year: ExemptionYearDetail): ExemptionYearInfo {
   return summary;
 }
 
+/** A year with its orders, and the household it was read in: the active one at that time. */
+interface OpenedYear {
+  year: ExemptionYearDetail;
+  readIn: string;
+}
+
 /**
- * The tax exemption of the user's private household (S09, B32; ADR 0002, ADR 0027): its persons and
- * its exemption years with their holders. Reading never writes: a holder and a year exist only once
+ * The tax exemption in the active household (S09, B32; ADR 0002, ADR 0027): the persons and the
+ * exemption years with their holders. Reading never writes: a holder and a year exist only once
  * the user has made one, so a person without a year is known from the persons alone. Every change goes
  * through here, so the list and the opened year follow at once.
  *
- * Only the managing user has it, in the private household. The tax exemption that others share into a
- * household comes later; until then the area does not exist there.
+ * The user's own is in the private household, and only there it can be changed (`canChange`). A shared
+ * household has the years of the holders shared into it, the user's own included, only to look at.
+ * Their `householdId` is that of the household they are kept in, which is not the active one.
  */
 @Injectable({ providedIn: 'root' })
 export class ExemptionService {
@@ -51,10 +58,10 @@ export class ExemptionService {
   });
   private readonly yearRecords = new HouseholdList<ExemptionYearInfo>({
     path: 'exemption-years',
-    right: 'exemption.write',
+    right: 'exemption.read',
   });
   /** The years that were opened, with their orders. */
-  private readonly details = signal<ReadonlyMap<string, ExemptionYearDetail>>(new Map());
+  private readonly details = signal<ReadonlyMap<string, OpenedYear>>(new Map());
   /** Why a year could not be read the last time. */
   private readonly failures = signal<ReadonlyMap<string, ApiError>>(new Map());
   /** Counts the changes made here, to notice a year that was read before one of them. */
@@ -63,12 +70,22 @@ export class ExemptionService {
 
   /** Whether the active household has the area. */
   readonly available = this.yearRecords.allowed;
-  /** Everybody whose tax exemption the user keeps, the user first; `null` until they are known. */
+  /**
+   * Whether the user may change what the active household shows. The pages ask only this: everything
+   * the private household has is the user's own, and in a shared one the API answers 404 to a change.
+   */
+  readonly canChange = this.personRecords.allowed;
+  /**
+   * Everybody whose tax exemption the user keeps, the user first; `null` until they are known, and in
+   * a shared household.
+   */
   readonly persons = this.personRecords.list;
   /** The years of all holders by tax year; `null` until they are known. */
   readonly years = this.yearRecords.list;
   /** Why one of the lists is missing or not up to date. */
-  readonly error = computed(() => this.personRecords.error() ?? this.yearRecords.error());
+  readonly error = computed(
+    () => (this.canChange() ? this.personRecords.error() : null) ?? this.yearRecords.error(),
+  );
   /** The allowance of every tax year; `null` until it is known. */
   readonly allowances = this.allowanceRows.asReadonly();
 
@@ -92,8 +109,8 @@ export class ExemptionService {
 
   /** A year with its orders as it was read last; `null` if it was not, or in another household. */
   year(id: string): ExemptionYearDetail | null {
-    const year = this.details().get(id);
-    return year?.householdId === this.households.activeId() ? year : null;
+    const opened = this.details().get(id);
+    return opened?.readIn === this.households.activeId() ? opened.year : null;
   }
 
   /** Why the year could not be read the last time; `null` if it was. */
@@ -103,7 +120,8 @@ export class ExemptionService {
 
   /** Reads a year with its orders for `year()`; a failure is in `yearError()`. */
   async loadYear(id: string): Promise<void> {
-    if (!this.available()) return;
+    const readIn = this.households.activeId();
+    if (readIn === null || !this.available()) return;
     this.fail(id, null);
     try {
       let year: ExemptionYearDetail;
@@ -114,14 +132,42 @@ export class ExemptionService {
           this.http.get<ExemptionYearDetail>(`/api/exemption-years/${id}`),
         );
       } while (writes !== this.writes);
-      this.keep(year);
+      this.keep(year, readIn);
     } catch (thrown) {
       const error = toApiError(thrown);
       if (error instanceof SessionOverError) return;
       this.fail(id, error);
-      // Deleted meanwhile, e.g. on another device: the list no longer has it.
-      if (error.status === 404) await this.refresh();
+      if (error.status !== 404) return;
+      // Deleted or no longer shared: nothing of it stays, and the list no longer has it.
+      this.details.update((known) => new Map([...known].filter(([one]) => one !== id)));
+      await this.refresh();
     }
+  }
+
+  /**
+   * The household in which the app shows a year, for a link to it: the active one if it has the year,
+   * the private one for the user's own, else a shared one where somebody shares it; `null` without.
+   */
+  async householdShowing({ id, householdId }: HouseholdRecord): Promise<string | null> {
+    const active = this.households.activeId();
+    if (householdId === active) return active;
+    // The private household has only the user's own.
+    if (!this.canChange()) {
+      await this.load();
+      const error = this.error();
+      if (!this.years() && error && error.status !== 404) throw error;
+      if (this.years()?.some((year) => year.id === id)) return active;
+    }
+    const households = this.households.households();
+    if (households.some((household) => household.id === householdId)) return householdId;
+    for (const household of households) {
+      if (household.isPrivate || household.id === active) continue;
+      // Not `send()`: a household that hides the tax exemption is no reason to read the rights again.
+      const url = `/api/households/${household.id}/exemption-years`;
+      const years = await visibleOrNull(firstValueFrom(this.http.get<ExemptionYearInfo[]>(url)));
+      if (years?.some((year) => year.id === id)) return household.id;
+    }
+    return null;
   }
 
   private fail(id: string, error: ApiError | null): void {
@@ -133,13 +179,17 @@ export class ExemptionService {
     });
   }
 
-  /** Keeps a year as the API answered it, and brings its sums into the list. */
-  private keep(year: ExemptionYearDetail): void {
-    if (year.householdId !== this.households.activeId()) return;
-    this.details.update((known) => new Map(known).set(year.id, year));
-    const summary = summaryOf(year);
+  /**
+   * Keeps a year as the API answered it, and brings its sums into the list. The API answers the user's
+   * own in every household, so in a shared one only a year of its list counts.
+   */
+  private keep(year: ExemptionYearDetail, readIn = year.householdId): void {
+    if (readIn !== this.households.activeId()) return;
     const listed = this.years()?.find(({ id }) => id === year.id);
-    if (JSON.stringify(listed) !== JSON.stringify(summary)) this.yearRecords.put(summary);
+    if (!listed && year.householdId !== readIn) return;
+    this.details.update((known) => new Map(known).set(year.id, { year, readIn }));
+    const summary = summaryOf(year);
+    if (JSON.stringify(listed) !== JSON.stringify(summary)) this.yearRecords.put(summary, readIn);
   }
 
   /** The years of a person, alone or in a couple. */

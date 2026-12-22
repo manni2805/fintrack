@@ -9,7 +9,7 @@ import type {
   ExemptionYearInfo,
   PersonInfo,
 } from '@fintrack/shared';
-import { PRIVATE_ID } from './households';
+import { OTHER_ID, PRIVATE_ID, SHARED_ID } from './households';
 
 /** "Now" of the exemption specs; give it to `CLOCK`. The next tax year cannot be chosen yet. */
 export const NOW = new Date('2026-06-15T10:00:00.000Z');
@@ -18,6 +18,7 @@ export const AUTUMN = new Date('2026-11-15T10:00:00.000Z');
 
 export const PERSONS_URL = `/api/households/${PRIVATE_ID}/persons`;
 export const YEARS_URL = `/api/households/${PRIVATE_ID}/exemption-years`;
+export const SHARED_YEARS_URL = `/api/households/${SHARED_ID}/exemption-years`;
 export const ALLOWANCES_URL = '/api/exemption-allowances';
 export const yearUrl = (id: string) => `/api/exemption-years/${id}`;
 
@@ -95,6 +96,17 @@ export function withOrders(
     usedCents: sum('usedCents'),
     orderCount: orders.length,
     orders,
+  };
+}
+
+/** `year` as a member of a shared household reads it, kept by `name` in a household of their own. */
+export function sharedBy(name: string, year: ExemptionYearDetail): ExemptionYearDetail {
+  const householdId = OTHER_ID;
+  return {
+    ...year,
+    householdId,
+    holder: { ...year.holder, householdId, sharedByName: name },
+    orders: year.orders.map((order) => ({ ...order, householdId })),
   };
 }
 

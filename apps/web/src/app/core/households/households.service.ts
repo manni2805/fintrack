@@ -36,14 +36,12 @@ export type KnownHousehold = Omit<HouseholdSummary, 'memberCount'> & {
 /** 403 and 404 of the policy (ADR 0011), not of the CSRF check. */
 const REFUSALS: ReadonlySet<string | null> = new Set([ErrorCode.FORBIDDEN, ErrorCode.NOT_FOUND]);
 
-/** While the switches of a household are unknown, a member sees none of its areas. */
-const NOTHING_SHARED: HouseholdSharing = {
-  shareGoals: false,
-  shareRates: false,
-  shareBalances: false,
-  shareExemption: false,
-};
-
+const allSwitches = (on: boolean): HouseholdSharing => ({
+  shareGoals: on,
+  shareRates: on,
+  shareBalances: on,
+  shareExemption: on,
+});
 /**
  * The user's households and the active one (B17, B18, S13). The active household is the
  * session's (`activeHouseholdId` of `GET /api/auth/me`); the list with member counts comes from
@@ -90,13 +88,14 @@ export class HouseholdsService {
 
   /**
    * The membership in one of the user's households. The switches are known only for the active one;
-   * for another, or after a switch whose new rights could not be read, they count as off.
+   * for another, or after a switch whose new rights could not be read, they count as off: a member
+   * sees none of the areas then. In the private household they are always on.
    */
   membershipIn(id: string): HouseholdMembership | null {
     const known = this.session.me()?.activeMembership;
     if (known?.householdId === id) return known;
     const household = this.households().find((one) => one.id === id);
-    return household ? { ...household, ...NOTHING_SHARED } : null;
+    return household ? { ...household, ...allSwitches(household.isPrivate) } : null;
   }
 
   /** Whether the user may do it in the active household (ADR 0011). */

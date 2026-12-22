@@ -798,8 +798,10 @@ describe('S09 tax exemption', () => {
       expect(subtitle(root)[1]).toBe('Alex');
     });
 
-    it('does not exist in a shared household, and nothing is asked there', async () => {
-      const user = withHouseholds(me({}, 'en'), [sharedSummary()], SHARED_ID);
+    it('does not exist in a shared household that has it switched off, and nothing is asked', async () => {
+      const user = withHouseholds(me({}, 'en'), [sharedSummary()], SHARED_ID, {
+        shareExemption: false,
+      });
       const { root, refresh } = await openSignedIn('/exemption', null, user);
       await refresh();
       expect(textOf(root.querySelector('ft-load-problem'))).toContain('Not found');

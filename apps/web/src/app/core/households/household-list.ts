@@ -141,10 +141,13 @@ export class HouseholdList<T extends Listed> {
     return saved;
   }
 
-  /** Puts a record into the list as another change has left it. */
-  put(saved: T & HouseholdRecord): void {
+  /**
+   * Puts a record into the list as another change has left it. `listedIn` is the household of the
+   * list, if it is not that of the record (the shared tax exemption, ADR 0011).
+   */
+  put(saved: T & HouseholdRecord, listedIn = saved.householdId): void {
     this.edit((records) => {
-      if (this.state()?.householdId !== saved.householdId) return records;
+      if (this.state()?.householdId !== listedIn) return records;
       const changed = records.some(({ id }) => id === saved.id)
         ? records.map((record) => (record.id === saved.id ? saved : record))
         : [...records, saved];

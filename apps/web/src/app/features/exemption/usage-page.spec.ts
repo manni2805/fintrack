@@ -341,8 +341,10 @@ describe('S12 usage', () => {
     expect(navigate).toHaveBeenCalledWith('/exemption?year=2026&holder=holder-alex');
   });
 
-  it('does not exist in a shared household, and nothing is asked there', async () => {
-    const user = withHouseholds(me({}, 'en'), [sharedSummary()], SHARED_ID);
+  it('does not exist in a shared household that has it switched off, and nothing is asked', async () => {
+    const user = withHouseholds(me({}, 'en'), [sharedSummary()], SHARED_ID, {
+      shareExemption: false,
+    });
     const { root } = await openSignedIn('/exemption/usage', null, user);
     expect(textOf(root)).toContain('Not found');
   });
