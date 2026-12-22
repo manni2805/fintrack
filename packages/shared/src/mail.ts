@@ -40,6 +40,7 @@ export interface AdminNoticeMailParams {
 interface LanguageTexts {
   adminNotice: Readonly<Record<AdminNotificationEvent, MailTemplate>>;
   passwordReset: MailTemplate;
+  testMail: MailTemplate;
   householdInvitation: MailTemplate;
   someone: string;
   canEdit: string;
@@ -83,6 +84,10 @@ export const MAIL_TEXTS: Readonly<Record<Language, LanguageTexts>> = {
         '',
         'Wenn du das nicht warst, kannst du diese Mail ignorieren – dein Passwort bleibt unverändert.',
       ].join('\n'),
+    },
+    testMail: {
+      subject: 'Test-Mail von FinTrack',
+      body: 'Der Mailversand funktioniert. Diese Nachricht hast du in der Administration angefordert.',
     },
     householdInvitation: {
       subject: 'FinTrack: Einladung in einen Haushalt',
@@ -140,6 +145,10 @@ export const MAIL_TEXTS: Readonly<Record<Language, LanguageTexts>> = {
         '',
         'If this wasn’t you, you can ignore this mail – your password stays as it is.',
       ].join('\n'),
+    },
+    testMail: {
+      subject: 'Test mail from FinTrack',
+      body: 'Sending mail works. You asked for this message in the administration.',
     },
     householdInvitation: {
       subject: 'FinTrack: invitation to a household',
@@ -217,6 +226,9 @@ export function renderAdminNoticeMail(
 ): MailTemplate {
   return fill(MAIL_TEXTS[language].adminNotice[event], { time: mailTime(language, at) });
 }
+
+/** The test mail of the administrator (S34): nothing in it but the text. */
+export const renderTestMail = (language: Language): MailTemplate => MAIL_TEXTS[language].testMail;
 
 /** The household invitation mail (B20, B21) in the inviter's language. */
 export function renderHouseholdInvitationMail(

@@ -122,11 +122,13 @@ An account without a password gets no link (`409 USER_HAS_NO_PASSWORD`): the lin
 
 ### The status
 
-**Follows**
+**Built** (`GET /api/admin/status`, `GET /api/admin/overview`, `POST /api/admin/test-mail`)
 
-- Values that come from environment variables are only shown, never changed ([ADR 0018](0018-configuration-from-the-environment.md)). That includes `AUTH_LOCAL_MFA`. Secrets are never shown, not even shortened or as “set”.
-- The test mail goes only to the administrator's own address, at most 5 per hour.
-- The check of the client address ([ADR 0020](0020-client-address-and-rate-limits.md)) compares it with the gateway of the container's own network, because a self-hoster can change that network. If it cannot find the gateway, it says nothing.
+- Values that come from environment variables are only shown, never changed ([ADR 0018](0018-configuration-from-the-environment.md)). That includes `AUTH_LOCAL_MFA`. Secrets are never shown, not even shortened or as “set”, and `SMTP_USER` is not shown either. The answer is written out field by field and never copies a part of the configuration; a test starts FinTrack with telling secrets and looks for them.
+- The check of the client address ([ADR 0020](0020-client-address-and-rate-limits.md#the-check-in-the-administration)) compares it with the gateway of the container's own network, because a self-hoster can change that network. If it cannot find the gateway, it says nothing.
+- The time of the last run of the savings rates without a failure ([ADR 0025](0025-savings-rates-run-in-the-api-process.md)).
+- The start page gets its numbers and notes in one request. There is no update check and no field for it.
+- The test mail goes only to the administrator's own stored address, with a fixed text without a link, at most 5 per hour; a failed one counts. The role is read again before it is sent. `admin.mail.tested` is recorded only after the mail server accepted it, without the address. A failure is not told in detail: the cause is in the log of the API.
 
 ### Not in version 1
 

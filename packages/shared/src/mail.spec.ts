@@ -7,6 +7,7 @@ import {
   renderAdminNoticeMail,
   renderHouseholdInvitationMail,
   renderPasswordResetMail,
+  renderTestMail,
 } from './index.js';
 
 const RESET_LINK = 'https://fintrack.test/reset-password#token=' + 'A'.repeat(43);
@@ -77,6 +78,23 @@ describe('renderAdminNoticeMail (ADR 0030)', () => {
     for (const language of LANGUAGES) {
       expect(Object.keys(MAIL_TEXTS[language].adminNotice)).toEqual([...ADMIN_NOTIFICATION_EVENTS]);
     }
+  });
+});
+
+describe('renderTestMail (S34)', () => {
+  it.each([
+    [
+      'de',
+      'Test-Mail von FinTrack',
+      'Der Mailversand funktioniert. Diese Nachricht hast du in der Administration angefordert.',
+    ],
+    [
+      'en',
+      'Test mail from FinTrack',
+      'Sending mail works. You asked for this message in the administration.',
+    ],
+  ] as const)('is a fixed text in %s', (language, subject, body) => {
+    expect(renderTestMail(language)).toEqual({ subject, body });
   });
 });
 

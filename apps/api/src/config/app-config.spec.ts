@@ -5,6 +5,7 @@ import {
   loadCliConfig,
   loadConfig,
   loadDatabaseConfig,
+  mailboxAddress,
   type ReadFile,
 } from './app-config.js';
 
@@ -399,4 +400,13 @@ describe('loadCliConfig', () => {
     ]);
     expect(error.message).not.toContain(DB_PASSWORD);
   });
+});
+
+describe('mailboxAddress', () => {
+  it.each(['fintrack@example.org', 'FinTrack <fintrack@example.org>', '<fintrack@example.org>'])(
+    'is the address without the name: %s',
+    (sender) => {
+      expect(mailboxAddress(sender)).toBe('fintrack@example.org');
+    },
+  );
 });
