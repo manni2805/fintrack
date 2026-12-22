@@ -13,6 +13,7 @@ import type { Message } from '../../core/api/error-message';
 import { ExemptionService } from '../../core/exemption/exemption.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { HouseholdFeedback, isGone, sheetError } from '../household/household-feedback';
+import { AssessmentSheet, type AssessmentSheetData } from './assessment-sheet';
 import { OrderSheet, type OrderSheetData } from './order-sheet';
 import { PersonSheet, type PersonSheetData, type PersonSheetResult } from './person-sheet';
 
@@ -74,6 +75,21 @@ export class ExemptionActions {
     await this.sheet.open(OrderSheet, { ...data, householdId }, { title }).closed;
     // The button or the row that opened it may be gone.
     this.focus.keep();
+  }
+
+  /** B15; ends with the year if it was saved. The sheet says itself how it ended. */
+  async openAssessment(
+    data: Pick<AssessmentSheetData, 'persons' | 'taxYear'>,
+  ): Promise<ExemptionYearInfo | undefined> {
+    const householdId = this.households.activeId();
+    if (householdId === null) return undefined;
+    const year = await this.sheet.open<ExemptionYearInfo>(
+      AssessmentSheet,
+      { ...data, householdId, addPerson: () => this.addPerson() },
+      { title: this.transloco.translate('exemption.assessment.title') },
+    ).closed;
+    this.focus.keep();
+    return year;
   }
 
   /**

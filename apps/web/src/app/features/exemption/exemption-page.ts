@@ -262,16 +262,25 @@ export class ExemptionPage {
     { value: ADD_PERSON, label: this.text('exemption.person.addOption') },
   ]);
   /** Everything that can be done with the holder; without an entry there is no menu. */
-  protected readonly menuItems = computed<PnMenuItem[]>(() =>
-    (this.holder()?.persons ?? [])
-      // The name of the user is that of their account.
-      .filter(({ hasAccount }) => !hasAccount)
-      .map((person) => ({
-        label: this.text('exemption.person.editNamed', { name: person.name }),
-        icon: 'edit',
-        onSelect: () => void this.editPerson(person),
-      })),
-  );
+  protected readonly menuItems = computed<PnMenuItem[]>(() => {
+    const holder = this.holder();
+    if (!holder) return [];
+    return [
+      {
+        label: this.text('exemption.assessment.title'),
+        icon: 'user',
+        onSelect: () => void this.openAssessment(holder),
+      },
+      ...holder.persons
+        // The name of the user is that of their account.
+        .filter(({ hasAccount }) => !hasAccount)
+        .map((person) => ({
+          label: this.text('exemption.person.editNamed', { name: person.name }),
+          icon: 'edit' as const,
+          onSelect: () => void this.editPerson(person),
+        })),
+    ];
+  });
   private readonly holderSelect = viewChild<PnSelect>('holderSelect');
   protected readonly yearOptions = computed(() =>
     this.years().map((year) => ({ value: `${year}`, label: `${year}` })),
@@ -326,7 +335,7 @@ export class ExemptionPage {
 
   private async editPerson(person: PersonInfo): Promise<void> {
     if ((await this.persons.editPerson(person)) || this.destroyRef.destroyed) return;
-    // Without the person the page shows the user; the menu is gone with them.
+    // Without the person the page shows the user.
     this.show(undefined, this.taxYear());
     this.focus.keep();
   }
@@ -334,6 +343,16 @@ export class ExemptionPage {
   /** B12, to add an order or to edit one. */
   protected openOrder({ persons }: HolderChoice, order?: ExemptionOrderInfo): void {
     void this.persons.openOrder({ persons, taxYear: this.taxYear(), order });
+  }
+
+  /** B15; afterwards the page shows the holder the year has moved to. */
+  private async openAssessment({ persons }: HolderChoice): Promise<void> {
+    const year = await this.persons.openAssessment({ persons, taxYear: this.taxYear() });
+    if (this.destroyRef.destroyed) return;
+    if (year) return this.show(year.holder.id, year.taxYear);
+    // A refusal may have been about orders that changed elsewhere.
+    const id = this.yearId();
+    if (id !== null) void this.exemption.loadYear(id);
   }
 
   protected showYear(year: string | undefined): void {

@@ -229,8 +229,8 @@ describe('S09 tax exemption', () => {
       more(page.root)?.click();
       await page.refresh();
       const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-      expect(items.map(textOf)).toEqual(['Edit Mia']);
-      items[0]?.click();
+      expect(items.map(textOf)).toEqual(['Assessment', 'Edit Mia']);
+      items[1]?.click();
       await page.refresh();
       return page;
     }
@@ -239,10 +239,10 @@ describe('S09 tax exemption', () => {
       const lou = { ...mia, id: '0193c000-0000-7000-8000-00000000000d', name: 'Lou' };
       const years = [yearInfo(2026, [alex, sam]), yearInfo(2026, [mia, lou])];
       const { root, refresh } = await open([alex, sam, mia, lou], years);
-      expect(await menu(root, refresh)).toEqual(['Edit Sam']);
+      expect(await menu(root, refresh)).toEqual(['Assessment', 'Edit Sam']);
       choose(root, 'For', 'Mia & Lou · joint');
       await refresh();
-      expect(await menu(root, refresh)).toEqual(['Edit Mia', 'Edit Lou']);
+      expect(await menu(root, refresh)).toEqual(['Assessment', 'Edit Mia', 'Edit Lou']);
     });
 
     it('shows a new name everywhere at once', async () => {
@@ -272,8 +272,64 @@ describe('S09 tax exemption', () => {
       expect(chosen(root, 'For')).toBe('Alex · single');
       expect(url()).toBe('/exemption?year=2026');
       expect(toast).toHaveBeenCalledWith('“Mia” deleted', { tone: 'success' });
-      expect(more(root)).toBeNull();
+      expect(await menu(root, refresh)).toEqual(['Assessment']);
       await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    });
+  });
+
+  describe('“Assessment”', () => {
+    const sheets = () => [...document.body.querySelectorAll<HTMLElement>('.pn-sheet')];
+    const sheet = () => sheets().at(-1) as HTMLElement;
+    afterEach(() => sheets().forEach((e) => e.remove()));
+    const year = withOrders(yearInfo(2026), [orderInfo()]);
+    const moved = { ...year, holder: yearInfo(2026, [alex, sam]).holder };
+
+    async function assess() {
+      const page = await open([alex, sam], [summaryOf(year)]);
+      http().expectOne(yearUrl(year.id)).flush(year);
+      await page.refresh();
+      page.root.querySelector<HTMLElement>('button[aria-label="More actions"]')?.click();
+      await page.refresh();
+      document.querySelector<HTMLElement>('[role="menuitem"]')?.click();
+      await page.refresh();
+      http().match(ALLOWANCES_URL)[0]?.flush(ALLOWANCES);
+      [...sheet().querySelectorAll('input')].at(-1)?.click();
+      await page.refresh();
+      return page;
+    }
+
+    it('shows the couple the year moved to, also in the address, and keeps the focus', async () => {
+      const { root, refresh } = await assess();
+      choose(sheet(), 'Partner', 'Sam');
+      await refresh();
+      click(sheet(), 'Save');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'PATCH', url: yearUrl(year.id) })
+        .flush(moved);
+      await refresh();
+      expect(url()).toBe(`/exemption?year=2026&holder=${moved.holder.id}`);
+      expect(chosen(root, 'For')).toBe('Alex & Sam · joint');
+      expect(subtitle(root)).toEqual(['Saver’s allowance 2026 · Joint assessment', 'Alex & Sam']);
+      await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    });
+
+    it('adds a person in a sheet of its own and chooses them', async () => {
+      const { root, refresh } = await assess();
+      choose(sheet(), 'Partner', 'Add person …');
+      await refresh();
+      expect(sheets()).toHaveLength(2);
+      typeInto(sheet(), 'name', 'Mia');
+      click(sheet(), 'Add person');
+      await answerCsrf();
+      http().expectOne({ method: 'POST', url: PERSONS_URL }).flush(mia);
+      await vi.waitFor(async () => {
+        await refresh();
+        expect(sheets()).toHaveLength(1);
+      });
+      expect(chosen(sheet(), 'Partner')).toBe('Mia');
+      // The page behind it still shows the same person.
+      expect(chosen(root, 'For')).toBe('Alex · single');
     });
   });
 
