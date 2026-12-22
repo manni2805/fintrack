@@ -18,11 +18,11 @@ Add a person without an account – a child, or a partner – whose tax exemptio
 
 Primary action: “Add person” (`filled lg block`); in edit mode “Save changes”.
 
-- In edit mode also “Delete person” (`variant="destructive"`, `lg block`; only for a person without holders – otherwise disabled with the hint “{name} has exemption orders and can’t be deleted.”). Deleting asks with `PnDialog.confirm()`; there is no Undo.
+- In edit mode also “Delete person” (`variant="destructive"`, `lg block`; only for a person without orders – otherwise disabled with the hint “{name} has exemption orders and can’t be deleted.”). Deleting asks with `PnDialog.confirm()`; there is no Undo.
 
 ## Rules
 
-- Opened from the last option “Add person …” of the holder picker “For” on S09 and of the partner picker on B15; in edit mode from S09 “…” → “Edit person” while that person is selected.
+- Opened from the last option “Add person …” of the holder picker “For” on S09 and of the partner picker on B15; in edit mode from S09 “…” → “Edit {name}” while the person or their couple is selected.
 - After adding, the new person is selected on S09 with an empty year (or, from B15, chosen as the partner).
 - Only the managing user, in their private household. The user’s own person (linked to their account) is not edited here; its name is the account name.
 - A person created here is never linked to an app user in the first version (decided defaults in the [data model](../data-model.md#decided-defaults-for-e2)).
@@ -31,9 +31,9 @@ Primary action: “Add person” (`filled lg block`); in edit mode “Save chang
 ## Implementation status
 
 - Built in `features/exemption/person-sheet.ts`, opened by `ExemptionActions`. The id of a new person is made with the sheet ([ADR 0017](../../adr/0017-api-conventions.md)).
-- “Delete person” is disabled while the person has an exemption year, alone or in a couple, also one without orders: the API refuses it with `409 PERSON_HAS_HOLDERS`. The reason stands below the button.
+- “Delete person” is disabled while the person has a year with orders, alone or in a couple; the reason stands below the button. Years without orders are deleted with the person, because the API refuses a person with years (`409 PERSON_HAS_HOLDERS`); the question names the joint ones.
 - The hint of the name leaves out “unless you share it” until sharing exists (B33).
-- Not built yet: opening it from the partner picker of B15.
+- From the partner picker of B15 it opens above that sheet.
 
 ## Data
 
