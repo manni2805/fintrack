@@ -30,6 +30,7 @@ Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../a
 - OIDC and passkeys are not part of v1.
 - Too many attempts: field-independent message with the waiting time (`429`, progressive delay, no hard lock).
 - Sign-in creates a new session (rotation) and clears the offline cache if a different user was signed in before.
+- **Deactivated account** (`403 ACCOUNT_DEACTIVATED`, only after the right password): `pn-banner tone="warning"` above the fields “This user account is deactivated. Contact the administrator of this FinTrack.” The e-mail address stays, the password is emptied. A wrong password says nothing about it. The same banner stands there after [D02](D02-dialog-sign-in-again.md); the address never says it.
 - A note above the fields says why the user is here again: the sign-in with a code expired, the second factor was set up elsewhere, this FinTrack now requires one (from [D02](D02-dialog-sign-in-again.md)), or the account was (probably) deleted ([B26](B26-delete-account.md)). It is shown once and kept in memory only.
 - After sign-in the stored `user_preferences.language_code` wins over the device setting.
 

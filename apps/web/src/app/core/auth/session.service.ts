@@ -34,10 +34,12 @@ export type PendingStep = Exclude<SignInStatus, 'signedIn'>;
 
 /**
  * Why the user is on A03 again: the pending sign-in expired, the second factor was set up elsewhere
- * meanwhile, this FinTrack requires one since the last sign-in (D02), or the account was deleted
- * (B26), as far as a lost answer lets the app know.
+ * meanwhile, this FinTrack requires one since the last sign-in (D02), the administrator has
+ * deactivated the account (D02), or the account was deleted (B26), as far as a lost answer lets the
+ * app know.
  */
-export type SignInNote = 'expired' | 'alreadySetUp' | 'required' | 'deleted' | 'maybeDeleted';
+export type SignInNote =
+  'expired' | 'alreadySetUp' | 'required' | 'deactivated' | 'deleted' | 'maybeDeleted';
 
 /** What sign-up and setup send besides the language, which the service adds. */
 export type AccountInput = Omit<SetupRequest, 'language'>;

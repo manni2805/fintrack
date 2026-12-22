@@ -1,5 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { ErrorCode } from '@fintrack/shared/error-code';
+import { hasErrorCode } from '../api/api-error';
 import { HOME_URL, SessionService, type SignInNote } from './session.service';
 
 /**
@@ -16,7 +18,7 @@ import { HOME_URL, SessionService, type SignInNote } from './session.service';
  * - With a second factor (ADR 0024) the dialog asks for the code before any of this happens. If the
  *   instance requires a factor that this account does not have yet, setting it up does not fit into
  *   a dialog: the session ends here as with Discard input, and A03
- *   says why.
+ *   says why. The same goes for an account that was deactivated meanwhile (ADR 0030).
  *
  * The read-only e-mail of D02 makes a different user rare here; the same path also handles a user
  * change in another tab, found after `403 CSRF_INVALID` (`mayRetryAfterCsrfFailure()`).
@@ -52,12 +54,19 @@ export class ReloginService {
 
   /**
    * Signs in with the e-mail of the expired session. Throws the `ApiError` of a failed sign-in
-   * (wrong password, `429`), and the dialog stays open.
+   * (wrong password, `429`), and the dialog stays open; a deactivated account ends the session here.
    */
   async signIn(password: string): Promise<void> {
     const email = this.emailState();
     if (email === null) return;
-    const status = await this.session.signIn(email, password);
+    let status: Awaited<ReturnType<SessionService['signIn']>>;
+    try {
+      status = await this.session.signIn(email, password);
+    } catch (error) {
+      if (!hasErrorCode(error, ErrorCode.ACCOUNT_DEACTIVATED)) throw error;
+      // There is nothing to carry on with, and what this device keeps must go.
+      return this.endSession('deactivated');
+    }
     if (status === 'signedIn') await this.finishSignIn();
     if (status === 'mfaEnrolmentRequired') this.endSession('required');
   }
