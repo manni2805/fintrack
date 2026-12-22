@@ -50,6 +50,8 @@ The service worker (`ngsw-config.json`) has the files of the app, including the 
 
 `AppUpdate` (`core/update/`) listens to the service worker from the start of the app and asks it for a new version when the app comes back to the foreground, at most once per hour. `ft-page-header` shows the message on every page of the signed-in frame ([states](../reference/screens/states.md#new-version)). A page with input outside a sheet sets `unsaved` on its header, and the message waits. Nothing but its button reloads the page.
 
+`InstallPrompt` (`core/install/`) keeps the browser's offer to install FinTrack from the start of the app, because it may come before the sign-in and is not repeated. `Install` says whether and how this browser can install it, and the shell offers it once with [B28](../reference/screens/B28-install-app.md).
+
 ## Error handling
 
 The API answers `application/problem+json` with a code from `@fintrack/shared` and parameters; the client shows field errors at the field, "Not saved" banners in sheets and toasts for actions outside sheets ([states](../reference/screens/states.md)). A 401 during input opens the re-login dialog (E5).
