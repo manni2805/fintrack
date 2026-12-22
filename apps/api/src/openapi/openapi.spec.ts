@@ -62,6 +62,7 @@ describe('createOpenApiDocument', () => {
             'MFA_NOT_ENABLED',
             'USER_DEACTIVATED',
             'USER_HAS_NO_PASSWORD',
+            'TRANSFER_TARGET_INVALID',
             'MFA_ENROLMENT_EXPIRED',
             'ID_CONFLICT',
             'ACCOUNT_LIMIT_REACHED',

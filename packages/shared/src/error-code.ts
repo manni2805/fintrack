@@ -84,6 +84,11 @@ export const ErrorCode = Object.freeze({
   /** The administrator asked for a password link of an account without a password (ADR 0024). */
   USER_HAS_NO_PASSWORD: 'USER_HAS_NO_PASSWORD',
   /**
+   * The role of the administrator cannot go to this user: unknown, the administrator already,
+   * deactivated or without a confirmed second factor (B38, ADR 0030). The cases look the same.
+   */
+  TRANSFER_TARGET_INVALID: 'TRANSFER_TARGET_INVALID',
+  /**
    * There is no new authenticator to confirm: none was started, it is older than one hour, or it was
    * confirmed meanwhile.
    */

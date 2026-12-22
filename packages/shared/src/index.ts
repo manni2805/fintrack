@@ -22,6 +22,7 @@ export type {
   AdminPasswordLink,
   AdminRegistration,
   AdminRegistrationUpdateRequest,
+  AdminTransferRequest,
   AdminUserInfo,
   AdminUserSummary,
   CreatedAdminInvitation,

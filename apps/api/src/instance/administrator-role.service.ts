@@ -1,10 +1,11 @@
-import type { DataSource, EntityManager } from 'typeorm';
+import { Inject, Injectable } from '@nestjs/common';
+import { DataSource, type EntityManager } from 'typeorm';
 import { withAccountLocked } from '../account/account-lock.js';
-import type { AuditEntry, AuditService } from '../audit/audit.service.js';
+import { type AuditEntry, AuditService } from '../audit/audit.service.js';
 import { endSessionsOfUser } from '../auth/session/end-sessions.js';
-import type { Clock } from '../common/clock.js';
-import type { MembershipEnding } from '../households/membership-ending.service.js';
-import type { NotificationsService } from '../notifications/notifications.service.js';
+import { CLOCK, type Clock } from '../common/clock.js';
+import { MembershipEnding } from '../households/membership-ending.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 export type OperatorTransfer =
   | { result: 'notSetUp' | 'unknownAccount' | 'alreadyAdministrator' }
@@ -26,14 +27,15 @@ export interface RoleChange {
   meta: AuditEntry['meta'];
 }
 
-/** Moves the role of the one administrator (ADR 0030). Only the CLI does so far. */
+/** Moves the role of the one administrator (ADR 0030), for the CLI and for the transfer in the app. */
+@Injectable()
 export class AdministratorRole {
   constructor(
     private readonly dataSource: DataSource,
     private readonly memberships: MembershipEnding,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
-    private readonly clock: Clock,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   /**
