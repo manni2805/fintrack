@@ -1,9 +1,18 @@
+import { randomUUID } from 'node:crypto';
 import { BANKS, type BankKey, bankByKey } from '@fintrack/shared';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { type HouseholdContext, householdNotFound } from '../households/access/household-access.js';
+import { CLOCK, type Clock } from '../common/clock.js';
+import type { ExclusiveSlot } from '../common/exclusive-slot.js';
+import {
+  HouseholdAccess,
+  type HouseholdContext,
+  householdNotFound,
+} from '../households/access/household-access.js';
 import { BankLogo } from './bank-logo.entity.js';
 import type { BankDto } from './dto/bank.dto.js';
+import { logoImage } from './logo-image.js';
+import { LOGO_CONVERSION_SLOT, inLogoSlot } from './logo-slot.js';
 
 const bankDto = (key: BankKey, logoVersion: string | null): BankDto => ({
   key,
@@ -18,7 +27,12 @@ const bankDto = (key: BankKey, logoVersion: string | null): BankDto => ({
  */
 @Injectable()
 export class BanksService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly access: HouseholdAccess,
+    @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(LOGO_CONVERSION_SLOT) private readonly slot: ExclusiveSlot,
+  ) {}
 
   /** The whole catalogue in its order; never reads an image. */
   async list({ householdId }: HouseholdContext): Promise<BankDto[]> {
@@ -41,5 +55,40 @@ export class BanksService {
     });
     if (logo === null) throw householdNotFound();
     return logo;
+  }
+
+  /** Converts an uploaded image and stores the result in place of the logo there was. */
+  async replaceLogo(
+    { householdId, userId }: HouseholdContext,
+    bankKey: BankKey,
+    original: Buffer,
+  ): Promise<BankDto> {
+    // Before the transaction, so no connection or lock waits for the conversion.
+    const image = await inLogoSlot(this.slot, () => logoImage(original));
+    const version = randomUUID();
+    await this.dataSource.transaction(async (manager) => {
+      await this.access.require(userId, householdId, 'bankLogos.manage', manager, { lock: true });
+      await manager.upsert(
+        BankLogo,
+        {
+          householdId,
+          bankKey,
+          image,
+          version,
+          uploadedBy: userId,
+          uploadedAt: this.clock.now(),
+        },
+        ['householdId', 'bankKey'],
+      );
+    });
+    return bankDto(bankKey, version);
+  }
+
+  /** Removes the logo; the bank has its initials again. Nothing happens if there is none. */
+  async removeLogo({ householdId, userId }: HouseholdContext, bankKey: BankKey): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await this.access.require(userId, householdId, 'bankLogos.manage', manager, { lock: true });
+      await manager.delete(BankLogo, { householdId, bankKey });
+    });
   }
 }

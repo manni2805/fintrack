@@ -3482,6 +3482,244 @@
         "tags": [
           "banks"
         ]
+      },
+      "put": {
+        "description": "Admins only. The body is the file itself: a still PNG, JPEG or WebP, recognised by its content, at most 2 MB and 4096 × 4096 pixels. It is drawn anew as a PNG of 128 × 128 pixels in sRGB without metadata, whole and in the middle; the uploaded file is not kept. Per account 30 in 15 minutes.",
+        "operationId": "putBankLogo",
+        "parameters": [
+          {
+            "name": "bankKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "sparkasse",
+                "volksbank",
+                "deutsche-bank",
+                "commerzbank",
+                "dkb",
+                "comdirect",
+                "n26",
+                "trade-republic",
+                "postbank",
+                "santander",
+                "ing",
+                "consorsbank",
+                "targobank",
+                "hypovereinsbank",
+                "1822direkt",
+                "scalable-capital"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or no bank of the catalogue has this key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "IMAGE_TOO_LARGE with `maxMegabytes`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "IMAGE_TYPE_UNSUPPORTED: no PNG, JPEG or WebP, or animated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IMAGE_DIMENSIONS_TOO_LARGE with `maxSide`; IMAGE_UNREADABLE: damaged.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "IMAGE_BUSY with Retry-After (5 seconds): the API converts one image at a time, and the upload did not get its turn within 10 seconds.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Upload an own logo for a bank, in place of the one there is (B27)",
+        "tags": [
+          "banks"
+        ]
+      },
+      "delete": {
+        "description": "Admins only. Answers 204 also when there is none.",
+        "operationId": "deleteBankLogo",
+        "parameters": [
+          {
+            "name": "bankKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "sparkasse",
+                "volksbank",
+                "deutsche-bank",
+                "commerzbank",
+                "dkb",
+                "comdirect",
+                "n26",
+                "trade-republic",
+                "postbank",
+                "santander",
+                "ing",
+                "consorsbank",
+                "targobank",
+                "hypovereinsbank",
+                "1822direkt",
+                "scalable-capital"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "hid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: the user is a member but may not do this (ADR 0011); CSRF_INVALID.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such household, the user is not a member, or no bank of the catalogue has this key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove the own logo of a bank (B27)",
+        "tags": [
+          "banks"
+        ]
       }
     },
     "/api/households/{hid}/goals": {
