@@ -177,6 +177,11 @@ export class FormatService {
     return key ? this.text(key) : this.date(value);
   }
 
+  /** When something happened, in a row of facts: `Gestern, 07:21 Uhr`, later `28. November, 09:07 Uhr`. */
+  relativeMoment(value: DateInput): string {
+    return `${this.relativeDay(value)}, ${this.time(value)}`;
+  }
+
   /** As `relativeDay()`, for the middle of a sentence: `heute`, `yesterday`, `5. Dezember`. */
   relativeDayInSentence(value: DateInput): string {
     const key = RELATIVE_DAYS.get(daysBetween(this.now(), toDate(value)));

@@ -295,6 +295,30 @@ describe('S33 sign-up', () => {
       http().expectNone(SAVE);
     });
 
+    it.each(['before', 'after'])(
+      'tells the rest of the app if the user leaves %s the failed read after a lost answer',
+      async (when) => {
+        const { refresh, choose } = await open();
+        const leave = async () => {
+          await TestBed.inject(Router).navigateByUrl('/more');
+          await refresh();
+        };
+        await choose('closed');
+        http().expectOne(SAVE).flush('?', { status: 500, statusText: 'Error' });
+        await refresh();
+        if (when === 'before') await leave();
+        failWith({ method: 'GET', url: REGISTRATION_URL }, 500, ErrorCode.INTERNAL_ERROR);
+        http().expectOne(INVITATIONS_URL).flush([]);
+        await refresh();
+        if (when === 'after') await leave();
+        http()
+          .expectOne('/api/config')
+          .flush({ ...CONFIG, registrationMode: 'closed' });
+        await refresh();
+        expect(mode()).toBe('closed');
+      },
+    );
+
     it('sends nothing again by itself after a new sign-in', async () => {
       const { root, refresh, choose } = await open();
       await choose('closed');

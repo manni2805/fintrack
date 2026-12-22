@@ -138,6 +138,14 @@ describe('S32 user', () => {
     expect(button(root, 'Benutzerkonto deaktivieren')).toBeDefined();
   });
 
+  it('has an arrow only on the rows that open a sheet', async () => {
+    const { root } = await open(userInfo({ mfaEnabled: true }));
+    const arrow = (label: string) => row(root, label)!.querySelector('.pn-row-chev') !== null;
+    expect(arrow('Create password link')).toBe(true);
+    expect(arrow('Reset second factor')).toBe(true);
+    expect(arrow('Sign out everywhere')).toBe(false);
+  });
+
   it('lets every label wrap on a small phone instead of cutting it', async () => {
     const { root } = await open(userInfo({ mfaEnabled: true }), 'de');
     const titles = [...root.querySelectorAll('pn-list-row .pn-row-title')];

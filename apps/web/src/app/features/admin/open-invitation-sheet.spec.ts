@@ -12,6 +12,8 @@ import {
   sendChange,
   signInAgain,
 } from '../../../testing/admin';
+import { loadPages } from '../../../testing/load-pages';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   LEVEL_1,
   button,
@@ -33,6 +35,9 @@ const WITHDRAW = { method: 'DELETE', url: `${INVITATIONS_URL}/${TIM.id}` };
 const READ = { method: 'GET', url: INVITATIONS_URL };
 
 describe('B36 open invitation', () => {
+  loadPages(routes, 'admin/registration');
+  withoutLoadingStates();
+
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [
@@ -97,7 +102,7 @@ describe('B36 open invitation', () => {
     await open();
     expect(details()).toEqual([
       ['Note', 'Tim (Fußball)'],
-      ['Created', expect.stringMatching(/^20 December, \d\d:30/)],
+      ['Created', expect.stringMatching(/^2 days ago, \d\d:30$/)],
       ['Valid until', '27 December'],
     ]);
     expect(textOf(sheet())).toContain('FinTrack can’t show the link again.');

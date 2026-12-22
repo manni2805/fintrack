@@ -23,6 +23,7 @@ import { ApiError, isUnanswered, toApiError } from '../api/api-error';
 import { SKIP_RELOGIN } from '../api/skip-relogin';
 import { CsrfService } from '../api/csrf.service';
 import { Connectivity } from '../network/connectivity';
+import { readAgain } from '../network/read-again';
 import { OfflineCache, type StoredSession } from '../offline/offline-cache';
 import { ThemeService } from '../theme/theme.service';
 
@@ -78,6 +79,8 @@ export class SessionService {
   private readonly endedSubject = new Subject<void>();
   private started: Promise<void> | null = null;
 
+  /** The configuration has changed, but could not be read yet. */
+  private configStale = false;
   private readonly configState = signal<ConfigResponse | null>(null);
   private readonly meState = signal<MeResponse | null>(null);
   private readonly unavailableState = signal(false);
@@ -104,18 +107,28 @@ export class SessionService {
    */
   readonly ended: Observable<void> = this.endedSubject.asObservable();
 
+  constructor() {
+    readAgain(() => {
+      if (this.configStale) void this.refreshConfig();
+    });
+  }
+
   /** Loads configuration and user once; the route guards wait for it. */
   start(): Promise<void> {
     this.started ??= this.load();
     return this.started;
   }
 
-  /** S33 has changed the configuration. Without an answer the app keeps what it knew. */
+  /**
+   * S33 has changed the configuration. Without an answer the app keeps what it knew, and reads again
+   * once FinTrack is back.
+   */
   async refreshConfig(): Promise<void> {
     try {
       this.configState.set(await firstValueFrom(this.http.get<ConfigResponse>('/api/config')));
+      this.configStale = false;
     } catch {
-      // The next start reads it again.
+      this.configStale = true;
     }
   }
 
