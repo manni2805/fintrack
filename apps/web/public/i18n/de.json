@@ -1194,7 +1194,12 @@
       "keep": "Benutzerkonto behalten",
       "unanswered": "Keine Antwort von FinTrack. Dein Benutzerkonto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal.",
       "notYet": "Keine Antwort von FinTrack. Dein Benutzerkonto ist noch nicht gelöscht. Versuche es noch einmal.",
-      "signedInAgain": "Du bist wieder angemeldet, aber dein Benutzerkonto ist noch nicht gelöscht."
+      "signedInAgain": "Du bist wieder angemeldet, aber dein Benutzerkonto ist noch nicht gelöscht.",
+      "administrator": {
+        "title": "Du bist Administrator",
+        "body": "Übertrage die Rolle zuerst an eine andere Person. Danach kannst du dein Benutzerkonto löschen.",
+        "action": "Administration öffnen"
+      }
     }
   },
   "more": {

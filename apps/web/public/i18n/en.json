@@ -1194,7 +1194,12 @@
       "keep": "Keep user account",
       "unanswered": "No answer from FinTrack. Your user account may already be deleted. Check your connection and try again.",
       "notYet": "No answer from FinTrack. Your user account isn’t deleted yet. Try again.",
-      "signedInAgain": "You’re signed in again, but your user account isn’t deleted yet."
+      "signedInAgain": "You’re signed in again, but your user account isn’t deleted yet.",
+      "administrator": {
+        "title": "You are the administrator",
+        "body": "Transfer the role to another person first. Then you can delete your user account.",
+        "action": "Open administration"
+      }
     }
   },
   "more": {

@@ -55,6 +55,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 ### Added
 
 - Transfer the role of the administrator in the app (ADR 0030, B38): under “Administration” → “Role” the administrator chooses another active person with two-factor sign-in and confirms with password and code. After a lost connection the app finds out whether it has worked and never sends it twice.
+- “Delete user account” tells the administrator right away that the role has to go to another person first, and leads there (ADR 0030, B26).
 - Transfer the role of the administrator, API (ADR 0030, B38): the administrator can give the role to another active person with two-factor sign-in, with password and code. It works at once, nobody has to sign in again, and afterwards the previous administrator can delete the account.
 - When the role of the administrator moves, both people are told in the app (ADR 0030, S18), also after `make-admin`.
 - Overview of the administration, API (ADR 0030, S30): number of accounts and open invitations, the sign-up mode, and whether the status has a note, in one request.
