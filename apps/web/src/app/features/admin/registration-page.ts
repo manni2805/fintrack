@@ -237,6 +237,8 @@ export class RegistrationPage {
   private readonly failure = signal<{
     change: AdminRegistrationUpdateRequest;
     message: Message;
+    /** There was no answer, so nobody knows whether it was saved. */
+    lost: boolean;
   } | null>(null);
   /** What could not be saved, until it is as it was wanted, however that came about. */
   protected readonly problem = computed(() => {
@@ -263,6 +265,10 @@ export class RegistrationPage {
         this.failure.set(null);
         void this.session.refreshConfig();
       });
+    });
+    // Nobody reads the settings after that, so the app asks for its configuration instead.
+    this.destroyRef.onDestroy(() => {
+      if (this.problem()?.lost) void this.session.refreshConfig();
     });
     const info = this.router.currentNavigation()?.extras.info as
       { createInvitation?: boolean } | undefined;
@@ -327,8 +333,10 @@ export class RegistrationPage {
     const message = hasErrorCode(error, ErrorCode.UNAUTHENTICATED)
       ? { key: 'admin.user.signedInAgain', params: {} }
       : errorMessage(error);
-    this.failure.set({ change, message });
+    const lost = error.code === null;
+    this.failure.set({ change, message, lost });
     if (this.destroyRef.destroyed) {
+      if (lost) void this.session.refreshConfig();
       this.toast.show(this.transloco.translate(message.key, message.params), { tone: 'danger' });
     }
   }
