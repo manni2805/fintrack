@@ -13,7 +13,7 @@ import {
 } from './access/household-access.js';
 import type { HouseholdMemberDto } from './dto/member.dto.js';
 import { InvitationRevocation } from './invitation-revocation.service.js';
-import { MembershipEnding, lastAdmin, memberCounts } from './membership-ending.service.js';
+import { MembershipEnding, lastAdmin, otherMembers } from './membership-ending.service.js';
 
 interface MemberRow {
   user_id: string;
@@ -27,7 +27,7 @@ interface MemberRow {
 /**
  * Members of a household (S13, B22). The guard has resolved the caller's membership; every write
  * checks it again under the lock of the household row, so concurrent changes (two admins demoting
- * each other) are serialised and the household never loses its last admin.
+ * each other) are serialised and the household never loses its last admin who can sign in.
  */
 @Injectable()
 export class MembersService {
@@ -64,7 +64,7 @@ export class MembersService {
   }
 
   /**
-   * Changes role and permission of a member (B22); the last admin cannot be demoted. The open
+   * Changes role and permission of a member (B22); the last active admin cannot be demoted. The open
    * invitations of a demoted admin end, because only admins invite. What really changed is told to
    * the household (`householdActivity`, ADR 0026), so a retried request tells nothing again.
    */
@@ -85,7 +85,8 @@ export class MembersService {
       if (current === undefined) throw householdNotFound();
       const { role } = current;
       if (changes.role === 'member' && role === 'admin') {
-        if ((await memberCounts(manager, householdId)).admins <= 1) throw lastAdmin();
+        const { activeAdmins } = await otherMembers(manager, householdId, memberId);
+        if (activeAdmins === 0) throw lastAdmin();
       }
       const meta: Record<string, string | boolean> = {};
       if (changes.role !== undefined) meta['role'] = changes.role;
