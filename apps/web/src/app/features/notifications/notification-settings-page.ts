@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
+  LOCK_SCREEN_MODES,
+  type LockScreenMode,
   NOTIFICATION_LEADS,
   type NotificationLead,
   type NotificationPreferences,
@@ -11,6 +13,7 @@ import {
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
+import { type PnRadioOption, PnRadioGroup } from '@manni2805/pane/radio-group';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
 import { type PnSelectOption, PnSelect } from '@manni2805/pane/select';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
@@ -28,6 +31,7 @@ import { Connectivity } from '../../core/network/connectivity';
 import { readAgain } from '../../core/network/read-again';
 import { LanguageService } from '../../i18n/language.service';
 import { DeviceNotifications } from './device-notifications';
+import { PushTest } from './push-test';
 
 const PREFERENCES_URL = '/api/me/preferences';
 
@@ -36,6 +40,8 @@ type LeadKey = 'rateReminder' | 'goalDue';
 type SwitchKey =
   'rateExecuted' | 'goalReached' | 'exemption80' | 'householdActivity' | 'accountAttention';
 type Key = LeadKey | SwitchKey;
+/** Everything that is saved at once with only its key. */
+type SavedKey = Key | 'lockScreen';
 
 /** A switch of S19: its setting and, for a reminder, the row with its lead time below it. */
 type SettingRow = { key: LeadKey; lead: true } | { key: SwitchKey; lead: false };
@@ -79,7 +85,8 @@ const isOn = (preferences: NotificationPreferences, key: Key): boolean => {
  * controls are disabled and the banner says why (ADR 0014). The household activity is members joining,
  * leaving, removed, roles and “Can edit”.
  *
- * With Web Push (ADR 0031) this device comes first.
+ * With Web Push (ADR 0031) this device comes first, and at the end what the lock screen shows and the
+ * test notification. Both are for all devices of the user, so they do not depend on this one.
  */
 @Component({
   selector: 'ft-notification-settings-page',
@@ -90,10 +97,12 @@ const isOn = (preferences: NotificationPreferences, key: Key): boolean => {
     PageHeader,
     PnList,
     PnListRow,
+    PnRadioGroup,
     PnSectionHeader,
     PnSelect,
     PnSkeleton,
     PnSwitch,
+    PushTest,
     TranslocoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -141,6 +150,20 @@ const isOn = (preferences: NotificationPreferences, key: Key): boolean => {
               </pn-list>
             </section>
           }
+          @if (push()) {
+            @let lockScreen = t('notificationSettings.lockScreen.title');
+            <section>
+              <pn-section-header [title]="lockScreen" />
+              <pn-radio-group
+                [label]="lockScreen"
+                [options]="lockScreenOptions()"
+                [value]="current.lockScreen"
+                [disabled]="!online()"
+                (valueChange)="chooseLockScreen($event)"
+              />
+            </section>
+            <ft-push-test />
+          }
         } @else if (error(); as problem) {
           <ft-load-problem [error]="problem" (retry)="load()" (back)="back()" />
         } @else {
@@ -178,8 +201,15 @@ export class NotificationSettingsPage {
       label: this.transloco.translate<string>('notificationSettings.lead', { n }, lang),
     }));
   });
+  protected readonly lockScreenOptions = computed<PnRadioOption[]>(() => {
+    const lang = this.language.lang();
+    return LOCK_SCREEN_MODES.map((value) => ({
+      value,
+      label: this.transloco.translate<string>(`notificationSettings.lockScreen.${value}`, {}, lang),
+    }));
+  });
   /** Counts the changes of each key: a failed save turns back only what nothing changed since. */
-  private readonly changes = new Map<Key, number>();
+  private readonly changes = new Map<SavedKey, number>();
 
   constructor() {
     readAgain(() => void this.load());
@@ -220,12 +250,17 @@ export class NotificationSettingsPage {
     void this.save(key, { ...current[key], lead });
   }
 
+  protected chooseLockScreen(value: string | undefined): void {
+    const mode = LOCK_SCREEN_MODES.find((known): known is LockScreenMode => known === value);
+    if (mode && mode !== this.preferences()?.lockScreen) void this.save('lockScreen', mode);
+  }
+
   protected back(): void {
     void this.router.navigateByUrl('/settings');
   }
 
   /** Shows the change at once and saves only this key; a failure turns it back and says why. */
-  private async save<K extends Key>(key: K, value: NotificationPreferences[K]): Promise<void> {
+  private async save<K extends SavedKey>(key: K, value: NotificationPreferences[K]): Promise<void> {
     const before = this.preferences();
     if (!before) return;
     const change = (this.changes.get(key) ?? 0) + 1;

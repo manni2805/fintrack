@@ -8,6 +8,7 @@ import { preferencesWith } from '../../../testing/notifications';
 import { FakePush, WITH_PUSH } from '../../../testing/push';
 import {
   answerCsrf,
+  button,
   click,
   failWith,
   field,
@@ -27,6 +28,7 @@ import { routes } from '../../app.routes';
 const PREFERENCES = '/api/me/preferences';
 const SUBSCRIPTION = '/api/push/subscription';
 const POST = { method: 'POST', url: SUBSCRIPTION };
+const TEST = '/api/notifications/test';
 const DEVICE = 'Notifications on this device';
 
 describe('S19 with Web Push', () => {
@@ -74,6 +76,8 @@ describe('S19 with Web Push', () => {
     setup();
     const { root } = await open({});
     expect(root.querySelector('ft-device-notifications')).toBeNull();
+    expect(root.querySelector('pn-radio-group')).toBeNull();
+    expect(root.querySelector('ft-push-test')).toBeNull();
     expect(root.querySelectorAll('section')).toHaveLength(4);
   });
 
@@ -101,6 +105,7 @@ describe('S19 with Web Push', () => {
     setup();
     const { root } = await open(WITH_PUSH, 'de');
     expect(control(root)?.getAttribute('aria-label')).toBe('Mitteilungen auf diesem Gerät');
+    expect(button(root, 'Test-Mitteilung senden')).toBeDefined();
   });
 
   it('turns the switch back when it fails, says why and keeps the focus', async () => {
@@ -209,5 +214,73 @@ describe('S19 with Web Push', () => {
     await refresh();
     expect(root.querySelectorAll('pn-banner')).toHaveLength(1);
     expect(textOf(root.querySelector('pn-banner'))).toContain('You are offline');
+    const radios = [...root.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    expect(radios.every((radio) => radio.disabled)).toBe(true);
+    expect(button(root, 'Send test notification')?.disabled).toBe(true);
+  });
+
+  describe('lock screen', () => {
+    const radio = (root: HTMLElement, label: string) =>
+      [...root.querySelectorAll('pn-radio-group label')]
+        .find((option) => textOf(option).startsWith(label))
+        ?.querySelector('input');
+
+    it('starts without amounts and saves another choice at once', async () => {
+      setup();
+      const { root, refresh } = await open();
+      expect(radio(root, 'Without amounts')?.checked).toBe(true);
+      radio(root, 'Only “New notification”')?.click();
+      await answerCsrf();
+      const patch = http().expectOne({ method: 'PATCH', url: PREFERENCES });
+      expect(patch.request.body).toEqual({ notifications: { lockScreen: 'minimal' } });
+      patch.flush(preferencesWith({ lockScreen: 'minimal' }));
+      await refresh();
+      expect(radio(root, 'Only “New notification”')?.checked).toBe(true);
+    });
+
+    it('goes back when it is not saved', async () => {
+      setup();
+      const { root, refresh } = await open();
+      const shown = toasts();
+      radio(root, 'Full')?.click();
+      await answerCsrf();
+      failWith({ method: 'PATCH', url: PREFERENCES }, 500, ErrorCode.INTERNAL_ERROR);
+      await refresh();
+      expect(radio(root, 'Without amounts')?.checked).toBe(true);
+      expect(shown.mock.calls[0]?.[0]).toMatch(/^Not saved: /);
+    });
+  });
+
+  describe('test notification', () => {
+    const send = async (answer: () => void) => {
+      setup();
+      const { root, refresh } = await open();
+      const shown = toasts();
+      click(root, 'Send test notification');
+      await answerCsrf();
+      answer();
+      await refresh();
+      return shown.mock.calls[0];
+    };
+
+    it.each([
+      [{ devices: 1, accepted: 1 }, 'success', 'Sent. The test notification will arrive'],
+      [{ devices: 3, accepted: 3 }, 'success', 'Sent to all 3 devices.'],
+      [{ devices: 3, accepted: 2 }, 'warning', 'Reached 2 of 3 devices.'],
+      [{ devices: 1, accepted: 0 }, 'danger', 'Your device was not reached.'],
+      [{ devices: 0, accepted: 0 }, 'info', 'Nothing sent'],
+    ])('says what came of it: %o', async (answer, tone, text) => {
+      const shown = await send(() => http().expectOne(TEST).flush(answer));
+      expect(shown?.[0]).toContain(text);
+      expect(shown?.[1]).toEqual({ tone });
+    });
+
+    it('says how long to wait after too many', async () => {
+      const shown = await send(() =>
+        failWith(TEST, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '600' } }),
+      );
+      expect(shown?.[0]).toContain('10 minutes');
+      expect(shown?.[1]).toEqual({ tone: 'danger' });
+    });
   });
 });
