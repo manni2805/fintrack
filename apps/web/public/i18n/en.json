@@ -36,11 +36,11 @@
     "chartFailed": "The chart could not be loaded. Reload the page.",
     "ratesPerMonth": "Savings rates per month",
     "ratesTotal": "Together",
-    "ratesHint": "All rhythms converted to one month",
+    "ratesHint": "Converted to one month",
     "view": {
       "title": "View",
       "about": "Choose what appears on the overview. The selection applies only to you and the household “{name}”.",
-      "keyFigures": "Total balance, savings and deposits this month",
+      "keyFigures": "Balance, savings and deposits",
       "goalsDue": "Next goals with progress",
       "recentBookings": "The five newest transactions",
       "depositsPerMonth": "The last six months compared",

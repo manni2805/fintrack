@@ -322,8 +322,8 @@ describe('FormatService', () => {
     it.each<[AppLang, string, string, string]>([
       ['de', '2026-12', '2026-12', 'Dez'],
       ['en', '2026-07', '2026-12', 'Jul'],
-      ['de', '2026-12', '2027-02', 'Dez. 2026'],
-      ['en', '2026-12', '2027-02', 'Dec 2026'],
+      ['de', '2026-12', '2027-02', 'Dez ’26'],
+      ['en', '2026-12', '2027-02', 'Dec ’26'],
     ])('in %s names %s seen from %s “%s”', (lang, month, latest, expected) => {
       expect(setup(lang).shortMonth(month, latest)).toBe(expected);
     });

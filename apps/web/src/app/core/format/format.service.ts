@@ -138,14 +138,14 @@ export class FormatService {
 
   /**
    * A month (`YYYY-MM`) in a row of months that ends with `latest`, e.g. below a chart: `Dez` / `Dec`,
-   * with the year when it is another one than that of `latest`: `Dez. 2026` / `Dec 2026`.
+   * with the year when it is another one than that of `latest`: `Dez ’26` / `Dec ’26`. Four digits
+   * would be cut below the bars on a small phone.
    */
   shortMonth(month: string, latest: string): string {
-    const sameYear = month.slice(0, 4) === latest.slice(0, 4);
-    return new Intl.DateTimeFormat(this.pane.locale(), {
-      month: 'short',
-      ...(sameYear ? {} : { year: 'numeric' }),
-    }).format(toDate(`${month}-01`));
+    const name = new Intl.DateTimeFormat(this.pane.locale(), { month: 'short' }).format(
+      toDate(`${month}-01`),
+    );
+    return month.slice(0, 4) === latest.slice(0, 4) ? name : `${name} ’${month.slice(2, 4)}`;
   }
 
   /** A point in time, e.g. when a booking was made: `28. November, 09:07 Uhr`. */

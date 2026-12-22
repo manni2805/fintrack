@@ -37,7 +37,7 @@ describe('ft-rates-section', () => {
     const root = await show(ratesPerMonth());
     expect(textOf(root.querySelector('h2'))).toBe('Savings rates per month');
     expect(textOf(root.querySelector('.pn-stat-value'))).toBe('€64.51');
-    expect(textOf(root.querySelector('.pn-stat-hint'))).toBe('All rhythms converted to one month');
+    expect(textOf(root.querySelector('.pn-stat-hint'))).toBe('Converted to one month');
   });
 
   it('has a row per goal that opens it', async () => {

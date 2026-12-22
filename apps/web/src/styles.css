@@ -444,6 +444,12 @@
   margin: 0;
 }
 
+/* B23: the name of a section wraps next to its switch instead of being cut on a small phone. */
+.ft-view-section {
+  display: block;
+  white-space: normal;
+}
+
 /* Text for screen readers only. */
 .ft-visually-hidden {
   position: absolute;

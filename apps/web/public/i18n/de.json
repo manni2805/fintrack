@@ -36,11 +36,11 @@
     "chartFailed": "Das Diagramm ließ sich nicht laden. Lade die Seite neu.",
     "ratesPerMonth": "Sparraten pro Monat",
     "ratesTotal": "Zusammen",
-    "ratesHint": "Alle Rhythmen auf einen Monat umgerechnet",
+    "ratesHint": "Auf einen Monat umgerechnet",
     "view": {
       "title": "Ansicht",
       "about": "Wähle, was in der Übersicht erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“.",
-      "keyFigures": "Gesamtsaldo, Angespartes und Einzahlungen in diesem Monat",
+      "keyFigures": "Saldo, Angespartes und Einzahlungen",
       "goalsDue": "Die nächsten Sparziele mit Fortschritt",
       "recentBookings": "Die fünf neuesten Transaktionen",
       "depositsPerMonth": "Die letzten sechs Monate im Vergleich",

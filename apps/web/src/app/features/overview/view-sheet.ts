@@ -59,7 +59,8 @@ let nextId = 0;
       <pn-list>
         @for (section of data.offered; track section) {
           @let title = t(titles[section]);
-          <pn-list-row [title]="title" [subtitle]="t('overview.view.' + section)">
+          <pn-list-row [subtitle]="t('overview.view.' + section)">
+            <span pnTitle class="ft-view-section">{{ title }}</span>
             <pn-switch
               pnTrailing
               [label]="title"
