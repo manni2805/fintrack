@@ -160,6 +160,7 @@ export async function answerHousehold(
   detail: HouseholdDetail,
   members: HouseholdMemberInfo[],
   invitations: HouseholdInvitationInfo[] | null = null,
+  signupAllowed = true,
 ): Promise<void> {
   http()
     .expectOne({ method: 'GET', url: `/api/households/${detail.id}` })
@@ -174,6 +175,12 @@ export async function answerHousehold(
         method: 'GET',
         url: `/api/households/${detail.id}/invitations?page=1&pageSize=100`,
       })
-      .flush({ items: invitations, total: invitations.length, page: 1, pageSize: 100 });
+      .flush({
+        items: invitations,
+        total: invitations.length,
+        page: 1,
+        pageSize: 100,
+        signupAllowed,
+      });
   }
 }

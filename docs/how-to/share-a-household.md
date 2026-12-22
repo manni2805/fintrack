@@ -26,7 +26,7 @@ Only managers can invite.
 
 An invitation is valid for 7 days.
 
-The person needs an account in FinTrack. In most cases an invitation to a household does not create one. Somebody without an account first needs an invitation to FinTrack itself, from the person who runs it ([how they do that](self-hosting/password-reset-without-mail.md#invite-a-new-user)). Only if this FinTrack lets anyone sign up, or allows it for household invitations ([setting](self-hosting/configuration.md#registration)), can they create the account right from your invitation.
+The person needs an account in FinTrack. In most cases an invitation to a household does not create one; the sheet says so then, before you send the invitation and next to the finished link. Somebody without an account first needs an invitation to FinTrack itself, from the person who runs it ([how they do that](self-hosting/password-reset-without-mail.md#invite-a-new-user)). Only if this FinTrack lets anyone sign up, or allows it for household invitations ([setting](self-hosting/configuration.md#registration)), can they create the account right from your invitation.
 
 ## Accept an invitation
 

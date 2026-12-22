@@ -36,12 +36,16 @@ describe('B21 invitation', () => {
     document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
   });
 
-  async function open(invitation = INVITATION) {
+  async function open(invitation = INVITATION, signupAllowed: boolean | null = true) {
     await startSession(
       {},
       withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], SHARED_ID),
     );
-    const data: InvitationSheetData = { household: detailOf(sharedSummary()), invitation };
+    const data: InvitationSheetData = {
+      household: detailOf(sharedSummary()),
+      invitation,
+      signupAllowed,
+    };
     return openSheet<boolean>(InvitationSheet, data);
   }
 
@@ -75,6 +79,18 @@ describe('B21 invitation', () => {
       .flush({ ...INVITATION, link: LINK });
     await refresh();
     expect(sheet.querySelector<HTMLInputElement>('input[name="link"]')?.value).toBe(LINK);
+  });
+
+  it('says next to the new link that the person needs an account', async () => {
+    const { sheet, refresh } = await open(INVITATION, false);
+    expect(textOf(sheet)).not.toContain('user account');
+    click(sheet, 'Renew link');
+    await answerCsrf();
+    http()
+      .expectOne({ method: 'POST', url: `${URL}/renew` })
+      .flush({ ...INVITATION, link: LINK });
+    await refresh();
+    expect(textOf(sheet)).toContain('The person needs a user account on this FinTrack.');
   });
 
   it('sends an e-mail invitation again and closes', async () => {

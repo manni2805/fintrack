@@ -11,6 +11,7 @@ Invite a person to a shared household.
 ## Content
 
 - Text “To The two of us”. Invitations are valid for 7 days.”
+- Only while an invitation does not let a person without an account sign up (`signupAllowed: false`): a quiet sentence that the person needs a user account and, without one, has to be invited to FinTrack first
 - Type: By e-mail / By link (`pn-segmented` in a `pn-field-group`); “By e-mail” only when mail is configured (`mailEnabled`). Hint below: “By e-mail: only this address can accept.” / “By link: anyone with the link can accept it once.”
 - E-mail address (for e-mail)
 - `pn-switch` “Can edit” (otherwise “View only”; goals, rates, bookings and balances of shared areas, [ADR 0011](../../adr/0011-household-permissions-and-isolation.md))
@@ -24,6 +25,7 @@ Primary action: “Send invitation” (`filled lg block`).
 - Two kinds ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)): **by e-mail**, bound to that address (only an account with exactly this e-mail can accept, compared case-insensitively after normalisation); **by link**, not bound (anyone with the link can accept).
 - Both are single use, valid for 7 days, renewable (the old link becomes invalid) and revocable; status pending, accepted, expired, revoked (derived from timestamps).
 - Whether the invitee may create a new account depends on the registration mode and `household_invite_signup` (see [A05](A05-accept-invitation.md)).
+- If it may not, the sheet says so before the invitation is made, for both ways, as a `t-footnote` in the muted colour and not as a warning. The administrator of the instance reads how to invite the person (the command `invite`); in `closed` mode the sentence says that new accounts cannot be created, because an invitation to FinTrack would not help either.
 - By link (always available, the only way without SMTP): after creation the link is shown **once** with “Copy link”; only its hash is stored ([ADR 0001](../../adr/0001-optional-smtp-mail.md), [ADR 0012](../../adr/0012-passwords-and-sessions.md)).
 - Admins only; never into a private household; rate-limited.
 - The link opens [A05](A05-accept-invitation.md) (`/invitation#token=…`).
@@ -35,12 +37,14 @@ Primary action: “Send invitation” (`filled lg block`).
 - Built in `features/household/invite-sheet.ts`, opened from "More actions" on S13 (admins of a shared household).
 - Without mail (`mailEnabled: false`) the type selector is not shown, the hint for links is, and the primary action reads "Create link". "By email" defaults when mail is configured; the primary action reads "Send invitation" then.
 - The created link is shown once in a read-only field with "Copy link" (`filled`) and "Done" (`plain`) – `ft-invitation-link`, shared with B21. If the clipboard is not available, a toast says to copy it from the field.
+- The sentence about the account (`accountHint`) stands below “To …” and again below the finished link, which replaces the form. `signupAllowed` comes with the invitations that S13 reads; if it is missing or could not be read, there is no sentence and inviting works as always.
 - Until mail exists the API answers an e-mail invitation with the field error `MAIL_DISABLED`, shown at the e-mail field ("This FinTrack can't send email. Ask the administrator.", the text the mail work uses too). `403` shows the household permission text above the buttons.
 - An e-mail invitation is never shown as a link: the sheet treats `link` as nullable (`null` for e-mail invitations once they are mailed) and closes with "Invitation sent". `503` (the e-mail could not be sent, nothing was changed) shows "The invitation couldn't be sent …" above the buttons and keeps the input; `429` shows the waiting time. B21 "Send again" behaves the same.
 
 ## Data
 
 - `POST /api/households/:hid/invitations`
+- `signupAllowed` of `GET /api/households/:hid/invitations`, read by [S13](S13-household.md)
 
 ## API status
 

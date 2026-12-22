@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ErrorCode, MAIL_DISABLED } from '@fintrack/shared';
+import { type ConfigResponse, ErrorCode, MAIL_DISABLED, type MeUser } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
 import {
   SHARED_ID,
@@ -28,6 +28,7 @@ import {
 } from '../../../testing/test-app';
 import { InviteSheet, type InviteSheetData } from './invite-sheet';
 
+const NEEDS_ACCOUNT = 'The person needs a user account on this FinTrack.';
 const LINK = 'https://fintrack.example.test/invitation#token=abc';
 
 describe('B20 invite person', () => {
@@ -44,12 +45,16 @@ describe('B20 invite person', () => {
     Reflect.deleteProperty(navigator, 'clipboard');
   });
 
-  async function open(mailEnabled = false) {
+  async function open(
+    mailEnabled = false,
+    signupAllowed: boolean | null = true,
+    { user, config }: { user?: Partial<MeUser>; config?: Partial<ConfigResponse> } = {},
+  ) {
     await startSession(
-      { mailEnabled },
-      withHouseholds(me({}, 'en'), [privateSummary(), sharedSummary()], SHARED_ID),
+      { mailEnabled, ...config },
+      withHouseholds(me(user, 'en'), [privateSummary(), sharedSummary()], SHARED_ID),
     );
-    const data: InviteSheetData = { household: detailOf(sharedSummary()) };
+    const data: InviteSheetData = { household: detailOf(sharedSummary()), signupAllowed };
     return openSheet<boolean>(InviteSheet, data);
   }
 
@@ -105,6 +110,61 @@ describe('B20 invite person', () => {
     // With mail the link is only mailed: the answer carries none.
     post.flush({ ...invitationInfo({ via: 'email', email: 'drei@example.com' }), link: null });
     expect(await ref.closed).toBe(true);
+  });
+
+  describe('a person without an account', () => {
+    const byLink = (sheet: HTMLElement) =>
+      [...sheet.querySelectorAll<HTMLElement>('pn-segmented button')].find(
+        (option) => textOf(option) === 'By link',
+      );
+
+    it('says for both ways that the administrator has to invite them first', async () => {
+      const { sheet, refresh } = await open(true, false);
+      const hint = `${NEEDS_ACCOUNT} If they have none, the administrator has to invite them to FinTrack first.`;
+      expect(textOf(sheet)).toContain(hint);
+      byLink(sheet)?.click();
+      await refresh();
+      expect(button(sheet, 'Create link')).toBeDefined();
+      expect(textOf(sheet)).toContain(hint);
+    });
+
+    it('says it without mail too, and again next to the finished link', async () => {
+      const { sheet, refresh } = await open(false, false);
+      expect(textOf(sheet).split(NEEDS_ACCOUNT)).toHaveLength(2);
+      click(sheet, 'Create link');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'POST', url: `/api/households/${SHARED_ID}/invitations` })
+        .flush({ ...invitationInfo(), link: LINK });
+      await refresh();
+      expect(sheet.querySelector('input[name="link"]')).not.toBeNull();
+      expect(textOf(sheet).split(NEEDS_ACCOUNT)).toHaveLength(2);
+    });
+
+    it('tells the instance admin how', async () => {
+      const { sheet } = await open(false, false, { user: { isInstanceAdmin: true } });
+      expect(textOf(sheet)).toContain(
+        `${NEEDS_ACCOUNT} If they have none, invite them to FinTrack first, with the command “invite” on the server.`,
+      );
+    });
+
+    it.each([false, true])(
+      'in closed mode promises no invitation to FinTrack (instance admin: %s)',
+      async (isInstanceAdmin) => {
+        const { sheet } = await open(false, false, {
+          user: { isInstanceAdmin },
+          config: { registrationMode: 'closed' },
+        });
+        expect(textOf(sheet)).toContain(`${NEEDS_ACCOUNT} New ones can’t be created right now.`);
+        expect(textOf(sheet)).not.toContain('first');
+      },
+    );
+
+    it.each([true, null])('says nothing when signupAllowed is %s', async (signupAllowed) => {
+      const { sheet } = await open(true, signupAllowed);
+      expect(textOf(sheet)).not.toContain('user account');
+      expect(button(sheet, 'Send invitation')?.disabled).toBe(false);
+    });
   });
 
   it('shows MAIL_DISABLED at the e-mail field', async () => {

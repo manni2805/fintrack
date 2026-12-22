@@ -61,7 +61,15 @@ export interface HouseholdData {
    * connection.
    */
   invitations: HouseholdInvitationInfo[] | null;
+  /**
+   * Whether somebody without an account may create one with an invitation (ADR 0010); read with the
+   * invitations, `null` without them.
+   */
+  signupAllowed: boolean | null;
 }
+
+type Invitations = Pick<HouseholdData, 'invitations' | 'signupAllowed'>;
+const NO_INVITATIONS: Invitations = { invitations: [], signupAllowed: null };
 
 /** Invitations S13 lists: those that can still be used or renewed. */
 const OPEN_STATUSES = new Set(['pending', 'expired']);
@@ -404,9 +412,12 @@ export class HouseholdPage {
 
   /** B20; S13 reads the invitations again when it closes. */
   protected async invite(): Promise<void> {
-    const household = this.data()?.detail;
-    if (!household) return;
-    const data: InviteSheetData = { household };
+    const current = this.data();
+    if (!current) return;
+    const data: InviteSheetData = {
+      household: current.detail,
+      signupAllowed: current.signupAllowed,
+    };
     await this.sheet.open<boolean>(InviteSheet, data, {
       title: this.transloco.translate('household.invite.action'),
     }).closed;
@@ -415,9 +426,13 @@ export class HouseholdPage {
 
   /** B21; S13 reads the invitations again when it closes. */
   protected async openInvitation(invitation: HouseholdInvitationInfo): Promise<void> {
-    const household = this.data()?.detail;
-    if (!household) return;
-    const data: InvitationSheetData = { household, invitation };
+    const current = this.data();
+    if (!current) return;
+    const data: InvitationSheetData = {
+      household: current.detail,
+      invitation,
+      signupAllowed: current.signupAllowed,
+    };
     await this.sheet.open<boolean>(InvitationSheet, data, {
       title: this.transloco.translate('household.invitation.title'),
     }).closed;
@@ -473,8 +488,8 @@ export class HouseholdPage {
       ]);
       const invitations = canPerform(detail, 'invitations.manage')
         ? await this.openInvitations(id)
-        : [];
-      if (load === this.loads) this.data.set({ detail, members, invitations });
+        : NO_INVITATIONS;
+      if (load === this.loads) this.data.set({ detail, members, ...invitations });
     } catch (error) {
       if (load !== this.loads) return;
       if (isGone(error)) {
@@ -488,12 +503,15 @@ export class HouseholdPage {
   }
 
   /** `null` without a connection: they are never kept on the device (ADR 0028). */
-  private async openInvitations(id: string): Promise<HouseholdInvitationInfo[] | null> {
+  private async openInvitations(id: string): Promise<Invitations> {
     try {
-      const { items } = await this.households.invitations(id);
-      return items.filter(({ status }) => OPEN_STATUSES.has(status));
+      const { items, signupAllowed } = await this.households.invitations(id);
+      return {
+        invitations: items.filter(({ status }) => OPEN_STATUSES.has(status)),
+        signupAllowed,
+      };
     } catch (error) {
-      if (isUnanswered(error)) return null;
+      if (isUnanswered(error)) return { invitations: null, signupAllowed: null };
       throw error;
     }
   }
