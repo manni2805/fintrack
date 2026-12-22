@@ -11,10 +11,17 @@ import https from 'node:https';
  * `X-Forwarded-For` passes as the test sent it: every browser context of the suite has an address
  * of its own there, like the devices of real users, so that the rate limits per address stay on
  * and tests do not use up each other's attempts. A real proxy must never do that.
+ *
+ * A browser that sends `X-E2E-Unreachable` finds no API behind the proxy (502), while the other tests go on.
  */
 export async function startProxy({ key, cert }) {
   let target = 0;
   const server = https.createServer({ key, cert }, (request, response) => {
+    if (request.headers['x-e2e-unreachable'] && request.url.startsWith('/api/')) {
+      response.writeHead(502, { 'content-type': 'text/html' });
+      response.end('<html>Bad gateway</html>');
+      return;
+    }
     const headers = { 'x-forwarded-for': request.socket.remoteAddress, ...request.headers };
     const forwarded = http.request(
       { host: '127.0.0.1', port: target, method: request.method, path: request.url, headers },
