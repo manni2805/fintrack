@@ -6,6 +6,7 @@ import {
   type ExemptionYearInfo,
   type PersonInfo,
 } from '@fintrack/shared';
+import { PnDialog } from '@manni2805/pane/dialog';
 import { PnToast } from '@manni2805/pane/toast';
 import {
   ALLOWANCES,
@@ -21,7 +22,7 @@ import {
   yearInfo,
   yearUrl,
 } from '../../../testing/exemption';
-import { PRIVATE_ID, openSheet } from '../../../testing/households';
+import { PRIVATE_ID, answerRefresh, openSheet } from '../../../testing/households';
 import {
   answerCsrf,
   button,
@@ -98,6 +99,181 @@ describe('B12 order sheet', () => {
     await opened.refresh();
     return opened;
   }
+
+  describe('editing an order', () => {
+    const dkb = orderInfo({ bankKey: 'dkb', amountCents: 40_000 });
+    const PATCH = { method: 'PATCH', url: `/api/exemption-orders/${ing.id}` };
+    const DELETE = { method: 'DELETE', url: PATCH.url };
+    const reasonOf = (sheet: HTMLElement, control: HTMLElement | undefined) =>
+      textOf(sheet.querySelector(`#${control?.getAttribute('aria-describedby') ?? 'none'}`));
+
+    const edit = (overrides: Partial<ExemptionOrderInfo> = {}) => {
+      const order = { ...ing, ...overrides };
+      return open({ orders: [order, dkb], order });
+    };
+    async function save(
+      { sheet, refresh }: { sheet: HTMLElement; refresh: () => Promise<void> },
+      amount: string,
+    ) {
+      typeInto(sheet, 'amount', amount);
+      await refresh();
+      click(sheet, 'Save changes');
+      await answerCsrf();
+    }
+    /** What is read again after a refusal: the lists, then the year. */
+    const answerAll = async (orders: ExemptionOrderInfo[]) => {
+      const year = withOrders(YEAR, orders);
+      answerLists([summaryOf(year)]);
+      await settle();
+      http().expectOne(yearUrl(YEAR.id)).flush(year);
+    };
+
+    it('starts with the order and does not count it as distributed', async () => {
+      const { sheet } = await edit();
+      expect(textOf(bank(sheet).selectedOptions[0])).toBe('ING');
+      const disabled = [...bank(sheet).options].filter((one) => one.disabled && one.value);
+      expect(disabled.map(textOf)).toEqual(['DKB']);
+      expect(textOf(fieldOf(sheet, 'amount'))).toContain(
+        'Already distributed to other banks: €400.00. Still free: €600.00.',
+      );
+      expect(button(sheet, 'Save changes')?.disabled).toBe(true);
+    });
+
+    it('sends only what has changed', async () => {
+      const show = toast();
+      const opened = await edit();
+      await save(opened, '600');
+      const request = http().expectOne(PATCH);
+      expect(request.request.body).toEqual({ amountCents: 60_000 });
+      const changed = { ...ing, amountCents: 60_000 };
+      request.flush(changed);
+      await settle();
+      http()
+        .expectOne(yearUrl(YEAR.id))
+        .flush(withOrders(YEAR, [changed, dkb]));
+      await opened.refresh();
+      await expect(opened.ref.closed).resolves.toBe('saved');
+      expect(show).toHaveBeenCalledWith('Order saved', { tone: 'success' });
+    });
+
+    it('sends both fields of another bank', async () => {
+      const { sheet, refresh } = await edit();
+      choose(sheet, 'Bank', 'Other bank');
+      await refresh();
+      typeInto(sheet, 'bankName', 'Bank am Platz');
+      await refresh();
+      click(sheet, 'Save changes');
+      await answerCsrf();
+      expect(http().expectOne(PATCH).request.body).toEqual({
+        bankKey: null,
+        bankName: 'Bank am Platz',
+      });
+    });
+
+    it('can send the old amount after a lost answer', async () => {
+      const opened = await edit();
+      await save(opened, '600');
+      http().expectOne(PATCH).error(new ProgressEvent('error'));
+      await opened.refresh();
+      typeInto(opened.sheet, 'amount', '500');
+      await opened.refresh();
+      click(opened.sheet, 'Save changes');
+      await settle();
+      expect(http().expectOne(PATCH).request.body).toEqual({ amountCents: 50_000 });
+    });
+
+    it('cannot go below what is used, and says how much that is', async () => {
+      const { sheet, refresh } = await edit({ usedCents: 30_000 });
+      typeInto(sheet, 'amount', '299.99');
+      await refresh();
+      click(sheet, 'Save changes');
+      await refresh();
+      expect(textOf(fieldOf(sheet, 'amount'))).toContain('below its usage of €300.00');
+      expect(focused()).toBe('amount');
+    });
+
+    it('says so too when only the API knows of the usage', async () => {
+      const opened = await edit();
+      await save(opened, '100');
+      http()
+        .expectOne(PATCH)
+        .flush(
+          {
+            ...problem(422, ErrorCode.EXEMPTION_ORDER_BELOW_USAGE),
+            params: { usedCents: 30_000 },
+          },
+          { status: 422, statusText: 'Unprocessable' },
+        );
+      await opened.refresh();
+      expect(textOf(fieldOf(opened.sheet, 'amount'))).toContain('below its usage of €300.00');
+      await answerAll([{ ...ing, usedCents: 30_000 }, dkb]);
+    });
+
+    it('closes when the order is gone', async () => {
+      const show = toast();
+      const opened = await edit();
+      await save(opened, '600');
+      failWith(PATCH, 404, ErrorCode.NOT_FOUND);
+      await answerRefresh(me({}, 'en'));
+      await answerAll([dkb]);
+      await expect(opened.ref.closed).resolves.toBeUndefined();
+      expect(show).toHaveBeenCalledWith('This order no longer exists.', { tone: 'warning' });
+    });
+
+    describe('“Delete order”', () => {
+      const confirm = (answer = true) =>
+        vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(answer);
+
+      it('asks, then deletes', async () => {
+        const asked = confirm();
+        const show = toast();
+        const { sheet, ref, refresh } = await edit();
+        click(sheet, 'Delete order');
+        await answerCsrf();
+        expect(asked).toHaveBeenCalledWith(
+          expect.objectContaining({ title: 'Delete the order at ING?', kind: 'destructive' }),
+        );
+        http().expectOne(DELETE).flush(null, { status: 204, statusText: 'No Content' });
+        await settle();
+        http()
+          .expectOne(yearUrl(YEAR.id))
+          .flush(withOrders(YEAR, [dkb]));
+        await refresh();
+        await expect(ref.closed).resolves.toBe('deleted');
+        expect(show).toHaveBeenCalledWith('Order deleted', { tone: 'success' });
+      });
+
+      it('deletes nothing on Cancel', async () => {
+        confirm(false);
+        const { sheet, refresh } = await edit();
+        click(sheet, 'Delete order');
+        await refresh();
+        http().expectNone(DELETE);
+      });
+
+      it('is disabled with usages, and says why', async () => {
+        const { sheet } = await edit({ usedCents: 1 });
+        const remove = button(sheet, 'Delete order');
+        expect(remove?.disabled).toBe(true);
+        expect(reasonOf(sheet, remove)).toBe('This order has usages and can’t be deleted.');
+      });
+
+      it('says so and keeps the focus when it got a usage meanwhile', async () => {
+        confirm();
+        const { sheet, refresh } = await edit();
+        button(sheet, 'Delete order')?.focus();
+        click(sheet, 'Delete order');
+        await answerCsrf();
+        failWith(DELETE, 409, ErrorCode.EXEMPTION_ORDER_HAS_USAGES);
+        await settle();
+        await answerAll([{ ...ing, usedCents: 1 }, dkb]);
+        await refresh();
+        expect(banner(sheet)).toContain('This order has usages.');
+        expect(button(sheet, 'Delete order')?.disabled).toBe(true);
+        expect(focused()).toBe('amount');
+      });
+    });
+  });
 
   describe('adding an order', () => {
     const POST_YEAR = { method: 'POST', url: YEARS_URL };

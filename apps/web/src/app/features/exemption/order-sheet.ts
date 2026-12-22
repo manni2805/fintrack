@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
@@ -7,6 +16,8 @@ import {
   type BankKey,
   ErrorCode,
   type ExemptionHolderPerson,
+  type ExemptionOrderInfo,
+  type ExemptionOrderUpdateRequest,
   assessmentOf,
   exemptionAllowanceCents,
   isBankKey,
@@ -14,6 +25,7 @@ import {
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
+import { PnDialog } from '@manni2805/pane/dialog';
 import { type PnSelectOption, PnSelect } from '@manni2805/pane/select';
 import { PN_SHEET_DATA, PnSheetOffline } from '@manni2805/pane/sheet';
 import { PnTextField } from '@manni2805/pane/text-field';
@@ -34,6 +46,7 @@ import { ExemptionService } from '../../core/exemption/exemption.service';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
+import { accountBank } from '../accounts/account-view';
 import { isGone, sheetError } from '../household/household-feedback';
 import { SheetOutcome } from './sheet-outcome';
 
@@ -42,8 +55,10 @@ export interface OrderSheetData {
   /** Whose order: one person, or the two of a couple. */
   persons: ExemptionHolderPerson[];
   taxYear: number;
+  /** The order to edit; without one the sheet adds one. */
+  order?: ExemptionOrderInfo;
 }
-export type OrderSheetResult = 'saved';
+export type OrderSheetResult = 'saved' | 'deleted';
 
 /** The value of the bank select for a bank that is not in the catalogue. */
 const OTHER_BANK = 'other';
@@ -60,6 +75,9 @@ let nextId = 0;
  * The ids of the order and of the year are made with the sheet, so sending the form again after a lost
  * answer, or after only the order failed, creates nothing twice (ADR 0017); after the server has
  * refused the time in them, the next try takes new ones.
+ *
+ * In edit mode it sends only what has changed or, after a question, deletes the order for good, which
+ * is possible only without usages.
  */
 @Component({
   selector: 'ft-order-sheet',
@@ -127,18 +145,44 @@ let nextId = 0;
           size="lg"
           block
           [loading]="showSaving()"
-          [disabled]="busy() || !online()"
+          [disabled]="busy() || !online() || !changed()"
           [attr.aria-describedby]="online() ? null : offlineId"
         >
-          {{ t('exemption.orderForm.add') }}
+          {{ t(order ? 'common.saveChanges' : 'exemption.orderForm.add') }}
         </button>
+        @if (order; as edited) {
+          <button
+            #deleteButton
+            pnButton
+            type="button"
+            variant="destructive"
+            size="lg"
+            block
+            aria-haspopup="dialog"
+            [loading]="showDeleting()"
+            [disabled]="busy() || !online() || usedCents() > 0"
+            [attr.aria-describedby]="usedCents() > 0 ? blockedId : online() ? null : offlineId"
+            (click)="remove(edited)"
+          >
+            {{ t('exemption.orderForm.delete.action') }}
+          </button>
+          @if (usedCents() > 0) {
+            <p class="t-footnote ft-muted ft-sheet-reason" [id]="blockedId">
+              {{ t('exemption.orderForm.delete.blocked') }}
+            </p>
+          }
+        }
       </div>
     </form>
   `,
 })
 export class OrderSheet {
   protected readonly data = inject(PN_SHEET_DATA) as OrderSheetData;
+  /** The order to edit; `null` when adding one. */
+  protected readonly order = this.data.order ?? null;
   private readonly exemption = inject(ExemptionService);
+  private readonly dialog = inject(PnDialog);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly now = inject(CLOCK);
@@ -149,16 +193,19 @@ export class OrderSheet {
   );
 
   protected readonly offlineId = `ft-order-offline-${++nextId}`;
+  protected readonly blockedId = `ft-order-blocked-${nextId}`;
   protected readonly bankNameMax = BANK_NAME_MAX_LENGTH;
   protected readonly other = OTHER_BANK;
   protected readonly names = this.data.persons.map(({ name }) => name).join(' & ');
   private readonly personIds = this.data.persons.map(({ id }) => id);
 
   private yearId = clientId(this.now());
-  private readonly orderId = signal(clientId(this.now()));
-  protected readonly bank = signal<string | undefined>(undefined);
-  protected readonly bankName = signal('');
-  protected readonly amount = new FormControl<number | null>(null, [
+  private readonly orderId = signal(this.order?.id ?? clientId(this.now()));
+  protected readonly bank = signal<string | undefined>(
+    this.order?.bankKey ?? (this.order ? OTHER_BANK : undefined),
+  );
+  protected readonly bankName = signal(this.order?.bankName ?? '');
+  protected readonly amount = new FormControl<number | null>(this.order?.amountCents ?? null, [
     Validators.required,
     Validators.min(1),
   ]);
@@ -175,8 +222,29 @@ export class OrderSheet {
     };
   });
 
+  /** What an edit sends, also what an earlier try has sent: its answer may have got lost. */
+  private readonly changes = computed<ExemptionOrderUpdateRequest>(() => {
+    const { bankKey, bankName, amountCents } = this.values();
+    const { order } = this;
+    const tried = this.tried();
+    const bank = 'bankKey' in tried || bankKey !== order?.bankKey || bankName !== order.bankName;
+    const amount = 'amountCents' in tried || amountCents !== order?.amountCents;
+    return {
+      ...(bank && { bankKey, bankName }),
+      ...(amount && { amountCents: amountCents ?? undefined }),
+    };
+  });
+  private readonly tried = signal<ExemptionOrderUpdateRequest>({});
+  protected readonly changed = computed(
+    () => this.order === null || Object.keys(this.changes()).length > 0,
+  );
+
   /** The year of the order; `null` as long as it does not exist. */
   private readonly year = computed(() => {
+    const { order } = this;
+    if (order) {
+      return this.exemption.years()?.find(({ id }) => id === order.exemptionYearId) ?? null;
+    }
     const [first = ''] = this.personIds;
     const year = this.exemption.yearWith(first, this.data.taxYear);
     const persons = year?.holder.persons ?? [];
@@ -191,8 +259,9 @@ export class OrderSheet {
   });
   /** The order as it is stored now, also by a try whose answer got lost. */
   private readonly stored = computed(
-    () => this.orders().find(({ id }) => id === this.orderId()) ?? null,
+    () => this.orders().find(({ id }) => id === this.orderId()) ?? this.order,
   );
+  protected readonly usedCents = computed(() => this.stored()?.usedCents ?? 0);
   protected readonly allowance = computed(
     () =>
       this.year()?.allowanceCents ??
@@ -252,8 +321,21 @@ export class OrderSheet {
     return free !== undefined && amount !== null && amount > free ? overFree(free) : undefined;
   });
   protected readonly formError = signal<Message | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly showSaving = delayedLoading(this.busy, LOADING_DELAY.button);
+  /** What is on its way. */
+  private readonly sending = signal<'save' | 'delete' | null>(null);
+  protected readonly busy = computed(() => this.sending() !== null);
+  protected readonly showSaving = delayedLoading(
+    computed(() => this.sending() === 'save'),
+    LOADING_DELAY.button,
+  );
+  protected readonly showDeleting = delayedLoading(
+    computed(() => this.sending() === 'delete'),
+    LOADING_DELAY.button,
+  );
+  private readonly amountField = viewChild.required(AmountField, {
+    read: ElementRef<HTMLElement>,
+  });
+  private readonly deleteButton = viewChild('deleteButton', { read: ElementRef<HTMLElement> });
   private readonly focusError = errorFocus();
 
   constructor() {
@@ -273,20 +355,26 @@ export class OrderSheet {
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.busy() || !this.online()) return;
+    if (this.busy() || !this.online() || !this.changed()) return;
     this.formError.set(null);
     this.amount.markAsTouched();
     const { bankKey, bankName, amountCents } = this.values();
     this.refuse({
       bankKey: this.bank() === undefined ? fieldMessage('IS_NOT_EMPTY') : undefined,
       bankName: (bankName !== null && nameError(bankName, this.bankNameMax)) || undefined,
+      amountCents: amountCents !== null ? this.belowUsage(amountCents) : undefined,
     });
     const { bankKey: noBank, bankName: noName, amountCents: wrong } = this.errors();
     if (noBank || noName || wrong || amountCents === null || this.amount.invalid) {
       return this.focusError();
     }
-    this.busy.set(true);
+    this.sending.set('save');
     try {
+      if (this.order) {
+        this.tried.set(this.changes());
+        await this.exemption.updateOrder(this.order, this.changes());
+        return this.outcome.done('saved', 'exemption.orderForm.updated');
+      }
       const { householdId, taxYear } = this.data;
       const { yearId, personIds } = this;
       const year =
@@ -298,11 +386,42 @@ export class OrderSheet {
     } catch (error) {
       this.failed(error, amountCents);
     } finally {
-      this.busy.set(false);
+      this.sending.set(null);
+    }
+  }
+
+  /** Asks, then deletes the order for good; what was changed in the form is dropped. */
+  protected async remove(order: ExemptionOrderInfo): Promise<void> {
+    const t = (key: string) =>
+      this.transloco.translate<string>(key, { bank: accountBank(order) ?? '' });
+    const confirmed = await this.dialog.confirm({
+      title: t('exemption.orderForm.delete.title'),
+      text: t('exemption.orderForm.delete.text'),
+      confirmLabel: t('exemption.orderForm.delete.action'),
+      cancelLabel: t('common.cancel'),
+      kind: 'destructive',
+    });
+    if (!confirmed || this.destroyRef.destroyed || this.busy() || !this.online()) return;
+    this.formError.set(null);
+    this.sending.set('delete');
+    try {
+      await this.exemption.removeOrder(order);
+      this.outcome.done('deleted', 'exemption.orderForm.delete.done');
+    } catch (error) {
+      if (isGone(error)) return this.outcome.gone('exemption.orderForm.gone');
+      if (!this.outcome.failed(error)) return;
+      this.formError.set(sheetError(error));
+      // With usages the button is disabled and says why, so the focus goes to the amount.
+      const used = hasErrorCode(error, ErrorCode.EXEMPTION_ORDER_HAS_USAGES);
+      const field = this.amountField().nativeElement.querySelector('input') ?? undefined;
+      this.focusError(used ? field : this.deleteButton()?.nativeElement);
+    } finally {
+      this.sending.set(null);
     }
   }
 
   private failed(error: unknown, amountCents: number): void {
+    if (this.order && isGone(error)) return this.outcome.gone('exemption.orderForm.gone');
     const fields = fieldMessages(error);
     if (fields['personIds']) return this.outcome.gone('exemption.person.gone');
     if (!this.outcome.failed(error)) return;
@@ -330,6 +449,9 @@ export class OrderSheet {
     if (hasErrorCode(error, ErrorCode.EXEMPTION_BANK_TAKEN)) {
       return { [this.bank() === OTHER_BANK ? 'bankName' : 'bankKey']: errorMessage(error) };
     }
+    if (hasErrorCode(error, ErrorCode.EXEMPTION_ORDER_BELOW_USAGE)) {
+      return { amountCents: errorMessage(error) };
+    }
     if (error instanceof ApiError && hasErrorCode(error, ErrorCode.EXEMPTION_ALLOWANCE_EXCEEDED)) {
       // The sum of the API has the order in it.
       const { allowanceCents, distributedCents } = error.params;
@@ -338,6 +460,12 @@ export class OrderSheet {
       };
     }
     return {};
+  }
+
+  private belowUsage(amountCents: number): Message | undefined {
+    const usedCents = this.usedCents();
+    if (amountCents >= usedCents) return undefined;
+    return { key: 'errors.code.EXEMPTION_ORDER_BELOW_USAGE', params: { usedCents } };
   }
 
   private refuse(errors: Errors): void {

@@ -656,7 +656,16 @@
       "free": "Already distributed to other banks: {distributedCents}. Still free: {freeCents}.",
       "tooMuch": "At most {freeCents} is still free.",
       "nothingFree": "The allowance is fully distributed. Lower or delete another order first.",
-      "yearGone": "The tax exemption for {year} was deleted meanwhile. Try again to create it anew."
+      "yearGone": "The tax exemption for {year} was deleted meanwhile. Try again to create it anew.",
+      "updated": "Order saved",
+      "gone": "This order no longer exists.",
+      "delete": {
+        "action": "Delete order",
+        "title": "Delete the order at {bank}?",
+        "text": "The order will be permanently deleted. This can’t be undone. At the bank it stays valid until you change it there.",
+        "blocked": "This order has usages and can’t be deleted.",
+        "done": "Order deleted"
+      }
     }
   },
   "settings": {
