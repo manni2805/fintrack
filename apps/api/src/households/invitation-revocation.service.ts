@@ -3,12 +3,14 @@ import type { EntityManager } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 
-/** `meta.reason` of the events: why the sender is no longer an admin of the household. */
-export type RevocationReason = 'memberLeft' | 'memberRemoved' | 'memberDemoted' | 'accountDeleted';
+/** `meta.reason` of the events: why the sender no longer looks after the household. */
+export type RevocationReason =
+  'memberLeft' | 'memberRemoved' | 'memberDemoted' | 'accountDeleted' | 'accountDeactivated';
 
 /**
- * Only admins invite, so an invitation ends when its sender is no longer one (ADR 0011). The sender
- * may still know the link; without this a removed admin could come back in with it.
+ * Only active admins invite, so an invitation ends when its sender is no longer one (ADR 0011). The
+ * sender may still know the link; without this a removed admin could come back in with it, and a
+ * deactivated one with a new account.
  */
 @Injectable()
 export class InvitationRevocation {
@@ -20,6 +22,7 @@ export class InvitationRevocation {
   /**
    * Revokes the open invitations of `senderId` into this household, inside the caller's
    * transaction, which holds the lock of the household row: nobody accepts or creates one meanwhile.
+   * Who waits for the lock to create or renew one reads their membership after it, and is refused.
    * `actorId` is null if the sender's account is being deleted.
    */
   async revokeOf(

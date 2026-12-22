@@ -13,9 +13,12 @@ import type { Clock } from '../common/clock.js';
 import { ConfigError, type DatabaseConfig } from '../config/app-config.js';
 import { createDataSourceOptions } from '../database/data-source-options.js';
 import { SchemaMismatchError, assertSchemaUpToDate } from '../database/migrate.js';
+import { InvitationRevocation } from '../households/invitation-revocation.service.js';
+import { MembershipEnding } from '../households/membership-ending.service.js';
 import { isNewEmail, normalizeEmail } from '../identity/email.js';
 import { AdministratorRole } from '../instance/administrator-role.service.js';
 import { AppInvitationService } from '../invitations/app-invitation.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 /**
  * Admin commands of the API image (ADR 0001, ADR 0010, ADR 0030): `node dist/cli.js <command>`, run in the
@@ -164,7 +167,13 @@ export async function runCli(
     }
     const userId = await userIdOf(command.email, dataSource);
     if (command.name === 'make-admin') {
-      return await makeAdmin(userId, new AdministratorRole(dataSource, audit, context.clock), io);
+      const memberships = new MembershipEnding(
+        new InvitationRevocation(audit, context.clock),
+        audit,
+        new NotificationsService(context.clock),
+      );
+      const role = new AdministratorRole(dataSource, memberships, audit, context.clock);
+      return await makeAdmin(userId, role, io);
     }
     if (userId === null) {
       io.err(UNKNOWN_ACCOUNT);

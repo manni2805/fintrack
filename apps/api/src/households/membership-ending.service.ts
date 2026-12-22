@@ -24,7 +24,10 @@ interface EndCause {
 const ACCOUNT_DELETED = 'accountDeleted' satisfies RevocationReason;
 
 /** The same for an account that the administrator deactivates (ADR 0030). */
-const ACCOUNT_DEACTIVATED = 'accountDeactivated';
+const ACCOUNT_DEACTIVATED = 'accountDeactivated' satisfies RevocationReason;
+
+/** The same for one that is activated again. */
+const ACCOUNT_ACTIVATED = 'accountActivated';
 
 /** The role of a member of this household, or 404 (a user of another household included). */
 export async function memberRole(
@@ -60,8 +63,8 @@ export async function otherMembers(
 }
 
 /**
- * Ends memberships in shared households (S13, B22), always inside the caller's transaction, which
- * holds the lock of the household row (`lockHousehold`).
+ * Ends memberships in shared households (S13, B22) and keeps somebody active in charge of them, always
+ * inside the caller's transaction, which holds the lock of the household row (`lockHousehold`).
  */
 @Injectable()
 export class MembershipEnding {
@@ -148,17 +151,78 @@ export class MembershipEnding {
   }
 
   /**
-   * For a member whose account is being deactivated (ADR 0030): if nobody active looks after the
+   * For a member whose account is being deactivated (ADR 0030): their open invitations are revoked,
+   * with the administrator of the instance as the actor. If nobody active looks after the
    * household any more, the longest-standing active member becomes an admin as well. The deactivated
-   * one stays an admin, and activating the account takes nothing back. Without an active member
+   * one stays an admin, and activating the account takes nothing back (`takeOverForActivated`). Without an active member
    * nothing changes. The others are told as when an account is deleted, without the reason.
    */
   async handOverForDeactivated(
     manager: EntityManager,
     householdId: string,
     userId: string,
+    administratorId: string,
   ): Promise<void> {
     await this.handOver(manager, householdId, userId, ACCOUNT_DEACTIVATED);
+    await this.invitations.revokeOf(
+      manager,
+      householdId,
+      userId,
+      administratorId,
+      ACCOUNT_DEACTIVATED,
+    );
+  }
+
+  /**
+   * For an account that is active again (ADR 0030): in every shared household that nobody active looks
+   * after, the person becomes an admin if they are none. Everybody there is deactivated, or the
+   * deactivation of the last admin would have promoted somebody. The others are told. The caller
+   * holds the locks of all households of the user (`withAccountLocked`).
+   */
+  async takeOverForActivated(manager: EntityManager, userId: string): Promise<void> {
+    const households = (await manager.query(
+      `SELECT h.id FROM household_member m JOIN household h ON h.id = m.household_id
+        WHERE m.user_id = $1 AND m.role <> 'admin' AND NOT h.is_private
+          AND NOT EXISTS (SELECT 1 FROM household_member o JOIN app_user u ON u.id = o.user_id
+                           WHERE o.household_id = h.id AND o.role = 'admin'
+                             AND u.deactivated_at IS NULL)
+        ORDER BY h.id`,
+      [userId],
+    )) as { id: string }[];
+    for (const { id } of households) {
+      await manager.query(
+        `UPDATE household_member SET role = 'admin' WHERE household_id = $1 AND user_id = $2`,
+        [id, userId],
+      );
+      await this.recordPromotion(manager, id, [userId], ACCOUNT_ACTIVATED, userId);
+    }
+  }
+
+  /** The events and notifications for members who became an admin without anybody choosing them. */
+  private async recordPromotion(
+    manager: EntityManager,
+    householdId: string,
+    memberIds: string[],
+    reason: string,
+    exceptUserId: string,
+  ): Promise<void> {
+    for (const id of memberIds) {
+      await this.audit.record(
+        {
+          action: 'household.member.updated',
+          householdId,
+          target: { type: 'app_user', id },
+          meta: { role: 'admin', reason },
+        },
+        manager,
+      );
+    }
+    await this.notifications.householdActivity(
+      manager,
+      householdId,
+      memberIds.map((memberId) => ({ memberId, change: 'role', role: 'admin' })),
+      exceptUserId,
+    );
   }
 
   /**
@@ -189,23 +253,8 @@ export class MembershipEnding {
         RETURNING user_id`,
       [householdId, userId, reason === ACCOUNT_DELETED],
     )) as [{ user_id: string }[], number];
-    for (const { user_id } of rows) {
-      await this.audit.record(
-        {
-          action: 'household.member.updated',
-          householdId,
-          target: { type: 'app_user', id: user_id },
-          meta: { role: 'admin', reason },
-        },
-        manager,
-      );
-    }
-    await this.notifications.householdActivity(
-      manager,
-      householdId,
-      rows.map(({ user_id }) => ({ memberId: user_id, change: 'role', role: 'admin' })),
-      userId,
-    );
+    const promoted = rows.map(({ user_id }) => user_id);
+    await this.recordPromotion(manager, householdId, promoted, reason, userId);
     return { total };
   }
 

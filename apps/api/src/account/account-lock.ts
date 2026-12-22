@@ -19,7 +19,8 @@ export type LockedUsers = ReadonlyMap<string, LockedUser>;
 
 /**
  * Runs `action` in one transaction that holds an account with everything around it still, for a
- * change that touches its memberships as well. `involved` is another user, whose row is locked too.
+ * change that touches its memberships as well. `involved` are other users, whose rows are locked too;
+ * as a function it is asked once the instance settings are locked.
  *
  * The locks come in the order of the rest of the API: the instance settings (as the sign-up), the
  * households by id, then the users by id. From then on nobody can refer to the account, so no
@@ -30,12 +31,19 @@ export type LockedUsers = ReadonlyMap<string, LockedUser>;
  */
 export async function withAccountLocked<T>(
   dataSource: DataSource,
-  { userId, involved = [] }: { userId: string; involved?: readonly string[] },
+  {
+    userId,
+    involved = [],
+  }: {
+    userId: string;
+    involved?: readonly string[] | ((manager: EntityManager) => Promise<readonly string[]>);
+  },
   action: (manager: EntityManager, users: LockedUsers) => Promise<T>,
 ): Promise<T> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const outcome = await dataSource.transaction(async (manager) => {
       await manager.query('SELECT 1 FROM instance_settings WHERE id = 1 FOR UPDATE');
+      const others = typeof involved === 'function' ? await involved(manager) : involved;
       const locked = new Set(
         (
           (await manager.query(`${HOUSEHOLDS_OF_USER} FOR UPDATE OF h`, [userId])) as {
@@ -43,7 +51,7 @@ export async function withAccountLocked<T>(
           }[]
         ).map(({ id }) => id),
       );
-      const users = await lockUsers([userId, ...involved], manager, { exclusive: userId });
+      const users = await lockUsers([userId, ...others], manager, { exclusive: userId });
       // A statement of its own, so it sees what was committed while the locks were awaited.
       const current = (await manager.query(HOUSEHOLDS_OF_USER, [userId])) as { id: string }[];
       if (!current.every(({ id }) => locked.has(id))) return 'householdsChanged';
