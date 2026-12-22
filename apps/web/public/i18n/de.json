@@ -735,6 +735,15 @@
       "by": "Nur ansehen. Geteilt von {name}.",
       "byYou": "Nur ansehen. Geteilt von dir. Ändern kannst du sie in deinem privaten Haushalt.",
       "hidden": "Die Freistellung wird in diesem Haushalt nicht mehr gezeigt."
+    },
+    "shares": {
+      "title": "In Haushalten zeigen",
+      "about": "Freistellung von {name}",
+      "switchedOn": "Freistellung im Haushalt eingeschaltet",
+      "switchedOff": "Freistellung im Haushalt ausgeschaltet",
+      "hint": "Mitglieder sehen die Aufträge und die Nutzung, ändern können sie nichts. Ein Haushalt zeigt sie nur, solange dort der Schalter „Freistellung“ an ist.",
+      "none": "Du bist noch in keinem gemeinsamen Haushalt Mitglied.",
+      "gone": "Diese Freistellung gibt es nicht mehr."
     }
   },
   "settings": {

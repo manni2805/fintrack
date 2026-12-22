@@ -735,6 +735,15 @@
       "by": "View only. Shared by {name}.",
       "byYou": "View only. Shared by you. You can change it in your private household.",
       "hidden": "The tax exemption is no longer shown in this household."
+    },
+    "shares": {
+      "title": "Show in households",
+      "about": "Tax exemption of {name}",
+      "switchedOn": "Tax exemption switched on in the household",
+      "switchedOff": "Tax exemption switched off in the household",
+      "hint": "Members see the orders and the usage; they cannot change anything. A household shows it only while its “Tax exemption” switch is on.",
+      "none": "You are not a member of a shared household yet.",
+      "gone": "This tax exemption no longer exists."
     }
   },
   "settings": {
