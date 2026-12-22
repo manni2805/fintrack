@@ -22,6 +22,7 @@ import {
 import {
   LEVEL_1,
   answerCsrf,
+  button,
   click,
   failWith,
   http,
@@ -60,11 +61,12 @@ describe('S13 household', () => {
     role: 'admin' | 'member',
     invitations: HouseholdInvitationInfo[] | null,
     others = [OTHER],
+    signupAllowed = true,
   ) {
     const page = await openSignedIn('/household', null, sharedUser(role));
     const summary = sharedSummary({ role, canEdit: role === 'admin' });
     const self = memberInfo({ role, canEdit: role === 'admin', email: null });
-    await answerHousehold(detailOf(summary), [self, ...others], invitations);
+    await answerHousehold(detailOf(summary), [self, ...others], invitations, signupAllowed);
     await page.refresh();
     return page;
   }
@@ -232,6 +234,34 @@ describe('S13 household', () => {
       await refresh();
       expect(root.querySelectorAll('.ft-invitations pn-list-row')).toHaveLength(1);
       document.body.querySelectorAll('.pn-sheet').forEach((e) => e.remove());
+    });
+
+    it.each([true, false])(
+      'tells B20 whether the invitation allows sign-up: %s',
+      async (signupAllowed) => {
+        const { root, refresh } = await openShared('admin', [], [OTHER], signupAllowed);
+        (await menuItems(root, refresh)).find((i) => textOf(i) === 'Invite person')?.click();
+        await refresh();
+        const sheet = document.querySelector<HTMLElement>('.pn-sheet')!;
+        expect(textOf(sheet).includes('The person needs a user account')).toBe(!signupAllowed);
+        sheet.remove();
+      },
+    );
+
+    it('invites without a hint when the invitations could not be read', async () => {
+      const page = await openSignedIn('/household', null, sharedUser());
+      const { root, refresh } = page;
+      await answerHousehold(detailOf(sharedSummary()), [memberInfo(), OTHER]);
+      http()
+        .expectOne(`/api/households/${SHARED_ID}/invitations?page=1&pageSize=100`)
+        .error(new ProgressEvent('error'));
+      await refresh();
+      (await menuItems(root, refresh)).find((i) => textOf(i) === 'Invite person')?.click();
+      await refresh();
+      const sheet = document.querySelector<HTMLElement>('.pn-sheet')!;
+      expect(textOf(sheet)).not.toContain('user account');
+      expect(button(sheet, 'Create link')).toBeDefined();
+      sheet.remove();
     });
 
     it('opens B21 from an invitation and reads the invitations again', async () => {

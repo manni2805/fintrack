@@ -5,6 +5,17 @@ import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { InstanceSettings } from './instance-settings.entity.js';
 
 /**
+ * "Who may accept a household invitation without an account" (ADR 0010): whether a household
+ * invitation may create a new account. The one place for this rule: the sign-up, the preview (A05)
+ * and what household admins are told (B20) all ask it.
+ */
+export function householdInviteAllowsSignup(
+  settings: Pick<InstanceSettings, 'registrationMode' | 'householdInviteSignup'>,
+): boolean {
+  return settings.registrationMode === 'open' || settings.householdInviteSignup;
+}
+
+/**
  * The single row of instance settings (ADR 0010). It is created on the first start from
  * `REGISTRATION_MODE` and `HOUSEHOLD_INVITE_SIGNUP`; later starts leave it alone, so the variables
  * then have no effect.

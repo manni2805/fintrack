@@ -282,8 +282,48 @@ describe('household link invitations (B20, B21)', () => {
         .get(`${base(shared)}?page=1000000&pageSize=100`)
         .set('Cookie', cookieHeader(session[admin.id]!.token));
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({ items: [], total: 1, page: 1_000_000, pageSize: 100 });
+      expect(response.body).toEqual({
+        items: [],
+        total: 1,
+        page: 1_000_000,
+        pageSize: 100,
+        signupAllowed: false,
+      });
     });
+
+    it.each([
+      ['open', false, true],
+      ['open', true, true],
+      ['invite', false, false],
+      ['invite', true, true],
+      ['closed', false, false],
+      ['closed', true, true],
+    ])(
+      'in %s mode with household_invite_signup %s: signupAllowed %s, as the preview says',
+      async (mode, flag, allowed) => {
+        const setSettings = (registrationMode: string, inviteSignup: boolean) =>
+          dataSource.query(
+            'UPDATE instance_settings SET registration_mode = $1, household_invite_signup = $2',
+            [registrationMode, inviteSignup],
+          );
+        await setSettings(mode, flag);
+        try {
+          const { link } = (await create(shared, admin)).body as InvitationBody;
+          const list = await request(server)
+            .get(base(shared))
+            .set('Cookie', cookieHeader(session[admin.id]!.token));
+          expect(list.status).toBe(200);
+          expect(list.body).toMatchObject({ signupAllowed: allowed });
+          const preview = await request(server)
+            .post('/api/invitations/preview')
+            .set(as(admin))
+            .send({ token: LINK.exec(link!)![1] });
+          expect(preview.body).toMatchObject({ kind: 'household', signupAllowed: allowed });
+        } finally {
+          await setSettings('invite', false);
+        }
+      },
+    );
 
     it.each([
       ['page 0', '?page=0', { page: { code: 'MIN' } }],
