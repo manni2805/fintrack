@@ -14,7 +14,7 @@ import { type Message, errorMessage, fieldMessages } from '../../core/api/error-
 import { SessionService } from '../../core/auth/session.service';
 import { SignInFlow } from '../../core/auth/sign-in-flow';
 import { Connectivity } from '../../core/network/connectivity';
-import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { AuthHeader } from './auth-header';
 
 /**
  * A03 · Sign in with e-mail and password. Wrong credentials get one message that does not say
@@ -25,11 +25,13 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
  */
 @Component({
   selector: 'ft-sign-in-page',
-  imports: [PageHeader, PnBanner, PnButton, PnCheckbox, PnTextField, TranslocoDirective],
+  imports: [AuthHeader, PnBanner, PnButton, PnCheckbox, PnTextField, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <ft-page-header [title]="t('auth.signIn')" (navigate)="flow.back()" />
+      <ft-auth-header [title]="t('auth.signIn')" (navigate)="flow.back()">
+        <p class="t-body ft-muted">{{ t('auth.signInPage.intro') }}</p>
+      </ft-auth-header>
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
       }
@@ -37,13 +39,16 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
         @if (note === 'deactivated') {
           <pn-banner tone="warning">{{ t(deactivated) }}</pn-banner>
         } @else {
-          <pn-banner tone="info">{{ t('auth.signInPage.note.' + note) }}</pn-banner>
+          <pn-banner [tone]="note === 'expired' ? 'warning' : 'info'">{{
+            t('auth.signInPage.note.' + note)
+          }}</pn-banner>
         }
       }
       <form class="ft-form" novalidate (submit)="send($event)">
         @let emailError = errors()['email'];
         <pn-text-field
           name="email"
+          icon="mail"
           type="email"
           autocomplete="username"
           [label]="t('auth.field.email')"
@@ -54,6 +59,7 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
         @let passwordError = errors()['password'];
         <pn-text-field
           name="password"
+          icon="lock"
           autocomplete="current-password"
           [type]="showPassword() ? 'text' : 'password'"
           [label]="t('auth.field.password')"
@@ -110,7 +116,8 @@ export class SignInPage {
 
   protected readonly deactivated = `errors.code.${ErrorCode.ACCOUNT_DEACTIVATED}`;
   protected readonly note = signal(this.session.takeSignInNote());
-  protected readonly email = signal('');
+  /** After an expired sign-in the address that was just entered. */
+  protected readonly email = signal(this.session.takeSignInEmail() ?? '');
   protected readonly password = signal('');
   protected readonly showPassword = signal(false);
   private readonly focusError = errorFocus();

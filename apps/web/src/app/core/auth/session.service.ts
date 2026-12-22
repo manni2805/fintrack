@@ -87,6 +87,9 @@ export class SessionService {
   private readonly pendingState = signal<PendingStep | null>(null);
   /** The code was right and is used up, but the new session could not be read yet. */
   private codeAccepted = false;
+  /** The address of the pending sign-in, and the one that waits for A03. In memory only. */
+  private pendingEmail: string | null = null;
+  private emailForSignIn: string | null = null;
   private note: SignInNote | null = null;
   /** The user comes from the device: the server has not confirmed the session since the start. */
   private fromDevice = false;
@@ -149,7 +152,7 @@ export class SessionService {
     const { status } = await firstValueFrom(answer);
     this.markSetUp();
     created();
-    return this.startedNewSession(status);
+    return this.startedNewSession(status, input.email);
   }
 
   /** The instance has its admin (after A00, or `409 SETUP_ALREADY_COMPLETED` from someone else). */
@@ -161,14 +164,14 @@ export class SessionService {
   async register(input: AccountInput & { invitationToken?: string }): Promise<SignInStatus> {
     const body: RegisterRequest = { ...input, language: this.language.lang() };
     const answer = this.http.post<SignInResponse>('/api/auth/register', body, noRelogin());
-    return this.startedNewSession((await firstValueFrom(answer)).status);
+    return this.startedNewSession((await firstValueFrom(answer)).status, input.email);
   }
 
   /** A03 and the re-login dialog D02. */
   async signIn(email: string, password: string): Promise<SignInStatus> {
     const body: LoginRequest = { email, password };
     const answer = this.http.post<SignInResponse>('/api/auth/login', body, noRelogin());
-    return this.startedNewSession((await firstValueFrom(answer)).status);
+    return this.startedNewSession((await firstValueFrom(answer)).status, email);
   }
 
   /**
@@ -202,11 +205,23 @@ export class SessionService {
     this.setPending(null);
   }
 
-  /** Forgets a pending sign-in here (the user left, or it ended), with a note for A03. */
+  /**
+   * Forgets a pending sign-in here (the user left, or it ended), with a note for A03. Only with a note
+   * A03 also gets the address, so that nobody has to type it again.
+   */
   dropPendingSignIn(note: SignInNote | null = null): void {
+    const email = note === null ? null : this.pendingEmail;
     this.setPending(null);
+    this.emailForSignIn = email;
     this.note = note;
     this.csrf.invalidate();
+  }
+
+  /** The address of a sign-in that ended with a note, for the field of A03; handed over once. */
+  takeSignInEmail(): string | null {
+    const email = this.emailForSignIn;
+    this.emailForSignIn = null;
+    return email;
   }
 
   /** Why the password is asked again; handed over once. */
@@ -431,20 +446,22 @@ export class SessionService {
    * After setup, sign-up and sign-in the cookie is a new one in any case. While a second factor is
    * missing nobody is signed in: the page goes to the step that `pendingStep` names.
    */
-  private async startedNewSession(status: SignInStatus): Promise<SignInStatus> {
+  private async startedNewSession(status: SignInStatus, email: string): Promise<SignInStatus> {
     // The cookie may be somebody else's from now on, also if the app is closed before it knows whose.
     void this.offlineCache.clear();
     if (status === 'signedIn') {
       await this.completeSignIn();
     } else {
       this.csrf.invalidate();
-      this.setPending(status);
+      this.setPending(status, email);
     }
     return status;
   }
 
-  private setPending(step: PendingStep | null): void {
+  private setPending(step: PendingStep | null, email: string | null = null): void {
     this.pendingState.set(step);
+    this.pendingEmail = email;
+    this.emailForSignIn = null;
     this.codeAccepted = false;
   }
 

@@ -24,7 +24,7 @@ import { AccountForm } from './account-form';
   template: `
     <main class="ft-auth" *transloco="let t">
       <p class="ft-auth-brand t-headline">{{ t('app.name') }}</p>
-      <h1 class="t-large-title">{{ t('auth.setup.title') }}</h1>
+      <h1 class="t-title-1">{{ t('auth.setup.title') }}</h1>
       @if (alreadySetUp()) {
         <pn-empty-state icon="check-circle" [title]="t('errors.code.SETUP_ALREADY_COMPLETED')">
           {{ t('auth.setup.doneBody') }}

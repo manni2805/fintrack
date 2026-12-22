@@ -45,6 +45,7 @@ import { Connectivity } from '../../core/network/connectivity';
       @let currentError = errors()['currentPassword'];
       <pn-text-field
         name="currentPassword"
+        icon="lock"
         autocomplete="current-password"
         [type]="showPassword() ? 'text' : 'password'"
         [label]="t('auth.field.currentPassword')"
@@ -54,6 +55,7 @@ import { Connectivity } from '../../core/network/connectivity';
       @let newError = errors()['newPassword'];
       <pn-text-field
         name="newPassword"
+        icon="lock"
         autocomplete="new-password"
         [type]="showPassword() ? 'text' : 'password'"
         [label]="t('auth.field.newPassword')"
@@ -64,6 +66,7 @@ import { Connectivity } from '../../core/network/connectivity';
       @let repeatError = errors()['repeatPassword'];
       <pn-text-field
         name="repeatPassword"
+        icon="lock"
         autocomplete="new-password"
         [type]="showPassword() ? 'text' : 'password'"
         [label]="t('auth.field.repeatPassword')"

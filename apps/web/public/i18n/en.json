@@ -149,15 +149,25 @@
     },
     "welcome": {
       "tagline": "Save purposefully for what matters to you – on your own or together as a household.",
-      "benefitGoals": "Savings goals with progress",
-      "benefitRates": "Savings rates that book themselves",
-      "benefitExemption": "Tax exemption at a glance"
+      "goals": {
+        "title": "Savings goals with progress",
+        "text": "You always see what is missing and by when."
+      },
+      "rates": {
+        "title": "Savings rates that book themselves",
+        "text": "Set up once, paid in on time."
+      },
+      "exemption": {
+        "title": "Tax exemption at a glance",
+        "text": "So no interest is taxed unnecessarily."
+      }
     },
     "signUp": {
       "intro": "With email and password. Your private household is created automatically.",
       "haveAccount": "I already have an account"
     },
     "signInPage": {
+      "intro": "Good to see you.",
       "forgot": "Forgot password?",
       "createNew": "Create new account",
       "note": {
@@ -1535,6 +1545,11 @@
     }
   },
   "mfa": {
+    "limited": {
+      "title": "Too many attempts",
+      "text": "Try again in {unit, select, seconds {{n, plural, one {# second} other {# seconds}}} hours {about {n, plural, one {# hour} other {# hours}}} other {{n, plural, one {# minute} other {# minutes}}}}.",
+      "later": "Try again later."
+    },
     "setUp": {
       "qrFailed": "The QR code can’t be shown. Enter the key by hand instead.",
       "scanTitle": "Connect your authenticator app",

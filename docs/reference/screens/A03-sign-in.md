@@ -13,7 +13,8 @@ Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../a
 
 ## Layout
 
-- Fields E-mail, Password, “Show password”.
+- Back, title “Sign in”, “Good to see you.” (“Schön, dass du da bist.”).
+- Fields E-mail (icon `mail`), Password (`lock`), “Show password”. Every password, e-mail and name field of the sign-in pages, D02, B25, B26, B29, B30 and S15 has its icon (`lock`, `mail`, `user`).
 - Primary action “Sign in” (`filled`); below it “Forgot password?” and “Create new account” (`plain`), all three `lg block` and stacked.
 
 ## Actions
@@ -24,7 +25,7 @@ Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../a
 
 ## Rules
 
-- “Create new account” only in registration mode `open`. In `invite` mode “New accounts here are by invitation only.” stands in its place, in `closed` mode “Sign-up is closed on this FinTrack.” (as on [A01](A01-welcome.md)).
+- “Create new account” only in registration mode `open`. In `invite` mode “New accounts here are by invitation only.” stands in its place, in `closed` mode “Sign-up is closed on this FinTrack.”, small, muted and centred (as on [A01](A01-welcome.md)).
 - Wrong credentials: one message “Email or password is incorrect.” (do not reveal which field is wrong).
 - An empty password or e-mail is not sent, because the API would count an empty password as a wrong one: “Fill in this field.” at the field, with the focus at the first one and announced at every try.
 - Offline: “You are offline. You need an internet connection to sign in.”
@@ -32,7 +33,8 @@ Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../a
 - Too many attempts: field-independent message with the waiting time (`429`, progressive delay, no hard lock).
 - Sign-in creates a new session (rotation) and clears the offline cache if a different user was signed in before.
 - **Deactivated account** (`403 ACCOUNT_DEACTIVATED`, only after the right password): `pn-banner tone="warning"` above the fields “This user account is deactivated. Contact the administrator of this FinTrack.” The e-mail address stays, the password is emptied. A wrong password says nothing about it. The same banner stands there after [D02](D02-dialog-sign-in-again.md); the address never says it.
-- A note above the fields says why the user is here again: the sign-in with a code expired, the second factor was set up elsewhere, this FinTrack now requires one (from [D02](D02-dialog-sign-in-again.md)), or the account was (probably) deleted ([B26](B26-delete-account.md)). It is shown once and kept in memory only.
+- A note above the fields says why the user is here again: the sign-in with a code expired, the second factor was set up elsewhere, this FinTrack now requires one (from [D02](D02-dialog-sign-in-again.md)), or the account was (probably) deleted ([B26](B26-delete-account.md)). It is shown once and kept in memory only. An expired sign-in is a `warning`, the others are `info`.
+- When the sign-in with a second factor has ended with such a note, the e-mail address of that attempt is filled in again. It is kept in memory only, together with the pending sign-in: not in storage, not in the address. It is gone after the sign-in, after Back, after a reload and once it was shown.
 - After sign-in the stored `user_preferences.language_code` wins over the device setting.
 
 ## Data
@@ -55,7 +57,7 @@ Pane 0.3.0: `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-banner`.
 
 - Built in `features/auth/sign-in-page.ts`, route `/login`. Wrong credentials give one message in a banner, not at a field; `429` says how long to wait (`Retry-After`).
 - After sign-in the CSRF token is fetched again and `GET /api/auth/me` loads the user, then the app opens the start page S01.
-- `mfaRequired` opens A06, `mfaEnrolmentRequired` A07 (`core/auth/sign-in-flow.ts`). When one of them leads back here, an info banner says why.
+- `mfaRequired` opens A06, `mfaEnrolmentRequired` A07 (`core/auth/sign-in-flow.ts`). When one of them leads back here, a banner says why.
 - Deferred: passkeys.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)

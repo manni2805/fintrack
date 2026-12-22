@@ -90,6 +90,12 @@ export function errorMessage(error: unknown): Message {
   return { key: 'errors.code.INTERNAL_ERROR', params: {} };
 }
 
+/** The waiting time of a `429` alone, for a banner whose title says that there were too many attempts. */
+export function limitMessage({ retryAfterSeconds: seconds }: ApiError): Message {
+  if (seconds === null) return { key: 'mfa.limited.later', params: {} };
+  return { key: 'mfa.limited.text', params: waitingTime(seconds) };
+}
+
 /** The field errors of a `VALIDATION_FAILED`, keyed by property, as texts. */
 export function fieldMessages(error: unknown): Record<string, Message> {
   if (!(error instanceof ApiError)) return {};

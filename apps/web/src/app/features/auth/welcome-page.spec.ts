@@ -25,6 +25,24 @@ describe('A01 welcome', () => {
     expect(root.querySelector('ft-language-switch')).not.toBeNull();
   });
 
+  it('names the three benefits with a line each; the logo beside the name is decorative', async () => {
+    const { root, refresh } = await openPage('/welcome');
+    const benefits = () =>
+      [...root.querySelectorAll('.ft-benefits > li')].map((benefit) =>
+        [...benefit.querySelectorAll('p')].map(textOf),
+      );
+    expect(benefits()).toEqual([
+      ['Savings goals with progress', 'You always see what is missing and by when.'],
+      ['Savings rates that book themselves', 'Set up once, paid in on time.'],
+      ['Tax exemption at a glance', 'So no interest is taxed unnecessarily.'],
+    ]);
+    expect(root.querySelector('ft-app-mark > span')?.getAttribute('aria-hidden')).toBe('true');
+    TestBed.inject(LanguageService).use('de');
+    await refresh();
+    expect(textOf(root)).toContain('Spar gezielt auf das, was dir wichtig ist');
+    expect(benefits()[1]?.[1]).toBe('Einmal einrichten, pünktlich eingezahlt.');
+  });
+
   it.each([
     [
       'invite',
@@ -41,7 +59,9 @@ describe('A01 welcome', () => {
     expect(button(root, 'Create account')).toBeUndefined();
     expect(textOf(root)).toContain(en);
     expect(textOf(root)).not.toContain('household invitation');
-    expect(button(root, 'Sign in')?.classList).toContain('pn-btn-filled');
+    const signIn = button(root, 'Sign in');
+    expect(signIn?.classList).toContain('pn-btn-filled');
+    expect(textOf(signIn?.nextElementSibling)).toBe(en);
     TestBed.inject(LanguageService).use('de');
     await refresh();
     expect(textOf(root)).toContain(de);

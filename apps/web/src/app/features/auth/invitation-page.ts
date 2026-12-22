@@ -25,7 +25,7 @@ import { PendingInvitation } from '../../core/auth/pending-invitation';
 import { SignInFlow } from '../../core/auth/sign-in-flow';
 import { Connectivity } from '../../core/network/connectivity';
 import { AccountForm } from './account-form';
-import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { AuthHeader } from './auth-header';
 import { takeFragmentToken } from './fragment-token';
 import { NoSignUp } from './no-sign-up';
 
@@ -51,7 +51,7 @@ type State =
   imports: [
     AccountForm,
     NoSignUp,
-    PageHeader,
+    AuthHeader,
     PnBanner,
     PnButton,
     PnCard,
@@ -62,7 +62,7 @@ type State =
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <ft-page-header [title]="t('auth.invitation.title')" [back]="false" />
+      <ft-auth-header [title]="t('auth.invitation.title')" [back]="false" />
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.invitation.offline') }}</pn-banner>
       }

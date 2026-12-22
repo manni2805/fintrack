@@ -79,8 +79,9 @@ export class ReloginService {
     try {
       await this.session.verifyCode(code);
     } catch (error) {
-      // The dialog says itself that the sign-in expired; the note is for A03.
+      // The dialog says itself that the sign-in expired; the note and the address are for A03.
       this.session.takeSignInNote();
+      this.session.takeSignInEmail();
       throw error;
     }
     await this.finishSignIn();
