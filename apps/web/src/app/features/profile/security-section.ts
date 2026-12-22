@@ -54,13 +54,8 @@ import { ChangePasswordSheet } from './change-password-sheet';
             {{ t(error.key, error.params) }}
           </pn-banner>
         } @else {
-          <pn-list-row
-            class="ft-mfa-row"
-            icon="shield"
-            [title]="t('profile.mfa')"
-            chevron
-            (click)="openMfa()"
-          >
+          <pn-list-row class="ft-mfa-row" icon="shield" chevron (click)="openMfa()">
+            <span pnTitle class="ft-row-title-wrap">{{ t('profile.mfa') }}</span>
             @if (fewCodes(); as status) {
               <span pnSubtitle>
                 <pn-badge tone="warning">{{

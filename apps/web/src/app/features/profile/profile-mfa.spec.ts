@@ -67,6 +67,12 @@ describe('S15 two-factor sign-in', () => {
     return page;
   }
 
+  it('wraps its name on a small phone instead of cutting it', async () => {
+    const { row } = await openProfile(OFF);
+    const name = row().querySelector('.ft-row-title-wrap');
+    expect(textOf(name)).toBe('Two-factor sign-in');
+  });
+
   it('off: the row says so and opens B29', async () => {
     const { root, row, openRow, title } = await openProfile(OFF);
     expect(textOf(row())).toContain('Two-factor sign-in');

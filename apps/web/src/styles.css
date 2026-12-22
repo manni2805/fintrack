@@ -458,7 +458,7 @@ body {
 }
 
 /* The title of a list row that wraps instead of being cut on a small phone. B23: the name of a
-   section next to its switch; B30: the number of recovery codes. */
+   section next to its switch; B30: the number of recovery codes; S15: “Two-factor sign-in”. */
 .ft-view-section,
 .ft-row-title-wrap {
   display: block;
