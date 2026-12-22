@@ -5,7 +5,7 @@ import { type ConfirmProof, IdentityProof } from '../../auth/proof/identity-proo
 import type { SignedInSession } from '../../auth/session/auth.guard.js';
 
 /** What needs the proof, as `meta.action` of the audit event. */
-export type ProvenAction = 'passwordResetLink' | 'mfaReset' | 'deletion';
+export type ProvenAction = 'passwordResetLink' | 'mfaReset' | 'deletion' | 'transfer';
 
 export interface ProvenRequest {
   /** Whom the action is about. */

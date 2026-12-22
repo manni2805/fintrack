@@ -25,8 +25,16 @@ export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
  */
 export type HouseholdNotificationKind = Exclude<NotificationKind, 'admin'>;
 
-/** What an `admin` notification tells: what the administrator of the instance did (ADR 0030). */
-export const ADMIN_NOTIFICATION_EVENTS = ['passwordLinkCreated', 'secondFactorReset'] as const;
+/**
+ * What an `admin` notification tells (ADR 0030): what the administrator of the instance did with the
+ * account, or that the user got or lost this role.
+ */
+export const ADMIN_NOTIFICATION_EVENTS = [
+  'passwordLinkCreated',
+  'secondFactorReset',
+  'roleReceived',
+  'roleLost',
+] as const;
 export type AdminNotificationEvent = (typeof ADMIN_NOTIFICATION_EVENTS)[number];
 
 /**
@@ -205,7 +213,7 @@ export interface NotificationParams {
   personNames?: string[];
   /** exemption80: how much of the order is used, in whole percent rounded down. */
   percent?: number;
-  /** admin: what the administrator of the instance did. */
+  /** admin: what the administrator of the instance did, or how the role moved. */
   event?: AdminNotificationEvent;
 }
 

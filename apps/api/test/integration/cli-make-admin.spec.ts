@@ -77,6 +77,16 @@ describe('make-admin in the CLI', () => {
   const sessionsOf = (userId: string) =>
     dataSource.query('SELECT 1 FROM user_session WHERE user_id = $1', [userId]);
   const transfers = () => auditEvents(app, 'admin.role.transferred');
+  /** Which notifications of the administration both have. */
+  const told = async () => {
+    const rows = (await dataSource.query(
+      `SELECT user_id, params ->> 'event' AS event FROM notification
+        WHERE kind = 'admin' AND user_id = ANY($1::uuid[])`,
+      [[previous.id, next.id]],
+    )) as { user_id: string; event: string }[];
+    const of = (id: string) => rows.filter((row) => row.user_id === id).map(({ event }) => event);
+    return { previous: of(previous.id), next: of(next.id) };
+  };
 
   // The first test: afterwards the instance is set up.
   it('refuses an instance that is not set up, whatever the address', async () => {
@@ -125,6 +135,8 @@ describe('make-admin in the CLI', () => {
     expect(await dataSource.query('SELECT updated_at, updated_by FROM instance_settings')).toEqual([
       { updated_at: clock.now(), updated_by: null },
     ]);
+    // The previous one reads it after the next sign-in.
+    expect(await told()).toEqual({ previous: ['roleLost'], next: ['roleReceived'] });
   });
 
   it('accepts an account without a second factor and recommends one', async () => {
@@ -196,6 +208,7 @@ describe('make-admin in the CLI', () => {
     expect(err).toEqual(['This account is the administrator already. Nothing was changed.']);
     expect(await sessionsOf(next.id)).toHaveLength(1);
     expect(await transfers()).toEqual([]);
+    expect(await told()).toEqual({ previous: [], next: [] });
   });
 
   it('answers an unknown address with exit code 1', async () => {
