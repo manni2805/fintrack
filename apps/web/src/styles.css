@@ -465,6 +465,31 @@ body {
   white-space: normal;
 }
 
+/* Choice list (building-blocks/choice-list): rows of a list with a native radio in each. */
+ft-choice-list {
+  display: block;
+}
+
+/* The label covers its whole row, so that a tap anywhere chooses it. */
+.ft-choice-label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+/* The radio is not visible, its row shows the focus: inward, because the list clips it. */
+.ft-choice:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* The explanation is read here and nowhere else: all of it, not Pane's two lines. */
+.ft-choice .pn-row-sub {
+  display: block;
+  overflow: visible;
+}
+
 /* Text for screen readers only. */
 .ft-visually-hidden {
   position: absolute;

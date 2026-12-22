@@ -1373,7 +1373,6 @@
     "registration": {
       "title": "Sign-up",
       "who": "Who can create a user account?",
-      "choice": "{mode} – {text}",
       "mode": {
         "open": "Open",
         "invite": "Invite only",

@@ -58,7 +58,9 @@ describe('S33 sign-up', () => {
       .filter(({ checked }) => checked)
       .map(({ value }) => value);
   const choices = (root: HTMLElement) =>
-    [...root.querySelectorAll('pn-radio-group label')].map(textOf);
+    [...root.querySelectorAll('ft-choice-list pn-list-row')].map((row) =>
+      ['.pn-row-title', '.pn-row-sub'].map((part) => textOf(row.querySelector(part))),
+    );
   const toggle = (root: HTMLElement) =>
     root.querySelector<HTMLButtonElement>('button[role="switch"]');
   const isOn = (root: HTMLElement) => toggle(root)?.getAttribute('aria-checked');
@@ -103,9 +105,9 @@ describe('S33 sign-up', () => {
       expect(textOf(title(root))).toBe('Sign-up');
       expect(chosen(root)).toEqual([registrationMode]);
       expect(choices(root)).toEqual([
-        'Open – Anyone with the address of this FinTrack can create a user account.',
-        'Invite only – New accounts can be created with an invitation link.',
-        'Closed – Even an invitation link doesn’t create a new account.',
+        ['Open', 'Anyone with the address of this FinTrack can create a user account.'],
+        ['Invite only', 'New accounts can be created with an invitation link.'],
+        ['Closed', 'Even an invitation link doesn’t create a new account.'],
       ]);
       // Has no effect while everybody can sign up.
       expect(toggle(root) !== null).toBe(registrationMode !== 'open');
@@ -113,9 +115,10 @@ describe('S33 sign-up', () => {
 
     it('that a household invitation still works while sign-up is closed', async () => {
       const { root } = await open({ registrationMode: 'closed', householdInviteSignup: true });
-      expect(choices(root)[2]).toBe(
-        'Closed – New accounts are only possible with a household invitation.',
-      );
+      expect(choices(root)[2]).toEqual([
+        'Closed',
+        'New accounts are only possible with a household invitation.',
+      ]);
       expect(isOn(root)).toBe('true');
       expect(textOf(page(root))).toContain('When on, every household member who may invite');
     });
@@ -124,9 +127,9 @@ describe('S33 sign-up', () => {
       const { root } = await open({ householdInviteSignup: true }, 'de');
       expect(textOf(title(root))).toBe('Registrierung');
       expect(choices(root)).toEqual([
-        'Offen – Jede Person mit der Adresse dieses FinTrack kann ein Benutzerkonto erstellen.',
-        'Nur mit Einladung – Neue Konten gibt es mit einem Einladungslink.',
-        'Geschlossen – Neue Konten gibt es nur über Haushalts-Einladungen.',
+        ['Offen', 'Jede Person mit der Adresse dieses FinTrack kann ein Benutzerkonto erstellen.'],
+        ['Nur mit Einladung', 'Neue Konten gibt es mit einem Einladungslink.'],
+        ['Geschlossen', 'Neue Konten gibt es nur über Haushalts-Einladungen.'],
       ]);
       expect(textOf(page(root))).toContain('Neue Konten erlauben');
     });
@@ -303,7 +306,7 @@ describe('S33 sign-up', () => {
         invitation({ note: LONG }),
       ]);
       expect(textOf(rows(root)[0])).toBe(`${LONG}Gültig bis 27. Dezember`);
-      const note = root.querySelector('.pn-row-title > span')!;
+      const note = rows(root)[0]!.querySelector('.pn-row-title > span')!;
       expect(note.classList).toContain('ft-row-title-wrap');
       expect(note.classList).toContain('ft-long-name');
       expect(banner(root)).toContain('Offene Einladungen gelten nicht');
@@ -358,7 +361,7 @@ describe('S33 sign-up', () => {
       expect(radios(root).every(({ disabled }) => disabled)).toBe(true);
       expect(toggle(root)?.disabled).toBe(true);
       expect(button(root, 'Create invitation')?.disabled).toBe(true);
-      const hint = root.querySelector('pn-radio-group')?.getAttribute('aria-describedby');
+      const hint = root.querySelector('[role="radiogroup"]')?.getAttribute('aria-describedby');
       expect(root.querySelector(`#${hint}`)).not.toBeNull();
     });
   });
