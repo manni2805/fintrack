@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import {
+  ADMIN_NOTIFICATION_EVENTS,
   HOUSEHOLD_ACTIVITY_CHANGES,
   type NotificationInfo,
   type NotificationParams,
@@ -96,6 +97,10 @@ export class NotificationTexts {
     if (kind === 'householdActivity') {
       const body = this.activity(notification, readerId, t);
       if (body) return { title: t('notification.householdActivity.title'), body };
+    }
+    if (kind === 'admin' && ADMIN_NOTIFICATION_EVENTS.includes(params?.event as never)) {
+      const key = `notification.admin.${params.event}`;
+      return { title: t(`${key}.title`), body: t(`${key}.body`) };
     }
     let values: Values | null = null;
     try {

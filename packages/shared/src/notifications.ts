@@ -15,8 +15,19 @@ export const NOTIFICATION_KINDS = [
   'accountAttention',
   'householdActivity',
   'exemption80',
+  'admin',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/**
+ * The kinds about something in a household, for its members. `admin` is about the account itself: it
+ * has no household, needs no right and cannot be turned off (ADR 0026, ADR 0030).
+ */
+export type HouseholdNotificationKind = Exclude<NotificationKind, 'admin'>;
+
+/** What an `admin` notification tells: what the administrator of the instance did (ADR 0030). */
+export const ADMIN_NOTIFICATION_EVENTS = ['passwordLinkCreated', 'secondFactorReset'] as const;
+export type AdminNotificationEvent = (typeof ADMIN_NOTIFICATION_EVENTS)[number];
 
 /**
  * What a `householdActivity` notification tells about a member (ADR 0026): they joined, left or
@@ -115,7 +126,7 @@ export function notificationPreferences(stored: unknown): NotificationPreference
 /** Whether the user wants notifications of this kind. */
 export function isNotificationOn(
   preferences: NotificationPreferences,
-  kind: NotificationKind,
+  kind: HouseholdNotificationKind,
 ): boolean {
   const setting = preferences[kind];
   return typeof setting === 'boolean' ? setting : setting.on;
@@ -128,7 +139,7 @@ export function isNotificationOn(
  * (every member reads the members).
  */
 export const NOTIFICATION_READ_ACTIONS: Readonly<
-  Record<NotificationKind, readonly HouseholdAction[]>
+  Record<HouseholdNotificationKind, readonly HouseholdAction[]>
 > = {
   rateReminder: ['goals.read', 'rates.read'],
   rateExecuted: ['goals.read', 'rates.read'],
@@ -142,7 +153,7 @@ export const NOTIFICATION_READ_ACTIONS: Readonly<
 /** Whether a member may see a notification of this kind of the household, now. */
 export function canSeeNotification(
   membership: HouseholdMembership,
-  kind: NotificationKind,
+  kind: HouseholdNotificationKind,
 ): boolean {
   return NOTIFICATION_READ_ACTIONS[kind].every((action) => canPerform(membership, action));
 }
@@ -163,6 +174,7 @@ export function canSeeNotification(
  * - `exemption80`: `taxYear`, `bankKey` or `bankName` (the order's bank), `personNames` (the one
  *   or two persons of the holder; the user's own person with the account's name) and `percent`
  *   (used, rounded down)
+ * - `admin`: `event`, and never who the administrator is
  */
 export interface NotificationParams {
   goalName?: string;
@@ -193,12 +205,15 @@ export interface NotificationParams {
   personNames?: string[];
   /** exemption80: how much of the order is used, in whole percent rounded down. */
   percent?: number;
+  /** admin: what the administrator of the instance did. */
+  event?: AdminNotificationEvent;
 }
 
 /**
  * Where the notification leads, in its household: `{ goalId }`, `{ accountId }`, or for the
  * household activity the household page (S13) with `{ memberId }`, the member it is about (missing
- * once their account is deleted), or the exemption order (S10) with `{ orderId }`.
+ * once their account is deleted), or the exemption order (S10) with `{ orderId }`. Empty for
+ * `admin`, which leads into no household.
  */
 export interface NotificationTarget {
   goalId?: string;
@@ -210,7 +225,8 @@ export interface NotificationTarget {
 /** One notification of the signed-in user (S18). */
 export interface NotificationInfo {
   id: string;
-  householdId: string;
+  /** `null` exactly for the kind `admin`. */
+  householdId: string | null;
   kind: NotificationKind;
   params: NotificationParams;
   target: NotificationTarget;

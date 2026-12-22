@@ -1,4 +1,6 @@
 import {
+  ADMIN_NOTIFICATION_EVENTS,
+  type AdminNotificationEvent,
   BANKS,
   type BankKey,
   HOUSEHOLD_ACTIVITY_CHANGES,
@@ -92,6 +94,13 @@ export class NotificationParamsDto implements NotificationParams {
     description: 'exemption80: how much of the order was used, in whole percent rounded down.',
   })
   percent?: number;
+
+  @ApiPropertyOptional({
+    enum: ADMIN_NOTIFICATION_EVENTS,
+    description:
+      'admin: what the administrator of this instance did with the account of the reader.',
+  })
+  event?: AdminNotificationEvent;
 }
 
 export class NotificationTargetDto implements NotificationTarget {
@@ -116,8 +125,14 @@ export class NotificationDto implements NotificationInfo {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'The household the target is in.' })
-  householdId!: string;
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The household the target is in; `null` exactly for the kind `admin`, which is about the account.',
+  })
+  householdId!: string | null;
 
   @ApiProperty({ enum: NOTIFICATION_KINDS })
   kind!: NotificationKind;

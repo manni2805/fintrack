@@ -10500,6 +10500,14 @@
           "percent": {
             "type": "integer",
             "description": "exemption80: how much of the order was used, in whole percent rounded down."
+          },
+          "event": {
+            "type": "string",
+            "enum": [
+              "passwordLinkCreated",
+              "secondFactorReset"
+            ],
+            "description": "admin: what the administrator of this instance did with the account of the reader."
           }
         }
       },
@@ -10536,7 +10544,8 @@
           "householdId": {
             "type": "string",
             "format": "uuid",
-            "description": "The household the target is in."
+            "nullable": true,
+            "description": "The household the target is in; `null` exactly for the kind `admin`, which is about the account."
           },
           "kind": {
             "type": "string",
@@ -10547,7 +10556,8 @@
               "goalReached",
               "accountAttention",
               "householdActivity",
-              "exemption80"
+              "exemption80",
+              "admin"
             ]
           },
           "params": {

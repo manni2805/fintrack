@@ -2,8 +2,8 @@ import type { NotificationKind, NotificationParams, NotificationTarget } from '@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 /**
- * An in-app notification of one user about something in one of their households (data model:
- * notification, ADR 0026). It holds no text: the web app renders `kind` and `params` in the reader's
+ * An in-app notification of one user about something in one of their households, or of the kind
+ * `admin` about their account (data model: notification, ADR 0026). It holds no text: the web app renders `kind` and `params` in the reader's
  * language. Always read and write it with the `userId` of the signed-in user.
  */
 @Entity({ name: 'notification' })
@@ -16,8 +16,9 @@ export class Notification {
   @Column('uuid')
   userId!: string;
 
-  @Column('uuid')
-  householdId!: string;
+  /** `null` exactly for the kind `admin` (`ck_notification_household_id`). */
+  @Column('uuid', { nullable: true })
+  householdId!: string | null;
 
   @Column('text')
   kind!: NotificationKind;

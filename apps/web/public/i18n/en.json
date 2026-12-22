@@ -1050,6 +1050,16 @@
       "canEditOff": "{who, select, self {You may no longer edit.} other {{name} may no longer edit.}}",
       "deletedPerson": "A deleted person"
     },
+    "admin": {
+      "passwordLinkCreated": {
+        "title": "Password link created",
+        "body": "The administrator created a link to reset your password."
+      },
+      "secondFactorReset": {
+        "title": "Second factor reset",
+        "body": "The administrator reset your two-factor sign-in. Set it up again in your profile."
+      }
+    },
     "unknown": {
       "title": "Notification",
       "body": "There is something new in your household."

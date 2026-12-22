@@ -204,6 +204,7 @@ export type {
   SharedArea,
 } from './household-permissions.js';
 export {
+  ADMIN_NOTIFICATION_EVENTS,
   DEFAULT_NOTIFICATION_PREFERENCES,
   HOUSEHOLD_ACTIVITY_CHANGES,
   LEAD_SETTING_KEYS,
@@ -221,6 +222,8 @@ export type {
   HouseholdActivityChange,
   LeadSetting,
   LockScreenMode,
+  AdminNotificationEvent,
+  HouseholdNotificationKind,
   NotificationInfo,
   NotificationKind,
   NotificationLead,

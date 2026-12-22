@@ -1050,6 +1050,16 @@
       "canEditOff": "{who, select, self {Du darfst nicht mehr bearbeiten.} other {{name} darf nicht mehr bearbeiten.}}",
       "deletedPerson": "Eine gelöschte Person"
     },
+    "admin": {
+      "passwordLinkCreated": {
+        "title": "Passwort-Link erstellt",
+        "body": "Der Administrator hat einen Link zum Zurücksetzen deines Passworts erstellt."
+      },
+      "secondFactorReset": {
+        "title": "Zweiter Faktor zurückgesetzt",
+        "body": "Der Administrator hat deine Zwei-Faktor-Anmeldung zurückgesetzt. Richte sie in deinem Profil neu ein."
+      }
+    },
     "unknown": {
       "title": "Mitteilung",
       "body": "In deinem Haushalt gibt es etwas Neues."

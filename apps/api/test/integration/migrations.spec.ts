@@ -46,6 +46,7 @@ describe('database migrations', () => {
       'BankLogos1797350000000',
       'SingleAdministrator1797360000000',
       'UserAdministration1797370000000',
+      'AdminNotifications1797380000000',
     ]);
   });
 
@@ -386,8 +387,9 @@ describe('migration command', () => {
       'Applied migration BankLogos1797350000000',
       'Applied migration SingleAdministrator1797360000000',
       'Applied migration UserAdministration1797370000000',
-      'Database schema is up to date (21 migrations applied)',
-      'Reverted migration UserAdministration1797370000000',
+      'Applied migration AdminNotifications1797380000000',
+      'Database schema is up to date (22 migrations applied)',
+      'Reverted migration AdminNotifications1797380000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

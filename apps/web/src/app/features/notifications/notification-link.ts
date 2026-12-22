@@ -30,7 +30,8 @@ interface Opened {
  * stays. A target in a household that is not active switches the household first (B17, which says
  * itself why it failed). Offline nothing is marked; a target in the active household opens as any
  * page does offline, one in another household is “Not available offline”, as switching clears the
- * cache (ADR 0014).
+ * cache (ADR 0014). One of the administration belongs to no household and leads nowhere yet: it is
+ * marked as read, and S18 stays.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationLink {
@@ -103,6 +104,7 @@ export class NotificationLink {
     const { id, householdId } = notification;
     const elsewhere = householdId !== this.households.activeId();
     if (!this.online()) {
+      if (householdId === null) return;
       if (!elsewhere) return this.navigate(notification);
       this.warn('offline.notAvailable.title');
       return;
@@ -117,6 +119,7 @@ export class NotificationLink {
       if (error instanceof SessionOverError) return;
       // Not marked as read; the way to the target still works, and the row stays “New”.
     }
+    if (householdId === null) return;
     if (elsewhere) {
       await this.actions.switchTo(householdId);
       if (this.households.activeId() !== householdId) return;
