@@ -67,8 +67,8 @@ let nextId = 0;
  *
  * The id of the usage is made with the sheet, so sending the form again after a lost answer creates
  * nothing twice (ADR 0017); after the server has refused the time in it, the next try takes a new one.
- * An edit sends only what has changed, or deletes the usage, which “Undo” can bring back. The order of a usage cannot be changed, and its account is not
- * shown and never sent, so it stays as it is.
+ * An edit sends only what has changed, or deletes the usage, which “Undo” can bring back. The order of
+ * a usage cannot be changed, and its account is not shown and never sent, so it stays as it is.
  */
 @Component({
   selector: 'ft-usage-sheet',
