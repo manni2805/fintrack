@@ -518,6 +518,57 @@ ft-choice-list {
   margin: 0;
 }
 
+/* A01: below 840 px the actions and the language stand at the lower end of the screen and the benefits
+   in the middle of what is left. */
+@media (max-width: 839.98px) {
+  .ft-welcome {
+    box-sizing: border-box;
+    min-height: 100dvh;
+    padding-top: calc(var(--space-8) + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ft-welcome > .ft-benefits {
+    margin-block: auto;
+  }
+}
+
+.ft-benefits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ft-benefits > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ft-benefits > li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.ft-benefits p {
+  margin: 0;
+}
+
+.ft-benefit-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar-md);
+  height: var(--size-avatar-md);
+  border-radius: var(--radius-sm);
+  background: var(--accent-tint);
+  color: var(--ink);
+}
+
 /* Page header (building-blocks/page-header), as in the reference prototype. --ft-pad is the
    side padding of the page (pn-shell-main: space-4, from 600 px space-5); below 840 px the bars
    reach the screen edges and their content lines up with the page. */
@@ -803,6 +854,12 @@ ft-admin-state {
   color: var(--on-accent);
 }
 
+.ft-app-mark-large {
+  width: var(--size-avatar-lg);
+  height: var(--size-avatar-lg);
+  border-radius: var(--radius-lg);
+}
+
 .ft-shell-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -821,8 +878,10 @@ ft-admin-state {
   gap: var(--space-3);
 }
 
+/* A01, A03: why there is no button for a new account. */
 .ft-auth-actions > p {
   margin: 0;
+  text-align: center;
 }
 
 .ft-auth-footer {

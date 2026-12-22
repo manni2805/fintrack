@@ -149,9 +149,18 @@
     },
     "welcome": {
       "tagline": "Save purposefully for what matters to you – on your own or together as a household.",
-      "benefitGoals": "Savings goals with progress",
-      "benefitRates": "Savings rates that book themselves",
-      "benefitExemption": "Tax exemption at a glance"
+      "goals": {
+        "title": "Savings goals with progress",
+        "text": "You always see what is missing and by when."
+      },
+      "rates": {
+        "title": "Savings rates that book themselves",
+        "text": "Set up once, paid in on time."
+      },
+      "exemption": {
+        "title": "Tax exemption at a glance",
+        "text": "So no interest is taxed unnecessarily."
+      }
     },
     "signUp": {
       "intro": "With email and password. Your private household is created automatically.",
