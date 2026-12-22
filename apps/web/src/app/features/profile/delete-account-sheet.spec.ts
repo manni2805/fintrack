@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type HouseholdSummary, type MfaStatusResponse } from '@fintrack/shared';
-import { adminMe } from '../../../testing/admin';
+import { OVERVIEW_URL, adminMe, adminOverview } from '../../../testing/admin';
 import { privateSummary, sharedSummary } from '../../../testing/households';
 import { keptByBrowser, mfaStatus } from '../../../testing/mfa';
 import {
@@ -210,6 +210,7 @@ describe('B26 delete account', () => {
       await refresh();
       expect(TestBed.inject(Router).url).toBe('/admin');
       http().expectOne('/api/me/mfa').flush(mfaStatus());
+      http().expectOne(OVERVIEW_URL).flush(adminOverview());
       await vi.waitFor(() => expect(sheet()).toBeNull());
       await refresh();
       await vi.waitFor(() => expect(textOf(document.activeElement)).toBe('Administration'));
@@ -240,6 +241,7 @@ describe('B26 delete account', () => {
       await refresh();
       expect(TestBed.inject(Router).url).toBe('/admin');
       http().expectOne('/api/me/mfa').flush(mfaStatus());
+      http().expectOne(OVERVIEW_URL).flush(adminOverview());
     });
   });
 
