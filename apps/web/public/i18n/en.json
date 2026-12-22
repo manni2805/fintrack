@@ -640,7 +640,8 @@
     "mode": {
       "single": "Single assessment",
       "joint": "Joint assessment"
-    }
+    },
+    "usedUp": "Used up"
   },
   "settings": {
     "appearance": {

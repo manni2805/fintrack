@@ -92,8 +92,8 @@ import { accountBank } from '../accounts/account-view';
                     amount: format.money(order.amountCents),
                   })
                 }}</span>
-                @if (almostUsedUp(order)) {
-                  <pn-badge tone="warning">{{ t('exemption.almostUsedUp') }}</pn-badge>
+                @if (badge(order); as key) {
+                  <pn-badge tone="warning">{{ t(key) }}</pn-badge>
                 }
               </span>
             </pn-list-row>
@@ -113,8 +113,10 @@ export class ExemptionYear {
   private readonly language = inject(LanguageService);
 
   /** Compared in cents: a percentage would be rounded. */
-  protected almostUsedUp({ usedCents, amountCents }: ExemptionOrderInfo): boolean {
-    return usedCents * 100 >= amountCents * EXEMPTION_NOTICE_PERCENT;
+  protected badge({ usedCents, amountCents }: ExemptionOrderInfo): string | null {
+    if (usedCents >= amountCents) return 'exemption.usedUp';
+    const almost = usedCents * 100 >= amountCents * EXEMPTION_NOTICE_PERCENT;
+    return almost ? 'exemption.almostUsedUp' : null;
   }
 
   /** Read by the share bar, which follows a language switch by itself. */

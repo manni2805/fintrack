@@ -122,7 +122,8 @@ describe('ft-exemption-year', () => {
     it.each([
       [39_999, ''],
       [40_000, 'Almost used up'],
-      [50_000, 'Almost used up'],
+      [49_999, 'Almost used up'],
+      [50_000, 'Used up'],
     ])('marks an order of 50000 cents with %i used: %j', async (usedCents, badge) => {
       const root = await show(withOrders(yearInfo(2026), [orderInfo({ usedCents })]));
       expect(rows(root)[0]?.badge).toBe(badge);
