@@ -12,6 +12,8 @@ You need shell access to the host that runs FinTrack's Docker Compose project. W
 
 ## Invite a new user
 
+The administrator can also create, list and withdraw invitations in FinTrack; the page for it follows, the API has it already ([reference](../../reference/api.md#administration-of-the-instance)). The command below does the same from the server. An invitation made with it is in that list too, without a note.
+
 1. Create the invitation. To bind it to one e-mail address (recommended), add `--email`:
 
    ```sh
@@ -58,7 +60,7 @@ If the administrator is gone for good, [make somebody else the administrator](ad
 | `Failed:` with an error name                           | The database is not reachable; check `docker compose ps` and `docker compose logs postgres`.                                         |
 | The person sees “Link expired” or “Invitation invalid” | The link was used, expired or replaced by a newer one. Create a new one.                                                             |
 
-Every link created is recorded in the audit log (`invitation.app.created`, `auth.password.resetLinkCreated`) without the token or the address; using a reset link is recorded as `auth.password.reset`.
+Every link created is recorded in the audit log (`invitation.app.created`, `auth.password.resetLinkCreated`), and so is every invitation withdrawn (`invitation.app.revoked`), without the token or the address; using a reset link is recorded as `auth.password.reset`.
 
 ## Related
 
