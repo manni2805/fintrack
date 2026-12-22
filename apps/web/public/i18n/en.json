@@ -1210,6 +1210,7 @@
     },
     "version": "Version",
     "versionOf": "FinTrack {version}",
+    "role": "Role",
     "footer": "There is exactly one administrator. You see user accounts and access, but no financial data of other people.",
     "secure": {
       "title": "Secure your user account",
@@ -1304,6 +1305,32 @@
         "notYet": "No answer from FinTrack. The user account isn’t deleted yet. Try again.",
         "unanswered": "No answer from FinTrack. The user account may already be deleted. Check your connection and try again."
       }
+    },
+    "transfer": {
+      "title": "Transfer administrator role",
+      "setUp": {
+        "title": "Set up two-factor sign-in first",
+        "body": "The role can only be transferred with password and code.",
+        "action": "Set up now"
+      },
+      "question": "Who should become the administrator?",
+      "footer": "You can only choose active people with two-factor sign-in.",
+      "withoutMfa": "No two-factor sign-in",
+      "none": {
+        "title": "Nobody here yet",
+        "body": "Invite a second person first. They need two-factor sign-in."
+      },
+      "text": "Confirm with your password and a code. {name} becomes administrator immediately and you lose the role.",
+      "submit": "Transfer",
+      "another": "Choose another person",
+      "ask": {
+        "title": "Transfer administrator role?",
+        "text": "Only {name} can give the role back to you."
+      },
+      "done": "Administrator changed",
+      "notYet": "No answer from FinTrack. The role isn’t transferred yet. Try again.",
+      "unanswered": "No answer from FinTrack. The role may already be transferred. Check your connection and try again.",
+      "signedInAgain": "You’re signed in again, but the role isn’t transferred yet."
     }
   },
   "mfa": {

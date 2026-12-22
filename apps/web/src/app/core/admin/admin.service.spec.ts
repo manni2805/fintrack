@@ -1,6 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
-import { MIA_ID, MIA_URL, USERS_URL, adminMe, userInfo, userSummary } from '../../../testing/admin';
+import {
+  MIA_ID,
+  MIA_URL,
+  TRANSFER_URL,
+  USERS_URL,
+  adminMe,
+  userInfo,
+  userSummary,
+} from '../../../testing/admin';
 import {
   answerCsrf,
   failWith,
@@ -49,6 +57,16 @@ describe('AdminService', () => {
     await answerCsrf();
     const request = http().expectOne({ method: 'POST', url: `${MIA_URL}/${path}` });
     expect(request.request.body).toEqual(proof ?? null);
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await done;
+  });
+
+  it('transfers the role', async () => {
+    const body = { ...PROOF, userId: MIA_ID, code: '123456' };
+    const done = service().transfer(body);
+    await answerCsrf();
+    const request = http().expectOne({ method: 'POST', url: TRANSFER_URL });
+    expect(request.request.body).toEqual(body);
     request.flush(null, { status: 204, statusText: 'No Content' });
     await done;
   });
