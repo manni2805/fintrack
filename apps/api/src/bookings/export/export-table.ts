@@ -34,4 +34,6 @@ export interface ExportDocument extends ExportTable {
   householdName: string | null;
   filter: ExportFilter;
   createdAt: Date;
+  /** Of the household: `createdAt` is written in it. */
+  timeZone: string;
 }

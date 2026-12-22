@@ -63,12 +63,15 @@ describe('calendarDate', () => {
 
 describe('createdAtLine', () => {
   it.each([
-    ['de', '2026-12-18T13:05:00Z', 'Erstellt am 18. Dezember 2026, 14:05 Uhr'],
-    ['en', '2026-12-18T13:05:00Z', 'Created on 18 December 2026, 14:05'],
+    ['de', 'Europe/Berlin', '2026-12-18T13:05:00Z', 'Erstellt am 18. Dezember 2026, 14:05 Uhr'],
+    ['en', 'Europe/Berlin', '2026-12-18T13:05:00Z', 'Created on 18 December 2026, 14:05'],
     // Summer time, and the day after in Berlin.
-    ['de', '2026-07-31T22:30:00Z', 'Erstellt am 1. August 2026, 00:30 Uhr'],
-  ] as const)('tells the moment in %s in Europe/Berlin', (language, at, text) => {
-    expect(createdAtLine(new Date(at), language)).toBe(text);
+    ['de', 'Europe/Berlin', '2026-07-31T22:30:00Z', 'Erstellt am 1. August 2026, 00:30 Uhr'],
+    ['en', 'Asia/Kathmandu', '2026-12-18T18:20:00Z', 'Created on 19 December 2026, 00:05'],
+    // A name this server does not know: the time in Berlin.
+    ['en', 'Mars/Olympus_Mons', '2026-12-18T13:05:00Z', 'Created on 18 December 2026, 14:05'],
+  ] as const)('tells the moment in %s in %s', (language, timeZone, at, text) => {
+    expect(createdAtLine(new Date(at), language, timeZone)).toBe(text);
   });
 });
 

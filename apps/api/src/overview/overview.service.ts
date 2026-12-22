@@ -8,7 +8,6 @@ import {
   OVERVIEW_SAVED_MONTHS,
   canPerform,
   pageViews,
-  rateToday,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
@@ -21,6 +20,7 @@ import { goalDto } from '../goals/goals.service.js';
 import { type SavedGoal, goalFacts, readGoalFacts, readSavedGoals } from '../goals/saved-goals.js';
 import { readMonthlyRates } from '../rates/monthly-rates.js';
 import type { HouseholdContext } from '../households/access/household-access.js';
+import { householdToday } from '../households/household-day.js';
 import type {
   OverviewBalanceDto,
   OverviewBookingDto,
@@ -192,8 +192,8 @@ export class OverviewService {
       answer.facts,
       readsGoals ? goalFacts(goals) : await readGoalFacts(manager, householdId),
     );
-    // The month of today in Europe/Berlin (ADR 0025).
-    const month = rateToday(this.clock.now()).slice(0, 7);
+    // The month of today in the household (ADR 0031).
+    const month = (await householdToday(manager, householdId, this.clock.now())).slice(0, 7);
     if (shows('keyFigures')) {
       answer.saved = { totalCents: savedInAll(goals), goalCount: goals.length };
       answer.paidIn = await readPaidIn(manager, householdId, month);
