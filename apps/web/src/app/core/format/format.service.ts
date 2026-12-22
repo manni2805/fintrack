@@ -159,14 +159,18 @@ export class FormatService {
     return key ? this.text(key) : this.date(value);
   }
 
+  /** As `relativeDay()`, for the middle of a sentence: `heute`, `yesterday`, `5. Dezember`. */
+  relativeDayInSentence(value: DateInput): string {
+    const key = RELATIVE_DAYS.get(daysBetween(this.now(), toDate(value)));
+    return key ? this.text(key).toLocaleLowerCase(this.pane.locale()) : this.date(value);
+  }
+
   /**
    * The time of the data in the offline line, inside a sentence: `heute, 00:29 Uhr` / `today, 00:29`,
    * later `28. November, 09:07 Uhr`.
    */
   asOf(value: DateInput): string {
-    const key = RELATIVE_DAYS.get(daysBetween(this.now(), toDate(value)));
-    const day = key ? this.text(key).toLocaleLowerCase(this.pane.locale()) : this.date(value);
-    return `${day}, ${this.time(value)}`;
+    return `${this.relativeDayInSentence(value)}, ${this.time(value)}`;
   }
 
   /** How often a savings goal repeats: `Jährlich` / `Yearly`, `Alle 2 Wochen` / `Every 2 weeks`. */
