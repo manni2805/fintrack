@@ -10,7 +10,7 @@ See what an invitation to FinTrack is for, and withdraw it.
 
 ## Content
 
-- “Note” (or “No note”), “Email” only if the invitation is bound to an address, “Created” with date and time, “Valid until”.
+- “Note” (or “No note”), “Email” only if the invitation is bound to an address, “Created” with day and time (“Yesterday, 09:21”), “Valid until”.
 - Footer: “FinTrack can’t show the link again. If it got lost, withdraw the invitation and create a new one.”
 
 ## Action

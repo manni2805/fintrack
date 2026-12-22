@@ -240,10 +240,7 @@ export class StatusPage {
         { title: 'database.postgres', text: 'database.connected' },
         { title: 'database.size', value: this.format.megabytes(status.databaseSizeBytes) },
         run
-          ? {
-              title: 'database.rates',
-              value: `${this.format.relativeDay(run)}, ${this.format.time(run)}`,
-            }
+          ? { title: 'database.rates', value: this.format.relativeMoment(run) }
           : { title: 'database.rates', text: 'database.never' },
       ],
     };

@@ -64,7 +64,7 @@ describe('B37 log entry', () => {
     await open(logEntry({ action: 'auth.signIn.failed', ip: '203.0.113.7' }));
     expect(textOf(sheet().querySelector('.pn-sheet-title'))).toBe('Sign-in failed');
     expect(lines()).toEqual([
-      ['Time', '21 December, 12:00'],
+      ['Time', 'Yesterday, 12:00'],
       ['Account', 'Unknown account'],
       ['IP address', '203.0.113.7'],
       ['Identifier', 'auth.signIn.failed'],
@@ -76,7 +76,7 @@ describe('B37 log entry', () => {
   it('says who did it in the administration, and leaves out an address that is missing', async () => {
     await open(logEntry({ action: 'auth.mfa.reset', subject: MIA, actor: ADA, origin: 'admin' }));
     expect(lines()).toEqual([
-      ['Time', '21 December, 12:00'],
+      ['Time', 'Yesterday, 12:00'],
       ['Account', 'Mia Kraus'],
       ['Done by', 'Ada Admin'],
       ['Identifier', 'auth.mfa.reset'],
@@ -124,7 +124,7 @@ describe('B37 log entry', () => {
       );
       expect(textOf(sheet().querySelector('.pn-sheet-title'))).toBe('Registrierung geändert');
       expect(lines()).toEqual([
-        ['Zeitpunkt', '21. Dezember, 12:00 Uhr'],
+        ['Zeitpunkt', 'Gestern, 12:00 Uhr'],
         ['Ausgeführt von', 'Ada Admin'],
         ['Vorher', 'Offen'],
         ['Jetzt', 'Geschlossen'],

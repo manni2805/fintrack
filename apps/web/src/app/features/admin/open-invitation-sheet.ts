@@ -76,7 +76,7 @@ import { Connectivity } from '../../core/network/connectivity';
               }
               <pn-list-row>
                 <span pnTitle class="ft-row-title-wrap">{{ t('admin.user.created') }}</span>
-                <span pnValue>{{ format.moment(current.createdAt) }}</span>
+                <span pnValue>{{ format.relativeMoment(current.createdAt) }}</span>
               </pn-list-row>
               <pn-list-row>
                 <span pnTitle class="ft-row-title-wrap">{{

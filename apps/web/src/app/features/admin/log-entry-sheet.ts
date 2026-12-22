@@ -72,7 +72,7 @@ export class LogEntrySheet {
     const mode = entry.changes?.registrationMode;
     const invitations = entry.changes?.householdInviteSignup;
     return [
-      { label: 'time', text: this.format.moment(entry.occurredAt) },
+      { label: 'time', text: this.format.relativeMoment(entry.occurredAt) },
       ...personLine('account', accountOf(entry)),
       ...personLine('doneBy', doneBy(entry)),
       ...(mode

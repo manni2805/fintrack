@@ -124,7 +124,7 @@ const REACHED: Record<UserAction, (user: AdminUserInfo) => boolean> = {
                 <span pnTitle class="ft-row-title-wrap">{{ t('admin.user.lastSignIn') }}</span>
                 <span pnValue>{{
                   user.lastSignInAt
-                    ? format.relativeDay(user.lastSignInAt) + ', ' + format.time(user.lastSignInAt)
+                    ? format.relativeMoment(user.lastSignInAt)
                     : t('admin.user.never')
                 }}</span>
               </pn-list-row>
