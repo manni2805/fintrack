@@ -11,6 +11,7 @@ import {
 import type { Observable } from 'rxjs';
 import { reachedAlone } from '../goals/goal-events';
 import { GoalsService } from '../goals/goals.service';
+import { HouseholdList } from '../households/household-list';
 import { HouseholdsService } from '../households/households.service';
 
 /** `rates` with `saved` as it is now, in the order of the API: active first, then by creation. */
@@ -23,14 +24,28 @@ export function withRate(rates: readonly RateInfo[], saved: RateInfo): RateInfo[
 }
 
 /**
- * Changes the savings rates of a goal (B06, B07); `GoalsService.rates()` reads them. The list of
- * goals follows every answer.
+ * The savings rates of the active household for the filter of S08, and the changes of the rates of a
+ * goal (B06, B07); `GoalsService.rates()` reads those of one goal. The list of goals follows every
+ * change; the list of rates is read again when S08 opens.
  */
 @Injectable({ providedIn: 'root' })
 export class RatesService {
   private readonly http = inject(HttpClient);
   private readonly households = inject(HouseholdsService);
   private readonly goals = inject(GoalsService);
+  private readonly records = new HouseholdList<RateInfo>({ path: 'rates', right: 'rates.read' });
+
+  /** The rates of all goals, the active ones first; `null` until they are known. */
+  readonly list = this.records.list;
+  /** Why there is no list, or no newer one. */
+  readonly error = this.records.error;
+  /** Whether the user can see the rates. */
+  readonly visible = this.records.visible;
+
+  /** Reads the list of the active household, if the user may; a failure is in `error`. */
+  load(): Promise<void> {
+    return this.records.load();
+  }
 
   /** Whether the user may add, edit and end the rates of this goal (ADR 0011: `rates.write`). */
   mayChange({ householdId, rates }: GoalInfo): boolean {
