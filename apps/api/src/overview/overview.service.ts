@@ -5,6 +5,7 @@ import {
   OVERVIEW_DEPOSIT_MONTHS,
   OVERVIEW_GOALS_DUE,
   OVERVIEW_RECENT_BOOKINGS,
+  OVERVIEW_SAVED_MONTHS,
   canPerform,
   pageViews,
   rateToday,
@@ -25,7 +26,7 @@ import type {
   OverviewPaidInDto,
   OverviewResponseDto,
 } from './dto/overview.dto.js';
-import { depositsPerMonth, readMonthSums } from './month-sums.js';
+import { depositsPerMonth, readMonthSums, savedOverTime } from './month-sums.js';
 import { lastMonths } from './months.js';
 
 /** A sum of the database, which is text; throws for one that a `number` cannot hold exactly. */
@@ -144,6 +145,7 @@ export class OverviewService {
       goalsDue: null,
       recentBookings: null,
       depositsPerMonth: null,
+      savedOverTime: null,
     };
     const seesAccounts = canPerform(membership, 'accounts.read');
     const seesGoals = canPerform(membership, 'goals.read');
@@ -157,7 +159,7 @@ export class OverviewService {
     }
     if (!seesGoals) return answer;
 
-    const goals = shows('keyFigures', 'goalsDue', 'recentBookings')
+    const goals = shows('keyFigures', 'goalsDue', 'recentBookings', 'savedOverTime')
       ? await readSavedGoals(manager, householdId)
       : [];
     // The month of today in Europe/Berlin (ADR 0025).
@@ -170,10 +172,17 @@ export class OverviewService {
     if (shows('recentBookings')) {
       answer.recentBookings = await readRecentBookings(manager, household, goals);
     }
-    if (shows('depositsPerMonth')) {
-      const months = lastMonths(month, OVERVIEW_DEPOSIT_MONTHS);
-      const sums = await readMonthSums(manager, householdId, months[0] ?? month);
-      answer.depositsPerMonth = depositsPerMonth(sums, months);
+    if (shows('depositsPerMonth', 'savedOverTime')) {
+      const months = lastMonths(month, OVERVIEW_SAVED_MONTHS);
+      const depositMonths = months.slice(-OVERVIEW_DEPOSIT_MONTHS);
+      const read = shows('savedOverTime') ? months : depositMonths;
+      const sums = await readMonthSums(manager, householdId, read[0] ?? month);
+      if (shows('depositsPerMonth')) {
+        answer.depositsPerMonth = depositsPerMonth(sums, depositMonths);
+      }
+      if (shows('savedOverTime')) {
+        answer.savedOverTime = savedOverTime(sums, months, savedInAll(goals));
+      }
     }
     return answer;
   }

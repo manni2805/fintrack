@@ -226,6 +226,7 @@ export {
   OVERVIEW_DEPOSIT_MONTHS,
   OVERVIEW_GOALS_DUE,
   OVERVIEW_RECENT_BOOKINGS,
+  OVERVIEW_SAVED_MONTHS,
 } from './overview.js';
 export type {
   OverviewBalance,
@@ -234,6 +235,7 @@ export type {
   OverviewPaidIn,
   OverviewResponse,
   OverviewSaved,
+  OverviewSavedMonth,
 } from './overview.js';
 export { DEFAULT_PAGE_VIEWS, HOME_SECTIONS, pageViews } from './page-views.js';
 export type { HomeSection, PageKey, PageViews, PageViewsUpdate } from './page-views.js';

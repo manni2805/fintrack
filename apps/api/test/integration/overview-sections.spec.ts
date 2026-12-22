@@ -17,6 +17,7 @@ const PARTS = {
   goalsDue: ['goalsDue'],
   recentBookings: ['recentBookings'],
   depositsPerMonth: ['depositsPerMonth'],
+  savedOverTime: ['savedOverTime'],
 } satisfies Partial<Record<HomeSection, (keyof OverviewResponse)[]>>;
 
 /** The overview follows what the user chose in “View” (B23). */

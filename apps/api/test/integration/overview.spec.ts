@@ -73,6 +73,7 @@ describe('GET /api/households/:hid/overview', () => {
         goalsDue: [],
         recentBookings: [],
         depositsPerMonth: null,
+        savedOverTime: null,
       });
     }
   });
@@ -150,6 +151,7 @@ describe('GET /api/households/:hid/overview', () => {
             goalsDue: sees('goals') ? [dueGoal] : null,
             recentBookings: sees('goals') ? [recentBooking] : null,
             depositsPerMonth: null,
+            savedOverTime: null,
           });
         }
       },

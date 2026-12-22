@@ -9989,6 +9989,24 @@
           "withdrawalCents"
         ]
       },
+      "OverviewSavedMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$",
+            "example": "2026-12"
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "Saved in all savings goals at the end of the month by booking date; in the current month now, the same as `saved.totalCents`. Below 0 only if withdrawals are dated before their deposits."
+          }
+        },
+        "required": [
+          "month",
+          "totalCents"
+        ]
+      },
       "OverviewResponseDto": {
         "type": "object",
         "properties": {
@@ -10065,6 +10083,16 @@
             "items": {
               "$ref": "#/components/schemas/OverviewDepositMonthDto"
             }
+          },
+          "savedOverTime": {
+            "nullable": true,
+            "minItems": 12,
+            "maxItems": 12,
+            "description": "The month of today in Europe/Berlin and the eleven before, the oldest first. `null` for a member who cannot see the savings goals.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewSavedMonthDto"
+            }
           }
         },
         "required": [
@@ -10074,7 +10102,8 @@
           "paidIn",
           "goalsDue",
           "recentBookings",
-          "depositsPerMonth"
+          "depositsPerMonth",
+          "savedOverTime"
         ]
       },
       "PersonDto": {

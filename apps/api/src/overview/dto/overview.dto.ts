@@ -5,12 +5,14 @@ import {
   OVERVIEW_DEPOSIT_MONTHS,
   OVERVIEW_GOALS_DUE,
   OVERVIEW_RECENT_BOOKINGS,
+  OVERVIEW_SAVED_MONTHS,
   type OverviewBalance,
   type OverviewBooking,
   type OverviewDepositMonth,
   type OverviewPaidIn,
   type OverviewResponse,
   type OverviewSaved,
+  type OverviewSavedMonth,
   HOME_SECTIONS,
   type HomeSection,
 } from '@fintrack/shared';
@@ -81,6 +83,18 @@ export class OverviewDepositMonthDto implements OverviewDepositMonth {
   withdrawalCents!: number;
 }
 
+export class OverviewSavedMonthDto implements OverviewSavedMonth {
+  @ApiProperty(MONTH)
+  month!: string;
+
+  @ApiProperty({
+    type: 'integer',
+    description:
+      'Saved in all savings goals at the end of the month by booking date; in the current month now, the same as `saved.totalCents`. Below 0 only if withdrawals are dated before their deposits.',
+  })
+  totalCents!: number;
+}
+
 export class OverviewResponseDto implements OverviewResponse {
   @ApiProperty({
     enum: HOME_SECTIONS,
@@ -139,4 +153,14 @@ export class OverviewResponseDto implements OverviewResponse {
       'The month of today in Europe/Berlin and the five before, the oldest first. `null` for a member who cannot see the savings goals.',
   })
   depositsPerMonth!: OverviewDepositMonthDto[] | null;
+
+  @ApiProperty({
+    type: [OverviewSavedMonthDto],
+    nullable: true,
+    minItems: OVERVIEW_SAVED_MONTHS,
+    maxItems: OVERVIEW_SAVED_MONTHS,
+    description:
+      'The month of today in Europe/Berlin and the eleven before, the oldest first. `null` for a member who cannot see the savings goals.',
+  })
+  savedOverTime!: OverviewSavedMonthDto[] | null;
 }

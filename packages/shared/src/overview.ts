@@ -8,6 +8,8 @@ export const OVERVIEW_RECENT_BOOKINGS = 5;
 
 /** “Deposits per month” shows this many months, the current one included. */
 export const OVERVIEW_DEPOSIT_MONTHS = 6;
+/** “Saved over time” shows this many months, the current one included. */
+export const OVERVIEW_SAVED_MONTHS = 12;
 
 /** The total balance of the accounts of a household. */
 export interface OverviewBalance {
@@ -45,6 +47,17 @@ export interface OverviewDepositMonth {
   withdrawalCents: number;
 }
 
+/** What was saved in all savings goals at the end of a month. */
+export interface OverviewSavedMonth {
+  /** `YYYY-MM`. */
+  month: string;
+  /**
+   * At the end of the month, in the current month as it is now: then the same as
+   * `OverviewSaved.totalCents`. Below 0 only if withdrawals are dated before their deposits.
+   */
+  totalCents: number;
+}
+
 /**
  * Answer of `GET /api/households/:hid/overview` (S01): everything the start page shows. A part is
  * `null`, never 0, when the household does not share it with the member or when the member switched
@@ -68,4 +81,6 @@ export interface OverviewResponse {
   recentBookings: OverviewBooking[] | null;
   /** The current month and the five before, the oldest first; months without bookings are 0. */
   depositsPerMonth: OverviewDepositMonth[] | null;
+  /** The current month and the eleven before, the oldest first. */
+  savedOverTime: OverviewSavedMonth[] | null;
 }
