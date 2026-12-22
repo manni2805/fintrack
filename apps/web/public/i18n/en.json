@@ -259,7 +259,7 @@
       "makeMember": "Make member",
       "remove": "Remove member",
       "removeTitle": "Remove {name}?",
-      "removeText": "{name} will no longer see this household. To come back, they need a new invitation. Their accounts stay in the household without an owner.",
+      "removeText": "{name} will no longer see this household. To come back, they need a new invitation. Their accounts stay in the household without an owner. A tax exemption they share here is no longer shown.",
       "removed": "{name} removed",
       "stepDownTitle": "Step down as manager?",
       "stepDownText": "You will no longer manage this household. Another manager can make you a manager again.",
@@ -749,7 +749,7 @@
       "about": "Tax exemption of {name}",
       "switchedOn": "Tax exemption switched on in the household",
       "switchedOff": "Tax exemption switched off in the household",
-      "hint": "Members see the orders and the usage; they cannot change anything. A household shows it only while its “Tax exemption” switch is on.",
+      "hint": "Members see the orders and the usage with your notes; they cannot change anything. A household shows it only while its “Tax exemption” switch is on.",
       "none": "You are not a member of a shared household yet.",
       "gone": "This tax exemption no longer exists."
     }

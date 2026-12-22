@@ -86,6 +86,7 @@ describe('B33 show in households', () => {
       'Tax exemption switched off in the household',
     ]);
     expect(textOf(sheet)).toContain('they cannot change anything');
+    expect(textOf(sheet)).toContain('the usage with your notes');
   });
 
   it('has none without a shared household', async () => {

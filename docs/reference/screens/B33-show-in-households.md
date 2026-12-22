@@ -14,7 +14,7 @@ Choose the shared households in which the selected holder’s tax exemption can 
 
 - Text “Tax exemption of {holder}” (a person, or “{person} & {person}”).
 - One `pn-list-row` per shared household the user is a member of, with a `pn-switch` (labelled by the household name) and the subtitle “Tax exemption switched on in the household” or “Tax exemption switched off in the household”.
-- Hint “Members see the orders and the usage; they cannot change anything. A household shows it only while its “Tax exemption” switch is on.”
+- Hint “Members see the orders and the usage with your notes; they cannot change anything. A household shows it only while its “Tax exemption” switch is on.”
 - Without a shared household: “You are not a member of a shared household yet.” and no switches.
 
 ## Action

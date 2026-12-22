@@ -259,7 +259,7 @@
       "makeMember": "Zum Mitglied machen",
       "remove": "Mitglied entfernen",
       "removeTitle": "{name} entfernen?",
-      "removeText": "{name} sieht diesen Haushalt dann nicht mehr. Für eine Rückkehr ist eine neue Einladung nötig. Die Konten der Person bleiben ohne Besitzer im Haushalt.",
+      "removeText": "{name} sieht diesen Haushalt dann nicht mehr. Für eine Rückkehr ist eine neue Einladung nötig. Die Konten der Person bleiben ohne Besitzer im Haushalt. Eine Freistellung, die sie hier teilt, ist dann nicht mehr zu sehen.",
       "removed": "{name} entfernt",
       "stepDownTitle": "Als Verwalter zurücktreten?",
       "stepDownText": "Du verwaltest diesen Haushalt dann nicht mehr. Eine andere Person mit Verwalterrolle kann dich wieder zum Verwalter machen.",
@@ -749,7 +749,7 @@
       "about": "Freistellung von {name}",
       "switchedOn": "Freistellung im Haushalt eingeschaltet",
       "switchedOff": "Freistellung im Haushalt ausgeschaltet",
-      "hint": "Mitglieder sehen die Aufträge und die Nutzung, ändern können sie nichts. Ein Haushalt zeigt sie nur, solange dort der Schalter „Freistellung“ an ist.",
+      "hint": "Mitglieder sehen die Aufträge und die Nutzung mit deinen Notizen, ändern können sie nichts. Ein Haushalt zeigt sie nur, solange dort der Schalter „Freistellung“ an ist.",
       "none": "Du bist noch in keinem gemeinsamen Haushalt Mitglied.",
       "gone": "Diese Freistellung gibt es nicht mehr."
     }
