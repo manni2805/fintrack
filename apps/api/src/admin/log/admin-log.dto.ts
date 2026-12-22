@@ -1,20 +1,42 @@
 import {
+  ADMIN_LOG_GROUPS,
   type AdminLogAction,
   type AdminLogChanges,
   type AdminLogEntry,
+  type AdminLogGroup,
   type AdminLogPage,
   type AdminLogPerson,
   REGISTRATION_MODES,
   type RegistrationMode,
 } from '@fintrack/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsIn, IsUUID } from 'class-validator';
 import { IfPresent } from '../../http/dto-fields.js';
 import { IsLogCursor } from './log-cursor.js';
 import { LOGGED_ACTIONS } from './logged-actions.js';
 
+/** The filters combine with AND. */
 export class AdminLogQueryDto {
   @ApiPropertyOptional({
-    description: '`nextCursor` of the page before. Without it the newest entries.',
+    enum: ADMIN_LOG_GROUPS,
+    description: 'Only the events of this group. Without it all of them.',
+  })
+  @IfPresent()
+  @IsIn(ADMIN_LOG_GROUPS)
+  group?: AdminLogGroup;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Only events that this user did or that are about them. An unknown id has an empty list.',
+  })
+  @IfPresent()
+  @IsUUID()
+  userId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      '`nextCursor` of the page before, with the same filters. Without it the newest entries.',
   })
   @IfPresent()
   @IsLogCursor()

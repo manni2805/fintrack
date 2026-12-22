@@ -116,6 +116,7 @@ An account without a password gets no link (`409 USER_HAS_NO_PASSWORD`): the lin
 - One list in the API (`logged-actions.ts`) has the actions that are shown. Everything else stays hidden, above all what tells who shares a household or uses which area. A test fails for a new action that nobody decided about.
 - An action that is recorded in more cases than its label says has a condition: a wrong code but not a wrong password, a reset link of the administrator or the command line but not one that somebody asked for by mail, a sign-out by the administrator but not a session that people end themselves.
 - An entry has the time, the action, the account it is about, who did it, the client address, and for the sign-up settings what changed. No device, no user agent, no reason of a failed sign-in, and nothing else of `meta`. A deleted account appears without a name.
+- The log can be filtered by the group of the action and by person, who did it or whom it is about. The filters only narrow the list: a person brings no hidden event with them.
 - Pages go on from the last entry (cursor), because new entries would move numbered pages. The cursor holds the time and the id of that entry, nothing else, and is not signed: with a made-up one the administrator only starts at another place of the same log.
 - Failed proofs of the administrator (`admin.proof.failed`) and exceeded limits are recorded but not shown, because the design has no label for them.
 

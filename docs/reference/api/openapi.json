@@ -8338,10 +8338,35 @@
         "operationId": "list",
         "parameters": [
           {
+            "name": "group",
+            "required": false,
+            "in": "query",
+            "description": "Only the events of this group. Without it all of them.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "signIn",
+                "failed",
+                "signUp",
+                "administration"
+              ]
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "description": "Only events that this user did or that are about them. An unknown id has an empty list.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "`nextCursor` of the page before. Without it the newest entries.",
+            "description": "`nextCursor` of the page before, with the same filters. Without it the newest entries.",
             "schema": {
               "type": "string"
             }

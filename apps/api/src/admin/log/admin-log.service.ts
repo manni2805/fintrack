@@ -87,13 +87,25 @@ export class AdminLogService {
    * One page, newest first. The cursor is a place in that order, not an entry, so it also works when
    * its entry is gone. What is past the retention is not shown, even before it is deleted.
    */
-  async list({ cursor }: AdminLogQueryDto): Promise<AdminLogPageDto> {
-    const conditions = ['e.occurred_at >= $1', loggedCondition()];
-    const values: unknown[] = [auditRetentionStart(this.clock.now())];
+  async list({ group, userId, cursor }: AdminLogQueryDto): Promise<AdminLogPageDto> {
+    const values: unknown[] = [];
+    /** Adds a parameter of the query and returns its placeholder. */
+    const parameter = (value: unknown) => `$${values.push(value)}`;
+    const conditions = [
+      `e.occurred_at >= ${parameter(auditRetentionStart(this.clock.now()))}`,
+      loggedCondition(group),
+    ];
     const after = cursor === undefined ? null : decodeLogCursor(cursor);
     if (after !== null) {
-      values.push(after.at, after.id);
-      conditions.push('(e.occurred_at, e.id) < ($2::timestamptz, $3::uuid)');
+      const at = parameter(after.at);
+      const id = parameter(after.id);
+      conditions.push(`(e.occurred_at, e.id) < (${at}::timestamptz, ${id}::uuid)`);
+    }
+    if (userId !== undefined) {
+      const user = `${parameter(userId)}::uuid`;
+      conditions.push(
+        `(e.actor_user_id = ${user} OR (e.target_type = 'app_user' AND e.target_id = ${user}))`,
+      );
     }
     const rows = (await this.dataSource.query(
       `SELECT e.id, e.occurred_at, e.action,
