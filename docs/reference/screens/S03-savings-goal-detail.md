@@ -48,7 +48,8 @@ One savings goal in detail: progress, key data, savings rates and bookings of th
 - Transactions: the last five of the current cycle; each opens [S05](S05-transaction.md). “Show all” ([S04](S04-savings-goal-transactions.md)) is there once the goal has a transaction, also when only an earlier cycle has some. The page is read again when a deleted one comes back (“Undo”).
 - “Back” and deleting the goal lead to S02 with the segment the goal was opened from.
 - “More actions” is missing for a member who may only view. The question before deleting says that transactions, savings rates and previous cycles go with the goal and that this cannot be undone.
-- Not built yet: the bell and the notification “Goal reached”.
+- The notification “Goal reached” ([S18](S18-notifications.md)) goes to the members who can see the goal, but not to the one whose booking reached it: they get B08. A deposit of a savings rate that the API books by itself is told to everybody.
+- This page has no bell.
 
 ## Data
 
