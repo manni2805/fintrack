@@ -10,8 +10,6 @@ import {
 } from '@fintrack/shared';
 import type { BookingFilter } from '../../core/bookings/bookings.service';
 
-/** The last page the API answers. */
-const MAX_PAGE = 1_000_000;
 const FIRST_YEAR = Number(MIN_CALENDAR_DATE.slice(0, 4));
 const LAST_YEAR = Number(MAX_CALENDAR_DATE.slice(0, 4));
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -44,11 +42,6 @@ export function readFilter(params: ParamMap): BookingFilter {
 /** The filter as `readFilter()` reads it in the address. */
 export function addressParams({ rateId, ...filter }: BookingFilter): Params {
   return { ...filter, ...(rateId && { rate: rateId }) };
-}
-
-/** The page in the address, from 1 on. Below 840 px the list shows everything up to that page. */
-export function readPage(params: ParamMap): number {
-  return wholeNumbers([params.get('page') ?? ''], 1, MAX_PAGE)[0] ?? 1;
 }
 
 /** The cycle in the address of S04 (`cycle`), from 1 to the current one of the goal; else `null`. */

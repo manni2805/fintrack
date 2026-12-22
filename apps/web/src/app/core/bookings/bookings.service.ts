@@ -14,13 +14,11 @@ import {
 } from '@fintrack/shared';
 import { type Observable, Subject } from 'rxjs';
 import type { AppLang } from '../../i18n/language.service';
+import { type ListPart, type Paging, firstEntries } from '../api/first-entries';
 import { reachedAlone } from '../goals/goal-events';
 import { GoalsService, RECENT_BOOKINGS } from '../goals/goals.service';
 import { HouseholdsService } from '../households/households.service';
 import { signedCents } from './balance';
-
-/** The most entries the API answers at once. */
-const MAX_PAGE_SIZE = 100;
 
 /** The media types of the export files (api.md → Export). */
 const EXPORT_TYPES: Record<ExportFormat, string> = {
@@ -75,7 +73,7 @@ export class BookingsService {
   list(
     householdId: string,
     filter: BookingFilter,
-    { page, pageSize }: { page: number; pageSize: number },
+    { page, pageSize }: Paging,
   ): Promise<BookingPage> {
     return this.households.send(
       this.http.get<BookingPage>(`/api/households/${householdId}/bookings`, {
@@ -84,25 +82,11 @@ export class BookingsService {
     );
   }
 
-  /**
-   * The first `count` bookings, read in parts only when the API does not answer so many at once. What
-   * was booked between two parts moves the others on, so an entry can come twice; it is kept once.
-   */
-  async first(
-    householdId: string,
-    filter: BookingFilter,
-    count: number,
-  ): Promise<Pick<BookingPage, 'items' | 'total'>> {
-    const pageSize = Math.min(count, MAX_PAGE_SIZE);
-    const found = new Map<string, BookingInfo>();
-    let total = 0;
-    for (let page = 1; (page - 1) * pageSize < count; page++) {
-      const part = await this.list(householdId, filter, { page, pageSize });
-      for (const booking of part.items) found.set(booking.id, booking);
-      total = part.total;
-      if (page * pageSize >= total) break;
-    }
-    return { items: [...found.values()].slice(0, count), total };
+  /** The first `count` bookings; see `firstEntries()`. */
+  first(householdId: string, filter: BookingFilter, count: number): Promise<ListPart<BookingInfo>> {
+    return firstEntries<BookingInfo, BookingPage>(count, (paging) =>
+      this.list(householdId, filter, paging),
+    );
   }
 
   /** How many bookings `filter` finds: the number of the list, read with one entry (B11). */

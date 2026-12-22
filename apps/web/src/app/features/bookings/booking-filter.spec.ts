@@ -1,14 +1,7 @@
 import { convertToParamMap } from '@angular/router';
 import { GOAL_ID, SAVINGS_ID, accountInfo, goalInfo } from '../../../testing/accounts';
 import { rateInfo } from '../../../testing/goals';
-import {
-  addressParams,
-  filterParams,
-  fitFilter,
-  ratesOf,
-  readFilter,
-  readPage,
-} from './booking-filter';
+import { addressParams, filterParams, fitFilter, ratesOf, readFilter } from './booking-filter';
 
 const read = (params: Record<string, string | string[]>) => readFilter(convertToParamMap(params));
 const OTHER = '0193c000-0000-7000-8000-0000000000ff';
@@ -60,14 +53,6 @@ describe('the filters of S08 in the address', () => {
       (_, i) => `0193c000-0000-7000-8000-${`${i}`.padStart(12, '0')}`,
     );
     expect(read({ goalId: ids }).goalId).toEqual(ids.slice(0, 100));
-  });
-
-  it('reads the page, 1 unless it is a whole number from 1 on', () => {
-    const page = (value?: string) => readPage(convertToParamMap(value ? { page: value } : {}));
-    expect(page('7')).toBe(7);
-    for (const broken of [undefined, '0', '-2', '1.5', 'x', '99999999999', '1000001']) {
-      expect(page(broken)).toBe(1);
-    }
   });
 
   it('leaves out the empty filters', () => {
