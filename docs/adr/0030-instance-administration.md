@@ -44,7 +44,7 @@ Chosen: exactly one administrator as a reference in `instance_settings` (option 
 **Follows**
 
 - The transfer in the app always needs the current password **and** a code. The target must be active and have a second factor. One transaction moves the role, so there is never a moment with two administrators or none. The previous administrator gets a new session; the new one needs none.
-- `make-admin` activates a deactivated account, and both people are notified.
+- After `make-admin` both people are notified.
 
 ### The proof
 
@@ -71,11 +71,21 @@ Deactivating, activating, signing somebody out, invitations and the settings of 
 
 ### Deactivation
 
-**Follows**
+**Built**
 
-- `app_user.deactivated_at` is checked at the sign-in and on every session lookup. Deactivating ends all sessions and pending sign-ins and blocks reset links, by mail and by link. Data and memberships stay.
-- The sign-in says that the account is deactivated only after the right password. Otherwise it would tell strangers which accounts exist.
-- If the only active manager of a shared household is deactivated, the longest-standing active member becomes a manager as well. The deactivated one keeps the role. Consequence: that member now sees areas that were hidden from members.
+- `app_user.deactivated_at` is checked at the sign-in, under the lock of the user, and in the query of every session lookup. Deactivating ends all sessions and pending sign-ins and blocks reset links, by mail and by link. Data and memberships stay, and savings rates keep booking. Activating brings no session and no link back.
+- The sign-in says that the account is deactivated only after the right password. Otherwise it would tell strangers which accounts exist. The attempt stays counted.
+- `make-admin` activates the account it chooses, because nobody else could.
+- If the only active manager of a shared household is deactivated, the longest-standing active member becomes a manager as well. The deactivated one keeps the role. Consequence: that member now sees areas that were hidden from members. Details: [ADR 0011](0011-household-permissions-and-isolation.md#implementation-deactivated-accounts-2026-12-22).
+- Nobody else learns that somebody is deactivated, not even the members of a shared household.
+
+### Changes by the administrator
+
+**Built** for every change of another account:
+
+- The own account answers `403` before anything is counted. The profile has these actions for oneself.
+- The guard ran before a password that takes a while. So every change reads the role again in its transaction, under a lock of `instance_settings`, and answers `403` if it has moved.
+- The rows of the administrator and of the person are locked by id, before anything is checked again.
 
 ### The limit of the role
 

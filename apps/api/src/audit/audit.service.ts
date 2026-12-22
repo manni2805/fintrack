@@ -44,6 +44,8 @@ export type AuditAction =
   | 'exemption.unshared'
   | 'bookings.exported'
   | 'admin.role.transferred'
+  | 'admin.user.deactivated'
+  | 'admin.user.activated'
   | 'rateLimit.exceeded';
 
 /** What an audit event is about (`audit_event.target_type`). */

@@ -432,6 +432,12 @@ For the administrator only ([ADR 0030](../adr/0030-instance-administration.md)):
 | GET    | `/api/admin/users`         | every account as `[{ id, name, email, createdAt, lastSignInAt, mfaEnabled, isInstanceAdmin, deactivated }]`: the active ones first, then by creation. No paging and no search parameter, so that no name gets into an access log; the app searches and sorts | S31    |
 | GET    | `/api/admin/users/:userId` | those fields and `signInMethod` (`password`, or `null` without a password), `sessionCount` (signed in, not expired) and `householdCount` (with the private one)                                                                                              | S32    |
 
+| POST | `/api/admin/users/:userId/deactivate` | keep the account from being used; `204`, also if it is deactivated already. Ends every session, pending sign-in and unused reset link; data, memberships and savings rates stay. Where nobody active looks after a shared household any more, the longest-standing active member becomes an admin as well | S32 |
+| POST | `/api/admin/users/:userId/activate` | let the account sign in again; `204`, also if it is active. Nothing that was ended comes back | S32 |
+| POST | `/api/admin/users/:userId/sign-out` | end every session and pending sign-in of the person; `204`, also if there is none | S32 |
+
+Changes: the own account answers `403 FORBIDDEN` before anything is counted, and so does every change if the role moved while the request waited.
+
 No answer has amounts, accounts, savings goals or names of households; `admin-privacy.spec.ts` has the list of the allowed fields.
 
 ### Notifications, banks, operations

@@ -28,16 +28,26 @@ export async function lockUser(userId: string, manager: EntityManager): Promise<
 /**
  * Locks the rows of several users like `lockUser`, by id: whoever needs more than one takes them in
  * this order, so two transactions never wait for each other. A user who is gone is missing.
+ *
+ * `exclusive` is one of them whose row nobody may even refer to until the end, for an account that
+ * is being deleted or must not join a household meanwhile.
  */
 export async function lockUsers(
   userIds: readonly string[],
   manager: EntityManager,
+  { exclusive }: { exclusive?: string } = {},
 ): Promise<Map<string, LockedUser>> {
-  const users = (await manager.query(
-    `SELECT ${LOCKED_USER} FROM app_user WHERE id = ANY($1::uuid[]) ORDER BY id FOR NO KEY UPDATE`,
-    [userIds],
-  )) as LockedUser[];
-  return new Map(users.map((user) => [user.id, user]));
+  const users = new Map<string, LockedUser>();
+  // Lower-case ids sort as text like uuid does in the database.
+  for (const id of [...new Set(userIds)].sort()) {
+    const [user] = (await manager.query(
+      `SELECT ${LOCKED_USER} FROM app_user WHERE id = $1
+          FOR ${id === exclusive ? 'UPDATE' : 'NO KEY UPDATE'}`,
+      [id],
+    )) as LockedUser[];
+    if (user !== undefined) users.set(id, user);
+  }
+  return users;
 }
 
 /**
