@@ -43,6 +43,9 @@ pnpm install --frozen-lockfile
 | `pnpm lint` / `pnpm format`      | ESLint and Prettier check / Prettier write                            |
 | `pnpm test`                      | unit tests of all packages and of `tools/`                            |
 | `pnpm test:integration`          | API integration tests against PostgreSQL and Mailpit (Testcontainers) |
+| `pnpm test:db:start`             | start one PostgreSQL server that all integration test runs share      |
+| `pnpm test:db:status`            | show where it listens and how many test databases it has              |
+| `pnpm test:db:stop`              | remove it with everything in it                                       |
 | `pnpm test:e2e`                  | Playwright end-to-end tests against the production images (Docker)    |
 | `pnpm build`                     | build all packages                                                    |
 | `pnpm check:pinning`             | fail on version ranges or unpinned actions, images and tools          |
@@ -111,6 +114,14 @@ Register every new migration in `apps/api/src/database/migrations/index.ts` and 
 - **Integration tests** (`pnpm test:integration`, `apps/api/test/integration/`): the API against a real PostgreSQL started by Testcontainers, with the image digest read from `compose.dev.yaml`; one container per run, one database per test file. Docker must be running. There are no database mocks. A Mailpit container (digest from `compose.dev.yaml` too) runs next to it: mail tests point the API at it with `mailpitSmtp()` and read the mails through the Mailpit API (`test/integration/mailpit.ts`); every test uses its own `example.test` addresses.
 - **End-to-end tests** (`pnpm test:e2e`, `e2e/`): Playwright against the production images, see [below](#end-to-end-tests).
 - New behaviour is written test-first; the failing run is shown in the report, not committed.
+
+### Shared PostgreSQL server for the integration tests
+
+Every run of `pnpm test:integration` starts its own PostgreSQL container. If you test several worktrees at the same time, start one server for all of them with `pnpm test:db:start`. Every run in every worktree then finds it by the name of its container (`fintrack-test-postgres`) and says that it uses it; there is nothing to configure. The databases and roles of a run carry the id of the run, and the run removes only its own at the end. Mailpit still runs once per run.
+
+- The server runs the image of `compose.dev.yaml`. A worktree that pins another image starts its own container and says so.
+- It listens on `127.0.0.1` on a port that Docker chooses, so it never collides with the development stack. It is never the development database.
+- A run that was killed leaves its databases behind. `pnpm test:db:status` shows how many there are, and `pnpm test:db:stop` removes them with the server. Stop it only while no run uses it.
 
 ### End-to-end tests
 

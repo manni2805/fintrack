@@ -16,5 +16,8 @@ export default defineConfig({
     // Pulling and starting the container takes a while on the first run.
     hookTimeout: 180_000,
     testTimeout: 60_000,
+    // The teardown removes the databases of the run from a shared server; the default of 10 seconds
+    // would end the process in the middle of it.
+    teardownTimeout: 180_000,
   },
 });
