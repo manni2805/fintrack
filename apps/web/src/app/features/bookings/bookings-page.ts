@@ -255,7 +255,8 @@ export class BookingsPage {
     const list = this.list();
     if (!filter || !householdId || !list?.known() || list.nothing()) return null;
     const accountNames = new Map(this.accountChoices()?.map(({ id, name }) => [id, name]));
-    return { householdId, filter, accountNames, goalNames: this.goalNames() };
+    const rateNames = new Map(this.rateOptions().map(({ value, label }) => [value, label]));
+    return { householdId, filter, accountNames, goalNames: this.goalNames(), rateNames };
   });
   protected readonly offlineHint = `ft-transactions-offline-${++nextId}`;
   protected readonly filtersOpen = signal(this.link.filtersOpen());
