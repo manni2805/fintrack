@@ -1,0 +1,19 @@
+{
+  "name": "@fintrack/e2e",
+  "version": "0.0.0",
+  "description": "FinTrack end-to-end tests (Playwright) against the production images",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node ../tools/e2e.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@types/node": "26.6.11",
+    "intl-messageformat": "12.2.1",
+    "typescript": "6.0.3"
+  }
+}
