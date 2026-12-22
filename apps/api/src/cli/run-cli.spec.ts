@@ -28,6 +28,24 @@ describe('parseCommand', () => {
     });
   });
 
+  it('refuses an invitation for an address that the sign-up would refuse', () => {
+    for (const email of [
+      'vic\u2003tim@example.org',
+      'erika@exam\u200Bple.org',
+      '"a b"@example.org',
+    ]) {
+      expect(() => parseCommand(['invite', '--email', email])).toThrow(
+        new CliUsageError('Not a valid e-mail address.'),
+      );
+    }
+  });
+
+  it('still reaches an account that was stored with such an address', () => {
+    const email = '"a b"@example.org';
+    expect(parseCommand(['reset-link', email])).toEqual({ name: 'reset-link', email });
+    expect(parseCommand(['mfa-reset', email])).toEqual({ name: 'mfa-reset', email });
+  });
+
   it('reads help', () => {
     expect(parseCommand(['help'])).toEqual({ name: 'help' });
     expect(parseCommand(['--help'])).toEqual({ name: 'help' });

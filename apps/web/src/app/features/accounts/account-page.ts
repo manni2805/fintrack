@@ -36,6 +36,7 @@ import { HouseholdRecordPage } from '../../core/households/household-record';
 import { Connectivity } from '../../core/network/connectivity';
 import { LanguageService } from '../../i18n/language.service';
 import { BookingLink } from '../bookings/booking-link';
+import { NotificationBell } from '../notifications/notification-bell';
 import { AccountActions, type AccountInUse } from './account-actions';
 import type { AccountsPageState } from './accounts-page';
 import { ACCOUNT_ICONS, accountBank } from './account-view';
@@ -55,6 +56,7 @@ interface AccountGoals {
   imports: [
     BookingRows,
     LoadProblem,
+    NotificationBell,
     OfflineBanner,
     PageHeader,
     PnAvatar,
@@ -77,11 +79,13 @@ interface AccountGoals {
   template: `
     <ng-container *transloco="let t">
       <ft-page-header [title]="account()?.name ?? t('nav.accounts')" (navigate)="goToList()">
-        @if (menuItems().length > 0) {
-          <pn-icon-group pnTrailing [label]="t('common.moreActions')">
+        <pn-icon-group pnTrailing [label]="t('filter.account')">
+          <ft-notification-bell />
+          @if (menuItems().length > 0) {
             <pn-tooltip side="start" [label]="t('common.moreActions')">
               <button
                 pnIconButton
+                variant="plain"
                 icon="more"
                 [label]="t('common.moreActions')"
                 [pnMenuTrigger]="menu"
@@ -89,8 +93,8 @@ interface AccountGoals {
               <!-- Only with its trigger: without one Pane shows a menu in place. -->
               <pn-menu #menu [label]="account()?.name ?? t('nav.accounts')" [items]="menuItems()" />
             </pn-tooltip>
-          </pn-icon-group>
-        }
+          }
+        </pn-icon-group>
       </ft-page-header>
       <pn-dialog
         [title]="t('account.delete.blockedTitle', { name: account()?.name ?? '' })"

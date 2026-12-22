@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import type { PreferencesResponse, PreferencesUpdateRequest } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { type PnAccent, PnAppearanceSettings } from '@manni2805/pane/appearance-settings';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { type PnPalette } from '@manni2805/pane/palette-switch';
@@ -20,6 +21,7 @@ import { type ThemeChoice, ThemeService } from '../../core/theme/theme.service';
 import { type AppLang, LanguageService } from '../../i18n/language.service';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { InstallOffer } from '../install/install-offer';
+import { NotificationBell } from '../notifications/notification-bell';
 
 const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
   { value: 'de', label: 'Deutsch', lang: 'de' },
@@ -41,8 +43,10 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
 @Component({
   selector: 'ft-settings-page',
   imports: [
+    NotificationBell,
     PageHeader,
     PnAppearanceSettings,
+    PnIconGroup,
     PnList,
     PnListRow,
     PnSectionHeader,
@@ -52,7 +56,11 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header inSidebar [title]="t('nav.settings')" (navigate)="back()" />
+      <ft-page-header inSidebar [title]="t('nav.settings')" (navigate)="back()">
+        <pn-icon-group pnTrailing [label]="t('nav.settings')">
+          <ft-notification-bell />
+        </pn-icon-group>
+      </ft-page-header>
       <div class="ft-page">
         <section>
           <pn-section-header [title]="t('settings.appearance.title')" />

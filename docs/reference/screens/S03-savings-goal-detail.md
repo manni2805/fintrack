@@ -49,7 +49,7 @@ One savings goal in detail: progress, key data, savings rates and bookings of th
 - “Back” and deleting the goal lead to S02 with the segment the goal was opened from.
 - “More actions” is missing for a member who may only view. The question before deleting says that transactions, savings rates and previous cycles go with the goal and that this cannot be undone.
 - The notification “Goal reached” ([S18](S18-notifications.md)) goes to the members who can see the goal, but not to the one whose booking reached it: they get B08. A deposit of a savings rate that the API books by itself is told to everybody.
-- This page has no bell.
+- The header has the bell first and “More actions” after it; a member who may only view has the bell alone. Back on [S18](S18-notifications.md) leads here again, and from here to S02 with its active goals: the segment is not kept on the way over S18.
 
 ## Data
 

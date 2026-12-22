@@ -13,7 +13,7 @@ import {
   TestClock,
   auditEvents,
   captureLogs,
-  CONTROL_CHARACTER_EMAILS,
+  BLANK_OR_INVISIBLE_EMAILS,
   createTestApp,
   createTestDatabase,
   fetchCsrf,
@@ -245,7 +245,7 @@ describe('household invitations by e-mail (B20, B21, ADR 0001, ADR 0010)', () =>
     expect(await mailsTo(address)).toHaveLength(0);
   });
 
-  it.each(['lena', 'lena\u0000@example.org', ...CONTROL_CHARACTER_EMAILS])(
+  it.each(['lena', 'lena\u0000@example.org', ...BLANK_OR_INVISIBLE_EMAILS])(
     'refuses the address %j and creates no invitation',
     async (email) => {
       const response = await create(shared, admin, { canEdit: false, email });

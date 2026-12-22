@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { SessionService } from '../../core/auth/session.service';
 import { HouseholdsService } from '../../core/households/households.service';
+import { NotificationBell } from '../notifications/notification-bell';
 
 /**
  * S14 · More (phone only; the sidebar has its entries from 840 px): the profile row, "Manage" with the active
@@ -13,11 +15,15 @@ import { HouseholdsService } from '../../core/households/households.service';
  */
 @Component({
   selector: 'ft-more-page',
-  imports: [PageHeader, PnList, PnListRow, TranslocoDirective],
+  imports: [NotificationBell, PageHeader, PnIconGroup, PnList, PnListRow, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header large [title]="t('nav.more')" />
+      <ft-page-header large [title]="t('nav.more')">
+        <pn-icon-group pnTrailing [label]="t('nav.more')">
+          <ft-notification-bell />
+        </pn-icon-group>
+      </ft-page-header>
       <div class="ft-page">
         @if (session.user(); as user) {
           <pn-list>
