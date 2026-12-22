@@ -2,10 +2,10 @@
 
 Source: screen catalogue → S17 and prototype “FinTrack – Referenz v1” (both private, not part of the repository) · groundwork of 30 Nov 2026, imported and corrected on 2026-12-08.
 
-|            |                   |
-| ---------- | ----------------- |
-| Route      | `/settings/banks` |
-| Navigation | Sub-page of S16.  |
+|            |                                                 |
+| ---------- | ----------------------------------------------- |
+| Route      | `/settings/banks`                               |
+| Navigation | Sub-page of S16; `pn-icon-group` with the bell. |
 
 ## Purpose
 
@@ -43,7 +43,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-list` / `pn-list-row`, `pn-avatar shape="square"` for the bank logo (own logo or initials; decorative in `[pnIcon]` with `[initials]`, see [foundations](_foundations.md)).
+Pane 0.3.0: `pn-nav-bar mode="inline"`, `pn-icon-group`, `pn-list` / `pn-list-row`, `pn-avatar shape="square"` for the bank logo (own logo or initials; decorative in `[pnIcon]` with `[initials]`, see [foundations](_foundations.md)).
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

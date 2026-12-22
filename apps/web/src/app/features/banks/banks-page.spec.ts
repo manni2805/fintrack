@@ -65,6 +65,21 @@ describe('S17 banks and logos', () => {
     expect(router.url).toBe('/settings');
   });
 
+  it('has the bell in its header, whose page leads Back here', async () => {
+    const { root, refresh } = await open();
+    const group = root.querySelector('ft-page-header pn-icon-group');
+    expect(group?.firstElementChild?.matches('ft-notification-bell')).toBe(true);
+    group?.querySelector('button')?.click();
+    await refresh();
+    const router = TestBed.inject(Router);
+    expect(router.url).toBe('/notifications');
+    root.querySelector<HTMLButtonElement>('button[aria-label="Back"]')?.click();
+    await refresh();
+    expect(router.url).toBe('/settings/banks');
+    http().expectOne(banksUrl()).flush(bankList());
+    await refresh();
+  });
+
   it('lists the whole catalogue with the logo or the initials, and says which it is', async () => {
     const { root } = await open();
     expect(rows(root).map((row) => textOf(row.querySelector('.pn-row-title')))).toEqual(

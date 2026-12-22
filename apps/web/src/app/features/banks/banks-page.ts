@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import type { BankInfo } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnAvatar } from '@manni2805/pane/avatar';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PnSheet } from '@manni2805/pane/sheet';
@@ -16,6 +17,7 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { BanksService } from '../../core/banks/banks.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { NotificationBell } from '../notifications/notification-bell';
 import { BankSheet, type BankSheetData } from './bank-sheet';
 
 /**
@@ -29,7 +31,9 @@ import { BankSheet, type BankSheetData } from './bank-sheet';
     LoadProblem,
     OfflineBanner,
     PageHeader,
+    NotificationBell,
     PnAvatar,
+    PnIconGroup,
     PnList,
     PnListRow,
     PnSkeleton,
@@ -38,7 +42,11 @@ import { BankSheet, type BankSheetData } from './bank-sheet';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header [title]="t('banks.title')" (navigate)="back()" />
+      <ft-page-header [title]="t('banks.title')" (navigate)="back()">
+        <pn-icon-group pnTrailing [label]="t('banks.title')">
+          <ft-notification-bell />
+        </pn-icon-group>
+      </ft-page-header>
       <div class="ft-page">
         @if (banks.list(); as list) {
           @if (!online()) {
