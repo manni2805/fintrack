@@ -1197,6 +1197,14 @@
     "noAccess": {
       "title": "Kein Zugriff",
       "body": "Nur der Administrator dieser Instanz kann diese Seite sehen."
+    },
+    "version": "Version",
+    "versionOf": "FinTrack {version}",
+    "footer": "Es gibt genau einen Administrator. Du siehst Benutzerkonten und Zugänge, aber keine Finanzdaten anderer Personen.",
+    "secure": {
+      "title": "Sichere dein Benutzerkonto",
+      "body": "Als Administrator solltest du die Zwei-Faktor-Anmeldung einschalten.",
+      "action": "Einrichten"
     }
   },
   "mfa": {

@@ -36,8 +36,8 @@ const OVERVIEW = 'overview';
  * for every member; "Savings goals" and "Accounts" are missing for a member who cannot see them; the
  * badge of the accounts counts those with “Check balance”. "Tax exemption" is there in the private
  * household, and in a shared one while its switch is on, also when nothing is shared into it. "More" is phone only,
- * "Household" and "Settings" desktop only, in the groups "Manage" and "App"; the profile sits at
- * the bottom of the sidebar. From 1200 px the household switcher (B17) follows the app name in
+ * "Household", "Administration" (S30, only for the administrator of the instance) and "Settings"
+ * desktop only, in the groups "Manage" and "App"; the profile sits at the bottom of the sidebar. From 1200 px the household switcher (B17) follows the app name in
  * the sidebar head; the narrow rail shows only the app mark. On the overview it offers to install
  * the app (B28).
  */
@@ -120,7 +120,7 @@ export class Shell {
     return id ? 'goals' : 'accounts';
   });
 
-  /** Overview, the areas of the household, then "Manage" (Household) and "App" (Settings); More is phone only. */
+  /** Overview, the areas of the household, then "Manage" (Household, Administration) and "App" (Settings); More is phone only. */
   protected readonly sections = computed<PnNavSection[]>(() => {
     this.language.lang();
     const t = (key: string) => this.transloco.translate(key);
@@ -142,6 +142,12 @@ export class Shell {
       icon: 'home',
       mobile: false,
     };
+    const admin: PnNavItem = {
+      value: 'admin',
+      label: t('admin.title'),
+      icon: 'sliders',
+      mobile: false,
+    };
     const overview: PnNavItem = { value: OVERVIEW, label: t('nav.overview'), icon: 'grid' };
     const areas = [
       overview,
@@ -151,7 +157,10 @@ export class Shell {
     ];
     return [
       { items: areas },
-      { title: t('more.manage'), items: [household] },
+      {
+        title: t('more.manage'),
+        items: this.session.user()?.isInstanceAdmin ? [household, admin] : [household],
+      },
       {
         title: t('more.app'),
         items: [

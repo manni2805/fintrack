@@ -38,6 +38,7 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | S17     | Banks & logos             | [S17-banks-and-logos.md](S17-banks-and-logos.md)                     |
 | S18     | Notifications             | [S18-notifications.md](S18-notifications.md)                         |
 | S19     | Notification settings     | [S19-notification-settings.md](S19-notification-settings.md)         |
+| S30     | Administration            | [S30-administration.md](S30-administration.md)                       |
 | B01     | Create savings goal       | [B01-create-savings-goal.md](B01-create-savings-goal.md)             |
 | B02     | Edit savings goal         | [B02-edit-savings-goal.md](B02-edit-savings-goal.md)                 |
 | B03     | Deposit (choose goal)     | [B03-deposit-choose-goal.md](B03-deposit-choose-goal.md)             |

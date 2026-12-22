@@ -1197,6 +1197,14 @@
     "noAccess": {
       "title": "No access",
       "body": "Only the administrator of this instance can see this page."
+    },
+    "version": "Version",
+    "versionOf": "FinTrack {version}",
+    "footer": "There is exactly one administrator. You see user accounts and access, but no financial data of other people.",
+    "secure": {
+      "title": "Secure your user account",
+      "body": "As the administrator you should turn on two-factor sign-in.",
+      "action": "Set up"
     }
   },
   "mfa": {
