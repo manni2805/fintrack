@@ -258,6 +258,8 @@ describe('POST /api/admin/transfer', () => {
     it('refuses a wrong password and a wrong code, and records both', async () => {
       const wrongPassword = await transfer({ currentPassword: 'wrong' });
       expectFieldError(wrongPassword, 'currentPassword', CURRENT_PASSWORD_INCORRECT);
+      // Events of the same moment have no order.
+      t.clock.advance(1);
       const wrongCode = await transfer({ code: authenticator.wrongCode() });
       expectFieldError(wrongCode, 'code', MFA_CODE_INVALID);
       expect(await auditEvents(t.app, 'admin.proof.failed')).toEqual([

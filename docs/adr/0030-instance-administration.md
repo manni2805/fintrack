@@ -54,7 +54,7 @@ Chosen: exactly one administrator as a reference in `instance_settings` (option 
 - deleting an account, with the same result as when the person deletes it, but with the administrator as the actor in the log,
 - transferring the role, where the code is always needed.
 
-What can never succeed (the own account, no such account, deactivated, nothing to reset, nobody who can get the role) is answered before the password, so no attempt is counted, and again under the locks. A refused proof is recorded as `admin.proof.failed`, without an actor. The counters are the shared ones: there is no extra limit for the administrator.
+What can never succeed (the own account, no such account, deactivated, nothing to reset, somebody who cannot get the role) is answered before the password, so no attempt is counted, and again under the locks. A refused proof is recorded as `admin.proof.failed`, without an actor. The counters are the shared ones: there is no extra limit for the administrator.
 
 Deactivating, activating, signing somebody out, invitations and the settings of the sign-up need no proof. They can be undone and give nobody access to data.
 

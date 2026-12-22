@@ -73,8 +73,9 @@ describe('the transfer of the role at the same moment as', () => {
     }[];
     return rows.map((row) => row.admin_user_id);
   };
+  /** Who got the role, sorted: events of the same moment have no order. */
   const transfers = async () =>
-    (await auditEvents(t.app, 'admin.role.transferred')).map(({ target_id }) => target_id);
+    (await auditEvents(t.app, 'admin.role.transferred')).map(({ target_id }) => target_id).sort();
   const inOrder = async (lock: RowLock, first: Send, second: Send) =>
     (
       await whileLocked(t.dataSource, lock, [
@@ -124,7 +125,7 @@ describe('the transfer of the role at the same moment as', () => {
     it('after it: the operator has the last word', async () => {
       expect(await inOrder(SETTINGS_LOCK, transferTo(person), makeAdmin)).toEqual([204, 0]);
       expect(await administrator()).toEqual([third.id]);
-      expect(await transfers()).toEqual([person.id, third.id]);
+      expect(await transfers()).toEqual([person.id, third.id].sort());
       // The one it was taken from is the one who had just received it.
       expect(await t.sessionsOf(person.id)).toEqual([]);
     });
