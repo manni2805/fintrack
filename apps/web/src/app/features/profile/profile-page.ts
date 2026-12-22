@@ -13,6 +13,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnDialog } from '@manni2805/pane/dialog';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { PnSheet } from '@manni2805/pane/sheet';
@@ -31,6 +32,7 @@ import { Connectivity } from '../../core/network/connectivity';
 import { readAgain } from '../../core/network/read-again';
 import type { AsksBeforeLeaving } from '../../core/routing/may-leave.guard';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { NotificationBell } from '../notifications/notification-bell';
 import { type DeleteAccountData, DeleteAccountSheet } from './delete-account-sheet';
 import { describeDevice } from './device';
 import { SecuritySection } from './security-section';
@@ -52,10 +54,12 @@ interface SessionRow {
 @Component({
   selector: 'ft-profile-page',
   imports: [
+    NotificationBell,
     OfflineBanner,
     PageHeader,
     PnBanner,
     PnButton,
+    PnIconGroup,
     PnList,
     PnListRow,
     PnSkeleton,
@@ -71,7 +75,11 @@ interface SessionRow {
         [title]="t('nav.profile')"
         [unsaved]="typed()"
         (navigate)="go('/more')"
-      />
+      >
+        <pn-icon-group pnTrailing [label]="t('nav.profile')">
+          <ft-notification-bell />
+        </pn-icon-group>
+      </ft-page-header>
       <div class="ft-page">
         @if (!online()) {
           <ft-offline-banner />

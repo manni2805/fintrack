@@ -42,6 +42,7 @@ import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { readAgain } from '../../core/network/read-again';
+import { NotificationBell } from '../notifications/notification-bell';
 import { HouseholdActions } from './household-actions';
 import { HouseholdFeedback, isGone } from './household-feedback';
 import { HouseholdNameSheet } from './household-name-sheet';
@@ -77,6 +78,7 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
     HouseholdSharingSettings,
     HouseholdSwitchSheet,
     LoadProblem,
+    NotificationBell,
     OfflineBanner,
     PageHeader,
     PnButton,
@@ -97,10 +99,12 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
   template: `
     <ng-container *transloco="let t">
       <ft-page-header inSidebar [title]="t('nav.household')" (navigate)="go('/more')">
-        <pn-icon-group pnTrailing [label]="t('common.moreActions')">
+        <pn-icon-group pnTrailing [label]="t('nav.household')">
+          <ft-notification-bell />
           <pn-tooltip side="start" [label]="t('common.moreActions')">
             <button
               pnIconButton
+              variant="plain"
               icon="more"
               [label]="t('common.moreActions')"
               [pnMenuTrigger]="menu"

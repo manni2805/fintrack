@@ -13,9 +13,11 @@ import { answerBooking, openBooking } from '../../../testing/bookings';
 import { answerGoalParts, openGoal } from '../../../testing/goals';
 import { SHARED_ID, sharedSummary, withHouseholds } from '../../../testing/households';
 import { notificationInfo, notificationList } from '../../../testing/notifications';
-import { http, me, provideTestApp, settle } from '../../../testing/test-app';
+import { http, me, openSignedIn, provideTestApp, settle } from '../../../testing/test-app';
+import { FakeWideQuery } from '../../../testing/wide-layout';
 import { routes } from '../../app.routes';
 import { CLOCK } from '../../core/clock';
+import { WIDE_LAYOUT_QUERY } from '../../core/layout/wide-layout';
 
 /** The bell in the headers of the pages that got it after S01, S02, S06 and S08. */
 describe('Notification bell of the pages', () => {
@@ -107,6 +109,39 @@ describe('Notification bell of the pages', () => {
       await refresh();
       expect(TestBed.inject(Router).url).toBe(url);
       expect(bell(root)).not.toBeUndefined();
+      expect(document.activeElement).toBe(bell(root));
+    });
+  });
+
+  describe.each([
+    { page: 'S13', url: '/household', name: 'Household', others: ['More actions'] },
+    { page: 'S14', url: '/more', name: 'More', others: [] },
+    { page: 'S15', url: '/profile', name: 'Profile', others: [] },
+    { page: 'S16', url: '/settings', name: 'Settings', others: [] },
+  ])('$page', ({ url, name, others }) => {
+    // What the page reads is not part of these tests.
+    afterEach(() => http().match(() => true));
+
+    it.each([
+      ['phone', false],
+      ['computer', true],
+    ])('has the bell first in its header on a %s', async (_, wide) => {
+      TestBed.overrideProvider(WIDE_LAYOUT_QUERY, { useValue: new FakeWideQuery(wide) });
+      const { root } = await openSignedIn(url);
+      expect(icons(root)).toEqual([BELL, ...others]);
+      expect(label(root)).toBe(name);
+      expect(root.querySelectorAll('ft-notification-bell')).toHaveLength(1);
+    });
+
+    it('is where Back on S18 leads, with the focus on the bell', async () => {
+      const { root, refresh } = await openSignedIn(url);
+      bell(root)?.focus();
+      bell(root)?.click();
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/notifications');
+      root.querySelector<HTMLButtonElement>('ft-page-header button[aria-label="Back"]')?.click();
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe(url);
       expect(document.activeElement).toBe(bell(root));
     });
   });
