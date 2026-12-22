@@ -15,7 +15,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import type { BookingType, GoalCycleInfo, GoalInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
@@ -24,6 +23,7 @@ import { PnSegmented } from '@manni2805/pane/segmented';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { type BookingFilter, BookingsService } from '../../core/bookings/bookings.service';
@@ -54,8 +54,8 @@ let nextId = 0;
     ExportButton,
     LoadProblem,
     NotificationBell,
+    OfflineBanner,
     PageHeader,
-    PnBanner,
     PnIconGroup,
     PnList,
     PnListRow,
@@ -81,9 +81,7 @@ let nextId = 0;
       <div class="ft-page">
         @if (goal(); as current) {
           @if (!online()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              <span [id]="offlineHint">{{ t('offline.sheetHint') }}</span>
-            </pn-banner>
+            <ft-offline-banner [hintId]="offlineHint" />
           }
           <div class="ft-stack">
             <p class="ft-goal-name ft-muted ft-long-name">{{ current.name }}</p>

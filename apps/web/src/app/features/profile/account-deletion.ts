@@ -5,12 +5,13 @@ import type { AccountDeletionRequest, HouseholdSummary, MeResponse } from '@fint
 import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
 import { CsrfService } from '../../core/api/csrf.service';
-import { NO_REPLAY, SKIP_RELOGIN } from '../../core/api/skip-relogin';
+import { NO_COPY, NO_REPLAY, SKIP_RELOGIN } from '../../core/api/skip-relogin';
 import { ReloginService } from '../../core/auth/relogin.service';
 import { SessionService, type SignInNote } from '../../core/auth/session.service';
+import { OfflineCache } from '../../core/offline/offline-cache';
 import { StepFailure } from '../mfa/step-errors';
 
-const quietly = () => ({ context: new HttpContext().set(SKIP_RELOGIN, true) });
+const quietly = () => ({ context: new HttpContext().set(SKIP_RELOGIN, true).set(NO_COPY, true) });
 
 /** Whether the API itself has answered, and not a proxy with its error page or nobody at all. */
 const isAnswered = (error: unknown): boolean => error instanceof ApiError && error.code !== null;
@@ -39,6 +40,7 @@ export class AccountDeletion {
   private readonly session = inject(SessionService);
   private readonly relogin = inject(ReloginService);
   private readonly router = inject(Router);
+  private readonly offlineCache = inject(OfflineCache);
   /** The user whose last deletion got no answer. */
   private unanswered: string | null = null;
 
@@ -53,6 +55,9 @@ export class AccountDeletion {
     if (again && !(await this.isStillThere(userId))) return;
     // Fetched before, so that a failure here does not look like a lost answer.
     await this.csrf.get();
+    // Before the answer, which the app may not live to see. If the account stays, the device keeps
+    // answers again from the next start on.
+    void this.offlineCache.clear();
     try {
       const url = '/api/auth/account/deletion';
       const context = new HttpContext().set(NO_REPLAY, true).set(SKIP_RELOGIN, again);
@@ -77,7 +82,10 @@ export class AccountDeletion {
    * a household has, and loading it there would change what the rest of the app shows.
    */
   async householdsWithoutOthers(): Promise<string[]> {
-    const households = await firstValueFrom(this.http.get<HouseholdSummary[]>('/api/households'));
+    const context = new HttpContext().set(NO_COPY, true);
+    const households = await firstValueFrom(
+      this.http.get<HouseholdSummary[]>('/api/households', { context }),
+    );
     return households
       .filter(({ isPrivate, memberCount }) => !isPrivate && memberCount === 1)
       .flatMap(({ name }) => name ?? []);

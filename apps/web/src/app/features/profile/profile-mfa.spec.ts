@@ -10,6 +10,7 @@ import {
   http,
   me,
   openSignedIn,
+  problem,
   provideTestApp,
   settle,
   textOf,
@@ -126,7 +127,7 @@ describe('S15 two-factor sign-in', () => {
     open();
     await refresh();
     const [older, newer] = http().match('/api/me/mfa');
-    newer!.error(new ProgressEvent('error'));
+    newer!.flush(problem(500, ErrorCode.INTERNAL_ERROR), { status: 500, statusText: 'Error' });
     await refresh();
     older!.flush(mfaStatus({ recoveryCodesLeft: 2 }));
     await refresh();
@@ -172,7 +173,7 @@ describe('S15 two-factor sign-in', () => {
     await settle();
     http().expectOne('/api/me/mfa/enrolment/confirm').flush({ recoveryCodes: RECOVERY_CODES });
     await refresh();
-    http().expectOne('/api/me/mfa').error(new ProgressEvent('error'));
+    failWith('/api/me/mfa', 500, ErrorCode.INTERNAL_ERROR);
     http().expectOne('/api/me/sessions').flush([]);
     slow.flush(OFF);
     await refresh();

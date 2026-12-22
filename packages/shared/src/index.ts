@@ -64,8 +64,15 @@ export {
   isBalanceCheckIgnored,
   needsBalanceCheck,
 } from './balance-check.js';
-export { BANKS, bankByKey, isBankKey } from './banks.js';
-export type { Bank, BankKey } from './banks.js';
+export {
+  BANKS,
+  BANK_LOGO_MAX_MEGABYTES,
+  BANK_LOGO_MAX_SIDE,
+  BANK_LOGO_TYPES,
+  bankByKey,
+  isBankKey,
+} from './banks.js';
+export type { Bank, BankInfo, BankKey } from './banks.js';
 export {
   BOOKING_FILTER_MAX_VALUES,
   BOOKING_NOTE_MAX_LENGTH,
@@ -232,6 +239,7 @@ export type {
   OverviewBalance,
   OverviewBooking,
   OverviewDepositMonth,
+  OverviewFacts,
   OverviewGoalRates,
   OverviewPaidIn,
   OverviewRates,

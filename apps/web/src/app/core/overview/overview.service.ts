@@ -1,9 +1,17 @@
 import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import type { OverviewResponse } from '@fintrack/shared';
+import type {
+  OverviewResponse,
+  PageViewsUpdate,
+  PreferencesResponse,
+  PreferencesUpdateRequest,
+} from '@fintrack/shared';
 import { type ApiError, toApiError } from '../api/api-error';
 import { SessionService } from '../auth/session.service';
 import { HouseholdsService } from '../households/households.service';
+
+/** The sections to show or hide; `null` is “Reset”. */
+export type SectionsUpdate = NonNullable<PageViewsUpdate['home']> | null;
 
 /** What the app knows of the overview of one household. */
 interface OverviewState {
@@ -44,6 +52,15 @@ export class OverviewService {
       this.state.set(null);
     });
     inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
+  }
+
+  /**
+   * B23: which sections the user sees in this household – only those to change, or `null` to put all
+   * back to their defaults. The overview has to be read again afterwards.
+   */
+  async saveSections(householdId: string, home: SectionsUpdate): Promise<void> {
+    const body: PreferencesUpdateRequest = { pageViews: { [householdId]: { home } } };
+    await this.households.send(this.http.patch<PreferencesResponse>('/api/me/preferences', body));
   }
 
   /**

@@ -2,17 +2,15 @@
 
 How to set up and work on the `fintrack` repository. For the rules of collaboration see [CONTRIBUTING.md](../CONTRIBUTING.md); for the agent working agreement see [CLAUDE.md](../CLAUDE.md).
 
-> **Status:** early setup. The pnpm workspace with `apps/web`, `apps/api`, `packages/shared`, `e2e/` and `tools/` and the Compose files exist; the CI runs the checks that exist. Anything marked _planned_ does not exist yet; if you need it, say so instead of improvising a replacement.
-
 ## Requirements
 
 | Tool                   | Version                          | Source of truth                                         |
 | ---------------------- | -------------------------------- | ------------------------------------------------------- |
-| Node.js                | 26.14.0 (LTS)                    | `.nvmrc`; `engines.node` in `package.json`              |
+| Node.js                | 26.15.0 (LTS)                    | `.nvmrc`; `engines.node` in `package.json`              |
 | pnpm                   | 12.23.0                          | `packageManager` in `package.json`                      |
 | Git                    | current release                  | –                                                       |
 | GitHub CLI (`gh`)      | current release                  | –                                                       |
-| Docker with Compose v2 | current release                  | development stack and Testcontainers (not needed yet)   |
+| Docker with Compose v2 | current release                  | development stack, integration and end-to-end tests     |
 | D2                     | 0.10.1, downloaded automatically | `tools/d2.lock.json` (version and SHA-256 per platform) |
 
 ### Windows (PowerShell, nvm-windows)
@@ -20,8 +18,8 @@ How to set up and work on the `fintrack` repository. For the rules of collaborat
 Install [nvm-windows](https://github.com/coreybutler/nvm-windows) (nvm4w), then:
 
 ```powershell
-nvm install 26.14.0
-nvm use 26.14.0
+nvm install 26.15.0
+nvm use 26.15.0
 npm install -g pnpm@12.23.0
 pnpm install --frozen-lockfile
 ```
@@ -39,33 +37,31 @@ pnpm install --frozen-lockfile
 
 ## Everyday commands
 
-The commands are **introduced step by step** during the initial setup. Until a command exists, its status is _planned_.
-
-| Command                          | Purpose                                                               | Status    |
-| -------------------------------- | --------------------------------------------------------------------- | --------- |
-| `pnpm install --frozen-lockfile` | install exactly the locked dependencies                               | available |
-| `pnpm lint` / `pnpm format`      | ESLint and Prettier check / Prettier write                            | available |
-| `pnpm test`                      | unit tests of all packages and of `tools/`                            | available |
-| `pnpm test:integration`          | API integration tests against PostgreSQL and Mailpit (Testcontainers) | available |
-| `pnpm test:e2e`                  | Playwright end-to-end tests against the production images (Docker)    | available |
-| `pnpm build`                     | build all packages                                                    | available |
-| `pnpm check:pinning`             | fail on version ranges or unpinned actions, images and tools          | available |
-| `pnpm docs:diagrams`             | render all `.d2` files to SVG with D2 and TALA                        | available |
-| `pnpm docs:diagrams:check`       | fail if a committed SVG differs from its source                       | available |
-| `pnpm lint:commits`              | commitlint for the commits since `origin/develop`                     | available |
-| `pnpm api:openapi`               | write `docs/reference/api/openapi.json` from the Nest controllers     | available |
-| `pnpm api:openapi:check`         | fail if the committed OpenAPI document differs from the code          | available |
+| Command                          | Purpose                                                               |
+| -------------------------------- | --------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile` | install exactly the locked dependencies                               |
+| `pnpm lint` / `pnpm format`      | ESLint and Prettier check / Prettier write                            |
+| `pnpm test`                      | unit tests of all packages and of `tools/`                            |
+| `pnpm test:integration`          | API integration tests against PostgreSQL and Mailpit (Testcontainers) |
+| `pnpm test:e2e`                  | Playwright end-to-end tests against the production images (Docker)    |
+| `pnpm build`                     | build all packages                                                    |
+| `pnpm check:pinning`             | fail on version ranges or unpinned actions, images and tools          |
+| `pnpm docs:diagrams`             | render all `.d2` files to SVG with D2 and TALA                        |
+| `pnpm docs:diagrams:check`       | fail if a committed SVG differs from its source                       |
+| `pnpm lint:commits`              | commitlint for the commits since `origin/develop`                     |
+| `pnpm api:openapi`               | write `docs/reference/api/openapi.json` from the Nest controllers     |
+| `pnpm api:openapi:check`         | fail if the committed OpenAPI document differs from the code          |
 
 Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps/web`, `./packages/shared`, `./e2e`). Every package has `build` and `test` (in `e2e`, `build` only checks the types and `test` is `pnpm test:e2e`; `pnpm test` leaves it out); `apps/web` also has `start` (`ng serve`, <http://localhost:4200>) and `apps/api` has `start` (`node dist/main.js` after `build`; port from `PORT`, default 3000; every route below `/api`).
 
-`pnpm build` builds `packages/shared` first, because `apps/api` and `apps/web` use its compiled output in `packages/shared/dist`. The web build warns from 520 kB of initial JavaScript and CSS on and fails from 1 MB (`apps/web/angular.json`): most of the 498 kB (121 kB transferred, December 2026) is Angular, RxJS, Transloco and the ICU parser, about 35 kB is our own code. New pages are lazy routes, so they do not count. `pnpm docs:diagrams` downloads D2 only when `docs/diagrams/` contains `.d2` files.
+`pnpm build` builds `packages/shared` first, because `apps/api` and `apps/web` use its compiled output in `packages/shared/dist`. The web build warns from 520 kB of initial JavaScript and CSS on and fails from 1 MB (`apps/web/angular.json`): most of the 486 kB (118 kB transferred, December 2026) is Angular, RxJS, Transloco and the CSS of Pane, about 35 kB is our own code. New pages are lazy routes, so they do not count. `pnpm docs:diagrams` downloads D2 only when `docs/diagrams/` contains `.d2` files.
 
 ## Workspace layout
 
 | Path               | Content                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------- |
 | `apps/web/`        | Angular 22 PWA: features per folder, FinTrack building blocks, Transloco files (`de`, `en`) |
-| `apps/api/`        | NestJS 12 API with TypeORM: modules per feature, migrations, seeds, CLI commands            |
+| `apps/api/`        | NestJS 12 API with TypeORM: modules per feature, migrations, CLI commands                   |
 | `packages/shared/` | API types, error codes and enums shared by web and api                                      |
 | `e2e/`             | Playwright tests, projects for desktop and phone in each language                           |
 | `tools/`           | cross-platform Node scripts (pinning check, D2, release checks)                             |
@@ -84,8 +80,8 @@ docker compose -f compose.dev.yaml down       # stop; add -v to delete the datab
 ```
 
 - The API reads its configuration from environment variables ([configuration reference](reference/configuration.md)). The scripts of `apps/api` load `.env` from the repository root if it exists (`node --env-file-if-exists`). Copy `.env.example` to `.env` and set development values: `APP_URL=http://localhost:4200`, `DATABASE_HOST=localhost`, `DATABASE_PASSWORD=fintrack-dev` (the default of `compose.dev.yaml`, development only), a `PEPPER` of at least 32 random characters, and for Mailpit `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_TLS_MODE=none`, `SMTP_FROM=FinTrack <fintrack@localhost>`. `.env` is ignored by Git and is never committed, read by tools or printed.
-- The API refuses to start with an invalid configuration (it lists every problem by name, never a value) and while migrations are pending.
-- Seeds will contain invented German and English sample data.
+- The API refuses to start with an invalid configuration (it lists every problem by name, never a value) while migrations are pending, and on a database with migrations it does not know, e.g. from another branch.
+- There are no seeds with sample data yet.
 
 ### Database migrations
 
@@ -95,7 +91,7 @@ The schema is created only by TypeORM migrations in `apps/api/src/database/migra
 | --------------------------------------------------- | ----------------------------------------------------------------- |
 | `migration:run`                                     | apply all pending migrations                                      |
 | `migration:revert`                                  | revert the last applied migration                                 |
-| `migration:show`                                    | list the migrations; exit code 1 if some are pending              |
+| `migration:show`                                    | list the migrations; exit code 1 if some are pending or unknown   |
 | `migration:generate src/database/migrations/<Name>` | generate a migration from entity changes against the dev database |
 | `migration:create src/database/migrations/<Name>`   | create an empty migration                                         |
 
@@ -131,6 +127,7 @@ pnpm test:e2e --no-build --project=phone-de savings    # other arguments go to P
 - **Data:** each worker has two users, `owner` and `guest`, made through household invitations and signed in once. Every test gets a new, empty household and fills it through the API (`api` fixture), so the order does not matter. Import `test` from `e2e/support/fixtures.ts`.
 - **Texts** come from the translation files: `t('goal.create')`. Find elements by role and accessible name, never by a CSS class; no fixed waits, no retries.
 - **Every page fails its test** on a console error, an uncaught exception or a CSP violation. A test that provokes an error allows exactly that one with `problems.allow(/…/)`.
+- **Installed app** (`app.spec.ts`): whether a browser can install FinTrack is checked with the Chrome of the computer, because Playwright's headless shell finds no fault with any page. The test is skipped where Chrome is missing, but not in CI, whose runner brings it. Its version is therefore not pinned. A browser context that sends `X-E2E-New-Version` gets a new version of the app from the proxy.
 - **Secrets:** the passwords are random per run and exist only in a temporary folder. There are no traces, videos or HTML reports, because they record what was typed. After a failure `e2e/test-results/` has screenshots, page snapshots and the logs of Playwright and the containers, with secrets, cookies and tokens removed.
 - If a run was killed, the next one stops and names the command that removes what is left.
 

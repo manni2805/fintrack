@@ -1,10 +1,8 @@
-import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type { NotificationInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBadge } from '@manni2805/pane/badge';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnList } from '@manni2805/pane/list';
@@ -14,6 +12,7 @@ import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnToast } from '@manni2805/pane/toast';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { SessionOverError } from '../../core/api/api-error';
@@ -22,15 +21,11 @@ import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
 import { NotificationsService } from '../../core/notifications/notifications.service';
 import { LanguageService } from '../../i18n/language.service';
 import { NotificationLink } from './notification-link';
 import { NotificationTexts } from './notification-texts';
-
-/** Where S18 was opened from; its Back leads there. */
-export interface NotificationsPageState {
-  from?: string;
-}
 
 /** A row of S18. */
 interface Row {
@@ -69,9 +64,9 @@ const dayOf = (moment: string): string => {
   selector: 'ft-notifications-page',
   imports: [
     LoadProblem,
+    OfflineBanner,
     PageHeader,
     PnBadge,
-    PnBanner,
     PnButton,
     PnEmptyState,
     PnList,
@@ -100,9 +95,7 @@ const dayOf = (moment: string): string => {
       <div class="ft-page">
         @if (days(); as shown) {
           @if (!online()) {
-            <pn-banner tone="warning" [title]="t('offline.title')">
-              {{ t('offline.sheetHint') }}
-            </pn-banner>
+            <ft-offline-banner />
           } @else if (service.error(); as problem) {
             <ft-load-problem [error]="problem" (retry)="load()" />
           }
@@ -172,7 +165,6 @@ export class NotificationsPage {
   private readonly toast = inject(PnToast);
   private readonly focus = inject(PageFocus);
   private readonly router = inject(Router);
-  private readonly location = inject(Location);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly language = inject(LanguageService);
   private marking = false;
@@ -218,9 +210,7 @@ export class NotificationsPage {
   });
 
   constructor() {
-    // Back leads to the page that opened S18, also after the way to a target and back.
-    const { from } = (this.location.getState() ?? {}) as NotificationsPageState;
-    if (from) this.link.returnTo = from;
+    readAgain(() => void this.load());
     void this.load();
   }
 

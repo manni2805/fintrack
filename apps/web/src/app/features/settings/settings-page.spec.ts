@@ -18,7 +18,9 @@ import {
   settle,
   textOf,
 } from '../../../testing/test-app';
+import { offerInstall, onDevice } from '../../../testing/install';
 import { routes } from '../../app.routes';
+import { INSTALL_DEVICE } from '../../core/install/install';
 import { ReloginService } from '../../core/auth/relogin.service';
 import { SessionService } from '../../core/auth/session.service';
 import { ThemeService } from '../../core/theme/theme.service';
@@ -139,6 +141,32 @@ describe('S16 Settings', () => {
 
     expect(TestBed.inject(LanguageService).lang()).toBe('de');
     expect(TestBed.inject(SessionService).me()?.preferences.language).toBe('de');
+  });
+
+  describe('the row “Install app”', () => {
+    const row = (root: HTMLElement) =>
+      [...root.querySelectorAll('pn-list-row')].find((r) => textOf(r).startsWith('Install app'));
+
+    it('is there only where the browser can install FinTrack', async () => {
+      TestBed.overrideProvider(INSTALL_DEVICE, onDevice());
+      const { root, refresh } = await openSignedIn('/settings');
+      expect(row(root)).toBeUndefined();
+      offerInstall();
+      await refresh();
+      expect(textOf(row(root))).toBe('Install appOn this computer');
+    });
+
+    it('opens B28 at any time, also after the offer was declined for good', async () => {
+      TestBed.overrideProvider(INSTALL_DEVICE, onDevice({ ios: true, phone: true }));
+      const { root } = await openSignedIn('/settings');
+      expect(textOf(row(root))).toBe('Install appOn the home screen');
+      row(root)?.querySelector('button')?.click();
+      await vi.waitFor(() =>
+        expect(textOf(document.querySelector('.pn-layer .pn-sheet'))).toContain('Install FinTrack'),
+      );
+      TestBed.inject(SessionService).endLocally();
+      await vi.waitFor(() => expect(document.querySelector('.pn-layer')).toBeNull());
+    });
   });
 
   describe('a choice that could not be saved', () => {

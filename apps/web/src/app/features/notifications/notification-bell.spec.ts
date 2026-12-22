@@ -69,7 +69,7 @@ describe('Notification bell', () => {
     bell(root)?.click();
     await refresh();
     expect(TestBed.inject(Router).url).toBe('/notifications');
-    expect(TestBed.inject(Location).getState()).toMatchObject({ from: '/here' });
+    expect(TestBed.inject(Location).getState()).toMatchObject({ fromPage: true });
   });
 
   it('gets the focus again when Back on S18 returns to its page', async () => {

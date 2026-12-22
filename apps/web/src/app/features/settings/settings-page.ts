@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import type { PreferencesResponse, PreferencesUpdateRequest } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { type PnAccent, PnAppearanceSettings } from '@manni2805/pane/appearance-settings';
+import { PnIconGroup } from '@manni2805/pane/icon-group';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
 import { type PnPalette } from '@manni2805/pane/palette-switch';
@@ -14,10 +15,13 @@ import { firstValueFrom } from 'rxjs';
 import { APP_VERSION, SOURCE_CODE_URL } from '../../core/about';
 import { SessionOverError } from '../../core/api/api-error';
 import { SessionService } from '../../core/auth/session.service';
+import { Install } from '../../core/install/install';
 import { Connectivity } from '../../core/network/connectivity';
 import { type ThemeChoice, ThemeService } from '../../core/theme/theme.service';
 import { type AppLang, LanguageService } from '../../i18n/language.service';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { InstallOffer } from '../install/install-offer';
+import { NotificationBell } from '../notifications/notification-bell';
 
 const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
   { value: 'de', label: 'Deutsch', lang: 'de' },
@@ -32,14 +36,17 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
  * Every choice applies at once and is saved to the
  * account (`PATCH /api/me/preferences`, E3); offline it applies on this device only, without a
  * deferred write (ADR 0014). The language is the account's: it never replaces the device choice
- * under `fintrack-lang` (owner decision of 2026-12-09). “App” leads to the notification settings
- * (S19); Install app and Banks & logos come with their slices.
+ * under `fintrack-lang` (owner decision of 2026-12-09). “App” has “Install app” (B28) where
+ * the browser can install FinTrack, and leads to the notification settings (S19) and to the banks and
+ * their logos (S17).
  */
 @Component({
   selector: 'ft-settings-page',
   imports: [
+    NotificationBell,
     PageHeader,
     PnAppearanceSettings,
+    PnIconGroup,
     PnList,
     PnListRow,
     PnSectionHeader,
@@ -49,7 +56,11 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-      <ft-page-header inSidebar [title]="t('nav.settings')" (navigate)="back()" />
+      <ft-page-header inSidebar [title]="t('nav.settings')" (navigate)="back()">
+        <pn-icon-group pnTrailing [label]="t('nav.settings')">
+          <ft-notification-bell />
+        </pn-icon-group>
+      </ft-page-header>
       <div class="ft-page">
         <section>
           <pn-section-header [title]="t('settings.appearance.title')" />
@@ -93,12 +104,22 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
         <section>
           <pn-section-header [title]="t('more.app')" />
           <pn-list>
+            @if (installWay()) {
+              <pn-list-row
+                chevron
+                icon="download"
+                [title]="t('install.action')"
+                [subtitle]="t(onPhone ? 'install.onPhone' : 'install.onComputer')"
+                (click)="install()"
+              />
+            }
             <pn-list-row
               chevron
               icon="bell"
               [title]="t('nav.notifications')"
               (click)="openNotifications()"
             />
+            <pn-list-row chevron icon="landmark" [title]="t('banks.title')" (click)="openBanks()" />
           </pn-list>
         </section>
 
@@ -138,7 +159,11 @@ export class SettingsPage {
   private readonly toast = inject(PnToast);
   private readonly router = inject(Router);
   private readonly online = inject(Connectivity).online;
+  private readonly installation = inject(Install);
+  private readonly installOffer = inject(InstallOffer);
   protected readonly language = inject(LanguageService);
+  protected readonly installWay = this.installation.way;
+  protected readonly onPhone = this.installation.device.phone;
 
   protected readonly appearance = this.theme.appearance;
   protected readonly languageOptions = LANGUAGE_OPTIONS;
@@ -181,9 +206,19 @@ export class SettingsPage {
     void this.router.navigateByUrl('/more');
   }
 
+  /** B28. */
+  protected install(): void {
+    void this.installOffer.open();
+  }
+
   /** S19. */
   protected openNotifications(): void {
     void this.router.navigateByUrl('/settings/notifications');
+  }
+
+  /** S17. */
+  protected openBanks(): void {
+    void this.router.navigateByUrl('/settings/banks');
   }
 
   /** Saves a choice to the account; offline it stays on this device (ADR 0014). */

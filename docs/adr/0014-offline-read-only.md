@@ -1,6 +1,6 @@
 # 0014 – Offline is read-only, with a per-user cache
 
-- Status: accepted
+- Status: accepted; where and how the answers are kept is refined by [ADR 0028](0028-offline-cache-in-the-app.md)
 - Date: 2026-12-08
 - Deciders: the owner (read-only, cache lifetime); details by Claude Code
 
@@ -18,7 +18,7 @@ FinTrack is a PWA used on phones. Reading the last known state without a connect
 
 Chosen option: "read-only offline with a cache per user".
 
-- The service worker caches successful `GET /api/**` responses (network first) in a cache whose name contains the user id. Pages that were never opened show "Not available offline".
+- (Refined by [ADR 0028](0028-offline-cache-in-the-app.md): the app itself does this, for listed addresses.) The service worker caches successful `GET /api/**` responses (network first) in a cache whose name contains the user id. Pages that were never opened show "Not available offline".
 - The cache is cleared on sign-out, on session expiry (any 401), and when a different user signs in; at start the app checks `GET /api/auth/me` against the cached user. Entries older than **30 days** are discarded.
 - **No write queue.** Offline every write action is disabled: in sheets the primary action is disabled with the offline line; outside sheets a warning toast explains it. Nothing is saved later.
 - **Export is online-only** ([ADR 0004](0004-pdf-export-in-the-backend.md)). Navigations to `/api/**` are excluded from the navigation URLs of the service worker (`ngsw-config.json`), so a download link of an export reaches the API instead of being answered with `index.html`.

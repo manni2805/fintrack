@@ -30,6 +30,9 @@ portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather
 (MIT); all other copyright (c) for Lucide are held by Lucide Contributors
 2022. The license text is in that file and in
 apps/web/public/licenses/lucide.txt.
+The app icon (apps/web/app-icon.svg and the files
+made from it, apps/web/public/icons/ and apps/web/public/favicon.ico)
+shows one of these icons, the piggy bank, on a coloured square.
 
 The web app serves these license texts: /licenses/lucide.txt (Lucide) and
 /licenses/3rdpartylicenses.txt (the npm packages in the app bundle, written
@@ -39,6 +42,17 @@ The list of common passwords (apps/api/data/common-passwords.txt) is
 filtered from SecLists (https://github.com/danielmiessler/SecLists), MIT
 License, Copyright (c) 2018 Daniel Miessler. The license text is in
 apps/api/data/LICENSE-SecLists.txt and ships with the API image.
+
+The API converts uploaded logos with sharp (https://sharp.pixelplumbing.com),
+Apache License, Version 2.0. Its npm packages for each platform
+(@img/sharp-libvips-*, and @img/sharp-win32-* for Windows) contain a
+prebuilt libvips (https://www.libvips.org), licensed under the GNU Lesser
+General Public License, version 3 or later, together with the libraries it
+uses; the README of these packages lists each library with its license.
+FinTrack does not change libvips and loads it as a separate shared library,
+which can be replaced. Its source and build scripts:
+https://github.com/libvips/libvips and
+https://github.com/lovell/sharp-libvips.
 
 Bank names and logos are trademarks of their owners. No bank logos are
 included in this repository.

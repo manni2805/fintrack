@@ -171,6 +171,22 @@ export const ErrorCode = Object.freeze({
   EXEMPTION_ORDER_BELOW_USAGE: 'EXEMPTION_ORDER_BELOW_USAGE',
   /** 409: the order has usages; it can be deleted once they are deleted. */
   EXEMPTION_ORDER_HAS_USAGES: 'EXEMPTION_ORDER_HAS_USAGES',
+  /** 413: the uploaded image has more bytes than allowed, `params.maxMegabytes` (B27). */
+  IMAGE_TOO_LARGE: 'IMAGE_TOO_LARGE',
+  /**
+   * 415: the content of the upload is no PNG, JPEG or WebP, or it is animated. The `Content-Type` and
+   * the file name do not count.
+   */
+  IMAGE_TYPE_UNSUPPORTED: 'IMAGE_TYPE_UNSUPPORTED',
+  /** 422: the uploaded image is wider or higher than `params.maxSide` pixels. */
+  IMAGE_DIMENSIONS_TOO_LARGE: 'IMAGE_DIMENSIONS_TOO_LARGE',
+  /** 422: the uploaded image is damaged or incomplete. */
+  IMAGE_UNREADABLE: 'IMAGE_UNREADABLE',
+  /**
+   * 503, with `Retry-After`: the API converts one image at a time, and the others did not finish
+   * while the request waited. The user tries again in a moment.
+   */
+  IMAGE_BUSY: 'IMAGE_BUSY',
 } as const);
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

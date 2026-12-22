@@ -13,6 +13,7 @@ import {
   http,
   me,
   openSignedIn,
+  problem,
   provideTestApp,
   settle,
   textOf,
@@ -51,7 +52,8 @@ describe('B26 delete account', () => {
     const answer = (url: string, body: object | null) => {
       const request = http().expectOne(url);
       if (body) request.flush(body);
-      else request.error(new ProgressEvent('error'));
+      else
+        request.flush(problem(500, ErrorCode.INTERNAL_ERROR), { status: 500, statusText: 'Error' });
     };
     answer('/api/me/mfa', fresh);
     answer('/api/households', households);

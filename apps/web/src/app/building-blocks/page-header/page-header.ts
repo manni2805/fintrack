@@ -15,6 +15,8 @@ import { PnIconButton } from '@manni2805/pane/icon-button';
 import { PnNavBar } from '@manni2805/pane/nav-bar';
 import { PnTooltip } from '@manni2805/pane/tooltip';
 import { WideLayout } from '../../core/layout/wide-layout';
+import { SHOWS_UPDATES } from '../../core/update/app-update';
+import { UpdateBanner } from '../update-banner/update-banner';
 
 /** Scroll distance after which a tab root shows its compact bar (the large title is gone by then). */
 const LARGE_THRESHOLD = 44;
@@ -38,13 +40,15 @@ const SUB_THRESHOLD = 24;
  * the sidebar is, the start of the navigation and therefore a tab root without Back; below, where
  * "More" opens it, a sub-page.
  *
+ * Below it the pages of the signed-in frame say that a new version is ready (`ft-update-banner`).
+ *
  * Below 840 px the bars reach the screen edges; from 840 px Pane draws the compact bar as a
  * floating capsule over the content column. The host is `display: contents`, so the sticky bars
  * stay at the top for the whole page.
  */
 @Component({
   selector: 'ft-page-header',
-  imports: [NgTemplateOutlet, PnIconButton, PnNavBar, PnTooltip, TranslocoDirective],
+  imports: [NgTemplateOutlet, PnIconButton, PnNavBar, PnTooltip, TranslocoDirective, UpdateBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Once: the two bars below cannot each have the slot, content is projected into one place. -->
@@ -83,6 +87,9 @@ const SUB_THRESHOLD = 24;
         </pn-nav-bar>
       </div>
     }
+    @if (showsUpdates) {
+      <ft-update-banner [unsaved]="unsaved()" />
+    }
   `,
 })
 export class PageHeader {
@@ -93,7 +100,11 @@ export class PageHeader {
   readonly inSidebar = input(false, { transform: booleanAttribute });
   /** Shows the Back button on a sub-page. */
   readonly back = input(true, { transform: booleanAttribute });
+  /** The page has input that is not saved: nothing here may offer to reload it. */
+  readonly unsaved = input(false);
   readonly navigate = output();
+
+  protected readonly showsUpdates = inject(SHOWS_UPDATES, { optional: true }) ?? false;
 
   private readonly wide = inject(WideLayout).wide;
   protected readonly root = computed(() => this.large() || (this.inSidebar() && this.wide()));

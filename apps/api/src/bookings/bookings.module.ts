@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { ExclusiveSlot } from '../common/exclusive-slot.js';
 import { HouseholdAccessModule } from '../households/access/household-access.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { BookingsController } from './bookings.controller.js';
 import { BookingsService } from './bookings.service.js';
 import { DeletedCleanup } from './deleted-cleanup.js';
 import { BookingsExportService } from './export/bookings-export.service.js';
-import { ExclusiveSlot } from './export/exclusive-slot.js';
 import { PDF_RENDER_SLOT, PDF_WAIT_MS } from './export/pdf-slot.js';
 import { GoalCyclesController } from './goal-cycles.controller.js';
 import { HouseholdBookingsController } from './household-bookings.controller.js';

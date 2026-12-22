@@ -4,6 +4,7 @@
 // - TRUSTED_PROXIES: too broad or invalid entries stop the container, empty logs a warning;
 // - headers (ADR 0013): CSP, HSTS and the other headers on app responses, nginx's own errors and
 //   /healthz; nothing added to proxied API responses; nginx's API errors as problem+json;
+// - media type and caching of the files that keep their name (manifest, icons, service worker);
 // - `api` is resolved at request time: a restarted API is found again.
 // Runs everything on a throwaway Docker network and removes it.
 // Usage: node tools/check-web-proxy.mjs <web image>
@@ -88,12 +89,20 @@ const APP_HEADERS = [
 /** Headers of nginx's own API errors (api-error-headers.conf, the same as the API's). */
 const API_ERROR_HEADERS = APP_HEADERS.filter((name) => name !== 'permissions-policy');
 
-/** Requests of the header check: path or step name → expected status, kind and Cache-Control. */
+/** Files that keep their name in every version: a browser has to ask each time whether they changed. */
+const REVALIDATED = { status: 200, kind: 'app', cacheControl: 'no-cache' };
+
+/** Requests of the header check: path or step name → expected status, kind, media type and Cache-Control. */
 const HEADER_EXPECTATIONS = {
   '/': { status: 200, kind: 'app', cacheControl: 'no-cache' },
   '/goals/42': { status: 200, kind: 'app', cacheControl: 'no-cache' },
   '/main-ABCDEFGH.js': { status: 404, kind: 'app', cacheControl: 'no-store' },
   '/ngsw.json': { status: 200, kind: 'app', cacheControl: 'no-cache' },
+  '/ngsw-worker.js': { ...REVALIDATED, contentType: 'application/javascript' },
+  '/index.html': { ...REVALIDATED, contentType: 'text/html' },
+  '/manifest.webmanifest': { ...REVALIDATED, contentType: 'application/manifest+json' },
+  '/icons/icon-512.png': { ...REVALIDATED, contentType: 'image/png' },
+  '/icons/icon.svg': { ...REVALIDATED, contentType: 'image/svg+xml' },
   '/healthz': { status: 200, kind: 'app', cacheControl: 'no-store' },
   '/api': { status: 404, kind: 'api-error', code: 'NOT_FOUND' },
   '/api/echo': { status: 200, kind: 'proxied' },
@@ -132,8 +141,11 @@ export function verifyHeaders(responses) {
         `${name}: cache-control is '${headers['cache-control']}', expected '${expected.cacheControl}'`,
       );
     }
+    const type = (headers['content-type'] ?? '').split(';')[0];
+    if (expected.contentType && type !== expected.contentType) {
+      problems.push(`${name}: content-type is ${type}, expected ${expected.contentType}`);
+    }
     if (expected.kind === 'api-error') {
-      const type = (headers['content-type'] ?? '').split(';')[0];
       if (type !== 'application/problem+json') {
         problems.push(`${name}: content-type is ${type}, expected application/problem+json`);
       } else if (JSON.parse(body).code !== expected.code) {

@@ -1,7 +1,7 @@
 import { ErrorCode } from '@fintrack/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiException } from '../../http/api-exception.js';
-import { ExclusiveSlot } from './exclusive-slot.js';
+import { ExclusiveSlot } from '../../common/exclusive-slot.js';
 import { PDF_WAIT_MS, inPdfSlot } from './pdf-slot.js';
 
 describe('inPdfSlot', () => {

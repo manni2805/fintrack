@@ -12,3 +12,10 @@ export const SKIP_RELOGIN = new HttpContextToken<boolean>(() => false);
  * can say so and leave the decision to the user (ADR 0005).
  */
 export const NO_REPLAY = new HttpContextToken<boolean>(() => false);
+
+/**
+ * Marks a read that a decision depends on: without an answer from FinTrack it fails, and what the
+ * device has kept is not taken instead (ADR 0028). Its caller handles that; the app does not switch to
+ * offline because of it.
+ */
+export const NO_COPY = new HttpContextToken<boolean>(() => false);

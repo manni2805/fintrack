@@ -31,6 +31,24 @@ export const BANKS = [
 
 export type BankKey = (typeof BANKS)[number]['key'];
 
+/** The largest file that can be uploaded as a logo (B27). */
+export const BANK_LOGO_MAX_MEGABYTES = 2;
+/** The largest width and height of an uploaded logo, in pixels. */
+export const BANK_LOGO_MAX_SIDE = 4096;
+/** What can be uploaded, e.g. for `accept` of a file field. The API looks at the content. */
+export const BANK_LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+
+/** A bank of the catalogue as a household sees it (`GET /api/households/:hid/banks`). */
+export interface BankInfo {
+  key: BankKey;
+  name: string;
+  /**
+   * Set if the household has its own logo for the bank, else null: show the initials. It changes with
+   * every upload, so `…/bank-logos/:bankKey?v=<logoVersion>` is a new address for a new logo.
+   */
+  logoVersion: string | null;
+}
+
 /** The bank with this key, or `undefined` for an unknown one. */
 export function bankByKey(key: string): (typeof BANKS)[number] | undefined {
   return BANKS.find((bank) => bank.key === key);

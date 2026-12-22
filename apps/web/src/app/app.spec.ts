@@ -102,7 +102,9 @@ describe('App', () => {
   });
 
   describe('toaster position (Pane Toast: above a TabBar only)', () => {
-    const ABOVE_TAB_BAR = 'calc(var(--size-tabbar) + var(--space-6))';
+    // The tab bar itself keeps clear of the home indicator (Pane AppShell), so the toasts do as well.
+    const ABOVE_TAB_BAR =
+      'calc(var(--size-tabbar) + var(--space-6) + env(safe-area-inset-bottom, 0px))';
 
     it("keeps Pane's own distance while nobody is signed in", async () => {
       await startSession({}, null);

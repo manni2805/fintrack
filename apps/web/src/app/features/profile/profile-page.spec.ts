@@ -59,6 +59,13 @@ describe('S15 Profile', () => {
     expect(textOf(rows[1])).toContain('Safari on iOS');
   });
 
+  it('says when another session was last used, with the day written small', async () => {
+    const used = [session(OTHER, false, new Date().toISOString()), sessions[1]!];
+    const { root } = await openSignedIn('/profile', used);
+    const rows = root.querySelectorAll('.ft-sessions pn-list-row');
+    expect(textOf(rows[1])).toContain('Last used today');
+  });
+
   it('ends another session', async () => {
     const { root, refresh } = await openSignedIn('/profile', sessions);
     const end = root.querySelector<HTMLButtonElement>('.ft-sessions pn-list-row button');
@@ -174,7 +181,7 @@ describe('S15 Profile', () => {
     window.dispatchEvent(new Event('offline'));
     typeInto(root, 'name', 'New Name');
     await refresh();
-    expect(textOf(root.querySelector('.pn-banner-warning'))).toContain('You are offline.');
+    expect(textOf(root.querySelector('.pn-banner-warning'))).toContain('You are offline');
     expect(button(root, 'Save changes')?.disabled).toBe(true);
     expect(button(root, 'Sign out everywhere else')?.disabled).toBe(true);
     expect(root.querySelector<HTMLButtonElement>('.ft-sessions pn-list-row button')?.disabled).toBe(

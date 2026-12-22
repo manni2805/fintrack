@@ -15,7 +15,7 @@ One account: keep the balance up to date, see its savings goals and bookings.
 
 - `pn-banner tone="warning"` “Check balance” (when older than 30 days) with `action` “Change balance” and `secondaryAction` “Ignore”.
 - `pn-card` “Balance” with the amount and “Last changed …”; below it the primary action “Change balance”.
-- Section “Details”: account type, bank.
+- Section “Details”: account type with its icon, bank with its logo or initials (as on [S06](S06-accounts.md)).
 - Section “Savings goals using this account”: per goal saved of target. Missing for a member who cannot see the goals.
 - Section “Recent transactions” with “Show all”.
 
@@ -42,7 +42,8 @@ One account: keep the balance up to date, see its savings goals and bookings.
 - Goals and bookings are left out, and not asked for, when the goals are not shared with the user; also when the API answers `404` for them.
 - Deleting while savings goals use the account: the dialog lists the goals the user can see; without any it says to ask a manager.
 - “Show all” opens [S08](S08-all-transactions.md) with this account chosen; it is missing without transactions.
-- Not built yet: the bell, “View” (B23) and “Layout” (B24).
+- The header has the bell first and “More actions” after it; a member who may only view has the bell alone. Back on [S18](S18-notifications.md) leads here again.
+- Not built yet: “View” (B23) and “Layout” (B24).
 
 ## Data
 
@@ -58,7 +59,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.3.0: `pn-section-header` (heading level 2–6; “Show all” with `showAll` / `(showAllClick)`, or “Add …” `tinted sm` in the `pnAction` slot), `pn-nav-bar mode="inline"`, `pn-banner` (`action`, `secondaryAction`), `pn-card`, `pn-amount`, `button[pnButton]`, `pn-list` / `pn-list-row`, `pn-menu`, `PnDialog.confirm()`.
+Pane 0.3.0: `pn-section-header` (heading level 2–6; “Show all” with `showAll` / `(showAllClick)`, or “Add …” `tinted sm` in the `pnAction` slot), `pn-nav-bar mode="inline"`, `pn-banner` (`action`, `secondaryAction`), `pn-card`, `pn-amount`, `button[pnButton]`, `pn-list` / `pn-list-row`, `pn-avatar shape="square"` for the bank logo, `pn-menu`, `PnDialog.confirm()`.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 

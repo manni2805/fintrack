@@ -20,7 +20,33 @@
     "paidIn": "Eingezahlt",
     "inGoals": "{n, plural, one {In # Sparziel} other {In # Sparzielen}}",
     "since": "Seit {date}",
-    "goalsDue": "Bald fällig"
+    "goalsDue": "Bald fällig",
+    "noData": "Noch keine Daten",
+    "depositsPerMonth": "Einzahlungen pro Monat",
+    "months": {
+      "deposits": "Einzahlungen",
+      "depositsChart": "Einzahlungen der letzten {n} Monate",
+      "depositsNone": "Keine Einzahlungen in den letzten {n} Monaten",
+      "withdrawals": "Auszahlungen",
+      "withdrawalsChart": "Auszahlungen der letzten {n} Monate",
+      "withdrawalsNone": "Keine Auszahlungen in den letzten {n} Monaten"
+    },
+    "savedOverTime": "Angespart im Zeitverlauf",
+    "savedChart": "Angespart am Ende der letzten {n} Monate",
+    "chartFailed": "Das Diagramm ließ sich nicht laden. Lade die Seite neu.",
+    "ratesPerMonth": "Sparraten pro Monat",
+    "ratesTotal": "Zusammen",
+    "ratesHint": "Auf einen Monat umgerechnet",
+    "view": {
+      "title": "Ansicht",
+      "about": "Wähle, was in der Übersicht erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“.",
+      "keyFigures": "Saldo, Angespartes und Einzahlungen",
+      "goalsDue": "Die nächsten Sparziele mit Fortschritt",
+      "recentBookings": "Die fünf neuesten Transaktionen",
+      "depositsPerMonth": "Die letzten sechs Monate im Vergleich",
+      "savedOverTime": "Die letzten zwölf Monate als Linie",
+      "ratesPerMonth": "Was die Sparraten im Monat zurücklegen"
+    }
   },
   "common": {
     "back": "Zurück",
@@ -199,6 +225,7 @@
     "viewOnly": "Nur ansehen",
     "invitationsTitle": "Einladungen",
     "noInvitations": "Keine offenen Einladungen.",
+    "invitationsOffline": "Einladungen sind offline nicht verfügbar.",
     "invitation": {
       "byLink": "Einladung per Link",
       "validUntil": "Gültig bis {date}",
@@ -273,6 +300,9 @@
       "byLink": "Per Link",
       "emailHint": "Per E-Mail: Nur diese Adresse kann annehmen.",
       "linkHint": "Wer den Link hat, kann ihn einmal annehmen.",
+      "accountNeeded": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Hat sie keins, muss sie zuerst jemand zu FinTrack einladen, der es verwaltet.",
+      "accountAdmin": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Hat sie keins, lade sie zuerst zu FinTrack ein, mit dem Befehl „invite“ auf dem Server.",
+      "accountClosed": "Die Person braucht ein Benutzerkonto in diesem FinTrack. Neue können gerade nicht angelegt werden.",
       "canEditHint": "Sonst nur ansehen. Gilt für Sparziele, Sparraten, Buchungen und Kontostände geteilter Bereiche.",
       "send": "Einladung senden",
       "createLink": "Link erstellen",
@@ -780,6 +810,27 @@
     },
     "notSaved": "Die Einstellung konnte nicht im Konto gespeichert werden. Sie gilt auf diesem Gerät."
   },
+  "banks": {
+    "title": "Banken & Logos",
+    "ownLogo": "Eigenes Logo",
+    "initials": "Initialen",
+    "about": "Diese Logos gehören zum Haushalt „{name}“. Alle Mitglieder sehen sie.",
+    "aboutPrivate": "Diese Logos gehören zu deinem privaten Haushalt. Nur du siehst sie.",
+    "managersOnly": "Nur Verwalter können sie ändern.",
+    "footer": "FinTrack bringt keine Logos von Banken mit. Eine Bank ohne eigenes Logo zeigt ihre Initialen.",
+    "source": "Quelle",
+    "trademark": "Logos sind Marken ihrer Inhaber. Lade nur ein Bild hoch, das du verwenden darfst.",
+    "formats": "PNG, JPEG oder WebP, höchstens {maxMegabytes} MB. FinTrack macht daraus ein kleines Bild und behält die Datei nicht.",
+    "upload": "Logo hochladen",
+    "replace": "Logo ersetzen",
+    "uploaded": "Logo von {bank} hochgeladen",
+    "remove": {
+      "action": "Eigenes Logo entfernen",
+      "title": "Logo von {bank} entfernen?",
+      "text": "In diesem Haushalt stehen dann wieder die Initialen. FinTrack kann das Logo nicht zurückholen.",
+      "done": "Logo von {bank} entfernt"
+    }
+  },
   "filter": {
     "toggle": "{count, plural, =0 {Filter} other {Filter · #}}",
     "toggleLabel": "{count, plural, =0 {Filter} other {Filter · # aktiv}}",
@@ -795,7 +846,45 @@
     "sheetHint": "Du bist offline. Ändern geht wieder, sobald du online bist.",
     "notAvailable": {
       "title": "Offline nicht verfügbar",
-      "body": "Diese Seite wurde noch nicht geöffnet."
+      "body": "Diese Seite wurde noch nicht geöffnet.",
+      "entries": "Diese Einträge wurden noch nicht geöffnet."
+    },
+    "unreachable": {
+      "title": "FinTrack ist nicht erreichbar",
+      "asOf": "Stand: {when}. Ändern geht wieder, sobald FinTrack antwortet.",
+      "hint": "Ändern geht wieder, sobald FinTrack antwortet."
+    }
+  },
+  "update": {
+    "reload": "Neu laden",
+    "ready": {
+      "title": "Eine neue Version ist da",
+      "body": "Lade neu, um sie jetzt zu nutzen. Sonst startet sie, wenn du FinTrack das nächste Mal öffnest."
+    },
+    "broken": {
+      "title": "FinTrack ist auf diesem Gerät nicht mehr vollständig",
+      "body": "Einige Dateien der App fehlen. Lade neu, um sie wieder zu holen."
+    }
+  },
+  "install": {
+    "title": "FinTrack installieren",
+    "action": "App installieren",
+    "onPhone": "Auf dem Home-Bildschirm",
+    "onComputer": "Auf diesem Computer",
+    "gotIt": "Verstanden",
+    "textPhone": "Lege FinTrack auf deinen Home-Bildschirm und öffne es wie jede andere App.",
+    "textComputer": "Installiere FinTrack auf diesem Computer und öffne es wie jedes andere Programm.",
+    "benefit": {
+      "window": "Öffnet sich in einem eigenen Fenster, ohne die Leisten des Browsers",
+      "iconPhone": "Hat ein eigenes Symbol auf dem Home-Bildschirm",
+      "iconComputer": "Hat ein eigenes Symbol im Startmenü, im Dock oder auf dem Desktop",
+      "offline": "Zeigt auch ohne Verbindung, was du zuletzt geöffnet hast"
+    },
+    "steps": {
+      "title": "So geht es",
+      "share": "Tippe in deinem Browser auf „Teilen“, das Quadrat mit dem Pfeil nach oben. Es kann im Menü mit den drei Punkten sein.",
+      "add": "Wähle „Zum Home-Bildschirm“. Vielleicht musst du dafür nach unten scrollen.",
+      "confirm": "Tippe auf „Hinzufügen“."
     }
   },
   "error": {
@@ -868,7 +957,12 @@
       "EXEMPTION_BANK_TAKEN": "Bei dieser Bank gibt es für dieses Jahr schon einen Auftrag.",
       "EXEMPTION_ORDER_EXCEEDED": "Die Nutzung darf höchstens {orderCents} erreichen. Schon genutzt: {usedCents}.",
       "EXEMPTION_ORDER_BELOW_USAGE": "Der Auftrag kann nicht unter die Nutzung von {usedCents} sinken.",
-      "EXEMPTION_ORDER_HAS_USAGES": "Dieser Auftrag hat Nutzungen. Lösche sie zuerst."
+      "EXEMPTION_ORDER_HAS_USAGES": "Dieser Auftrag hat Nutzungen. Lösche sie zuerst.",
+      "IMAGE_TOO_LARGE": "Das Bild ist zu groß. Wähle eins mit höchstens {maxMegabytes} MB.",
+      "IMAGE_TYPE_UNSUPPORTED": "Dieses Bild passt nicht. Wähle ein PNG, JPEG oder WebP ohne Animation.",
+      "IMAGE_DIMENSIONS_TOO_LARGE": "Das Bild hat zu viele Pixel. Möglich sind höchstens {maxSide} in Breite und Höhe.",
+      "IMAGE_UNREADABLE": "Das Bild ist beschädigt. Wähle ein anderes.",
+      "IMAGE_BUSY": "Gerade wird schon ein anderes Bild verarbeitet. Versuche es gleich noch einmal."
     },
     "field": {
       "IS_NOT_EMPTY": "Fülle dieses Feld aus.",
@@ -981,6 +1075,10 @@
     "overview": {
       "title": "Willkommen bei FinTrack",
       "body": "Füge ein Konto hinzu, um deinen Gesamtsaldo zu sehen, und lege dein erstes Sparziel an."
+    },
+    "overviewView": {
+      "title": "Nichts ausgewählt",
+      "body": "Wähle unter „Ansicht“, was hier erscheint."
     },
     "nothingShared": {
       "title": "Noch nichts mit dir geteilt",

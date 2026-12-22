@@ -19,7 +19,6 @@ import {
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBadge } from '@manni2805/pane/badge';
-import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnCard } from '@manni2805/pane/card';
 import { PnDialog } from '@manni2805/pane/dialog';
@@ -33,14 +32,17 @@ import { PnSheet } from '@manni2805/pane/sheet';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { PnTooltip } from '@manni2805/pane/tooltip';
 import { HouseholdSwitchSheet } from '../../building-blocks/household-switcher/household-switch-sheet';
+import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
+import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
-import { hasErrorCode } from '../../core/api/api-error';
-import { type Message, errorMessage } from '../../core/api/error-message';
+import { type ApiError, hasErrorCode, isUnanswered, toApiError } from '../../core/api/api-error';
 import { HOME_URL, SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { readAgain } from '../../core/network/read-again';
+import { NotificationBell } from '../notifications/notification-bell';
 import { HouseholdActions } from './household-actions';
 import { HouseholdFeedback, isGone } from './household-feedback';
 import { HouseholdNameSheet } from './household-name-sheet';
@@ -54,9 +56,20 @@ import { LanguageService } from '../../i18n/language.service';
 export interface HouseholdData {
   detail: HouseholdDetail;
   members: HouseholdMemberInfo[];
-  /** Open invitations (pending or expired), newest first; empty for non-admins. */
-  invitations: HouseholdInvitationInfo[];
+  /**
+   * Open invitations (pending or expired), newest first; empty for non-admins, `null` without a
+   * connection.
+   */
+  invitations: HouseholdInvitationInfo[] | null;
+  /**
+   * Whether somebody without an account may create one with an invitation (ADR 0010); read with the
+   * invitations, `null` without them.
+   */
+  signupAllowed: boolean | null;
 }
+
+type Invitations = Pick<HouseholdData, 'invitations' | 'signupAllowed'>;
+const NO_INVITATIONS: Invitations = { invitations: [], signupAllowed: null };
 
 /** Invitations S13 lists: those that can still be used or renewed. */
 const OPEN_STATUSES = new Set(['pending', 'expired']);
@@ -72,10 +85,12 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
   imports: [
     HouseholdSharingSettings,
     HouseholdSwitchSheet,
+    LoadProblem,
+    NotificationBell,
+    OfflineBanner,
     PageHeader,
     PnButton,
     PnBadge,
-    PnBanner,
     PnCard,
     PnIconButton,
     PnIconGroup,
@@ -92,10 +107,12 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
   template: `
     <ng-container *transloco="let t">
       <ft-page-header inSidebar [title]="t('nav.household')" (navigate)="go('/more')">
-        <pn-icon-group pnTrailing [label]="t('common.moreActions')">
+        <pn-icon-group pnTrailing [label]="t('nav.household')">
+          <ft-notification-bell />
           <pn-tooltip side="start" [label]="t('common.moreActions')">
             <button
               pnIconButton
+              variant="plain"
               icon="more"
               [label]="t('common.moreActions')"
               [pnMenuTrigger]="menu"
@@ -106,14 +123,10 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
       <pn-menu #menu [label]="t('nav.household')" [items]="menuItems()" />
       <div class="ft-page">
         @if (!online()) {
-          <pn-banner tone="warning" [title]="t('offline.title')">
-            {{ t('offline.sheetHint') }}
-          </pn-banner>
+          <ft-offline-banner />
         }
         @if (loadError(); as error) {
-          <pn-banner tone="danger" [action]="{ label: t('common.retry'), onClick: retry }">
-            {{ t(error.key, error.params) }}
-          </pn-banner>
+          <ft-load-problem [error]="error" (retry)="retry()" (back)="go(homeUrl)" />
         } @else if (data(); as current) {
           @let detail = current.detail;
           <pn-card class="ft-household-card">
@@ -179,9 +192,15 @@ const OPEN_STATUSES = new Set(['pending', 'expired']);
               <pn-section-header [title]="t('household.invitationsTitle')" />
               <pn-list
                 class="ft-invitations"
-                [footer]="current.invitations.length ? undefined : t('household.noInvitations')"
+                [footer]="
+                  current.invitations === null
+                    ? t('household.invitationsOffline')
+                    : current.invitations.length
+                      ? undefined
+                      : t('household.noInvitations')
+                "
               >
-                @for (invitation of current.invitations; track invitation.id) {
+                @for (invitation of current.invitations ?? []; track invitation.id) {
                   <pn-list-row
                     chevron
                     (click)="openInvitation(invitation)"
@@ -236,11 +255,12 @@ export class HouseholdPage {
   private readonly session = inject(SessionService);
   private readonly feedback = inject(HouseholdFeedback);
   private readonly router = inject(Router);
+  protected readonly homeUrl = HOME_URL;
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;
 
   protected readonly data = signal<HouseholdData | null>(null);
-  protected readonly loadError = signal<Message | null>(null);
+  protected readonly loadError = signal<ApiError | null>(null);
   protected readonly switchOpen = signal(false);
   protected readonly skeleton = delayedLoading(
     computed(() => this.data() === null && this.loadError() === null),
@@ -308,6 +328,7 @@ export class HouseholdPage {
   private leaveRequest = 0;
 
   constructor() {
+    readAgain(() => this.retry());
     effect(() => {
       const id = this.households.activeId();
       if (id && !this.leaving) untracked(() => void this.load(id));
@@ -338,6 +359,8 @@ export class HouseholdPage {
     const kind = dissolve ? 'household.dissolve' : 'household.leave';
     const text = dissolve ? 'household.dissolve.text' : await this.leaveText(detail.id);
     if (!text) return;
+    // Without a connection the members may be those of the device, and nothing can be left anyway.
+    if (!this.online()) return this.feedback.offline();
     const t = (key: string, params?: Record<string, unknown>) =>
       this.transloco.translate(key, params);
     const confirmed = await this.dialog.confirm({
@@ -389,9 +412,12 @@ export class HouseholdPage {
 
   /** B20; S13 reads the invitations again when it closes. */
   protected async invite(): Promise<void> {
-    const household = this.data()?.detail;
-    if (!household) return;
-    const data: InviteSheetData = { household };
+    const current = this.data();
+    if (!current) return;
+    const data: InviteSheetData = {
+      household: current.detail,
+      signupAllowed: current.signupAllowed,
+    };
     await this.sheet.open<boolean>(InviteSheet, data, {
       title: this.transloco.translate('household.invite.action'),
     }).closed;
@@ -400,9 +426,13 @@ export class HouseholdPage {
 
   /** B21; S13 reads the invitations again when it closes. */
   protected async openInvitation(invitation: HouseholdInvitationInfo): Promise<void> {
-    const household = this.data()?.detail;
-    if (!household) return;
-    const data: InvitationSheetData = { household, invitation };
+    const current = this.data();
+    if (!current) return;
+    const data: InvitationSheetData = {
+      household: current.detail,
+      invitation,
+      signupAllowed: current.signupAllowed,
+    };
     await this.sheet.open<boolean>(InvitationSheet, data, {
       title: this.transloco.translate('household.invitation.title'),
     }).closed;
@@ -457,9 +487,9 @@ export class HouseholdPage {
         this.households.members(id),
       ]);
       const invitations = canPerform(detail, 'invitations.manage')
-        ? (await this.households.invitations(id)).items.filter((i) => OPEN_STATUSES.has(i.status))
-        : [];
-      if (load === this.loads) this.data.set({ detail, members, invitations });
+        ? await this.openInvitations(id)
+        : NO_INVITATIONS;
+      if (load === this.loads) this.data.set({ detail, members, ...invitations });
     } catch (error) {
       if (load !== this.loads) return;
       if (isGone(error)) {
@@ -468,7 +498,21 @@ export class HouseholdPage {
         this.go(HOME_URL);
         return;
       }
-      this.loadError.set(errorMessage(error));
+      this.loadError.set(toApiError(error));
+    }
+  }
+
+  /** `null` without a connection: they are never kept on the device (ADR 0028). */
+  private async openInvitations(id: string): Promise<Invitations> {
+    try {
+      const { items, signupAllowed } = await this.households.invitations(id);
+      return {
+        invitations: items.filter(({ status }) => OPEN_STATUSES.has(status)),
+        signupAllowed,
+      };
+    } catch (error) {
+      if (isUnanswered(error)) return { invitations: null, signupAllowed: null };
+      throw error;
     }
   }
 }

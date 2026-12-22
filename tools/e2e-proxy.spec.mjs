@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import https from 'node:https';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -47,6 +48,56 @@ describe('startProxy', () => {
 
   it('names the address of the connection without one', async () => {
     expect((await post({})).headers['x-seen']).toBe('POST /api/x?y=1 127.0.0.1');
+  });
+
+  it('hides the API from a browser that asks for it', async () => {
+    expect((await post({ 'X-E2E-Unreachable': '1' })).status).toBe(502);
+  });
+
+  describe('a new version of the app', () => {
+    const INDEX = '<html><head></head></html>';
+    const files = {
+      '/index.html': INDEX,
+      '/ngsw.json': '{"timestamp":1,"hashTable":{"/a.js":"a"}}',
+    };
+    let web;
+    beforeEach(async () => {
+      web = http.createServer((request, response) => {
+        const body = files[request.url.split('?')[0]];
+        response.writeHead(200, { 'cache-control': 'no-cache', 'content-length': body.length });
+        response.end(body);
+      });
+      await new Promise((resolve) => web.listen(0, '127.0.0.1', resolve));
+      proxy.forwardTo(web.address().port);
+    });
+    afterEach(() => web.close());
+
+    const get = (path, headers = {}) =>
+      new Promise((resolve, reject) => {
+        const options = { host: 'localhost', port: proxy.port, path, ca: cert, headers };
+        const request = https.get(options, async (response) => {
+          resolve({ headers: response.headers, body: (await response.toArray()).join('') });
+        });
+        request.on('error', reject);
+      });
+    const NEW = { 'X-E2E-New-Version': '1' };
+
+    it('is there for a browser that asks for it, with a hash that fits', async () => {
+      const index = await get('/index.html?ngsw-cache-bust=0.1', NEW);
+      expect(index.body).toContain('<meta name="e2e-version" content="new">');
+      expect(index.headers['cache-control']).toBe('no-cache');
+      const manifest = JSON.parse((await get('/ngsw.json?ngsw-cache-bust=0.2', NEW)).body);
+      expect(manifest.timestamp).not.toBe(1);
+      expect(manifest.hashTable).toEqual({
+        '/a.js': 'a',
+        '/index.html': createHash('sha1').update(index.body).digest('hex'),
+      });
+    });
+
+    it('is not there for the others', async () => {
+      expect((await get('/index.html')).body).toBe(INDEX);
+      expect((await get('/ngsw.json')).body).toBe(files['/ngsw.json']);
+    });
   });
 
   it('answers 502 while the web server is away', async () => {
