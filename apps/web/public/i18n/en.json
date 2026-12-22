@@ -728,7 +728,8 @@
     "usageOne": "Usage",
     "usageLine": "{date} · {bank}",
     "allUsages": "All usages",
-    "allUsagesHint": "With filters by order and month"
+    "allUsagesHint": "With filters by order and month",
+    "usages": "usages"
   },
   "settings": {
     "appearance": {

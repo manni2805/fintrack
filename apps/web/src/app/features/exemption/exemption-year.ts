@@ -65,7 +65,11 @@ import { orderBadge } from './order-badge';
         </pn-card>
       </section>
       <section>
-        <pn-section-header [title]="t('exemption.usage')" />
+        <pn-section-header
+          [title]="t('exemption.usage')"
+          [showAll]="shown.usedCents > 0 ? t('exemption.usages') : undefined"
+          (showAllClick)="openUsages.emit()"
+        />
         <pn-stat-group>
           <pn-stat
             [label]="t('exemption.used')"
@@ -123,6 +127,7 @@ export class ExemptionYear {
   readonly year = input.required<ExemptionYearDetail>();
   readonly addOrder = output();
   readonly openOrder = output<ExemptionOrderInfo>();
+  readonly openUsages = output();
 
   protected readonly format = inject(FormatService);
   protected readonly online = inject(Connectivity).online;

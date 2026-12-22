@@ -48,6 +48,7 @@ import {
 import { ExemptionEmpty } from './exemption-empty';
 import { ExemptionLink } from './exemption-link';
 import { ExemptionYear } from './exemption-year';
+import { usageDays } from './usage-days';
 
 /** The value of the last option of “For”, which opens B32; no id looks like it. */
 const ADD_PERSON = 'add-person';
@@ -173,6 +174,7 @@ const ADD_PERSON = 'add-person';
                 [year]="year"
                 (addOrder)="openOrder(shown)"
                 (openOrder)="link.openOrder($event.id)"
+                (openUsages)="link.openUsages(year)"
               />
             }
           } @else if (yearError(); as error) {
@@ -266,7 +268,18 @@ export class ExemptionPage {
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
     const holder = this.holder();
     if (!holder) return [];
+    const year = this.current() && this.detail();
     return [
+      ...(year && usageDays(year.taxYear, this.now())
+        ? [
+            {
+              label: this.text('exemption.usageForm.add'),
+              icon: 'plus' as const,
+              disabled: !this.online(),
+              onSelect: () => void this.persons.openUsage({ year }),
+            },
+          ]
+        : []),
       {
         label: this.text('exemption.assessment.title'),
         icon: 'user',

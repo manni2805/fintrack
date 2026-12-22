@@ -728,7 +728,8 @@
     "usageOne": "Nutzung",
     "usageLine": "{date} · {bank}",
     "allUsages": "Alle Nutzungen",
-    "allUsagesHint": "Mit Filtern nach Auftrag und Monat"
+    "allUsagesHint": "Mit Filtern nach Auftrag und Monat",
+    "usages": "Nutzungen"
   },
   "settings": {
     "appearance": {
