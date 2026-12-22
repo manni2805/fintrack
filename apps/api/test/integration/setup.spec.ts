@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DatabaseConfig } from '../../src/config/app-config.js';
 import {
   cookieHeader,
-  CONTROL_CHARACTER_EMAILS,
+  BLANK_OR_INVISIBLE_EMAILS,
   createTestApp,
   createTestDatabase,
   fetchCsrf,
@@ -89,7 +89,7 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
       [{ ...ADMIN, password: 'PasswordPassword' }, 'password', 'PASSWORD_TOO_COMMON', {}],
       [{ ...ADMIN, email: 'not-an-address' }, 'email', 'IS_EMAIL', {}],
       [{ ...ADMIN, email: 'er\u0000ika@example.org' }, 'email', 'IS_EMAIL', {}],
-      ...CONTROL_CHARACTER_EMAILS.map((email): [typeof ADMIN, string, string, object] => [
+      ...BLANK_OR_INVISIBLE_EMAILS.map((email): [typeof ADMIN, string, string, object] => [
         { ...ADMIN, email },
         'email',
         'IS_EMAIL',
