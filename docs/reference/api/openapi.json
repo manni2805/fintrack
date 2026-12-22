@@ -7495,6 +7495,109 @@
         ]
       }
     },
+    "/api/admin/registration": {
+      "get": {
+        "operationId": "get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRegistrationDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: not the administrator of this instance.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Who can create an account",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Works at once, also for a sign-up that has begun. No invitation ends: those that are still valid work again when `closed` is lifted. The same values change nothing.",
+        "operationId": "update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRegistrationUpdateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRegistrationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED, also without any field.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change who can create an account",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/users": {
       "get": {
         "description": "The active ones first, then in the order they were created. All of them at once: the app searches and sorts, so no name gets into an access log.",
@@ -11958,6 +12061,46 @@
           "householdId",
           "createdAt"
         ]
+      },
+      "AdminRegistrationDto": {
+        "type": "object",
+        "properties": {
+          "registrationMode": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite",
+              "closed"
+            ],
+            "description": "`open`: anybody can create an account. `invite`: with an invitation. `closed`: nobody, except as `householdInviteSignup` says."
+          },
+          "householdInviteSignup": {
+            "type": "boolean",
+            "description": "Whether an invitation to a household may create an account in `invite` and `closed` mode. No effect in `open`."
+          }
+        },
+        "required": [
+          "registrationMode",
+          "householdInviteSignup"
+        ]
+      },
+      "AdminRegistrationUpdateRequestDto": {
+        "type": "object",
+        "properties": {
+          "registrationMode": {
+            "type": "string",
+            "enum": [
+              "open",
+              "invite",
+              "closed"
+            ],
+            "description": "`open`: anybody can create an account. `invite`: with an invitation. `closed`: nobody, except as `householdInviteSignup` says."
+          },
+          "householdInviteSignup": {
+            "type": "boolean",
+            "description": "Whether an invitation to a household may create an account in `invite` and `closed` mode. No effect in `open`."
+          }
+        }
       },
       "AdminUserSummaryDto": {
         "type": "object",
