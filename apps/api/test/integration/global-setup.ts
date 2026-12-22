@@ -26,6 +26,8 @@ declare module 'vitest' {
   export interface ProvidedContext {
     postgres: PostgresServer;
     mailpit: MailpitServer;
+    /** Part of the name of every database and role this run creates (test-databases.ts). */
+    runId: string;
   }
 }
 
@@ -51,6 +53,7 @@ export async function setup(project: TestProject): Promise<void> {
       .withWaitStrategy(Wait.forHttp('/readyz', MAILPIT_HTTP_PORT))
       .start(),
   ]);
+  project.provide('runId', randomBytes(6).toString('hex'));
   project.provide('postgres', {
     host: postgres.getHost(),
     port: postgres.getPort(),

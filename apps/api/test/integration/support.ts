@@ -29,25 +29,13 @@ import { Goal } from '../../src/goals/goal.entity.js';
 import { Rate } from '../../src/rates/rate.entity.js';
 import { AppInvitationService } from '../../src/invitations/app-invitation.service.js';
 import { createLogger } from '../../src/logging/logger.js';
+import { onServer, runName } from './test-databases.js';
 
 /** Creates an empty database for one test file and returns its connection settings. */
 export async function createTestDatabase(): Promise<DatabaseConfig> {
   const server = inject('postgres');
-  const name = `test_${randomUUID().replaceAll('-', '')}`;
-  const admin = new DataSource({
-    type: 'postgres',
-    host: server.host,
-    port: server.port,
-    username: server.user,
-    password: server.password,
-    database: 'postgres',
-  });
-  await admin.initialize();
-  try {
-    await admin.query(`CREATE DATABASE "${name}"`);
-  } finally {
-    await admin.destroy();
-  }
+  const name = runName('test', inject('runId'));
+  await onServer(server, (postgres) => postgres.query(`CREATE DATABASE "${name}"`));
   return {
     host: server.host,
     port: server.port,
