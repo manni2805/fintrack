@@ -14,6 +14,7 @@ export const KEPT_ENDPOINTS: readonly string[] = [
   '/api/households/*/accounts',
   '/api/households/*/goals',
   '/api/households/*/rates',
+  '/api/households/*/banks',
   '/api/households/*/bookings',
   '/api/households/*/bookings/years',
   '/api/households/*/persons',

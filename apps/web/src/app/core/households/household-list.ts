@@ -24,8 +24,8 @@ interface ListState<T> {
   error: ApiError | null;
 }
 
-/** The records of a list need their household only where the app changes them. */
-type Listed = Pick<HouseholdRecord, 'id'>;
+/** The records of a list need an id and their household only where `put()` or `remove()` changes them. */
+const idOf = (record: object) => (record as Partial<HouseholdRecord>).id;
 
 export interface HouseholdListOptions<T> {
   /** The last part of `/api/households/:hid/…`. */
@@ -48,14 +48,14 @@ export async function visibleOrNull<T>(answer: Promise<T>): Promise<T | null> {
 
 /**
  * The records of one kind in the active household, for the service of that kind: create it in a
- * field, as it uses `inject()`. Every change goes through `save()`, `put()` or `remove()`, so the
+ * field, as it uses `inject()`. Every change goes through `save()`, `put()`, `remove()` or `change()`, so the
  * pages and the shell follow at once; after a switch nothing of the old household is shown.
  *
  * Whether the user can see the records says `HouseholdsService.can()`; without that right the list is
  * not asked for. The API stays the authority: when it answers 404 all the same, the records are
  * hidden and the rights are read again.
  */
-export class HouseholdList<T extends Listed> {
+export class HouseholdList<T extends object> {
   private readonly http = inject(HttpClient);
   private readonly households = inject(HouseholdsService);
   private readonly state = signal<ListState<T> | null>(null);
@@ -148,8 +148,8 @@ export class HouseholdList<T extends Listed> {
   put(saved: T & HouseholdRecord, listedIn = saved.householdId): void {
     this.edit((records) => {
       if (this.state()?.householdId !== listedIn) return records;
-      const changed = records.some(({ id }) => id === saved.id)
-        ? records.map((record) => (record.id === saved.id ? saved : record))
+      const changed = records.some((record) => idOf(record) === saved.id)
+        ? records.map((record) => (idOf(record) === saved.id ? saved : record))
         : [...records, saved];
       return this.options.compare ? changed.sort(this.options.compare) : changed;
     });
@@ -158,7 +158,12 @@ export class HouseholdList<T extends Listed> {
   /** Sends a deletion and takes the record out of the list. */
   async remove(request: Observable<unknown>, id: string): Promise<void> {
     await this.households.send(request);
-    this.edit((records) => records.filter((record) => record.id !== id));
+    this.edit((records) => records.filter((record) => idOf(record) !== id));
+  }
+
+  /** Changes the list of a household as a change has left it, for records without an id. */
+  change(householdId: string, apply: (records: T[]) => T[]): void {
+    this.edit((records) => (this.state()?.householdId === householdId ? apply(records) : records));
   }
 
   private edit(apply: (records: T[]) => T[]): void {

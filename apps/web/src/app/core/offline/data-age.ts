@@ -2,8 +2,11 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { NavigationStart, Router } from '@angular/router';
 import { SessionService } from '../auth/session.service';
 
-/** What the shell reads on every page; it counts only where the page shows nothing else. */
-const BACKGROUND = /^\/api\/(?:auth\/me|config|households|notifications)$/;
+/**
+ * What the shell reads on every page, and the banks, which other pages read only for their logos; it
+ * counts only where the page shows nothing else.
+ */
+const BACKGROUND = /^\/api\/(?:auth\/me|config|households(?:\/[^/]+\/banks)?|notifications)$/;
 
 const pathOf = (url: string) => url.split(/[?#]/)[0] ?? '';
 
