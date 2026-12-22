@@ -47,7 +47,28 @@ describe('shell, S14 More and the start page', () => {
     expect(labels.findIndex((l) => l.includes('Savings goals'))).toBe(
       labels.findIndex((l) => l.includes('Accounts')) - 1,
     );
-    expect(labels.some((l) => l.includes('Tax exemption'))).toBe(false);
+  });
+
+  describe('the tab “Tax exemption”', () => {
+    const tabs = (root: HTMLElement) =>
+      [...root.querySelectorAll('.pn-tabbar button')].map((tab) => textOf(tab));
+
+    it('follows the accounts in the private household', async () => {
+      const { root } = await openSignedIn('/more');
+      expect(tabs(root)).toEqual([
+        'Overview',
+        'Savings goals',
+        'Accounts',
+        'Tax exemption',
+        'More',
+      ]);
+    });
+
+    it('is missing in a shared household, also for its admin', async () => {
+      const user = withHouseholds(me({}, 'en'), [sharedSummary()], SHARED_ID);
+      const { root } = await openSignedIn('/more', null, user);
+      expect(tabs(root)).toEqual(['Overview', 'Savings goals', 'Accounts', 'More']);
+    });
   });
 
   it.each([

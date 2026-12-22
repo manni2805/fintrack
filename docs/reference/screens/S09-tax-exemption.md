@@ -41,6 +41,17 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 - Edited only by the managing user in the owning private household. A shared household shows a holder only while the share exists **and** its exemption switch (`share_exemption`) is on; there the page is read-only: no “Add order”, no usage, no assessment, no carry-over ([ADR 0011](../../adr/0011-household-permissions-and-isolation.md#exception-tax-exemption-shared-into-another-household)).
 - This feature is specific to German tax law; the English UI keeps the concept and explains it briefly (see `i18n.md` → Terms).
 
+## Implementation status
+
+- Built in `features/exemption/exemption-page.ts`; `ExemptionService` (`core/exemption/`) holds the persons, the exemption years and the years that were opened with their orders. The tab and the page exist in the private household only; in a shared one the page shows “Not found” with a way back, like the other areas a member cannot see.
+- Looking creates nothing. “For” is worked out from the persons and the years (`exemption-choice.ts`): the holders with years, then the persons who are in none; `holder` in the address is the id of the holder, or of a person without one. What the address asks for and does not exist falls back to the user's own holder and the current tax year in Berlin. A choice replaces the entry in the history, so Back leaves the page.
+- The year picker leaves out a year that a person has with another holder: a person has one exemption year per tax year, so “Alex · single” would show an empty 2026 although Alex and Sam have joint orders in it.
+- Only the segmented year stands in a `pn-field-group`. A `pn-select` has its own label, and Pane has no group for a single field with a label.
+- “Remaining” and “Share” are of the allowance, not of the distributed amount; the share is rounded down. “Almost used up” compares cents, and stays at 100 %.
+- “Edit person” is in “…” while a person without an account is selected alone. A partner who exists only in a couple is chosen nowhere alone, so they cannot be renamed here yet.
+- “No tax exemption orders yet” is for a holder without orders in any year; otherwise the title names the year.
+- Not built yet: everything that changes orders and years (“Add order” B12, “Take over orders from {year}”, “Assessment” B15), usages (“Show all” S12, S10, B13), “Show in households” (B33) and the view in a shared household. The rows of the orders lead nowhere until S10 exists, and no button stands for what is missing.
+
 ## Data
 
 - `GET /api/households/:hid/exemption-holders`, `GET /api/households/:hid/exemption-years?taxYear=`

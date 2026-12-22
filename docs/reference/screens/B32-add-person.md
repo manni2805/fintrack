@@ -28,6 +28,13 @@ Primary action: “Add person” (`filled lg block`); in edit mode “Save chang
 - A person created here is never linked to an app user in the first version (decided defaults in the [data model](../data-model.md#decided-defaults-for-e2)).
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 
+## Implementation status
+
+- Built in `features/exemption/person-sheet.ts`, opened by `ExemptionActions`. The id of a new person is made with the sheet ([ADR 0017](../../adr/0017-api-conventions.md)).
+- “Delete person” is disabled while the person has an exemption year, alone or in a couple, also one without orders: the API refuses it with `409 PERSON_HAS_HOLDERS`. The reason stands below the button.
+- The hint of the name leaves out “unless you share it” until sharing exists (B33).
+- Not built yet: opening it from the partner picker of B15.
+
 ## Data
 
 - `POST /api/households/:hid/persons`

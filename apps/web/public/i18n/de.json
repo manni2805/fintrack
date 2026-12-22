@@ -600,7 +600,42 @@
   },
   "exemption": {
     "order": "Freistellungs­auftrag",
+    "allowance": "Sparer­pausch­betrag {year}",
+    "for": "Für",
+    "option": {
+      "single": "{name} · einzeln",
+      "joint": "{name} · gemeinsam"
+    },
+    "distribution": "Verteilung",
+    "distributionOf": "Verteilung des Pauschbetrags {year}",
+    "distributedOf": "von {amount} verteilt",
+    "stillFree": "Noch frei",
+    "person": {
+      "add": "Person hinzufügen",
+      "addOption": "Person hinzufügen …",
+      "added": "„{name}“ hinzugefügt",
+      "edit": "Person bearbeiten",
+      "updated": "Person gespeichert",
+      "gone": "Diese Person gibt es nicht mehr.",
+      "delete": {
+        "action": "Person löschen",
+        "title": "„{name}“ löschen?",
+        "text": "Die Person wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+        "blocked": "{name} hat Freistellungsaufträge und kann nicht gelöscht werden.",
+        "done": "„{name}“ gelöscht"
+      },
+      "name": "Name",
+      "hint": "Für ein Kind oder jemanden ohne eigenes FinTrack-Konto. Nur du siehst und führst diese Freistellung."
+    },
+    "orders": "Aufträge",
+    "ordersFrom": "Aufträge aus {year}",
+    "usedOf": "{used} von {amount}",
     "usage": "Nutzung",
+    "used": "Genutzt",
+    "remaining": "Übrig",
+    "share": "Anteil",
+    "ofAmount": "von {amount}",
+    "ofAllowance": "des Pauschbetrags",
     "almostUsedUp": "Fast ausgeschöpft",
     "mode": {
       "single": "Einzel­veranlagung",
@@ -820,6 +855,16 @@
     "notSaved": "Nicht gespeichert: {why}"
   },
   "empty": {
+    "exemption": {
+      "title": "Noch keine Freistellungs­aufträge",
+      "yearTitle": "Noch keine Aufträge für {year}",
+      "body": "Mit einem Freistellungsauftrag zahlt dir deine Bank Zinsen und Dividenden bis zu dessen Höhe ohne Steuerabzug aus.",
+      "allowance": {
+        "single": "Alle Aufträge einer Person für {year} dürfen zusammen {amount} betragen.",
+        "joint": "Alle Aufträge eines Paars für {year} dürfen zusammen {amount} betragen."
+      },
+      "stayValid": "Deine Aufträge bleiben bei den Banken gültig, bis du sie änderst."
+    },
     "overview": {
       "title": "Willkommen bei FinTrack",
       "body": "Füge ein Konto hinzu, um deinen Gesamtsaldo zu sehen, und lege dein erstes Sparziel an."
