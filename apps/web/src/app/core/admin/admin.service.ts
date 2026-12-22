@@ -1,9 +1,14 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
+  AdminInvitation,
+  AdminInvitationCreateRequest,
   AdminPasswordLink,
+  AdminRegistration,
+  AdminRegistrationUpdateRequest,
   AdminUserInfo,
   AdminUserSummary,
+  CreatedAdminInvitation,
   IdentityProofRequest,
 } from '@fintrack/shared';
 import { ErrorCode } from '@fintrack/shared/error-code';
@@ -13,9 +18,14 @@ import { NO_REPLAY } from '../api/skip-relogin';
 import { SessionService } from '../auth/session.service';
 
 const USERS = '/api/admin/users';
+const REGISTRATION = '/api/admin/registration';
+const INVITATIONS = '/api/admin/invitations';
+
+/** For a change: after D02 the administrator decides again. */
+const once = () => ({ context: new HttpContext().set(NO_REPLAY, true) });
 
 /**
- * The administration of the instance (ADR 0030, S31, S32, B34). Nothing is kept here or on the
+ * The administration of the instance (ADR 0030, S31–S33, B34–B36). Nothing is kept here or on the
  * device: names, addresses and a password link go straight to the page or sheet that shows them.
  *
  * - A `403 FORBIDDEN` means that the role has gone to somebody else, or that it was the own account:
@@ -67,10 +77,33 @@ export class AdminService {
     return this.change(id, 'deletion', proof);
   }
 
+  /** S33: who can create an account. */
+  registration(): Promise<AdminRegistration> {
+    return this.ask(this.http.get<AdminRegistration>(REGISTRATION));
+  }
+
+  updateRegistration(change: AdminRegistrationUpdateRequest): Promise<AdminRegistration> {
+    return this.ask(this.http.patch<AdminRegistration>(REGISTRATION, change, once()));
+  }
+
+  /** S33: the open invitations to this FinTrack, without their links. */
+  invitations(): Promise<AdminInvitation[]> {
+    return this.ask(this.http.get<AdminInvitation[]>(INVITATIONS));
+  }
+
+  /** B35: its link is only in this answer. */
+  createInvitation(invitation: AdminInvitationCreateRequest): Promise<CreatedAdminInvitation> {
+    return this.ask(this.http.post<CreatedAdminInvitation>(INVITATIONS, invitation, once()));
+  }
+
+  /** B36. */
+  async withdrawInvitation(id: string): Promise<void> {
+    await this.ask(this.http.delete(`${INVITATIONS}/${encodeURIComponent(id)}`, once()));
+  }
+
   private change<T = void>(id: string, action: string, body: object | null = null): Promise<T> {
-    const context = new HttpContext().set(NO_REPLAY, true);
     const url = `${USERS}/${encodeURIComponent(id)}/${action}`;
-    return this.ask(this.http.post<T>(url, body, { context }));
+    return this.ask(this.http.post<T>(url, body, once()));
   }
 
   private async ask<T>(request: Observable<T>): Promise<T> {

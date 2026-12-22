@@ -41,6 +41,7 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | S30     | Administration            | [S30-administration.md](S30-administration.md)                       |
 | S31     | Users                     | [S31-users.md](S31-users.md)                                         |
 | S32     | User                      | [S32-user.md](S32-user.md)                                           |
+| S33     | Sign-up                   | [S33-sign-up.md](S33-sign-up.md)                                     |
 | B01     | Create savings goal       | [B01-create-savings-goal.md](B01-create-savings-goal.md)             |
 | B02     | Edit savings goal         | [B02-edit-savings-goal.md](B02-edit-savings-goal.md)                 |
 | B03     | Deposit (choose goal)     | [B03-deposit-choose-goal.md](B03-deposit-choose-goal.md)             |
@@ -74,6 +75,8 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | B32     | Add person                | [B32-add-person.md](B32-add-person.md)                               |
 | B33     | Show in households        | [B33-show-in-households.md](B33-show-in-households.md)               |
 | B34     | Account action            | [B34-account-action.md](B34-account-action.md)                       |
+| B35     | Create invitation         | [B35-create-invitation.md](B35-create-invitation.md)                 |
+| B36     | Open invitation           | [B36-open-invitation.md](B36-open-invitation.md)                     |
 | D01     | Dialog: sign out          | [D01-dialog-sign-out.md](D01-dialog-sign-out.md)                     |
 | D02     | Dialog: sign in again     | [D02-dialog-sign-in-again.md](D02-dialog-sign-in-again.md)           |
 | Z01–Z13 | States                    | [states.md](states.md)                                               |

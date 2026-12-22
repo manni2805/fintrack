@@ -2,7 +2,6 @@ import type { Routes } from '@angular/router';
 import {
   instanceReadyGuard,
   pendingStepGuard,
-  registrationOpenGuard,
   setupGuard,
   signedInGuard,
   signedOutGuard,
@@ -26,7 +25,7 @@ export const routes: Routes = [
   },
   {
     path: 'register',
-    canActivate: [signedOutGuard, registrationOpenGuard],
+    canActivate: [signedOutGuard],
     loadComponent: () => import('./features/auth/sign-up-page').then((m) => m.SignUpPage),
   },
   {
@@ -139,6 +138,11 @@ export const routes: Routes = [
         path: 'admin',
         canDeactivate: [mayLeaveGuard],
         loadComponent: () => import('./features/admin/admin-page').then((m) => m.AdminPage),
+      },
+      {
+        path: 'admin/registration',
+        loadComponent: () =>
+          import('./features/admin/registration-page').then((m) => m.RegistrationPage),
       },
       {
         path: 'admin/users',

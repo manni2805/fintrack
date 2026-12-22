@@ -133,8 +133,7 @@
       "tagline": "Save purposefully for what matters to you – on your own or together as a household.",
       "benefitGoals": "Savings goals with progress",
       "benefitRates": "Savings rates that book themselves",
-      "benefitExemption": "Tax exemption at a glance",
-      "inviteOnly": "Sign-up only with an invitation. Ask the administrator of this FinTrack for an invitation link."
+      "benefitExemption": "Tax exemption at a glance"
     },
     "signUp": {
       "intro": "With email and password. Your private household is created automatically.",
@@ -175,9 +174,8 @@
       "title": "Invitation",
       "app": "You are invited to use this FinTrack.",
       "validUntil": "Valid until {date}",
-      "invalidTitle": "This invitation is no longer valid",
-      "invalidBody": "Ask for a new invitation.",
-      "signupClosed": "Signing up isn’t possible on this FinTrack right now. Ask the administrator.",
+      "invalidTitle": "This invitation isn’t valid",
+      "invalidBody": "It has expired, was already used or was withdrawn. Ask for a new one.",
       "signedIn": "You are already signed in. This invitation is for creating a new account.",
       "openApp": "Open FinTrack",
       "offline": "You are offline. You need an internet connection to accept the invitation.",
@@ -189,7 +187,7 @@
       "alreadyMember": "You are already a member of “{name}”.",
       "openHousehold": "Open household",
       "haveAccount": "I already have an account",
-      "signInToAccept": "Sign in to accept this invitation. You need an existing account.",
+      "signInToAccept": "Sign in to join. On this FinTrack you need an existing user account for that.",
       "comeBack": "After signing in you come back to this invitation."
     },
     "unavailable": {
@@ -211,6 +209,12 @@
       "title": "Enter code",
       "app": "Enter the code your authenticator app shows for FinTrack.",
       "recovery": "Enter one of your recovery codes. Each one works once."
+    },
+    "noSignUp": {
+      "invite": "New accounts here are by invitation only.",
+      "closed": "Sign-up is closed on this FinTrack.",
+      "title": "No new accounts",
+      "body": "You can’t create a user account on this FinTrack."
     }
   },
   "household": {
@@ -319,7 +323,7 @@
       "emailHint": "By email: only this address can accept.",
       "linkHint": "Anyone with the link can accept it once.",
       "accountNeeded": "The person needs a user account on this FinTrack. If they have none, the administrator has to invite them to FinTrack first.",
-      "accountAdmin": "The person needs a user account on this FinTrack. If they have none, invite them to FinTrack first, with the command “invite” on the server.",
+      "accountAdmin": "The person needs a user account on this FinTrack. If they have none, invite them to FinTrack first.",
       "accountClosed": "The person needs a user account on this FinTrack. New ones can’t be created right now.",
       "canEditHint": "Otherwise view only. Applies to savings goals, savings rates, bookings and balances of shared areas.",
       "send": "Send invitation",
@@ -1304,6 +1308,61 @@
         "notYet": "No answer from FinTrack. The user account isn’t deleted yet. Try again.",
         "unanswered": "No answer from FinTrack. The user account may already be deleted. Check your connection and try again."
       }
+    },
+    "registration": {
+      "title": "Sign-up",
+      "who": "Who can create a user account?",
+      "mode": {
+        "open": "Open",
+        "invite": "Invite only",
+        "closed": "Closed"
+      },
+      "text": {
+        "open": "Anyone with the address of this FinTrack can create a user account.",
+        "invite": "New accounts can be created with an invitation link.",
+        "closed": "Even an invitation link doesn’t create a new account.",
+        "closedHousehold": "New accounts are only possible with a household invitation."
+      },
+      "household": {
+        "title": "Household invitations",
+        "allow": "Allow new accounts",
+        "footer": "When on, every household member who may invite can bring new people onto this FinTrack."
+      },
+      "saved": "Saved"
+    },
+    "invitations": {
+      "title": "Invitations",
+      "closed": "Open invitations don’t work while sign-up is closed.",
+      "noNote": "No note",
+      "none": {
+        "title": "No open invitations",
+        "body": "Create a link for each person you want to invite."
+      },
+      "one": "Invitation",
+      "note": "Note",
+      "linkGone": "FinTrack can’t show the link again. If it got lost, withdraw the invitation and create a new one.",
+      "withdraw": {
+        "action": "Withdraw invitation",
+        "title": "Withdraw invitation?",
+        "text": "The link stops working.",
+        "confirm": "Withdraw",
+        "done": "Invitation withdrawn"
+      }
+    },
+    "invite": {
+      "title": "Create invitation",
+      "person": "Invite person",
+      "note": "Note (optional)",
+      "notePlaceholder": "e.g. Lena",
+      "noteHint": "Only for you, so you recognise your invitations.",
+      "email": "Email (optional)",
+      "emailHint": "Then only this address can use the link.",
+      "household": "The person gets their own private household. You invite people to a shared household on the household page.",
+      "submit": "Create link",
+      "ready": "Invitation link",
+      "give": "Send the link to the person you want to invite. They create their own user account with it.",
+      "once": "Valid for 7 days and one user account. FinTrack shows the link only now.",
+      "lost": "No answer from FinTrack. There may already be an invitation, but its link can’t be shown any more. Withdraw it and create a new one."
     }
   },
   "mfa": {

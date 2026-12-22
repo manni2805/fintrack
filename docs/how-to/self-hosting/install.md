@@ -97,7 +97,7 @@ curl https://fintrack.example.org/api/health
 2. Enter your name, your e-mail address and a password of at least 12 characters. This account is the instance admin.
 3. Only now open FinTrack to others, if you want that (DNS, port forwarding, public route of your reverse proxy).
 
-New users need an invitation from you, unless you chose another `REGISTRATION_MODE`: [invite a new user](password-reset-without-mail.md#invite-a-new-user).
+New users need an invitation from you, unless you chose another `REGISTRATION_MODE`. Create it under **Administration** → **Sign-up**: [invite a new user](password-reset-without-mail.md#invite-a-new-user).
 
 ## 7. Install FinTrack as an app
 

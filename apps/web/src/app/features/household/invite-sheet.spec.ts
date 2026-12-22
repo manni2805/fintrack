@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { type ConfigResponse, ErrorCode, MAIL_DISABLED, type MeUser } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
 import {
@@ -143,11 +144,45 @@ describe('B20 invite person', () => {
       expect(textOf(sheet).split(NEEDS_ACCOUNT)).toHaveLength(2);
     });
 
-    it('tells the instance admin how', async () => {
-      const { sheet } = await open(false, false, { user: { isInstanceAdmin: true } });
+    it('leads the administrator to an invitation to FinTrack', async () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      const { sheet, ref } = await open(false, false, { user: { isInstanceAdmin: true } });
       expect(textOf(sheet)).toContain(
-        `${NEEDS_ACCOUNT} If they have none, invite them to FinTrack first, with the command “invite” on the server.`,
+        `${NEEDS_ACCOUNT} If they have none, invite them to FinTrack first.`,
       );
+      expect(button(sheet, 'Create invitation')?.classList).toContain('pn-btn-plain');
+      click(sheet, 'Create invitation');
+      expect(await ref.closed).toBeUndefined();
+      expect(navigate).toHaveBeenCalledWith('/admin/registration', {
+        info: { createInvitation: true },
+      });
+    });
+
+    it.each([
+      ['somebody else', false, false, 'invite'],
+      ['the administrator while sign-up is closed', true, false, 'closed'],
+      ['the administrator when the household is enough', true, true, 'invite'],
+    ] as const)(
+      'does not offer it to %s',
+      async (_, isInstanceAdmin, signupAllowed, registrationMode) => {
+        const { sheet } = await open(false, signupAllowed, {
+          user: { isInstanceAdmin },
+          config: { registrationMode },
+        });
+        expect(button(sheet, 'Create invitation')).toBeUndefined();
+      },
+    );
+
+    it('does not offer it next to the finished link, which would be lost', async () => {
+      const { sheet, refresh } = await open(false, false, { user: { isInstanceAdmin: true } });
+      click(sheet, 'Create link');
+      await answerCsrf();
+      http()
+        .expectOne({ method: 'POST', url: `/api/households/${SHARED_ID}/invitations` })
+        .flush({ ...invitationInfo(), link: LINK });
+      await refresh();
+      expect(textOf(sheet)).toContain('invite them to FinTrack first.');
+      expect(button(sheet, 'Create invitation')).toBeUndefined();
     });
 
     it.each([false, true])(

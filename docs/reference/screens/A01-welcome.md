@@ -27,7 +27,7 @@ First screen without a session: create an account or sign in.
 ## Rules
 
 - While no user exists, every route redirects to [A00](A00-instance-setup.md) (`GET /api/config` → `setupRequired`).
-- “Create account” is shown only in registration mode `open`; in `invite` and `closed` mode A01 explains “Sign-up only with an invitation.” and offers only “Sign in” ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)).
+- “Create account” is shown only in registration mode `open`; in `invite` mode A01 says “New accounts here are by invitation only.”, in `closed` mode “Sign-up is closed on this FinTrack.”, and offers only “Sign in”. It never says that a household invitation may still be a way in: strangers must not learn that ([ADR 0010](../../adr/0010-instance-setup-and-registration-mode.md)).
 - If an e-mail from the last sign-in is known, the app opens A03 directly with the e-mail pre-filled.
 - Offline: banner “You are offline. You need an internet connection to sign in.”; both buttons stay enabled, the error appears on A02/A03.
 - Language before sign-in: stored on the device (`localStorage`), default = device language (German if it starts with `de`, otherwise English). See `_foundations.md` → Language.
@@ -55,7 +55,7 @@ Language switch (decided by the owner on 2026-12-08: a globe button, not a `pn-s
 ## Implementation status (first slice, auth UI)
 
 - Built in `features/auth/welcome-page.ts`, route `/welcome`, the start page without a session.
-- "Create account" (`filled`) and "Sign in" (`tinted`) in mode `open`; in `invite` and `closed` a note that an invitation link is needed and "Sign in" as the only (`filled`) action.
+- "Create account" (`filled`) and "Sign in" (`tinted`) in mode `open`; in `invite` and `closed` a sentence that says what the mode means and "Sign in" as the only (`filled`) action.
 - Deferred: the app icon above the title (no asset yet). The rule "the last e-mail opens A03" is not built (open question on remembering an e-mail address on the device).
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)

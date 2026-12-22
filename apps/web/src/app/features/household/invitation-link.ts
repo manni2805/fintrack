@@ -7,10 +7,10 @@ import {
   input,
   output,
 } from '@angular/core';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { PnButton } from '@manni2805/pane/button';
 import { PnTextField } from '@manni2805/pane/text-field';
-import { PnToast } from '@manni2805/pane/toast';
+import { CopyText } from '../mfa/copy-text';
 import { accountHint } from './account-hint';
 
 /**
@@ -52,21 +52,19 @@ export class InvitationLink {
   readonly done = output();
 
   protected readonly accountHint = accountHint(this.signupAllowed);
-  private readonly toast = inject(PnToast);
-  private readonly transloco = inject(TranslocoService);
+  private readonly copyText = inject(CopyText);
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     afterNextRender(() => host.querySelector<HTMLElement>('input[name="link"]')?.focus());
   }
 
-  protected async copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(this.link());
-      this.toast.show(this.transloco.translate('household.invite.copied'), { tone: 'success' });
-    } catch {
-      // No clipboard (e.g. not allowed): the field still shows the link to copy by hand.
-      this.toast.show(this.transloco.translate('household.invite.copyFailed'), { tone: 'warning' });
-    }
+  protected copy(): void {
+    void this.copyText.copy(
+      this.link(),
+      'household.invite.copied',
+      // The field still shows the link.
+      'household.invite.copyFailed',
+    );
   }
 }

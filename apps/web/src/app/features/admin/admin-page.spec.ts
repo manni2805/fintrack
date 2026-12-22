@@ -93,10 +93,11 @@ describe('S30 administration', () => {
     expect(textOf(title(root))).toBe('Administration');
     expect([...page(root).querySelectorAll('.pn-row-title')].map(textOf)).toEqual([
       'Users',
+      'Sign-up',
       `FinTrack ${APP_VERSION}`,
     ]);
-    // Only the first leads somewhere.
-    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(1);
+    // The version leads nowhere.
+    expect(page(root).querySelectorAll('button.pn-row')).toHaveLength(2);
     expect(textOf(page(root))).toContain('There is exactly one administrator.');
     expect(page(root).querySelector('pn-banner')).toBeNull();
   });
@@ -114,6 +115,25 @@ describe('S30 administration', () => {
     await refresh();
     expect(TestBed.inject(Router).url).toBe('/admin/users');
     http().match(USERS_URL);
+  });
+
+  it.each([
+    ['open', 'Open'],
+    ['invite', 'Invite only'],
+    ['closed', 'Closed'],
+  ] as const)('says that sign-up is %s, and opens its page', async (registrationMode, text) => {
+    const { root, refresh } = await openAdmin('/admin', adminMe(), { registrationMode });
+    http().expectOne(MFA).flush(mfaStatus());
+    await refresh();
+    const row = page(root).querySelectorAll<HTMLElement>('button.pn-row')[1]!;
+    expect(['title', 'sub'].map((part) => textOf(row.querySelector(`.pn-row-${part}`)))).toEqual([
+      'Sign-up',
+      text,
+    ]);
+    row.click();
+    await refresh();
+    expect(TestBed.inject(Router).url).toBe('/admin/registration');
+    http().match(() => true);
   });
 
   it('leads back to More on the phone, and has no way back beside the sidebar', async () => {

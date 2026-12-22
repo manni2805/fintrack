@@ -110,6 +110,15 @@ export class SessionService {
     return this.started;
   }
 
+  /** S33 has changed the configuration. Without an answer the app keeps what it knew. */
+  async refreshConfig(): Promise<void> {
+    try {
+      this.configState.set(await firstValueFrom(this.http.get<ConfigResponse>('/api/config')));
+    } catch {
+      // The next start reads it again.
+    }
+  }
+
   /** Tries again after the API was unavailable. */
   restart(): Promise<void> {
     this.started = null;

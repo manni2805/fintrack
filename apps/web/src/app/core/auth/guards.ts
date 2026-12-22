@@ -48,12 +48,6 @@ export const pendingStepGuard =
   () =>
     inject(SessionService).pendingStep() === step || inject(Router).parseUrl('/login');
 
-/** A02: only in registration mode `open` (ADR 0010); invitations sign up on A05. */
-export const registrationOpenGuard: CanActivateFn = async () => {
-  const { session, redirect } = await ready();
-  return session.config()?.registrationMode === 'open' ? true : redirect('/welcome');
-};
-
 /** Reset link and invitation link: signed in or not, once the instance is set up. */
 export const instanceReadyGuard: CanActivateFn = async () => {
   const { session, redirect } = await ready();

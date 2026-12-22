@@ -54,6 +54,9 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- “Sign-up” in the administration (ADR 0010, S33): the administrator chooses in the app who may create an account – everybody, only with an invitation, or nobody – and whether an invitation to a household is enough. It is saved at once. No migration, no new environment variables.
+- Invite people to FinTrack in the app (ADR 0010, B35): the administrator creates a link for one person, with a note and, if wanted, for one address only. FinTrack shows it once. The command `invite` stays. “Invite person” of a household leads the administrator there when somebody needs an account first (B20).
+- Open invitations in the app (ADR 0010, S33, B36): the administrator sees the open invitations to FinTrack, also those made with the command `invite`, and can withdraw one.
 - Transfer the role of the administrator, API (ADR 0030, B38): the administrator can give the role to another active person with two-factor sign-in, with password and code. It works at once, nobody has to sign in again, and afterwards the previous administrator can delete the account.
 - When the role of the administrator moves, both people are told in the app (ADR 0030, S18), also after `make-admin`.
 - Overview of the administration, API (ADR 0030, S30): number of accounts and open invitations, the sign-up mode, and whether the status has a note, in one request.
@@ -173,6 +176,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- Pages without a session say what the registration mode means (ADR 0010, A01, A03): new accounts only by invitation, or none. The address of the sign-up says “No new accounts” instead of leading away (A02). An invitation that is not valid says why and what to do next, and one to FinTrack while sign-up is closed says that there are no new accounts (A05).
 - Two-factor sign-in on a phone (B29, B30, A07): the key with “Copy key” comes first, because a phone cannot scan its own screen; “Show QR code” opens the QR code. On a wide screen the QR code stays on top.
 - The recovery codes stand on a card in two columns, on a small phone in one, and a code never breaks inside (B29, B30, A07).
 - “Two-factor sign-in” (B30) shows since when it is on as a value and warns about few recovery codes in their row instead of a banner. “Turn off” is red in the step with the password too.
