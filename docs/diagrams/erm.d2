@@ -140,7 +140,8 @@ identity: Users and sessions {
     shape: sql_table
     id: uuid {constraint: primary_key}
     user_id: uuid {constraint: foreign_key}
-    endpoint: text
+    session_id: uuid {constraint: [foreign_key; unique]}
+    endpoint: text {constraint: unique}
     p256dh: text
     auth: text
     created_at: timestamptz
@@ -400,6 +401,7 @@ identity.password_reset_token -> identity.app_user: {class: flow; source-arrowhe
 identity.user_preferences -> identity.app_user: {class: flow; source-arrowhead.shape: cf-one; target-arrowhead.shape: cf-one-required}
 identity.notification -> identity.app_user: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
 identity.push_subscription -> identity.app_user: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}
+identity.push_subscription -> identity.user_session: {class: flow; source-arrowhead.shape: cf-one; target-arrowhead.shape: cf-one-required}
 identity.audit_event -> identity.app_user: actor {class: later; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one}
 
 tenancy.household_member -> identity.app_user: {class: flow; source-arrowhead.shape: cf-many; target-arrowhead.shape: cf-one-required}

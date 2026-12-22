@@ -33,7 +33,7 @@ export class HouseholdUpdateRequestDto implements HouseholdUpdateRequest {
     maxLength: TIME_ZONE_MAX_LENGTH,
     example: 'Europe/Berlin',
     description:
-      'The name of a time zone (IANA) that the server knows (field error TIME_ZONE_UNKNOWN), not an offset. The private household has one too. What is booked stays; from now on it decides which day is today (ADR 0031).',
+      'The name of a time zone (IANA) that the server knows (field error TIME_ZONE_UNKNOWN), not an offset. The private household has one too. What is booked stays; from now on it decides which day is today (ADR 0032).',
   })
   @IfPresent()
   @KnownTimeZone()

@@ -3,7 +3,7 @@ import { NotificationsRun } from '../../src/notifications/notifications-run.js';
 import { NotificationsTestApp } from './notification-support.js';
 import { seedAccount, seedGoal, seedRate } from './support.js';
 
-/** The reminders of a household in another time zone, and after it changed (ADR 0031). */
+/** The reminders of a household in another time zone, and after it changed (ADR 0032). */
 describe('the reminders and the time zone of the household', () => {
   const t = new NotificationsTestApp();
   let run: NotificationsRun;

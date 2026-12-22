@@ -72,7 +72,7 @@ export class NotificationsRun {
   ) {}
 
   /**
-   * One run, for every household or for those with one of `timeZones` (ADR 0031); failures are logged
+   * One run, for every household or for those with one of `timeZones` (ADR 0032); failures are logged
    * and made up for by the next run of the household.
    */
   async run(timeZones?: readonly string[]): Promise<NotificationsRunResult> {

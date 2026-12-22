@@ -45,7 +45,7 @@ const monthName = (month: number, language: Language) =>
     new Date(Date.UTC(2000, month - 1, 1)),
   );
 
-/** “Created on 18 December 2026, 14:05” in the time zone of the household (ADR 0031). */
+/** “Created on 18 December 2026, 14:05” in the time zone of the household (ADR 0032). */
 export function createdAtLine(at: Date, language: Language, stored: string): string {
   const locale = LOCALE[language];
   const timeZone = knownTimeZone(stored);

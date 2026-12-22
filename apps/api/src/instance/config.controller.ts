@@ -17,8 +17,8 @@ export class ConfigController {
 
   /**
    * What the app needs before anyone signs in (ADR 0010): whether the instance still needs its
-   * admin, the registration mode, whether mail is configured and whether a second factor is
-   * required. No versions, no secrets.
+   * admin, the registration mode, whether mail is configured, whether a second factor is
+   * required, and the public key for Web Push. No versions, no secrets.
    */
   @Public()
   @Get()
@@ -37,6 +37,8 @@ export class ConfigController {
       registrationMode: settings.registrationMode,
       mailEnabled: this.config.smtp !== null,
       localMfa: this.mfaPolicy.local,
+      pushEnabled: this.config.webPush !== null,
+      vapidPublicKey: this.config.webPush?.publicKey ?? null,
     };
   }
 }

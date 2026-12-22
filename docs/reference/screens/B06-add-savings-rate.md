@@ -23,7 +23,7 @@ Primary action: “Add savings rate” (`filled lg block`).
 
 ## Rules
 
-- The background job (a timer in the API until pg-boss, [ADR 0025](../../adr/0025-savings-rates-run-in-the-api-process.md)) books due rates on the due date when it is 06:00 in the household ([ADR 0031](../../adr/0031-time-zone-per-household.md)) and catches up on missed dates; unique (`rate_id`, `booking_date`) prevents double bookings.
+- The background job (a timer in the API until pg-boss, [ADR 0025](../../adr/0025-savings-rates-run-in-the-api-process.md)) books due rates on the due date when it is 06:00 in the household ([ADR 0032](../../adr/0032-time-zone-per-household.md)) and catches up on missed dates; unique (`rate_id`, `booking_date`) prevents double bookings.
 - Notifications “Savings rate tomorrow” and “Savings rate booked” according to the settings.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
 

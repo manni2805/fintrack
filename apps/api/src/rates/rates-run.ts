@@ -18,6 +18,7 @@ import { describeError } from '../http/problem-details.filter.js';
 import { NotificationsRun } from '../notifications/notifications-run.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { QuarterHourTimer, morningBegan } from './morning-timer.js';
+import { asOnePushBatch } from '../push/push-outbox.js';
 import { bookDueDates } from './rate-booking.js';
 import { Rate } from './rate.entity.js';
 
@@ -42,7 +43,7 @@ export interface RatesRunResult {
 }
 
 /**
- * Books the due dates of the savings rates (data model: job `rates.run`, ADR 0025, ADR 0031): of
+ * Books the due dates of the savings rates (data model: job `rates.run`, ADR 0025, ADR 0032): of
  * every household at the start of the API, so dates missed while it was down are caught up, and then
  * of each household when it is 06:00 in its time zone, in the API process until pg-boss arrives.
  *
@@ -91,11 +92,14 @@ export class RatesRun implements OnApplicationBootstrap, OnApplicationShutdown {
 
   /**
    * The savings rates, then the reminders (ADR 0026), which need the rates as they are after the
-   * run; of every household, or of those with one of `timeZones`. Neither throws.
+   * run; of every household, or of those with one of `timeZones`. Neither throws. For Web Push both
+   * are one batch, so a user gets a few messages of a run at most.
    */
   async daily(timeZones?: readonly string[]): Promise<void> {
-    await this.run(timeZones);
-    await this.reminders.run(timeZones);
+    await asOnePushBatch(async () => {
+      await this.run(timeZones);
+      await this.reminders.run(timeZones);
+    });
   }
 
   /** One run; failures are logged and retried by the next run of the household. */

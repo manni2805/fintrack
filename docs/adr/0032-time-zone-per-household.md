@@ -1,4 +1,4 @@
-# 0031 – A time zone per household: which day is today, and when the daily run comes
+# 0032 – A time zone per household: which day is today, and when the daily run comes
 
 - Status: accepted; amends [ADR 0025](0025-savings-rates-run-in-the-api-process.md) (today, time of the run) and [ADR 0026](0026-notifications-in-the-app.md) (days of the reminders)
 - Date: 2026-12-22

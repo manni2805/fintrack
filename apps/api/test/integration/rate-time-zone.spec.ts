@@ -12,7 +12,7 @@ const MINUTE = 60 * 1000;
 const DAILY = { type: 'custom', every: 1, unit: 'day' } as const;
 
 /**
- * The savings rates of households in different time zones (ADR 0031): each one is booked on its own
+ * The savings rates of households in different time zones (ADR 0032): each one is booked on its own
  * day, when it is 06:00 there, and a change of the time zone books no date twice and skips none.
  */
 describe('savings rates and the time zone of the household', () => {

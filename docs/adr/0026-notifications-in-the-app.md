@@ -1,6 +1,6 @@
 # 0026 – Notifications in the app
 
-- Status: accepted; the days amended by [ADR 0031](0031-time-zone-per-household.md): “today” and the time of the run are those of the household, except for `exemption80` and for the dedupe date of `accountAttention`, which stay in Europe/Berlin
+- Status: accepted; the days amended by [ADR 0032](0032-time-zone-per-household.md): “today” and the time of the run are those of the household, except for `exemption80` and for the dedupe date of `accountAttention`, which stay in Europe/Berlin
 - Date: 2026-12-18
 - Deciders: the owner (brief of the notifications API; prune, deletion, the window of “Check balance”, the catch-up and `householdActivity` on PR 57; the brief of `householdActivity`); written down by Claude Code, with the details of the implementation
 
@@ -97,7 +97,7 @@ The log of the run holds counts and error names only ([ADR 0019](0019-structured
 - Bad: names in `params` are those at creation; a renamed goal keeps its old name in older notifications.
 - Bad: after a catch-up, the single `rateExecuted` names only the last date; the bookings list shows each deposit.
 - Bad: a check of “Check balance” that became due while the API was down for more than a week is not notified; the account still shows it.
-- Good: `household_id` may be null since the kind `admin` (`AdminNotifications1797380000000`). The test notification of the push PR has to be added to the check that allows it.
+- Good: `household_id` may be null since the kind `admin` (`AdminNotifications1797380000000`). The test notification of Web Push is not stored, so it needs no exception ([ADR 0031](0031-web-push.md)).
 - Good: two changes of a member on one day both arrive, without a change of the dedupe key; only the check constraint of `kind` needed a migration (`HouseholdActivityNotifications1797310000000`).
 - Bad: the dedupe key does not guard the household activity; it relies on being told only in the transaction of a real change. A future caller that tells something without changing it could repeat it.
 - Bad: finding what was told about a deleted user reads `target ->> 'memberId'` without an index; with at most 80 notifications per user that is a small scan, once per account deletion.

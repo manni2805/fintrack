@@ -1,3 +1,4 @@
+import { createECDH } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
   LOCAL_MFA_POLICIES,
@@ -5,6 +6,7 @@ import {
   REGISTRATION_MODES,
   type RegistrationMode,
 } from '@fintrack/shared';
+import { base64urlBytes } from '../common/base64url.js';
 
 /**
  * Configuration of the API, read once from environment variables at startup (ADR 0018). Every
@@ -39,6 +41,16 @@ export interface SmtpConfig {
   user: string | null;
   password: string | null;
   from: string;
+}
+
+/** The keys that identify this FinTrack to the push services (VAPID, RFC 8292; ADR 0031). */
+export interface WebPushConfig {
+  /** Uncompressed P-256 point, 65 bytes, base64url. Browsers get it, so it is no secret. */
+  publicKey: string;
+  /** 32 bytes, base64url. Never logged or shown. */
+  privateKey: string;
+  /** Whom a push service can contact: `mailto:` or `https:`. */
+  subject: string;
 }
 
 export interface Pepper {
@@ -83,6 +95,8 @@ export interface AppConfig {
   localMfa: LocalMfaPolicy;
   /** `null` when no SMTP server is configured (decision E1): mail is enabled iff SMTP_HOST is set. */
   smtp: SmtpConfig | null;
+  /** `null` without VAPID keys: Web Push is off and nothing is sent to a push service. */
+  webPush: WebPushConfig | null;
   logLevel: LogLevel;
 }
 
@@ -296,6 +310,57 @@ function readSmtp(reader: Reader): SmtpConfig | null {
   return { host, port, tlsMode, user, password, from: from ?? '' };
 }
 
+/** The public key of a private P-256 key, base64url, or `null` if it is no private key. */
+function vapidPublicKeyOf(privateKey: Buffer): string | null {
+  const curve = createECDH('prime256v1');
+  try {
+    curve.setPrivateKey(privateKey);
+  } catch {
+    return null;
+  }
+  return curve.getPublicKey('base64url');
+}
+
+/** `mailto:` with one address, or an `https` address without credentials. */
+function isVapidSubject(value: string): boolean {
+  if (/[\s"\\]/.test(value)) return false;
+  if (value.startsWith('mailto:')) return ADDRESS.test(value.slice('mailto:'.length));
+  if (!value.startsWith('https://') || !URL.canParse(value)) return false;
+  const { username, password } = new URL(value);
+  return username === '' && password === '';
+}
+
+/** All three or none; the public key must belong to the private one (ADR 0031). */
+function readWebPush(reader: Reader): WebPushConfig | null {
+  const before = reader.problems.length;
+  const publicKey = reader.optional('VAPID_PUBLIC_KEY');
+  const privateKey = reader.optional('VAPID_PRIVATE_KEY');
+  const subject = reader.optional('VAPID_SUBJECT');
+  if (reader.problems.length > before) return null;
+  if (publicKey === undefined && privateKey === undefined && subject === undefined) return null;
+  if (publicKey === undefined || privateKey === undefined || subject === undefined) {
+    reader.problems.push(
+      'VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT must be set together',
+    );
+    return null;
+  }
+  const publicBytes = base64urlBytes(publicKey, 65);
+  if (publicBytes === null) {
+    reader.problems.push('VAPID_PUBLIC_KEY must be 65 bytes in base64url (87 characters)');
+  }
+  const privateBytes = base64urlBytes(privateKey, 32);
+  const derived = privateBytes === null ? null : vapidPublicKeyOf(privateBytes);
+  if (derived === null) {
+    reader.problems.push('VAPID_PRIVATE_KEY must be a P-256 key of 32 bytes in base64url');
+  } else if (publicBytes !== null && derived !== publicKey) {
+    reader.problems.push('VAPID_PUBLIC_KEY does not belong to VAPID_PRIVATE_KEY');
+  }
+  if (!isVapidSubject(subject)) {
+    reader.problems.push('VAPID_SUBJECT must be a mailto: address or an https: URL');
+  }
+  return { publicKey, privateKey, subject };
+}
+
 /** Reads and validates the whole configuration; throws a `ConfigError` listing every problem. */
 export function loadConfig(env: Env, readFile: ReadFile = readUtf8): AppConfig {
   const reader = new Reader(env, readFile);
@@ -311,6 +376,7 @@ export function loadConfig(env: Env, readFile: ReadFile = readUtf8): AppConfig {
       reader.oneOf('HOUSEHOLD_INVITE_SIGNUP', ['true', 'false'], 'false') === 'true',
     localMfa: reader.oneOf('AUTH_LOCAL_MFA', LOCAL_MFA_POLICIES, 'optional'),
     smtp: readSmtp(reader),
+    webPush: readWebPush(reader),
     logLevel: reader.oneOf('LOG_LEVEL', LOG_LEVELS, 'info'),
   };
   if (reader.problems.length > 0) throw new ConfigError(reader.problems);

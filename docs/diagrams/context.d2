@@ -18,6 +18,6 @@ members -> browser: use {class: flow}
 admin -> fintrack: set up instance, reset links, CLI {class: flow}
 browser -> fintrack: HTTPS, one origin (/ and /api) {class: flow}
 fintrack -> smtp: invitations, password reset {class: later}
-fintrack -> push: notifications {class: later}
+fintrack -> push: encrypted notifications {class: flow}
 fintrack -> pane: design system (build time) {class: flow}
 contributors -> fintrack: pull requests {class: flow}

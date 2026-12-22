@@ -37,6 +37,10 @@ export interface ConfigResponse {
   mailEnabled: boolean;
   /** Whether accounts with a password need a second factor (ADR 0024). */
   localMfa: LocalMfaPolicy;
+  /** True when the keys for Web Push are configured (ADR 0031). */
+  pushEnabled: boolean;
+  /** The `applicationServerKey` for `PushManager.subscribe()`, base64url; `null` without Web Push. */
+  vapidPublicKey: string | null;
 }
 
 /** Response of `GET /api/auth/csrf`: the synchronizer token for `X-CSRF-Token` (ADR 0012). */

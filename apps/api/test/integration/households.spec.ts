@@ -83,6 +83,7 @@ describe('list and create households (B17, B18)', () => {
           role: 'admin',
           canEdit: true,
           memberCount: 1,
+          timeZone: 'Europe/Berlin',
         },
         {
           id: together,
@@ -91,6 +92,7 @@ describe('list and create households (B17, B18)', () => {
           role: 'member',
           canEdit: true,
           memberCount: 2,
+          timeZone: 'Europe/Berlin',
         },
       ]);
       const ids = ((await list(jonasSession)).body as HouseholdSummary[]).map((h) => h.id);

@@ -62,6 +62,7 @@ describe('ErrorCode', () => {
       'IMAGE_DIMENSIONS_TOO_LARGE',
       'IMAGE_UNREADABLE',
       'IMAGE_BUSY',
+      'PUSH_DISABLED',
     ]);
   });
 

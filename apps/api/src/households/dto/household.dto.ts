@@ -37,7 +37,7 @@ export class HouseholdSummaryDto implements HouseholdSummary {
   @ApiProperty({
     example: 'Europe/Berlin',
     description:
-      'The name of a time zone (IANA). It decides which day is today in the household: savings rates, reminders, months (ADR 0031).',
+      'The name of a time zone (IANA). It decides which day is today in the household: savings rates, reminders, months (ADR 0032).',
   })
   timeZone!: string;
 }

@@ -6,7 +6,7 @@ export const DEFAULT_TIME_ZONE = 'Europe/Berlin';
 /** The longest name FinTrack stores; the longest one of the IANA database has 30 characters. */
 export const TIME_ZONE_MAX_LENGTH = 64;
 
-/** Field error code on `timeZone`: not the name of a time zone the server knows (ADR 0031). */
+/** Field error code on `timeZone`: not the name of a time zone the server knows (ADR 0032). */
 export const TIME_ZONE_UNKNOWN = 'TIME_ZONE_UNKNOWN';
 
 /** `Region/City` and the few names without a region (`UTC`); not an offset such as `+01:00`. */
@@ -31,11 +31,11 @@ export function isTimeZone(value: unknown): value is string {
 /**
  * The time zone to compute with for a stored name: the name itself, or `DEFAULT_TIME_ZONE` when it
  * is missing (an answer stored by an older version) or this runtime does not know it. So a name
- * that one server or browser knows and another does not never stops anything (ADR 0031).
+ * that one server or browser knows and another does not never stops anything (ADR 0032).
  */
 export const knownTimeZone = (stored: string | null | undefined): string =>
   isTimeZone(stored) ? stored : DEFAULT_TIME_ZONE;
 
-/** Today (`YYYY-MM-DD`) for a household with this time zone at `now` (ADR 0031). */
+/** Today (`YYYY-MM-DD`) for a household with this time zone at `now` (ADR 0032). */
 export const todayIn = (timeZone: string | null | undefined, now: Date): string =>
   calendarDateIn(knownTimeZone(timeZone), now);
