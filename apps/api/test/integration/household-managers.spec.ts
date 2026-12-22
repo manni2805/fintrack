@@ -4,7 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { lockHousehold } from '../../src/households/access/household-access.js';
+import { HouseholdAccess, lockHousehold } from '../../src/households/access/household-access.js';
 import { MembershipEnding } from '../../src/households/membership-ending.service.js';
 import {
   type BrowserSession,
@@ -75,7 +75,9 @@ describe('households and deactivated managers', () => {
     dataSource.transaction(async (manager) => {
       await lockHousehold(manager, householdId);
       await manager.query('UPDATE app_user SET deactivated_at = now() WHERE id = $1', [user.id]);
-      await app.get(MembershipEnding).handOverForDeactivated(manager, householdId, user.id);
+      await app
+        .get(MembershipEnding)
+        .handOverForDeactivated(manager, householdId, user.id, anna.id);
     });
   const deleteIn = (householdId: string, user: SeededUser) =>
     dataSource.transaction(async (manager) => {
@@ -158,6 +160,14 @@ describe('households and deactivated managers', () => {
       await deleteIn(withManager, bernd);
       expect(await managers(withManager)).toEqual([carla.id]);
     });
+  });
+
+  it('hides a household from a member who is deactivated, whatever session there is', async () => {
+    const hid = await household([anna, 'member'], [bernd, 'admin']);
+    const access = app.get(HouseholdAccess);
+    expect(await access.membership(anna.id, hid)).toMatchObject({ role: 'member' });
+    await setDeactivated(dataSource, anna.id);
+    expect(await access.membership(anna.id, hid)).toBeNull();
   });
 
   describe('the last active manager', () => {

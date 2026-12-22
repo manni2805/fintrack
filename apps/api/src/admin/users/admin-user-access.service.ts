@@ -27,8 +27,9 @@ export class AdminUserAccessService {
 
   /**
    * Keeps the account from being used: ends every session, pending sign-in and unused reset link.
-   * What the person has stays, and so do the memberships; where nobody active looks after a shared
-   * household any more, a member becomes an admin as well. Repeating it changes nothing.
+   * What the person has stays, and so do the memberships. In the shared households their open
+   * invitations are revoked, and where nobody active is left to look after one, a member becomes an
+   * admin as well. Repeating it changes nothing.
    */
   async deactivate(userId: string, admin: SignedInSession, ip: string): Promise<void> {
     assertSomebodyElse(admin, userId);
@@ -52,7 +53,7 @@ export class AdminUserAccessService {
           [userId],
         )) as { id: string }[];
         for (const { id } of shared) {
-          await this.memberships.handOverForDeactivated(manager, id, userId);
+          await this.memberships.handOverForDeactivated(manager, id, userId, admin.userId);
         }
         await this.audit.record(
           {

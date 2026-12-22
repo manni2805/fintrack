@@ -24,7 +24,7 @@ interface EndCause {
 const ACCOUNT_DELETED = 'accountDeleted' satisfies RevocationReason;
 
 /** The same for an account that the administrator deactivates (ADR 0030). */
-const ACCOUNT_DEACTIVATED = 'accountDeactivated';
+const ACCOUNT_DEACTIVATED = 'accountDeactivated' satisfies RevocationReason;
 
 /** The role of a member of this household, or 404 (a user of another household included). */
 export async function memberRole(
@@ -148,7 +148,8 @@ export class MembershipEnding {
   }
 
   /**
-   * For a member whose account is being deactivated (ADR 0030): if nobody active looks after the
+   * For a member whose account is being deactivated (ADR 0030): their open invitations are revoked,
+   * with the administrator of the instance as the actor. If nobody active looks after the
    * household any more, the longest-standing active member becomes an admin as well. The deactivated
    * one stays an admin, and activating the account takes nothing back. Without an active member
    * nothing changes. The others are told as when an account is deleted, without the reason.
@@ -157,8 +158,16 @@ export class MembershipEnding {
     manager: EntityManager,
     householdId: string,
     userId: string,
+    administratorId: string,
   ): Promise<void> {
     await this.handOver(manager, householdId, userId, ACCOUNT_DEACTIVATED);
+    await this.invitations.revokeOf(
+      manager,
+      householdId,
+      userId,
+      administratorId,
+      ACCOUNT_DEACTIVATED,
+    );
   }
 
   /**

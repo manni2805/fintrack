@@ -79,7 +79,7 @@ export class AdminUsersController {
   @ApiOperation({
     summary: 'Keep an account from being used',
     description:
-      'Ends every session, pending sign-in and unused reset link. Data and memberships stay. Where nobody active looks after a shared household any more, the longest-standing active member becomes an admin as well. Repeating it changes nothing.',
+      'Ends every session, pending sign-in and unused reset link, and revokes the open household invitations the person sent. Data and memberships stay. Where nobody active looks after a shared household any more, the longest-standing active member becomes an admin as well. Repeating it changes nothing.',
   })
   @ApiNoContentResponse({ description: 'The account is deactivated.' })
   @ApiResponse({ status: 401, ...unauthenticated })
