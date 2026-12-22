@@ -1,11 +1,13 @@
 import { ErrorCode } from '@fintrack/shared';
 import type { Response } from 'supertest';
+import type { QueryRunner } from 'typeorm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ExemptionOrdersService } from '../../src/exemption/exemption-orders.service.js';
 import { ExemptionUsagesService } from '../../src/exemption/exemption-usages.service.js';
 import { ExemptionYearsService } from '../../src/exemption/exemption-years.service.js';
 import { RecordAccess } from '../../src/households/access/record-access.js';
 import { ExemptionTestApp, type ExemptionUser, type Method } from './exemption-support.js';
+import { type RowLock, whileLocked } from './locks.js';
 import { controllerRoutes } from './routes.js';
 import { seedAccount, seedHousehold } from './support.js';
 
@@ -136,6 +138,12 @@ const TABLES = [
 ];
 
 /**
+ * Stops a read through a share between its access check, which does not read the holders, and its
+ * data: the next query looks up which holders are shared.
+ */
+const HOLDERS_LOCK: RowLock = ['LOCK TABLE exemption_holder IN ACCESS EXCLUSIVE MODE', []];
+
+/**
  * Every route of the tax exemption against another household (ADR 0011, exception; api.md, “Required
  * cross-household tests”). This is the one place where data crosses the border of a household and
  * the database cannot stop it, so a new route without a case here fails.
@@ -208,6 +216,26 @@ describe('isolation of the tax exemption', () => {
   /** What a read without a share answers: an empty list, or 404. */
   const expectNothing = (response: Response, list: true | undefined) =>
     list ? expect([response.status, response.body]).toEqual([200, []]) : expectNotFound(response);
+  /** Moves the year from the couple to a holder who is not shared, and changes what it shows. */
+  const moveYear = async (writer: QueryRunner) => {
+    const single = t.newId();
+    await writer.query(
+      `INSERT INTO exemption_holder (id, household_id, person_id, created_at)
+       VALUES ($1, $2, $3, now())`,
+      [single, t.hid(), f.person],
+    );
+    await writer.query('UPDATE exemption_year SET holder_id = $2 WHERE id = $1', [f.year, single]);
+    await writer.query(
+      'DELETE FROM exemption_year_person WHERE exemption_year_id = $1 AND person_id <> $2',
+      [f.year, f.person],
+    );
+    await writer.query(`UPDATE person SET display_name = 'Geheim' WHERE id = $1`, [f.person]);
+    await writer.query('UPDATE exemption_order SET amount_cents = 90000 WHERE id = $1', [f.order]);
+    await writer.query(
+      `UPDATE exemption_usage SET amount_cents = 2000, note = 'Geheim' WHERE id = $1`,
+      [f.usage],
+    );
+  };
   const everything = async () =>
     JSON.stringify([
       await Promise.all(TABLES.map((table) => t.rows(table, t.hid()))),
@@ -274,6 +302,36 @@ describe('isolation of the tax exemption', () => {
       expect((await send('member', one)).status).toBe(200);
       await setMember(null);
       expectNotFound(await send('member', one));
+    });
+
+    it('stays while one of two households has its switch off', async () => {
+      const second = await seedHousehold(t.app, {
+        members: [{ userId: t.users.manager.id, role: 'admin' }, { userId: t.users.member.id }],
+      });
+      await t.share(f.holder);
+      await t.share(f.holder, second);
+      // Each of them once, so the order in which the households are found does not matter.
+      for (const [off, on] of [
+        [t.sharedHouseholdId, second],
+        [second, t.sharedHouseholdId],
+      ] as const) {
+        await t.dataSource.query('UPDATE household SET share_exemption = (id <> $1)', [off]);
+        expect((await send('member', one, on)).status).toBe(200);
+      }
+    });
+
+    it('shows the moment of its access check when the year moves during the read', async () => {
+      await t.share(f.holder);
+      const before = (await send('member', one)).body;
+      const [during] = await whileLocked(
+        t.dataSource,
+        HOLDERS_LOCK,
+        [() => send('member', one)],
+        moveYear,
+      );
+      expect([during!.status, during!.body]).toEqual([200, before]);
+      // The next read shows that the change matters to this route.
+      expect((await send('member', one)).body).not.toEqual(before);
     });
   });
 
