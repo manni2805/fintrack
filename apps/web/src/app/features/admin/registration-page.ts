@@ -253,6 +253,15 @@ export class RegistrationPage {
   });
 
   constructor() {
+    // After a lost answer and a failed read, only a later read tells that the change was saved.
+    effect(() => {
+      const failed = this.failure();
+      if (!failed || !this.isSaved(failed.change)) return;
+      untracked(() => {
+        this.failure.set(null);
+        void this.session.refreshConfig();
+      });
+    });
     const info = this.router.currentNavigation()?.extras.info as
       { createInvitation?: boolean } | undefined;
     if (!info?.createInvitation) return;

@@ -263,10 +263,36 @@ describe('S33 sign-up', () => {
       await refresh();
       answer(registration({ registrationMode }));
       await refresh();
-      http().match('/api/config');
+      const config = http().match('/api/config');
+      expect(config).toHaveLength(failed ? 0 : 1);
+      config[0]?.flush({ ...CONFIG, registrationMode });
       expect(chosen(root)).toEqual([registrationMode]);
       expect(banner(root).includes('Not saved')).toBe(failed);
       expect(toast).toHaveBeenCalledTimes(failed ? 0 : 1);
+    });
+
+    it('tells the rest of the app once a later read shows that it has worked', async () => {
+      const { root, refresh, choose } = await open();
+      await choose('closed');
+      http().expectOne(SAVE).flush('?', { status: 500, statusText: 'Error' });
+      await refresh();
+      failWith({ method: 'GET', url: REGISTRATION_URL }, 500, ErrorCode.INTERNAL_ERROR);
+      http().expectOne(INVITATIONS_URL).flush([]);
+      await refresh();
+      expect(textOf(page(root))).toContain('Not saved');
+      http().expectNone('/api/config');
+
+      readAgainNow();
+      await refresh();
+      answer(registration({ registrationMode: 'closed' }));
+      await refresh();
+      expect(textOf(page(root))).not.toContain('Not saved');
+      http()
+        .expectOne('/api/config')
+        .flush({ ...CONFIG, registrationMode: 'closed' });
+      await refresh();
+      expect(mode()).toBe('closed');
+      http().expectNone(SAVE);
     });
 
     it('sends nothing again by itself after a new sign-in', async () => {
