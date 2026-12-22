@@ -52,6 +52,7 @@ import { LanguageService } from '../../i18n/language.service';
 import { accountBank } from '../accounts/account-view';
 import { BookingLink } from '../bookings/booking-link';
 import { BookingSheet } from '../bookings/booking-sheet';
+import { NotificationBell } from '../notifications/notification-bell';
 import { RateRows } from '../rates/rate-rows';
 import { RateSheet } from '../rates/rate-sheet';
 import { GoalActions } from './goal-actions';
@@ -79,6 +80,7 @@ interface GoalParts {
     BookingSheet,
     GoalHeaderCard,
     LoadProblem,
+    NotificationBell,
     OfflineBanner,
     PageHeader,
     PnButton,
@@ -100,11 +102,13 @@ interface GoalParts {
   template: `
     <ng-container *transloco="let t">
       <ft-page-header [title]="goal()?.name ?? t('nav.goals')" (navigate)="goToList()">
-        @if (menuItems().length > 0) {
-          <pn-icon-group pnTrailing [label]="t('common.moreActions')">
+        <pn-icon-group pnTrailing [label]="t('filter.goal')">
+          <ft-notification-bell />
+          @if (menuItems().length > 0) {
             <pn-tooltip side="start" [label]="t('common.moreActions')">
               <button
                 pnIconButton
+                variant="plain"
                 icon="more"
                 [label]="t('common.moreActions')"
                 [pnMenuTrigger]="menu"
@@ -112,8 +116,8 @@ interface GoalParts {
               <!-- Only with its trigger: without one Pane shows a menu in place. -->
               <pn-menu #menu [label]="goal()?.name ?? t('nav.goals')" [items]="menuItems()" />
             </pn-tooltip>
-          </pn-icon-group>
-        }
+          }
+        </pn-icon-group>
       </ft-page-header>
       <div class="ft-page">
         @if (goal(); as current) {

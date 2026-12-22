@@ -41,7 +41,7 @@ One booking in detail.
 - A refusal is explained in a dialog, because its text is too long for a toast. A delete whose answer got lost and that then finds nothing counts as done.
 - After the delete the page before opens again, with the focus on its title. “Undo” is offered for 30 seconds instead of Pane's 8, so that a keyboard or screen reader can reach it; screen readers hear where it is. When the restore was not sent or not answered, “Undo” is offered again; a refusal is said in words. The offer ends with the session and with a switch of the household.
 - S02, S03, S04, S07 and S08 follow an edit, a delete and “Undo” without a reload; moving a booking changes both goals.
-- This page has no bell.
+- The header has the bell first and “More actions” after it; a member who may only view has the bell alone. Back on [S18](S18-notifications.md) leads here again, and from here to the savings goal, as after a direct visit.
 
 ## Data
 
