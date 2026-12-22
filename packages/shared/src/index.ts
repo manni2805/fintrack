@@ -230,6 +230,8 @@ export type {
   OverviewResponse,
   OverviewSaved,
 } from './overview.js';
+export { DEFAULT_PAGE_VIEWS, HOME_SECTIONS, pageViews } from './page-views.js';
+export type { HomeSection, PageKey, PageViews, PageViewsUpdate } from './page-views.js';
 export { MFA_CODE_INVALID } from './mfa.js';
 export type {
   MfaCodeRequest,
