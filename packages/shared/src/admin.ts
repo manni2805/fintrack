@@ -1,4 +1,5 @@
 import type { LocalMfaPolicy, RegistrationMode } from './auth.js';
+import type { MfaProofRequest } from './mfa.js';
 
 /** A user in the administration of the instance (S31, ADR 0030). Nothing about their money. */
 export interface AdminUserSummary {
@@ -31,6 +32,11 @@ export interface AdminUserInfo extends AdminUserSummary {
   sessionCount: number;
   /** With the private one. */
   householdCount: number;
+}
+
+/** Body of `POST /api/admin/transfer` (B38): who becomes the administrator, and the proof. */
+export interface AdminTransferRequest extends MfaProofRequest {
+  userId: string;
 }
 
 /** Who can create an account (S33, ADR 0010); `GET` and `PATCH /api/admin/registration`. */

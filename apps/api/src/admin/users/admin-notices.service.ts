@@ -1,4 +1,4 @@
-import type { AdminNotificationEvent } from '@fintrack/shared';
+import type { AdminNoticeEvent } from '@fintrack/shared';
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { BackgroundTasks } from '../../common/background-tasks.js';
@@ -19,7 +19,7 @@ export class AdminNotices {
    * the person. The notification in the app was made with the change, so a mail that fails is only
    * logged and changes nothing.
    */
-  send(person: { id: string; email: string }, event: AdminNotificationEvent, at: Date): void {
+  send(person: { id: string; email: string }, event: AdminNoticeEvent, at: Date): void {
     if (!this.mail.enabled) return;
     this.background.run('adminNotice', async () => {
       const [row] = (await this.dataSource.query(

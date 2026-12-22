@@ -7922,6 +7922,82 @@
         ]
       }
     },
+    "/api/admin/transfer": {
+      "post": {
+        "description": "Needs the current password and a valid code, or a recovery code. The person becomes the administrator at once and both are told in the app. Replaces this session: a new `__Host-fintrack_session` is set, fetch the new CSRF token afterwards. All other sessions of both stay.",
+        "operationId": "transfer",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTransferRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The role has moved; new session cookie set."
+          },
+          "400": {
+            "description": "VALIDATION_FAILED. `userId`: `IS_UUID`; `currentPassword`: `CURRENT_PASSWORD_INCORRECT`; `code`: `IS_STRING` if it is missing, `MFA_CODE_INVALID` once the password is right.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: not signed in, or the session ended while the password was checked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID. FORBIDDEN: not the administrator of this instance (any more).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA_NOT_ENABLED: the administrator has no second factor. TRANSFER_TARGET_INVALID: no such account, the own one, deactivated, or without a confirmed second factor. Neither counts as an attempt.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many wrong passwords or codes, or too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Give the role of the administrator to somebody else",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/users": {
       "get": {
         "description": "The active ones first, then in the order they were created. All of them at once: the app searches and sorts, so no name gets into an access log.",
@@ -11306,7 +11382,9 @@
             "type": "string",
             "enum": [
               "passwordLinkCreated",
-              "secondFactorReset"
+              "secondFactorReset",
+              "roleReceived",
+              "roleLost"
             ],
             "description": "admin: what the administrator of this instance did with the account of the reader."
           }
@@ -12727,6 +12805,30 @@
           "lastRatesRunAt"
         ]
       },
+      "AdminTransferRequestDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Six digits of the authenticator app or, except when confirming a new authenticator, a recovery code; case, spaces and dashes do not matter, and in a recovery code O counts as 0, I and L as 1."
+          },
+          "currentPassword": {
+            "type": "string",
+            "format": "password"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Active and with a confirmed second factor."
+          }
+        },
+        "required": [
+          "code",
+          "currentPassword",
+          "userId"
+        ]
+      },
       "AdminUserSummaryDto": {
         "type": "object",
         "properties": {
@@ -13107,6 +13209,7 @@
               "MFA_NOT_ENABLED",
               "USER_DEACTIVATED",
               "USER_HAS_NO_PASSWORD",
+              "TRANSFER_TARGET_INVALID",
               "MFA_ENROLMENT_EXPIRED",
               "ID_CONFLICT",
               "ACCOUNT_LIMIT_REACHED",

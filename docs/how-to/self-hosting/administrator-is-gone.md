@@ -2,7 +2,9 @@
 
 A FinTrack has exactly one administrator ([ADR 0030](../../adr/0030-instance-administration.md)): at first the person who did the setup.
 
-The administrator passes the role on in FinTrack (this comes with the administration screens). This guide is for the case that nobody can sign in as the administrator any more. You need shell access to the host.
+The normal way to change that is the transfer: the administrator gives the role to another person in FinTrack, with password and code (the API has it, the screen follows). Nobody needs the server for it.
+
+This guide is for the emergency: nobody can sign in as the administrator any more. You need shell access to the host.
 
 Run the commands in the directory of your `compose.yaml`.
 
@@ -21,7 +23,7 @@ If the person is still there, the role can stay where it is:
    docker compose exec api node dist/cli.js make-admin lena@example.org
    ```
 
-2. The role moves at once. The new administrator does not have to sign in again. The previous one is signed out on all devices, keeps the account and all data, and can sign in as an ordinary user.
+2. The role moves at once. The new administrator does not have to sign in again. The previous one is signed out on all devices, keeps the account and all data, and can sign in as an ordinary user. Both find a notification about it in FinTrack.
 3. If the command notes that the account has no second factor, the new administrator should [set one up](../two-factor-sign-in.md). The administrator can open the way into other accounts, so this one deserves the best protection.
 
 If the account was deactivated, the command activates it and says so.

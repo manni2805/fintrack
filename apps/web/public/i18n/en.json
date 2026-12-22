@@ -972,6 +972,7 @@
       "MFA_NOT_ENABLED": "No second factor is set up.",
       "USER_DEACTIVATED": "This user account is deactivated.",
       "USER_HAS_NO_PASSWORD": "This user account has no password.",
+      "TRANSFER_TARGET_INVALID": "This person can’t become the administrator. Choose somebody else.",
       "MFA_ENROLMENT_EXPIRED": "The set-up has expired. Start again.",
       "ID_CONFLICT": "This may already be saved. Check the list before you enter it again.",
       "ACCOUNT_LIMIT_REACHED": "A household can have at most {limit} accounts.",
@@ -1079,6 +1080,14 @@
       "secondFactorReset": {
         "title": "Second factor reset",
         "body": "The administrator reset your two-factor sign-in. Set it up again in your profile."
+      },
+      "roleReceived": {
+        "title": "You are now the administrator",
+        "body": "The administration is now in your menu."
+      },
+      "roleLost": {
+        "title": "Administrator changed",
+        "body": "You are no longer the administrator of this FinTrack."
       }
     },
     "unknown": {
