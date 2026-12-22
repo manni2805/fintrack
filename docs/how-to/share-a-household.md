@@ -58,6 +58,7 @@ Tap a person under **Members** and switch **Can edit**. It applies at once.
 | add an account                                | no                     | yes                    | yes     |
 | edit or delete an account                     | only their own account | only their own account | yes     |
 | invite, remove, share, rename, dissolve       | no                     | no                     | yes     |
+| upload and remove bank logos                  | no                     | no                     | yes     |
 
 A person’s own account is one that they added themselves.
 
@@ -68,6 +69,15 @@ Under **Sharing** a manager has four switches: **Savings goals**, **Savings rate
 - An area that is off disappears for members who are not managers. Managers still see it.
 - **Tax exemption** is different: off hides it for everyone, also for managers. On shows only what members have [shared themselves](manage-tax-exemption.md#show-it-in-a-shared-household).
 - A new savings goal needs an account. With **Balances** off, a member who can edit can still change savings goals, but not create one.
+
+## Use your own bank logos
+
+FinTrack comes without logos of banks and shows their initials. A manager can upload a logo for a bank, and all members of the household see it. In your private household you can do this yourself.
+
+1. Open **Settings** → **Banks & logos** and choose the bank.
+2. Choose **Upload logo** and a PNG, JPEG or WebP file of at most 2 MB. Upload only an image you may use.
+
+**Replace logo** and **Remove own logo** are in the same place. Without a connection you see the initials. A bank that you entered by name has no logo.
 
 ## Hand over the household
 

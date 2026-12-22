@@ -15,7 +15,7 @@ One account: keep the balance up to date, see its savings goals and bookings.
 
 - `pn-banner tone="warning"` “Check balance” (when older than 30 days) with `action` “Change balance” and `secondaryAction` “Ignore”.
 - `pn-card` “Balance” with the amount and “Last changed …”; below it the primary action “Change balance”.
-- Section “Details”: account type, bank.
+- Section “Details”: account type with its icon, bank with its logo or initials (as on [S06](S06-accounts.md)).
 - Section “Savings goals using this account”: per goal saved of target. Missing for a member who cannot see the goals.
 - Section “Recent transactions” with “Show all”.
 
@@ -58,7 +58,7 @@ Loading, empty, offline and error as in `states.md`.
 
 ## Pane components
 
-Pane 0.3.0: `pn-section-header` (heading level 2–6; “Show all” with `showAll` / `(showAllClick)`, or “Add …” `tinted sm` in the `pnAction` slot), `pn-nav-bar mode="inline"`, `pn-banner` (`action`, `secondaryAction`), `pn-card`, `pn-amount`, `button[pnButton]`, `pn-list` / `pn-list-row`, `pn-menu`, `PnDialog.confirm()`.
+Pane 0.3.0: `pn-section-header` (heading level 2–6; “Show all” with `showAll` / `(showAllClick)`, or “Add …” `tinted sm` in the `pnAction` slot), `pn-nav-bar mode="inline"`, `pn-banner` (`action`, `secondaryAction`), `pn-card`, `pn-amount`, `button[pnButton]`, `pn-list` / `pn-list-row`, `pn-avatar shape="square"` for the bank logo, `pn-menu`, `PnDialog.confirm()`.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 
