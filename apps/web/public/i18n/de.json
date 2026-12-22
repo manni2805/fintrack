@@ -676,6 +676,18 @@
       "gone": "Es gibt keine Aufträge aus {year} mehr.",
       "otherHolder": "Für {year} gibt es schon eine Freistellung mit einer anderen Veranlagung. Wähle sie unter „Für“.",
       "tooMuch": "Die Aufträge aus {from} ergeben zusammen {distributedCents}, für {year} sind aber höchstens {allowanceCents} möglich. Füge sie einzeln mit niedrigeren Beträgen hinzu."
+    },
+    "assessment": {
+      "title": "Veranlagung",
+      "single": "Einzel ({amountCents})",
+      "joint": "Zusammen ({amountCents})",
+      "partner": "Partner",
+      "partnerPlaceholder": "Person wählen",
+      "saved": "Veranlagung gespeichert",
+      "ordersStay": "Die Aufträge bleiben bei {name}.",
+      "partnerHasYear": "{name} hat für {year} schon eigene Aufträge. Lösche sie zuerst oder wähle die Zusammenveranlagung ab {next}.",
+      "tooMuch": "Die Aufträge ergeben zusammen {distributedCents}, bei Einzelveranlagung sind höchstens {allowanceCents} möglich. Senke oder lösche zuerst Aufträge um {excessCents}.",
+      "replaces": "Die Zusammenveranlagung von {names} für {year} hat keine Aufträge und wird dabei gelöscht."
     }
   },
   "settings": {

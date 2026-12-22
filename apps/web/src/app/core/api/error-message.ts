@@ -13,6 +13,7 @@ import {
   GOAL_UNKNOWN,
   HOUSEHOLD_NAME_TAKEN,
   MAIL_DISABLED,
+  PERSON_UNKNOWN,
   RATE_DATE_TAKEN,
   MFA_CODE_INVALID,
   WITHDRAWAL_EXCEEDS_SAVED,
@@ -54,6 +55,7 @@ const FIELD_CODES = new Set([
   END_BEFORE_START,
   COUNT_BELOW_EXECUTED,
   RATE_DATE_TAKEN,
+  PERSON_UNKNOWN,
 ]);
 
 /** Above this many minutes the waiting time is given in hours (a daily limit of codes, ADR 0024). */

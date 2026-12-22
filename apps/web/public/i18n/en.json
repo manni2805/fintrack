@@ -676,6 +676,18 @@
       "gone": "There are no orders from {year} any more.",
       "otherHolder": "There’s already a tax exemption for {year} with another assessment. Choose it under “For”.",
       "tooMuch": "The orders from {from} add up to {distributedCents}, but at most {allowanceCents} is possible for {year}. Add them one by one with lower amounts."
+    },
+    "assessment": {
+      "title": "Assessment",
+      "single": "Single ({amountCents})",
+      "joint": "Joint ({amountCents})",
+      "partner": "Partner",
+      "partnerPlaceholder": "Choose person",
+      "saved": "Assessment saved",
+      "ordersStay": "The orders stay with {name}.",
+      "partnerHasYear": "{name} already has own orders for {year}. Delete them first, or choose joint assessment from {next}.",
+      "tooMuch": "The orders add up to {distributedCents}, but single assessment allows at most {allowanceCents}. Lower or delete orders by {excessCents} first.",
+      "replaces": "The joint assessment of {names} for {year} has no orders and is deleted when you save."
     }
   },
   "settings": {
