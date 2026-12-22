@@ -34,6 +34,7 @@ const USER_LEVEL_ROUTES: readonly string[] = [
   'GET /api/notifications',
   'POST /api/notifications/read-all',
   'PATCH /api/notifications/:notificationId',
+  'POST /api/notifications/test',
   'POST /api/push/subscription',
   'DELETE /api/push/subscription',
 ];

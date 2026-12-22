@@ -5608,6 +5608,69 @@
         ]
       }
     },
+    "/api/notifications/test": {
+      "post": {
+        "description": "No body: a fixed text in the language of the user, to every device with Web Push. The answer waits for the push services. `devices: 0`: there is none and nothing was sent. The app does not list it.",
+        "operationId": "send",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushTestResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PUSH_DISABLED: no VAPID keys are set.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, with Retry-After: 5 per 15 minutes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send a test notification to the own devices",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/api/households/{hid}/overview": {
       "get": {
         "description": "What is not shared with the member is `null`, never 0: the total balance without access to the accounts, everything else without access to the savings goals, the savings rates per month also without access to the rates. So is what the member has switched off (`pageViews` in the preferences); `sections` tells which, and `facts` are there in any case.",
@@ -9978,7 +10041,7 @@
               "noAmounts",
               "minimal"
             ],
-            "description": "For Web Push, which comes later. Default `noAmounts`."
+            "description": "How much a Web Push shows. Default `noAmounts`."
           }
         },
         "required": [
@@ -11658,6 +11721,23 @@
         "required": [
           "endpoint",
           "keys"
+        ]
+      },
+      "PushTestResponseDto": {
+        "type": "object",
+        "properties": {
+          "devices": {
+            "type": "integer",
+            "description": "The own devices with Web Push; 0: there is none and nothing was sent."
+          },
+          "accepted": {
+            "type": "integer",
+            "description": "How many of them the push service took the message for. A device it no longer knows is removed."
+          }
+        },
+        "required": [
+          "devices",
+          "accepted"
         ]
       },
       "OverviewFactsDto": {
