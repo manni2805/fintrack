@@ -9105,13 +9105,24 @@
               "required"
             ],
             "description": "Whether accounts that sign in with a password need a second factor."
+          },
+          "pushEnabled": {
+            "type": "boolean",
+            "description": "True when the keys for Web Push are configured."
+          },
+          "vapidPublicKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "The public VAPID key, base64url: the `applicationServerKey` of `PushManager.subscribe()`. `null` without Web Push."
           }
         },
         "required": [
           "setupRequired",
           "registrationMode",
           "mailEnabled",
-          "localMfa"
+          "localMfa",
+          "pushEnabled",
+          "vapidPublicKey"
         ]
       },
       "SetupRequestDto": {
