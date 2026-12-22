@@ -567,6 +567,16 @@ ft-choice-list {
     background:
       radial-gradient(ellipse 60% 75% at 50% 0, var(--accent-soft), transparent), var(--scrim);
   }
+
+  /* The dark page is dark enough for the card to stand out. */
+  [data-theme='dark'] .ft-auth::before {
+    background: radial-gradient(ellipse 60% 75% at 50% 0, var(--accent-soft), transparent);
+  }
+
+  /* Pane keeps room for the scroll bar, which would stay a light strip beside the background. */
+  html:has(.ft-auth) {
+    scrollbar-gutter: auto;
+  }
 }
 
 /* A01: below 840 px the actions and the language stand at the lower end of the screen and the benefits
