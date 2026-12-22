@@ -37,6 +37,7 @@ import { NotificationBell } from '../notifications/notification-bell';
 import { ExemptionActions } from './exemption-actions';
 import {
   type HolderChoice,
+  MAX_YEAR_SEGMENTS,
   chooseHolder,
   chooseYear,
   currentTaxYear,
@@ -48,8 +49,6 @@ import { ExemptionEmpty } from './exemption-empty';
 import { ExemptionLink } from './exemption-link';
 import { ExemptionYear } from './exemption-year';
 
-/** Up to this many years are segments; more are a select. */
-const MAX_SEGMENTS = 3;
 /** The value of the last option of “For”, which opens B32; no id looks like it. */
 const ADD_PERSON = 'add-person';
 
@@ -215,7 +214,7 @@ export class ExemptionPage {
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
 
   protected readonly homeUrl = HOME_URL;
-  protected readonly maxSegments = MAX_SEGMENTS;
+  protected readonly maxSegments = MAX_YEAR_SEGMENTS;
 
   /** Whom the page can show; `null` until the persons and the years are known. */
   protected readonly choices = computed(() => {

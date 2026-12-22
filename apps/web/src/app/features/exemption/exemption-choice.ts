@@ -8,6 +8,9 @@ import {
   exemptionTaxYears,
 } from '@fintrack/shared';
 
+/** Up to this many years are segments; more are a select. */
+export const MAX_YEAR_SEGMENTS = 3;
+
 /** For whom S09 shows a year: a holder, or a person who has no year yet and so no holder. */
 export interface HolderChoice {
   /** The id of the holder, or of the person without one. */

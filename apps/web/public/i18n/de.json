@@ -726,7 +726,9 @@
     "moreActions": "Mehr Aktionen",
     "usageCount": "{n, plural, one {# Nutzung} other {# Nutzungen}} · {sumCents}",
     "usageOne": "Nutzung",
-    "usageLine": "{date} · {bank}"
+    "usageLine": "{date} · {bank}",
+    "allUsages": "Alle Nutzungen",
+    "allUsagesHint": "Mit Filtern nach Auftrag und Monat"
   },
   "settings": {
     "appearance": {

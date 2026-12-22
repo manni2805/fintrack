@@ -22,6 +22,8 @@ import { PnButton } from '@manni2805/pane/button';
 import { PnCard } from '@manni2805/pane/card';
 import { PnIconButton } from '@manni2805/pane/icon-button';
 import { PnIconGroup } from '@manni2805/pane/icon-group';
+import { PnList } from '@manni2805/pane/list';
+import { PnListRow } from '@manni2805/pane/list-row';
 import { type PnMenuItem, PnMenu, PnMenuTrigger } from '@manni2805/pane/menu';
 import { PnProgressBar } from '@manni2805/pane/progress-bar';
 import { PnSectionHeader } from '@manni2805/pane/section-header';
@@ -45,7 +47,7 @@ import { LanguageService } from '../../i18n/language.service';
 import { accountBank } from '../accounts/account-view';
 import { NotificationBell } from '../notifications/notification-bell';
 import { ExemptionActions } from './exemption-actions';
-import { ExemptionLink } from './exemption-link';
+import { ExemptionLink, exemptionUrl } from './exemption-link';
 import { orderBadge } from './order-badge';
 import { usageDays } from './usage-days';
 import { UsageList } from './usage-list';
@@ -68,6 +70,8 @@ import { UsageList } from './usage-list';
     PnCard,
     PnIconButton,
     PnIconGroup,
+    PnList,
+    PnListRow,
     PnMenu,
     PnMenuTrigger,
     PnProgressBar,
@@ -167,6 +171,16 @@ import { UsageList } from './usage-list';
                 (missing)="load()"
                 (back)="leave()"
               />
+              @if (current.usedCents > 0) {
+                <pn-list>
+                  <pn-list-row
+                    chevron
+                    [title]="t('exemption.allUsages')"
+                    [subtitle]="t('exemption.allUsagesHint')"
+                    (click)="link.openUsages(shown, current.id)"
+                  />
+                </pn-list>
+              }
             </section>
           }
         }
@@ -188,7 +202,7 @@ export class OrderPage {
   private readonly usages = inject(ExemptionUsagesService);
   private readonly households = inject(HouseholdsService);
   private readonly actions = inject(ExemptionActions);
-  private readonly link = inject(ExemptionLink);
+  protected readonly link = inject(ExemptionLink);
   private readonly focus = inject(PageFocus);
   private readonly now = inject(CLOCK);
   private readonly transloco = inject(TranslocoService);
@@ -266,6 +280,15 @@ export class OrderPage {
             },
           ]
         : []),
+      ...((this.order()?.usedCents ?? 0) > 0
+        ? [
+            {
+              label: text('exemption.allUsages'),
+              icon: 'filter' as const,
+              onSelect: () => this.openAll(),
+            },
+          ]
+        : []),
     ];
   });
   /** A sheet is open, which says itself when the order is gone. */
@@ -330,6 +353,12 @@ export class OrderPage {
     this.editing.set(false);
   }
 
+  /** S12 with the usages of this order. */
+  private openAll(): void {
+    const year = this.year();
+    if (year) void this.link.openUsages(year, this.order()?.id);
+  }
+
   /** Where the user came from; after a direct visit the year and the holder of the order. */
   protected leave(): void {
     void this.link.leave(this.yearUrl());
@@ -338,6 +367,6 @@ export class OrderPage {
   private yearUrl(): string {
     const year = this.year();
     if (!year) return '/exemption';
-    return `/exemption?year=${year.taxYear}&holder=${encodeURIComponent(year.holder.id)}`;
+    return exemptionUrl(year.taxYear, year.holder.id);
   }
 }

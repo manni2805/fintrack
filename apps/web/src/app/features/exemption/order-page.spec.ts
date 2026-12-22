@@ -153,6 +153,23 @@ describe('S10 exemption order', () => {
     ]);
   });
 
+  it('leads to all usages of the order, with the filters of S12', async () => {
+    const { root, refresh } = await open();
+    expect((await menu(root, refresh)).map(textOf)).toEqual([
+      'Edit order',
+      'Add usage',
+      'All usages',
+    ]);
+    [...root.querySelectorAll<HTMLElement>('pn-list-row')]
+      .find((row) => textOf(row).startsWith('All usages'))
+      ?.querySelector('button')
+      ?.click();
+    await refresh();
+    expect(url()).toBe(`/exemption/usage?year=2026&holder=holder-alex&order=${ing.id}`);
+    // S12 reads everything again.
+    http().match(() => true);
+  });
+
   it('explains what to enter when there is no usage', async () => {
     const { root } = await open({ order: { ...ing, usedCents: 0 }, items: [] });
     expect(textOf(root.querySelector('ft-usage-list'))).toContain('No usage yet');
