@@ -958,6 +958,7 @@
       "MFA_NOT_ENABLED": "Es ist kein zweiter Faktor eingerichtet.",
       "USER_DEACTIVATED": "Dieses Benutzerkonto ist deaktiviert.",
       "USER_HAS_NO_PASSWORD": "Dieses Benutzerkonto hat kein Passwort.",
+      "TRANSFER_TARGET_INVALID": "Diese Person kann nicht Administrator werden. Wähle eine andere.",
       "MFA_ENROLMENT_EXPIRED": "Die Einrichtung ist abgelaufen. Beginne noch einmal.",
       "ID_CONFLICT": "Das ist vielleicht schon gespeichert. Sieh in der Liste nach, bevor du es noch einmal eingibst.",
       "ACCOUNT_LIMIT_REACHED": "Ein Haushalt kann höchstens {limit} Konten haben.",
@@ -1065,6 +1066,14 @@
       "secondFactorReset": {
         "title": "Zweiter Faktor zurückgesetzt",
         "body": "Der Administrator hat deine Zwei-Faktor-Anmeldung zurückgesetzt. Richte sie in deinem Profil neu ein."
+      },
+      "roleReceived": {
+        "title": "Du bist jetzt Administrator",
+        "body": "Die Administration steht jetzt in deinem Menü."
+      },
+      "roleLost": {
+        "title": "Administrator gewechselt",
+        "body": "Du bist nicht mehr Administrator dieses FinTrack."
       }
     },
     "unknown": {

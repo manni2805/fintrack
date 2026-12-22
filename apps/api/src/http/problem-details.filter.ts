@@ -59,7 +59,11 @@ export class ProblemDetailsFilter implements ExceptionFilter {
    */
   private logServerError(exception: unknown, status: number): void {
     if (exception instanceof ApiException) {
-      this.logger.warn('Answered with an expected server error', { status, code: exception.code });
+      // Not `code`: the log masks that name.
+      this.logger.warn('Answered with an expected server error', {
+        status,
+        errorCode: exception.code,
+      });
     } else {
       this.logger.error('Unexpected error', describeError(exception));
     }

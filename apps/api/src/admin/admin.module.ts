@@ -3,6 +3,7 @@ import { AccountModule } from '../account/account.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { HouseholdsModule } from '../households/households.module.js';
+import { AdministratorRole } from '../instance/administrator-role.service.js';
 import { InstanceModule } from '../instance/instance.module.js';
 import { InvitationsModule } from '../invitations/invitations.module.js';
 import { MailModule } from '../mail/mail.module.js';
@@ -20,6 +21,8 @@ import { AdminStatusService } from './status/admin-status.service.js';
 import { AdminTestMailController } from './status/admin-test-mail.controller.js';
 import { AdminTestMailService } from './status/admin-test-mail.service.js';
 import { GatewayCheck } from './status/container-gateways.js';
+import { AdminTransferController } from './transfer/admin-transfer.controller.js';
+import { AdminTransferService } from './transfer/admin-transfer.service.js';
 import { AdminNotices } from './users/admin-notices.service.js';
 import { AdminUserAccessService } from './users/admin-user-access.service.js';
 import { AdminUserCredentialsService } from './users/admin-user-credentials.service.js';
@@ -46,6 +49,7 @@ import { AdminUsersService } from './users/admin-users.service.js';
     AdminOverviewController,
     AdminStatusController,
     AdminTestMailController,
+    AdminTransferController,
     AdminUsersController,
     AdminLogController,
   ],
@@ -56,6 +60,8 @@ import { AdminUsersService } from './users/admin-users.service.js';
     AdminStatusService,
     AdminTestMailService,
     GatewayCheck,
+    AdministratorRole,
+    AdminTransferService,
     AdminUsersService,
     AdminUserAccessService,
     AdminUserCredentialsService,
