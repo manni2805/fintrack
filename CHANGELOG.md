@@ -174,6 +174,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- Pages without a session say what the registration mode means (ADR 0010, A01, A03): new accounts only by invitation, or none. The address of the sign-up says “No new accounts” instead of leading away (A02).
 - Two-factor sign-in on a phone (B29, B30, A07): the key with “Copy key” comes first, because a phone cannot scan its own screen; “Show QR code” opens the QR code. On a wide screen the QR code stays on top.
 - The recovery codes stand on a card in two columns, on a small phone in one, and a code never breaks inside (B29, B30, A07).
 - “Two-factor sign-in” (B30) shows since when it is on as a value and warns about few recovery codes in their row instead of a banner. “Turn off” is red in the step with the password too.

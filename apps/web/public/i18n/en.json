@@ -133,8 +133,7 @@
       "tagline": "Save purposefully for what matters to you – on your own or together as a household.",
       "benefitGoals": "Savings goals with progress",
       "benefitRates": "Savings rates that book themselves",
-      "benefitExemption": "Tax exemption at a glance",
-      "inviteOnly": "Sign-up only with an invitation. Ask the administrator of this FinTrack for an invitation link."
+      "benefitExemption": "Tax exemption at a glance"
     },
     "signUp": {
       "intro": "With email and password. Your private household is created automatically.",
@@ -211,6 +210,12 @@
       "title": "Enter code",
       "app": "Enter the code your authenticator app shows for FinTrack.",
       "recovery": "Enter one of your recovery codes. Each one works once."
+    },
+    "noSignUp": {
+      "invite": "New accounts here are by invitation only.",
+      "closed": "Sign-up is closed on this FinTrack.",
+      "title": "No new accounts",
+      "body": "You can’t create a user account on this FinTrack."
     }
   },
   "household": {

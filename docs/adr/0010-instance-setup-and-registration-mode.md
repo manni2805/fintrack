@@ -34,7 +34,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 - `open`: anyone can sign up (A02).
 - `invite`: sign-up only with an **app invitation** created by the instance admin, or with a household invitation while `household_invite_signup` is on (below). The invitation link opens A05.
 - `closed`: no sign-up, except with a household invitation while `household_invite_signup` is on.
-- `GET /api/config` reports the mode so A01 can hide "Create account".
+- `GET /api/config` reports the mode so A01 can hide "Create account". A01 and A03 say what the mode means, but not that `household_invite_signup` may be on.
 
 **Sign-in**
 

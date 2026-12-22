@@ -133,8 +133,7 @@
       "tagline": "Spare gezielt für das, was dir wichtig ist – allein oder gemeinsam als Haushalt.",
       "benefitGoals": "Sparziele mit Fortschritt",
       "benefitRates": "Sparraten, die sich selbst buchen",
-      "benefitExemption": "Freistellung im Blick",
-      "inviteOnly": "Registrierung nur mit Einladung. Bitte die Person, die dieses FinTrack verwaltet, um einen Einladungslink."
+      "benefitExemption": "Freistellung im Blick"
     },
     "signUp": {
       "intro": "Mit E-Mail und Passwort. Dein privater Haushalt wird automatisch angelegt.",
@@ -211,6 +210,12 @@
       "title": "Code eingeben",
       "app": "Gib den Code ein, den deine Authenticator-App für FinTrack anzeigt.",
       "recovery": "Gib einen deiner Wiederherstellungscodes ein. Jeder gilt einmal."
+    },
+    "noSignUp": {
+      "invite": "Ein neues Konto gibt es hier nur mit Einladung.",
+      "closed": "Neue Konten sind in diesem FinTrack derzeit nicht möglich.",
+      "title": "Keine neuen Konten",
+      "body": "In diesem FinTrack kannst du kein Benutzerkonto anlegen."
     }
   },
   "household": {

@@ -24,6 +24,7 @@ Sign in with e-mail and password – the only way to sign in ([ADR 0010](../../a
 
 ## Rules
 
+- “Create new account” only in registration mode `open`. In `invite` mode “New accounts here are by invitation only.” stands in its place, in `closed` mode “Sign-up is closed on this FinTrack.” (as on [A01](A01-welcome.md)).
 - Wrong credentials: one message “Email or password is incorrect.” (do not reveal which field is wrong).
 - An empty password or e-mail is not sent, because the API would count an empty password as a wrong one: “Fill in this field.” at the field, with the focus at the first one and announced at every try.
 - Offline: “You are offline. You need an internet connection to sign in.”
@@ -53,7 +54,7 @@ Pane 0.3.0: `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-banner`.
 ## Implementation status (first slice, auth UI)
 
 - Built in `features/auth/sign-in-page.ts`, route `/login`. Wrong credentials give one message in a banner, not at a field; `429` says how long to wait (`Retry-After`).
-- "Create new account" only in registration mode `open`. After sign-in the CSRF token is fetched again and `GET /api/auth/me` loads the user, then the app opens the start page S01.
+- After sign-in the CSRF token is fetched again and `GET /api/auth/me` loads the user, then the app opens the start page S01.
 - `mfaRequired` opens A06, `mfaEnrolmentRequired` A07 (`core/auth/sign-in-flow.ts`). When one of them leads back here, an info banner says why.
 - Deferred: passkeys.
 
