@@ -28,6 +28,9 @@ test('the first visitor sets the instance up and becomes its administrator', asy
 
   await page.getByLabel(t('auth.field.password'), { exact: true }).fill(password());
   await page.getByRole('button', { name: t('auth.setup.submit') }).click();
+  await expect(page.getByRole('heading', { name: t('auth.setupDone.title') })).toBeVisible();
+  await expect(page).toHaveURL('/setup/done');
+  await page.getByRole('button', { name: t('auth.setupDone.continue') }).click();
   await expect(page.getByRole('heading', { name: t('nav.overview') })).toBeVisible();
   await expect(page.getByText(t('empty.overview.title'))).toBeVisible();
 

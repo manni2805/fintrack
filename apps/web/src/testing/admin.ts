@@ -2,6 +2,7 @@
 import { TestBed } from '@angular/core/testing';
 import type {
   AdminOverview,
+  AdminRegistration,
   AdminStatus,
   AdminUserInfo,
   AdminUserSummary,
@@ -38,6 +39,14 @@ export const adminStatus = (overrides: Partial<AdminStatus> = {}): AdminStatus =
   clientAddressIsGateway: false,
   databaseSizeBytes: 48_300_000,
   lastRatesRunAt: null,
+  ...overrides,
+});
+
+export const REGISTRATION_URL = '/api/admin/registration';
+
+export const registration = (overrides: Partial<AdminRegistration> = {}): AdminRegistration => ({
+  registrationMode: 'invite',
+  householdInviteSignup: false,
   ...overrides,
 });
 

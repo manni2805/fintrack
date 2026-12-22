@@ -129,6 +129,24 @@
       "offline": "Du bist offline. Zum Einrichten von FinTrack brauchst du eine Internetverbindung.",
       "doneBody": "Melde dich mit deinem Konto an."
     },
+    "setupDone": {
+      "title": "Du bist Administrator",
+      "intro": "Du hast das erste Benutzerkonto dieses FinTrack erstellt.",
+      "users": {
+        "title": "Nutzer und Einladungen",
+        "text": "Du bestimmst, wer ein Benutzerkonto erstellen darf."
+      },
+      "status": {
+        "title": "Status der Instanz",
+        "text": "Du siehst, ob Mail, Netzwerk und Datenbank funktionieren."
+      },
+      "privacy": {
+        "title": "Keine fremden Finanzdaten",
+        "text": "Konten und Sparziele anderer Personen bleiben für dich unsichtbar."
+      },
+      "later": "Du kannst das später unter „Administration“ ändern.",
+      "continue": "Weiter"
+    },
     "welcome": {
       "tagline": "Spare gezielt für das, was dir wichtig ist – allein oder gemeinsam als Haushalt.",
       "benefitGoals": "Sparziele mit Fortschritt",
@@ -1354,11 +1372,13 @@
       }
     },
     "registration": {
+      "who": "Wer darf ein Benutzerkonto erstellen?",
       "mode": {
         "open": "Offen",
         "invite": "Nur mit Einladung",
         "closed": "Geschlossen"
-      }
+      },
+      "saved": "Gespeichert"
     }
   },
   "mfa": {

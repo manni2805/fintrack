@@ -4,12 +4,14 @@ import {
   MIA_ID,
   MIA_URL,
   OVERVIEW_URL,
+  REGISTRATION_URL,
   STATUS_URL,
   TEST_MAIL_URL,
   USERS_URL,
   adminMe,
   adminOverview,
   adminStatus,
+  registration,
   userInfo,
   userSummary,
 } from '../../../testing/admin';
@@ -66,6 +68,18 @@ describe('AdminService', () => {
     expect(request.request.body).toBeNull();
     request.flush(null, { status: 204, statusText: 'No Content' });
     await sent;
+  });
+
+  it('reads the sign-up settings and changes one of them', async () => {
+    const settings = service().registration();
+    http().expectOne({ method: 'GET', url: REGISTRATION_URL }).flush(registration());
+    expect(await settings).toEqual(registration());
+    const changed = service().updateRegistration({ registrationMode: 'closed' });
+    await answerCsrf();
+    const request = http().expectOne({ method: 'PATCH', url: REGISTRATION_URL });
+    expect(request.request.body).toEqual({ registrationMode: 'closed' });
+    request.flush(registration({ registrationMode: 'closed' }));
+    expect(await changed).toEqual(registration({ registrationMode: 'closed' }));
   });
 
   it.each([

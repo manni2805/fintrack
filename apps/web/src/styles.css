@@ -781,6 +781,11 @@ ft-admin-state {
   margin: 0;
 }
 
+/* A08: the icon of the administration above the title. */
+.ft-setup-done-icon {
+  color: var(--accent);
+}
+
 .ft-auth-brand {
   color: var(--ink-muted);
 }

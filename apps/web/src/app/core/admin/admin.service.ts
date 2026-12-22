@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import type {
   AdminOverview,
   AdminPasswordLink,
+  AdminRegistration,
+  AdminRegistrationUpdateRequest,
   AdminStatus,
   AdminUserInfo,
   AdminUserSummary,
@@ -15,6 +17,7 @@ import { NO_REPLAY } from '../api/skip-relogin';
 import { SessionService } from '../auth/session.service';
 
 const USERS = '/api/admin/users';
+const REGISTRATION = '/api/admin/registration';
 const OVERVIEW = '/api/admin/overview';
 const STATUS = '/api/admin/status';
 const TEST_MAIL = '/api/admin/test-mail';
@@ -88,6 +91,15 @@ export class AdminService {
   /** B34: deletes the account for good. */
   delete(id: string, proof: IdentityProofRequest): Promise<void> {
     return this.change(id, 'deletion', proof);
+  }
+
+  /** S33: who can create an account. */
+  registration(): Promise<AdminRegistration> {
+    return this.ask(this.http.get<AdminRegistration>(REGISTRATION));
+  }
+
+  updateRegistration(change: AdminRegistrationUpdateRequest): Promise<AdminRegistration> {
+    return this.ask(this.http.patch<AdminRegistration>(REGISTRATION, change, once()));
   }
 
   private change<T = void>(id: string, action: string, body: object | null = null): Promise<T> {

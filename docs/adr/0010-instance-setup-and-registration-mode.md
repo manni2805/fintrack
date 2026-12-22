@@ -25,7 +25,7 @@ Chosen options: "the first visitor creates the instance admin" (the owner's choi
 **Setup**
 
 - While no user exists, every page of the web app redirects to the setup page (A00); `GET /api/config` reports `setupRequired: true`.
-- `POST /api/setup` creates the first user and its private household, signs it in and records `instance_settings.setup_completed_at` and `admin_user_id` (until 2026-12-22 the mark `is_instance_admin` on the user). It runs in one transaction with a lock on `instance_settings`; a second request after a user exists answers 409 `SETUP_ALREADY_COMPLETED`. Afterwards the endpoint is closed for good.
+- `POST /api/setup` creates the first user and its private household, signs it in and records `instance_settings.setup_completed_at` and `admin_user_id` (until 2026-12-22 the mark `is_instance_admin` on the user). It runs in one transaction with a lock on `instance_settings`; a second request after a user exists answers 409 `SETUP_ALREADY_COMPLETED`. Afterwards the endpoint is closed for good. The app then says once what the role means and lets the administrator choose the registration mode ([A08](../reference/screens/A08-you-are-the-administrator.md)).
 - No one-time code. **Risk:** whoever reaches a fresh instance first becomes its admin. The self-hosting guide tells the self-hoster to finish the setup before the instance is reachable by others (for example before opening the reverse proxy or port forwarding). Listed in [arc42 §11](../architecture/11-risks.md).
 
 **Registration mode**

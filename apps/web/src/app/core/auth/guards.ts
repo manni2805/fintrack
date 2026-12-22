@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { type CanActivateFn, Router, type UrlTree } from '@angular/router';
 import { HOME_URL, type PendingStep, SessionService } from './session.service';
+import { SignInFlow } from './sign-in-flow';
 
 /**
  * Route guards of the start-up flow (A00–A05, signed-in area). Each waits for
@@ -32,6 +33,10 @@ export const setupGuard: CanActivateFn = async () => {
   if (session.config()?.setupRequired) return true;
   return redirect(session.user() ? HOME_URL : '/welcome');
 };
+
+/** A08: only right after the setup. A reload or a bookmark leads to the start page. */
+export const setupDoneGuard: CanActivateFn = () =>
+  inject(SignInFlow).administratorIsNew || inject(Router).parseUrl(HOME_URL);
 
 /** A01–A04: only signed out. */
 export const signedOutGuard: CanActivateFn = async () => {

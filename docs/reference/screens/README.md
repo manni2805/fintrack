@@ -19,6 +19,7 @@ Read [`_foundations.md`](_foundations.md) and [`states.md`](states.md) first, th
 | A05     | Accept invitation         | [A05-accept-invitation.md](A05-accept-invitation.md)                 |
 | A06     | Enter code                | [A06-enter-code.md](A06-enter-code.md)                               |
 | A07     | Required two-factor setup | [A07-required-two-factor-setup.md](A07-required-two-factor-setup.md) |
+| A08     | You are the administrator | [A08-you-are-the-administrator.md](A08-you-are-the-administrator.md) |
 | S01     | Overview                  | [S01-overview.md](S01-overview.md)                                   |
 | S02     | Savings goals             | [S02-savings-goals.md](S02-savings-goals.md)                         |
 | S03     | Savings goal detail       | [S03-savings-goal-detail.md](S03-savings-goal-detail.md)             |

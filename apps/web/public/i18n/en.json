@@ -129,6 +129,24 @@
       "offline": "You are offline. You need an internet connection to set up FinTrack.",
       "doneBody": "Sign in with your account."
     },
+    "setupDone": {
+      "title": "You are the administrator",
+      "intro": "You created the first user account of this FinTrack.",
+      "users": {
+        "title": "Users and invitations",
+        "text": "You decide who can create a user account."
+      },
+      "status": {
+        "title": "Status of the instance",
+        "text": "You see whether mail, network and database work."
+      },
+      "privacy": {
+        "title": "No financial data of others",
+        "text": "Accounts and savings goals of other people stay invisible to you."
+      },
+      "later": "You can change this later under “Administration”.",
+      "continue": "Continue"
+    },
     "welcome": {
       "tagline": "Save purposefully for what matters to you – on your own or together as a household.",
       "benefitGoals": "Savings goals with progress",
@@ -1354,11 +1372,13 @@
       }
     },
     "registration": {
+      "who": "Who can create a user account?",
       "mode": {
         "open": "Open",
         "invite": "Invite only",
         "closed": "Closed"
-      }
+      },
+      "saved": "Saved"
     }
   },
   "mfa": {

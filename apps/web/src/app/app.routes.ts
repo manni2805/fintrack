@@ -3,6 +3,7 @@ import {
   instanceReadyGuard,
   pendingStepGuard,
   registrationOpenGuard,
+  setupDoneGuard,
   setupGuard,
   signedInGuard,
   signedOutGuard,
@@ -18,6 +19,11 @@ export const routes: Routes = [
     path: 'setup',
     canActivate: [setupGuard],
     loadComponent: () => import('./features/auth/setup-page').then((m) => m.SetupPage),
+  },
+  {
+    path: 'setup/done',
+    canActivate: [setupDoneGuard],
+    loadComponent: () => import('./features/auth/setup-done-page').then((m) => m.SetupDonePage),
   },
   {
     path: 'welcome',

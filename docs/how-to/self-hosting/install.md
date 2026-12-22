@@ -95,10 +95,11 @@ curl https://fintrack.example.org/api/health
 
 1. Open `APP_URL` in your browser, while FinTrack is still reachable only from your own network. FinTrack shows the setup page.
 2. Enter your name, your e-mail address and a password of at least 12 characters. This account is the instance admin.
+   FinTrack then asks who can create a user account; you can change that later.
 3. Open **Administration** → **Status and configuration** and look whether everything is as you want it: the address of FinTrack, your own address ([reverse proxy](configuration.md#reverse-proxy-and-client-address)) and [mail](configuration.md#mail-smtp).
 4. Only now open FinTrack to others, if you want that (DNS, port forwarding, public route of your reverse proxy).
 
-New users need an invitation from you, unless you chose another `REGISTRATION_MODE`: [invite a new user](password-reset-without-mail.md#invite-a-new-user).
+New users need an invitation from you, unless you chose something else: [invite a new user](password-reset-without-mail.md#invite-a-new-user).
 
 ## 7. Install FinTrack as an app
 
