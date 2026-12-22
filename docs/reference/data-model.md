@@ -82,21 +82,22 @@ Migration `SingleAdministrator1797360000000` replaces `app_user.is_instance_admi
 
 Invitation to create an account in `invite` mode, created by the instance admin (API or CLI; admin screens later).
 
-| Column      | Type                 | Note                                                                     |
-| ----------- | -------------------- | ------------------------------------------------------------------------ |
-| id          | uuid PK              |                                                                          |
-| email       | citext null          | null for an invitation by link                                           |
-| token_hash  | bytea unique         | SHA-256 of the token ([ADR 0012](../adr/0012-passwords-and-sessions.md)) |
-| created_by  | uuid null → app_user | `ON DELETE SET NULL`                                                     |
-| created_at  | timestamptz          |                                                                          |
-| expires_at  | timestamptz          | 7 days                                                                   |
-| accepted_by | uuid null → app_user | `ON DELETE SET NULL`                                                     |
-| accepted_at | timestamptz null     |                                                                          |
-| revoked_at  | timestamptz null     |                                                                          |
+| Column      | Type                 | Note                                                                                                                                 |
+| ----------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| id          | uuid PK              |                                                                                                                                      |
+| email       | citext null          | null for an invitation by link                                                                                                       |
+| note        | text null            | for the administrator, to recognise the invitation (B35); 1 to 60 characters. Personal data: never in a log, the link or the preview |
+| token_hash  | bytea unique         | SHA-256 of the token ([ADR 0012](../adr/0012-passwords-and-sessions.md))                                                             |
+| created_by  | uuid null → app_user | `ON DELETE SET NULL`                                                                                                                 |
+| created_at  | timestamptz          |                                                                                                                                      |
+| expires_at  | timestamptz          | 7 days                                                                                                                               |
+| accepted_by | uuid null → app_user | `ON DELETE SET NULL`                                                                                                                 |
+| accepted_at | timestamptz null     |                                                                                                                                      |
+| revoked_at  | timestamptz null     |                                                                                                                                      |
 
 Status is derived: revoked → accepted → expired → pending.
 
-Constraints (migration `InvitationsAndResetTokens1796900000000`): `token_hash` is exactly 32 bytes; `email` is null or not blank; `expires_at > created_at`. The token is 256 random bits (base64url, 43 characters), carried in the link `APP_URL/invitation#token=…`. Accepting during sign-up sets `accepted_by` and `accepted_at` in the sign-up transaction with a conditional update (`… WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now`): of two concurrent requests the second waits for the first row lock and then updates nothing, so a token can be used only once. Invitations are kept after use (the admin screens will list them).
+Constraints (migration `InvitationsAndResetTokens1796900000000`): `token_hash` is exactly 32 bytes; `email` is null or not blank; `expires_at > created_at`. Migration `AppInvitationNote1797390000000`: `note` is null or has 1 to 60 characters; reverting it deletes the notes. The token is 256 random bits (base64url, 43 characters), carried in the link `APP_URL/invitation#token=…`. Accepting during sign-up sets `accepted_by` and `accepted_at` in the sign-up transaction with a conditional update (`… WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now`): of two concurrent requests the second waits for the first row lock and then updates nothing, so a token can be used only once. Address and note go with the row 30 days after the invitation ended ([retention](#household_invitation)).
 
 ## Identity and sessions
 
