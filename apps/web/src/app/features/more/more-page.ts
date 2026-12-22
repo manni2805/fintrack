@@ -48,7 +48,7 @@ import { NotificationBell } from '../notifications/notification-bell';
           </pn-list>
         }
         <pn-list [header]="t('more.manage')">
-          <pn-list-row icon="home" [title]="t('nav.household')" chevron (click)="go('/household')">
+          <pn-list-row icon="users" [title]="t('nav.household')" chevron (click)="go('/household')">
             <span pnValue>{{ activeName() ?? t('household.privateName') }}</span>
           </pn-list-row>
           @if (session.user()?.isInstanceAdmin) {

@@ -186,6 +186,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- The pages before the sign-in have a large title, and on a wide screen they are a card in the middle of a tinted background (A00 to A08).
+- The overview has a house as its icon, “More” three lines and the household people.
 - The welcome page shows the logo and says more about what FinTrack does, and nothing on it is cut on a small phone (A01).
 - If a sign-in with a code has expired, the e-mail address is filled in again (A03). It is kept in memory only.
 - “Too many attempts” stands above the fields as a warning wherever FinTrack asks for a password or a code of the second factor (A06, A07, B26, B29, B30, B34, B38, D02).
