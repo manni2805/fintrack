@@ -1,12 +1,5 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type { AdminStatus } from '@fintrack/shared';
 import { ErrorCode } from '@fintrack/shared/error-code';
@@ -176,21 +169,18 @@ export class StatusPage {
   });
 
   protected readonly address = computed(() => this.session.user()?.email);
-  private readonly sending = signal(false);
-  protected readonly showSending = delayedLoading(this.sending, LOADING_DELAY.button);
+  protected readonly showSending = delayedLoading(this.admin.sendingTestMail, LOADING_DELAY.button);
 
   protected toAdmin(): void {
     void this.router.navigateByUrl('/admin');
   }
 
   protected async sendTestMail(): Promise<void> {
-    if (this.sending() || !this.online() || !this.read.allowed()) return;
+    if (this.admin.sendingTestMail() || !this.online() || !this.read.allowed()) return;
     const pressed = this.document.activeElement;
-    this.sending.set(true);
     try {
       await this.settle();
     } finally {
-      this.sending.set(false);
       this.focusBack(pressed);
     }
   }

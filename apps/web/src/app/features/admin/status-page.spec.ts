@@ -283,6 +283,28 @@ describe('S34 status', () => {
       expect(shown()).toBeNull();
     });
 
+    it('sends no second one after leaving the page and coming back', async () => {
+      const { root, refresh } = await press();
+      const request = http().expectOne(TEST_MAIL_URL);
+      root.querySelector<HTMLElement>('ft-page-header button[aria-label="Back"]')!.click();
+      await refresh();
+      await TestBed.inject(Router).navigateByUrl('/admin/status');
+      await refresh();
+      http().expectOne(STATUS_URL).flush(SET_UP);
+      await refresh();
+      button(root, SEND)!.click();
+      await sendChange();
+      http().expectNone(TEST_MAIL_URL);
+
+      request.flush(null);
+      await refresh();
+      button(root, SEND)!.click();
+      await sendChange();
+      http().expectOne(TEST_MAIL_URL).flush(null);
+      await refresh();
+      http().match(() => true);
+    });
+
     it('says how it ended when the page has been left', async () => {
       const { root, refresh } = await press();
       const request = http().expectOne(TEST_MAIL_URL);
