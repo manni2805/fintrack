@@ -10,6 +10,8 @@
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
     <!-- iOS takes the icon of the home screen from here and everything else from the manifest. -->
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <!-- The colour of the window around the page: Pane's --bg, light here, dark set below. -->
+    <meta name="theme-color" content="#eef1f4" />
     <!-- Appearance from the device cache before the body renders (ADR 0003). autoCsp hashes this
          script; ThemeService takes over in Angular. Known values only, never throws. -->
     <script>
@@ -25,6 +27,9 @@
             theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
           }
           root.setAttribute('data-theme', theme);
+          if (theme === 'dark') {
+            document.querySelector('meta[name=theme-color]').content = '#0b0d10';
+          }
           if (['blue', 'violet', 'berry'].indexOf(cached.accent) >= 0) {
             root.setAttribute('data-accent', cached.accent);
           }
