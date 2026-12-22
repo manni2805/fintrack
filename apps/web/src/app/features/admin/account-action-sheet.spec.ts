@@ -1,10 +1,12 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { type AdminUserInfo, type ConfigResponse, ErrorCode } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane/toast';
 import {
   MIA_ID,
   MIA_URL,
+  USERS_URL,
   adminMe,
   openAdmin,
   refuseAdmin,
@@ -28,12 +30,14 @@ import {
   typeInto,
 } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
+import { LanguageService } from '../../i18n/language.service';
 import { SessionService } from '../../core/auth/session.service';
 import { provideFinTrackIcons } from '../../core/icons/fintrack-icons';
 import { Connectivity } from '../../core/network/connectivity';
 
 const PAGE = `/admin/users/${MIA_ID}`;
 const LINK_URL = `${MIA_URL}/password-reset-link`;
+const DELETE_URL = `${MIA_URL}/deletion`;
 const RESET_URL = `${MIA_URL}/mfa-reset`;
 const LINK = 'https://fintrack.example/reset-password#token=abcdefghijklmnopqrstuvwxyz0123456789';
 const PASSWORD = 'my password 123';
@@ -79,8 +83,9 @@ describe('B34 account action', () => {
         (each) => textOf(each.querySelector('.pn-row-title')) === action,
       );
     const openSheet = async (now = mfa) => {
-      row()!.focus();
-      row()!.click();
+      const pressed = row() ?? button(root, action)!;
+      pressed.focus();
+      pressed.click();
       await refresh();
       http().expectOne('/api/me/mfa').flush(now);
       await refresh();
@@ -232,6 +237,108 @@ describe('B34 account action', () => {
       expect(toast.mock.calls[0]?.[0]).not.toContain('errors.');
       expect(row()).toBeUndefined();
       await vi.waitFor(() => expect(document.activeElement).toBe(title()));
+    });
+  });
+
+  describe('deletion', () => {
+    const DELETE = 'Delete user account and data';
+    const openDelete = () => open(DELETE, { user: userInfo({ deactivated: true }) });
+    /** S31 stands there without the person. */
+    const expectDeleted = async ({
+      root,
+      refresh,
+      toast,
+      title,
+    }: Awaited<ReturnType<typeof open>>) => {
+      await refresh();
+      expect(TestBed.inject(Router).url).toBe('/admin/users');
+      http()
+        .expectOne(USERS_URL)
+        .flush([userInfo({ id: 'other', name: 'Zoe' })]);
+      await refresh();
+      expect(textOf(root)).not.toContain('Mia Kraus');
+      expect(toast).toHaveBeenCalledWith('User account deleted', { tone: 'success' });
+      await isClosed();
+      await vi.waitFor(() => expect(document.activeElement).toBe(title()));
+    };
+
+    it('says what goes and what stays, also in German', async () => {
+      const { root } = await openDelete();
+      expect(textOf(sheet())).toContain(
+        'The private household of Mia Kraus is deleted with all its data. Shared households stay for the others. This can’t be undone.',
+      );
+      expect(button(sheet(), 'Delete permanently')?.classList).toContain('pn-btn-destructive');
+      TestBed.inject(LanguageService).use('de');
+      await settle();
+      expect(button(root, 'Benutzerkonto und Daten löschen')).toBeDefined();
+      expect(textOf(sheet())).toContain('Das lässt sich nicht rückgängig machen.');
+    });
+
+    it('changes nothing when the sheet is closed', async () => {
+      const { refresh } = await openDelete();
+      sheet().querySelector<HTMLElement>('button[aria-label="Close"]')!.click();
+      await refresh();
+      await isClosed();
+      expect(focused()).toBe(DELETE);
+      http().expectNone(DELETE_URL);
+    });
+
+    it('deletes, and opens the list', async () => {
+      const page = await openDelete();
+      await page.send('Delete permanently');
+      const request = http().expectOne({ method: 'POST', url: DELETE_URL });
+      expect(request.request.body).toEqual({ currentPassword: PASSWORD });
+      request.flush(null, NO_CONTENT);
+      await expectDeleted(page);
+    });
+
+    it('has worked after a lost answer if the account is gone', async () => {
+      const page = await openDelete();
+      await page.send('Delete permanently');
+      http().expectOne(DELETE_URL).error(new ProgressEvent('error'));
+      await page.refresh();
+      failWith(MIA_URL, 404, ErrorCode.NOT_FOUND);
+      await expectDeleted(page);
+    });
+
+    it('has not worked if the account is still there, and is never sent again by itself', async () => {
+      const page = await openDelete();
+      await page.send('Delete permanently');
+      http().expectOne(DELETE_URL).error(new ProgressEvent('error'));
+      await page.refresh();
+      await page.readUser(userInfo());
+      expect(textOf(sheet())).toContain('The user account isn’t deleted yet. Try again.');
+      http().expectNone(DELETE_URL);
+    });
+
+    it('says that it does not know without an answer', async () => {
+      const page = await openDelete();
+      await page.send('Delete permanently');
+      http().expectOne(DELETE_URL).error(new ProgressEvent('error'));
+      await page.refresh();
+      http().expectOne(MIA_URL).error(new ProgressEvent('error'));
+      await page.refresh();
+      expect(textOf(sheet())).toContain('The user account may already be deleted.');
+    });
+
+    it('says that somebody else has deleted it', async () => {
+      const { root, refresh, send, toast } = await openDelete();
+      await send('Delete permanently');
+      failWith(DELETE_URL, 404, ErrorCode.NOT_FOUND);
+      await refresh();
+      await isClosed();
+      expect(textOf(root)).toContain('The user account has been deleted.');
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('waits for a decision after D02', async () => {
+      const { refresh, send } = await openDelete();
+      await send('Delete permanently');
+      failWith(DELETE_URL, 401, ErrorCode.UNAUTHENTICATED);
+      await signInAgain();
+      await refresh();
+      expect(textOf(sheet())).toContain('nothing has been changed yet');
+      http().expectNone(DELETE_URL);
     });
   });
 

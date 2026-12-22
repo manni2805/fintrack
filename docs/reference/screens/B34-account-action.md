@@ -12,17 +12,19 @@ The actions on somebody else's user account that need the proof that the adminis
 
 Each variant: the text, “Current password” with “Show password”, and with a second factor of the administrator a code or a recovery code, as in [B30](B30-two-factor-sign-in.md).
 
-| Variant       | Title                | Text                                                                                                                                                                                                                                                                                | Primary action           |
-| ------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| Password link | Create password link | “You get a link that lets {name} set a new password. First confirm that it’s you.”                                                                                                                                                                                                  | “Create link” (`filled`) |
-| Second factor | Reset second factor  | “First make sure the request really comes from {name}. After that the password is enough to sign in, and all devices are signed out.” With `AUTH_LOCAL_MFA=required` instead of the second sentence: “The person sets it up again at the next sign-in. All devices are signed out.” | “Reset” (`destructive`)  |
+| Variant       | Title                        | Text                                                                                                                                                                                                                                                                                | Primary action                       |
+| ------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Password link | Create password link         | “You get a link that lets {name} set a new password. First confirm that it’s you.”                                                                                                                                                                                                  | “Create link” (`filled`)             |
+| Second factor | Reset second factor          | “First make sure the request really comes from {name}. After that the password is enough to sign in, and all devices are signed out.” With `AUTH_LOCAL_MFA=required` instead of the second sentence: “The person sets it up again at the next sign-in. All devices are signed out.” | “Reset” (`destructive`)              |
+| Delete        | Delete user account and data | “The private household of {name} is deleted with all its data. Shared households stay for the others. This can’t be undone.”                                                                                                                                                        | “Delete permanently” (`destructive`) |
 
 **The password link, once it was created:** title “Password link”; “Give the link only to {name}, ideally in person or through a secure messenger.”; the link in full (monospace), “Copy link” (`tinted block`, `copy`) → toast “Link copied”; “Valid for 24 hours and only once. FinTrack shows it only now.”; primary action “Done”. The focus goes to “Copy link”.
 
 ## Results
 
 - Reset → the sheet closes, toast “Second factor reset”.
-- S32 reads the user again after every action.
+- Delete → the sheet closes, [S31](S31-users.md) opens without the person, toast “User account deleted”. Back does not lead to the deleted account.
+- S32 reads the user again after every other action.
 
 ## Rules
 
@@ -33,11 +35,12 @@ Each variant: the text, “Current password” with “Show password”, and wit
 - **Nothing is sent again by itself**, neither after [D02](D02-dialog-sign-in-again.md) (“You’re signed in again, but nothing has been changed yet.”) nor after a lost answer. The code is cleared then, because it may be used up.
 - **Lost answer, link:** “There may already be a link, but it can’t be shown any more. Create a new one, then only that one works.”
 - **Lost answer, second factor:** the user is read again. Without a second factor it has worked; otherwise “The second factor isn’t reset yet. Try again.”; without an answer “The second factor may already be reset.”
+- **Lost answer, deletion:** the user is read again. If the account is gone, it has worked; otherwise “The user account isn’t deleted yet. Try again.”; without an answer “The user account may already be deleted.”
 - Offline: the primary action is disabled, with the usual line.
 
 ## Data
 
-- `POST /api/admin/users/:userId/password-reset-link` → `201 { link, expiresAt }`, `…/mfa-reset` → `204`, each with `{ currentPassword, code? }` ([API](../api.md)). The person gets a notification about both ([S18](S18-notifications.md)).
+- `POST /api/admin/users/:userId/password-reset-link` → `201 { link, expiresAt }`, `…/mfa-reset` and `…/deletion` → `204`, each with `{ currentPassword, code? }` ([API](../api.md)). The person gets a notification about link and reset ([S18](S18-notifications.md)).
 
 ## Implementation status
 

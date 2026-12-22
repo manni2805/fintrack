@@ -31,7 +31,7 @@ import { StepSheet } from '../mfa/step-sheet';
 import { PasswordLinkStep } from './password-link-step';
 
 /** An action on somebody else's account that needs the proof that the administrator sits here. */
-export type AccountAction = 'link' | 'reset';
+export type AccountAction = 'link' | 'reset' | 'delete';
 
 type State = { kind: 'proof' } | { kind: 'link'; link: string };
 
@@ -48,8 +48,8 @@ const failure = (key: string): StepFailure =>
   new StepFailure({ key, params: {} }, true);
 
 /**
- * B34 · Account action, opened from S32: create a password link or reset the second factor, after
- * the current password of the administrator and, with a second factor, a code.
+ * B34 · Account action, opened from S32: create a password link, reset the second factor or delete the
+ * account, after the current password of the administrator and, with a second factor, a code.
  *
  * The link is only in the answer and only in this sheet: it is forgotten when the sheet closes, also
  * because the session has ended. No action is sent again by itself. After a lost answer the user is
@@ -102,6 +102,8 @@ export class AccountActionSheet {
   readonly changed = output();
   /** The account does not exist any more. */
   readonly gone = output<ApiError>();
+  /** This sheet has deleted the account. */
+  readonly deleted = output();
 
   private readonly admin = inject(AdminService);
   private readonly mfa = inject(MfaService);
@@ -157,7 +159,8 @@ export class AccountActionSheet {
       if (opening === this.openings()) this.steps.show({ kind: 'link', link });
       this.tellChanged();
     } else {
-      await this.admin.resetSecondFactor(id, proof);
+      if (action === 'delete') await this.admin.delete(id, proof);
+      else await this.admin.resetSecondFactor(id, proof);
       this.finish(action, opening);
     }
   }
@@ -197,16 +200,19 @@ export class AccountActionSheet {
     try {
       user = await this.admin.user(id);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 404) return this.tellGone(error);
+      if (error instanceof ApiError && error.status === 404) {
+        return action === 'delete' ? this.finish(action, opening) : this.tellGone(error);
+      }
       throw failure(`admin.action.${action}.unanswered`);
     }
-    if (user.mfaEnabled) throw failure(`admin.action.${action}.notYet`);
+    if (action === 'delete' || user.mfaEnabled) throw failure(`admin.action.${action}.notYet`);
     this.finish(action, opening);
   }
 
   private finish(action: AccountAction, opening: number): void {
     this.close(opening);
-    this.tellChanged();
+    if (action !== 'delete') this.tellChanged();
+    else if (!this.destroyRef.destroyed) this.deleted.emit();
     this.toast.show(this.transloco.translate(`admin.action.${action}.done`), { tone: 'success' });
   }
 

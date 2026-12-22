@@ -214,6 +214,19 @@ const REACHED: Record<UserAction, (user: AdminUserInfo) => boolean> = {
                     )
                   }}
                 </button>
+                <button
+                  pnButton
+                  variant="destructive"
+                  size="lg"
+                  block
+                  type="button"
+                  icon="trash"
+                  [disabled]="!online()"
+                  [attr.aria-describedby]="online() ? null : 'ft-user-offline'"
+                  (click)="openAction('delete')"
+                >
+                  {{ t('admin.action.delete.title') }}
+                </button>
               </div>
               <ft-account-action-sheet
                 [user]="user"
@@ -221,6 +234,7 @@ const REACHED: Record<UserAction, (user: AdminUserInfo) => boolean> = {
                 [(open)]="actionOpen"
                 (changed)="readAgain()"
                 (gone)="read.gone($event)"
+                (deleted)="leaveDeleted()"
               />
             }
           }
@@ -278,6 +292,12 @@ export class UserPage {
   /** After B34, whose row may be gone then. */
   protected async readAgain(): Promise<void> {
     await this.read.load();
+    this.focus.keep();
+  }
+
+  /** Back must not lead to an account that does not exist any more. */
+  protected async leaveDeleted(): Promise<void> {
+    await this.router.navigateByUrl('/admin/users', { replaceUrl: true });
     this.focus.keep();
   }
 

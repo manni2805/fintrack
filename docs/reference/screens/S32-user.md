@@ -19,12 +19,12 @@ See the state of one user account and help its owner with access, without seeing
    - “Create password link” (`key`) – “Lets the person set a new password themselves”; not while deactivated, and not for an account without a password
    - “Reset second factor” (`shield`) – “For a lost phone without recovery codes”; only while the person has one
    - “Sign out everywhere” (`logout`); with no signed-in device it leads nowhere and says “Not signed in anywhere right now”.
-4. “Deactivate user account” (`tinted`, `lock`) or “Activate user account” (`tinted`, `check-circle`), `lg block`.
+4. “Deactivate user account” (`tinted`, `lock`) or “Activate user account” (`tinted`, `check-circle`), then “Delete user account and data” (`destructive`, `trash`), each `lg block`.
 5. For the own account, instead of 3 and 4: `pn-banner tone="info"` “This is you” – “You manage your password, second factor and user account in your profile.”
 
 ## Actions
 
-- Create password link, Reset second factor → [B34](B34-account-action.md)
+- Create password link, Reset second factor, Delete user account and data → [B34](B34-account-action.md)
 - Sign out everywhere → “Sign out everywhere?” – “{name} has to sign in again on all devices.” – “Cancel” / “Sign out” → toast “Signed out on all devices”
 - Deactivate user account → “Deactivate user account?” (`destructive`) – “{name} will be signed out everywhere and can’t sign in any more. The data is kept.” – “Cancel” / “Deactivate” → toast “User account deactivated”
 - Activate user account → at once, toast “User account activated”

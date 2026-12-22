@@ -1285,6 +1285,14 @@
         "done": "Zweiter Faktor zurückgesetzt",
         "notYet": "Keine Antwort von FinTrack. Der zweite Faktor ist noch nicht zurückgesetzt. Versuche es noch einmal.",
         "unanswered": "Keine Antwort von FinTrack. Der zweite Faktor ist vielleicht schon zurückgesetzt. Prüfe deine Verbindung und versuche es noch einmal."
+      },
+      "delete": {
+        "title": "Benutzerkonto und Daten löschen",
+        "text": "Der private Haushalt von {name} wird mit allen Daten gelöscht. Gemeinsame Haushalte bleiben für die anderen bestehen. Das lässt sich nicht rückgängig machen.",
+        "submit": "Endgültig löschen",
+        "done": "Benutzerkonto gelöscht",
+        "notYet": "Keine Antwort von FinTrack. Das Benutzerkonto ist noch nicht gelöscht. Versuche es noch einmal.",
+        "unanswered": "Keine Antwort von FinTrack. Das Benutzerkonto ist vielleicht schon gelöscht. Prüfe deine Verbindung und versuche es noch einmal."
       }
     }
   },

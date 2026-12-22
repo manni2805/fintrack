@@ -1285,6 +1285,14 @@
         "done": "Second factor reset",
         "notYet": "No answer from FinTrack. The second factor isn’t reset yet. Try again.",
         "unanswered": "No answer from FinTrack. The second factor may already be reset. Check your connection and try again."
+      },
+      "delete": {
+        "title": "Delete user account and data",
+        "text": "The private household of {name} is deleted with all its data. Shared households stay for the others. This can’t be undone.",
+        "submit": "Delete permanently",
+        "done": "User account deleted",
+        "notYet": "No answer from FinTrack. The user account isn’t deleted yet. Try again.",
+        "unanswered": "No answer from FinTrack. The user account may already be deleted. Check your connection and try again."
       }
     }
   },
