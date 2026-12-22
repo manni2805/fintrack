@@ -142,10 +142,16 @@ export class ExemptionService {
     if (JSON.stringify(listed) !== JSON.stringify(summary)) this.yearRecords.put(summary);
   }
 
-  /** The year of a person, alone or in a couple: they have at most one per tax year. */
+  /** The years of a person, alone or in a couple. */
+  yearsOf(personId: string): ExemptionYearInfo[] {
+    return (this.years() ?? []).filter(({ holder }) =>
+      holder.persons.some(({ id }) => id === personId),
+    );
+  }
+
+  /** The year of a person in a tax year: they have at most one. */
   yearWith(personId: string, taxYear: number): ExemptionYearInfo | null {
-    const has = ({ holder }: ExemptionYearInfo) => holder.persons.some(({ id }) => id === personId);
-    return (this.years() ?? []).find((year) => year.taxYear === taxYear && has(year)) ?? null;
+    return this.yearsOf(personId).find((year) => year.taxYear === taxYear) ?? null;
   }
 
   /**
@@ -252,13 +258,6 @@ export class ExemptionService {
     } catch {
       // Asked for again the next time.
     }
-  }
-
-  /** Whether the person has an exemption year, alone or in a couple, and so cannot be deleted. */
-  hasYears(personId: string): boolean {
-    return (this.years() ?? []).some(({ holder }) =>
-      holder.persons.some(({ id }) => id === personId),
-    );
   }
 
   /** B32. The same body can be sent again after a lost answer (ADR 0017). */

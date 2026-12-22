@@ -1,7 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode, type PersonCreateRequest, type PersonInfo } from '@fintrack/shared';
 import { PnDialog } from '@manni2805/pane/dialog';
-import { NOW, PERSONS_URL, YEARS_URL, alex, mia, yearInfo } from '../../../testing/exemption';
+import {
+  NOW,
+  PERSONS_URL,
+  YEARS_URL,
+  alex,
+  mia,
+  yearInfo,
+  yearUrl,
+} from '../../../testing/exemption';
 import { PRIVATE_ID, answerRefresh, openSheet } from '../../../testing/households';
 import {
   answerCsrf,
@@ -155,6 +163,9 @@ describe('B32 person sheet', () => {
     const hintOf = (sheet: HTMLElement, control: HTMLElement | undefined) =>
       textOf(sheet.querySelector(`#${control?.getAttribute('aria-describedby') ?? 'none'}`));
 
+    const withOrder = (taxYear: number, persons: PersonInfo[]) =>
+      yearInfo(taxYear, persons, { orderCount: 1, distributedCents: 50_000 });
+
     async function edit({ years = [yearInfo(2026)], confirmed = true } = {}) {
       const confirm = vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(confirmed);
       const opened = await open({ person: mia });
@@ -217,8 +228,8 @@ describe('B32 person sheet', () => {
     it.each([
       ['alone', [mia]],
       ['in a couple', [alex, mia]],
-    ])('cannot delete a person with a year %s, and says why', async (_, holder) => {
-      const { sheet } = await edit({ years: [yearInfo(2025, holder)] });
+    ])('cannot delete a person with orders %s, and says why', async (_, holder) => {
+      const { sheet } = await edit({ years: [yearInfo(2026, [mia]), withOrder(2025, holder)] });
       const remove = button(sheet, 'Delete person');
       expect(remove?.disabled).toBe(true);
       expect(hintOf(sheet, remove)).toBe('Mia has exemption orders and can’t be deleted.');
@@ -229,23 +240,69 @@ describe('B32 person sheet', () => {
       expect(button(sheet, 'Delete person')?.disabled).toBe(true);
     });
 
-    it('says so and keeps the focus when the person got a year meanwhile', async () => {
-      const { sheet, refresh } = await edit();
-      const remove = button(sheet, 'Delete person');
-      remove?.focus();
-      remove?.click();
-      await answerCsrf();
-      failWith(DELETE, 409, ErrorCode.PERSON_HAS_HOLDERS);
-      await settle();
-      http().expectOne(PERSONS_URL).flush([alex, mia]);
-      http()
-        .expectOne(YEARS_URL)
-        .flush([yearInfo(2026, [mia])]);
-      await refresh();
-      expect(textOf(sheet.querySelector('pn-banner'))).toContain('can’t be deleted');
-      expect(button(sheet, 'Delete person')?.disabled).toBe(true);
-      expect(focused()).toBe('name');
+    describe('with years without orders', () => {
+      const alone = yearInfo(2026, [mia]);
+      const joint = yearInfo(2025, [alex, mia]);
+      const year = (id: string) => ({ method: 'DELETE', url: yearUrl(id) });
+      const GONE = { status: 204, statusText: 'No Content' };
+
+      it('deletes the years first, also one that is gone already', async () => {
+        const { sheet, ref, refresh, confirm } = await edit({ years: [alone, joint] });
+        click(sheet, 'Delete person');
+        await answerCsrf();
+        expect(confirm.mock.calls[0]?.[0].text).toContain('The joint assessment for 2025');
+        http().expectNone(DELETE);
+        http().expectOne(year(alone.id)).flush(null, GONE);
+        await settle();
+        failWith(year(joint.id), 404, ErrorCode.NOT_FOUND);
+        await settle();
+        http().expectOne(DELETE).flush(null, GONE);
+        await refresh();
+        await expect(ref.closed).resolves.toBe('deleted');
+      });
+
+      it('says nothing about a joint assessment without one', async () => {
+        const { sheet, refresh, confirm } = await edit({ years: [alone], confirmed: false });
+        click(sheet, 'Delete person');
+        await refresh();
+        expect(confirm.mock.calls[0]?.[0].text).not.toContain('joint');
+      });
+
+      it('goes on after a lost answer', async () => {
+        const { sheet, refresh } = await edit({ years: [alone] });
+        click(sheet, 'Delete person');
+        await answerCsrf();
+        http().expectOne(year(alone.id)).flush(null, GONE);
+        await settle();
+        http().expectOne(DELETE).error(new ProgressEvent('error'));
+        await refresh();
+        click(sheet, 'Delete person');
+        await settle();
+        http().expectOne(DELETE);
+      });
     });
+
+    it.each([
+      ['orders', withOrder(2026, [mia]), true, 'name'],
+      ['an empty year', yearInfo(2026, [mia]), false, 'Delete person'],
+    ])(
+      'reads again and says so when the person got %s meanwhile',
+      async (_, year, blocked, focus) => {
+        const { sheet, refresh } = await edit();
+        const remove = button(sheet, 'Delete person');
+        remove?.focus();
+        remove?.click();
+        await answerCsrf();
+        failWith(DELETE, 409, ErrorCode.PERSON_HAS_HOLDERS);
+        await settle();
+        http().expectOne(PERSONS_URL).flush([alex, mia]);
+        http().expectOne(YEARS_URL).flush([year]);
+        await refresh();
+        expect(textOf(sheet.querySelector('pn-banner'))).toContain('has changed meanwhile');
+        expect(button(sheet, 'Delete person')?.disabled).toBe(blocked);
+        expect(focused()).toBe(focus);
+      },
+    );
 
     it('closes when the person is gone', async () => {
       const { sheet, ref, refresh } = await edit();

@@ -401,7 +401,7 @@ describe('ExemptionService', () => {
       expect(exemption.persons()).toEqual([alex]);
     });
 
-    it('knows who has a year, alone or in a couple', async () => {
+    it('knows the years of everybody, alone or in a couple', async () => {
       await startSession({}, me());
       const loading = service().load();
       http().expectOne(PERSONS_URL).flush([alex, sam, mia]);
@@ -409,7 +409,8 @@ describe('ExemptionService', () => {
         .expectOne(YEARS_URL)
         .flush([yearInfo(2025, [alex, sam])]);
       await loading;
-      expect([alex, sam, mia].map(({ id }) => service().hasYears(id))).toEqual([true, true, false]);
+      const years = [alex, sam, mia].map(({ id }) => service().yearsOf(id).length);
+      expect(years).toEqual([1, 1, 0]);
     });
   });
 });

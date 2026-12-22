@@ -621,7 +621,9 @@
         "title": "Delete “{name}”?",
         "text": "The person will be permanently deleted. This can’t be undone.",
         "blocked": "{name} has exemption orders and can’t be deleted.",
-        "done": "“{name}” deleted"
+        "done": "“{name}” deleted",
+        "joint": "The joint assessment for {years} goes as well.",
+        "changed": "The tax exemption of {name} has changed meanwhile. Check it before you delete the person."
       },
       "name": "Name",
       "hint": "For a child or someone without their own FinTrack account. Only you see and keep their tax exemption.",
