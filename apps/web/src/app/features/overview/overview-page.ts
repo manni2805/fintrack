@@ -51,6 +51,7 @@ import type { GoalsPageState } from '../goals/goals-page';
 import { HouseholdActions } from '../household/household-actions';
 import { HouseholdFeedback } from '../household/household-feedback';
 import { NotificationBell } from '../notifications/notification-bell';
+import { DepositsSection } from './deposits-section';
 
 /** Whether the household shares nothing of what the overview shows with the user. */
 const sharesNothing = ({ facts }: OverviewResponse): boolean =>
@@ -74,6 +75,7 @@ const sharesNothing = ({ facts }: OverviewResponse): boolean =>
   imports: [
     BookingRows,
     BookingSheet,
+    DepositsSection,
     GoalList,
     HouseholdSwitcher,
     LoadProblem,
@@ -222,6 +224,9 @@ const sharesNothing = ({ facts }: OverviewResponse): boolean =>
                   <p class="t-body ft-section-hint">{{ t('overview.noData') }}</p>
                 }
               </section>
+            }
+            @if (shown.depositsPerMonth; as months) {
+              <ft-deposits-section [months]="months" />
             }
           }
         } @else if (problem(); as problem) {

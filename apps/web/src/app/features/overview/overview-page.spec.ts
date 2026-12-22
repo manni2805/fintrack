@@ -13,7 +13,12 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
-import { emptyOverview, nothingShared, overviewInfo } from '../../../testing/overview';
+import {
+  depositMonths,
+  emptyOverview,
+  nothingShared,
+  overviewInfo,
+} from '../../../testing/overview';
 import {
   LEVEL_1,
   answerCsrf,
@@ -171,6 +176,13 @@ describe('S01 overview', () => {
       expect(textOf(section(root, title)?.querySelector('p'))).toBe('No data yet');
       expect(showAll(section(root, title))).toBeNull();
     }
+  });
+
+  it('shows the further sections that the user switched on, after the others', async () => {
+    const { root } = await open(
+      overviewInfo({ depositsPerMonth: depositMonths({ 5: [4_500, 0] }) }),
+    );
+    expect(headings(root).slice(2)).toEqual(['Recent transactions', 'Deposits per month']);
   });
 
   it('leaves out what the user switched off', async () => {

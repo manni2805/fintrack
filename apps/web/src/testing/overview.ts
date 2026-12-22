@@ -1,6 +1,6 @@
 // Overview fixtures for specs (S01), as `GET /api/households/:hid/overview` answers. Used by specs
 // only.
-import type { OverviewResponse } from '@fintrack/shared';
+import type { OverviewDepositMonth, OverviewResponse } from '@fintrack/shared';
 import { bookingInfo, goalInfo } from './accounts';
 
 /** The overview of a household that shares everything: two accounts, one goal, one deposit. */
@@ -48,3 +48,20 @@ export const nothingShared: OverviewResponse = {
   savedOverTime: null,
   ratesPerMonth: null,
 };
+
+/** July to December 2026; `booked` has the deposits and withdrawals by the index of the month. */
+export const depositMonths = (
+  booked: Record<number, [deposits: number, withdrawals: number]> = {},
+): OverviewDepositMonth[] =>
+  ['07', '08', '09', '10', '11', '12'].map((month, index) => {
+    const [depositCents, withdrawalCents] = booked[index] ?? [0, 0];
+    return { month: `2026-${month}`, depositCents, withdrawalCents };
+  });
+
+/** The rows of the table that each chart of Pane has for screen readers. */
+export const chartTables = (root: ParentNode): string[][][] =>
+  [...root.querySelectorAll('.pn-chart-table')].map((table) =>
+    [...table.querySelectorAll('tbody tr')].map((row) =>
+      [...row.children].map((cell) => cell.textContent?.trim() ?? ''),
+    ),
+  );

@@ -21,7 +21,17 @@
     "inGoals": "{n, plural, one {In # savings goal} other {In # savings goals}}",
     "since": "Since {date}",
     "goalsDue": "Goals coming due",
-    "noData": "No data yet"
+    "noData": "No data yet",
+    "depositsPerMonth": "Deposits per month",
+    "months": {
+      "deposits": "Deposits",
+      "depositsChart": "Deposits of the last {n} months",
+      "depositsNone": "No deposits in the last {n} months",
+      "withdrawals": "Withdrawals",
+      "withdrawalsChart": "Withdrawals of the last {n} months",
+      "withdrawalsNone": "No withdrawals in the last {n} months"
+    },
+    "chartFailed": "The chart could not be loaded. Reload the page."
   },
   "common": {
     "back": "Back",

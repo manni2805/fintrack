@@ -435,6 +435,15 @@
   margin: 0;
 }
 
+/* S01: the name of a chart, and its room, which is there before the code of the chart. */
+.ft-chart-title {
+  margin: 0 0 var(--space-2);
+}
+
+.ft-chart-room > p {
+  margin: 0;
+}
+
 /* Text for screen readers only. */
 .ft-visually-hidden {
   position: absolute;

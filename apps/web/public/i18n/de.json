@@ -21,7 +21,17 @@
     "inGoals": "{n, plural, one {In # Sparziel} other {In # Sparzielen}}",
     "since": "Seit {date}",
     "goalsDue": "Bald fällig",
-    "noData": "Noch keine Daten"
+    "noData": "Noch keine Daten",
+    "depositsPerMonth": "Einzahlungen pro Monat",
+    "months": {
+      "deposits": "Einzahlungen",
+      "depositsChart": "Einzahlungen der letzten {n} Monate",
+      "depositsNone": "Keine Einzahlungen in den letzten {n} Monaten",
+      "withdrawals": "Auszahlungen",
+      "withdrawalsChart": "Auszahlungen der letzten {n} Monate",
+      "withdrawalsNone": "Keine Auszahlungen in den letzten {n} Monaten"
+    },
+    "chartFailed": "Das Diagramm ließ sich nicht laden. Lade die Seite neu."
   },
   "common": {
     "back": "Zurück",

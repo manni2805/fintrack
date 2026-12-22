@@ -318,6 +318,17 @@ describe('FormatService', () => {
     );
   });
 
+  describe('shortMonth', () => {
+    it.each<[AppLang, string, string, string]>([
+      ['de', '2026-12', '2026-12', 'Dez'],
+      ['en', '2026-07', '2026-12', 'Jul'],
+      ['de', '2026-12', '2027-02', 'Dez. 2026'],
+      ['en', '2026-12', '2027-02', 'Dec 2026'],
+    ])('in %s names %s seen from %s “%s”', (lang, month, latest, expected) => {
+      expect(setup(lang).shortMonth(month, latest)).toBe(expected);
+    });
+  });
+
   describe('relativeDay', () => {
     it.each<[AppLang, string, string]>([
       ['de', '2026-12-05', '5. Dezember'],
