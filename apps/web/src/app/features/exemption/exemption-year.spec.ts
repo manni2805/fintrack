@@ -1,6 +1,6 @@
 import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { ExemptionYearDetail } from '@fintrack/shared';
+import { DEFAULT_PAGE_VIEWS, type ExemptionYearDetail } from '@fintrack/shared';
 import { orderInfo, withOrders, yearInfo } from '../../../testing/exemption';
 import { click, provideTestApp, textOf } from '../../../testing/test-app';
 import { LanguageService } from '../../i18n/language.service';
@@ -18,12 +18,14 @@ const done: unknown[] = [];
   imports: [ExemptionYear],
   template: `<ft-exemption-year
     [year]="year()"
+    [visible]="visible"
     (openOrder)="done.push($event)"
     (addOrder)="done.push('add')"
   />`,
 })
 class Host {
   readonly done = done;
+  readonly visible = DEFAULT_PAGE_VIEWS.exemption;
   readonly year = signal<ExemptionYearDetail>(YEAR);
 }
 

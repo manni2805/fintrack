@@ -42,7 +42,8 @@
     "title": "Ansicht",
     "about": {
       "home": "Wähle, was in der Übersicht erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“.",
-      "account": "Wähle, was auf den Kontoseiten erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“."
+      "account": "Wähle, was auf den Kontoseiten erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“.",
+      "exemption": "Wähle, was auf der Seite „Freistellung“ erscheint. Die Auswahl gilt nur für dich und den Haushalt „{name}“."
     },
     "home": {
       "keyFigures": "Saldo, Angespartes und Einzahlungen",
@@ -57,6 +58,11 @@
       "details": "Kontoart und Bank",
       "goals": "Zugeordnete Sparziele",
       "recentBookings": "Die fünf neuesten Transaktionen dieses Kontos"
+    },
+    "exemption": {
+      "distribution": "Pauschbetrag auf deine Banken verteilt",
+      "usage": "Genutzter Anteil gesamt",
+      "orders": "Freistellungsaufträge je Bank"
     }
   },
   "common": {

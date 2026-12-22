@@ -42,7 +42,8 @@
     "title": "View",
     "about": {
       "home": "Choose what appears on the overview. The selection applies only to you and the household “{name}”.",
-      "account": "Choose what appears on the account pages. The selection applies only to you and the household “{name}”."
+      "account": "Choose what appears on the account pages. The selection applies only to you and the household “{name}”.",
+      "exemption": "Choose what appears on the tax exemption page. The selection applies only to you and the household “{name}”."
     },
     "home": {
       "keyFigures": "Balance, savings and deposits",
@@ -57,6 +58,11 @@
       "details": "Account type and bank",
       "goals": "Assigned savings goals",
       "recentBookings": "The five newest transactions of this account"
+    },
+    "exemption": {
+      "distribution": "Allowance spread across your banks",
+      "usage": "Total share used",
+      "orders": "Exemption orders per bank"
     }
   },
   "common": {

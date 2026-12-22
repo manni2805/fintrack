@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -10,7 +11,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { ExemptionYearInfo, PersonInfo } from '@fintrack/shared';
+import { EXEMPTION_SECTIONS, type ExemptionYearInfo, type PersonInfo } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { PnFieldGroup } from '@manni2805/pane/field-group';
@@ -33,9 +34,12 @@ import { ExemptionService } from '../../core/exemption/exemption.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
 import { readAgain } from '../../core/network/read-again';
+import { readPageViews } from '../../core/page-views/page-views.service';
 import { LanguageService } from '../../i18n/language.service';
 import { HouseholdActions } from '../household/household-actions';
 import { NotificationBell } from '../notifications/notification-bell';
+import { NothingSelected } from '../view/nothing-selected';
+import { ViewActions } from '../view/view-actions';
 import { ExemptionActions } from './exemption-actions';
 import {
   type HolderChoice,
@@ -65,6 +69,9 @@ const ADD_PERSON = 'add-person';
  *
  * In a shared household it shows the holders shared into it, only to look at: `ExemptionService` says
  * whether anything can be changed (`canChange`), and without that no way to a change is there.
+ *
+ * “View” (B23) chooses the sections of a year with orders, in every household and for every year and
+ * holder. Until that choice is known the page shows only its loading state.
  */
 @Component({
   selector: 'ft-exemption-page',
@@ -73,6 +80,7 @@ const ADD_PERSON = 'add-person';
     ExemptionYear,
     HouseholdSwitcher,
     LoadProblem,
+    NothingSelected,
     NothingShared,
     NotificationBell,
     OfflineBanner,
@@ -117,6 +125,7 @@ const ADD_PERSON = 'add-person';
           @if (menuItems().length > 0) {
             <pn-tooltip side="start" [label]="t('common.moreActions')">
               <button
+                #more
                 pnIconButton
                 variant="plain"
                 icon="more"
@@ -130,7 +139,8 @@ const ADD_PERSON = 'add-person';
         </pn-icon-group>
       </ft-page-header>
       <div class="ft-page">
-        @if (choices()) {
+        @let view = visible();
+        @if (view && choices()) {
           @if (!online()) {
             <ft-offline-banner />
           } @else if (outdated(); as error) {
@@ -191,9 +201,12 @@ const ADD_PERSON = 'add-person';
             }
           }
           @if (detail(); as year) {
-            @if (shown && current()) {
+            @if (shown && current() && nothingChosen()) {
+              <ft-nothing-selected (choose)="chooseSections()" />
+            } @else if (shown && current()) {
               <ft-exemption-year
                 [year]="year"
+                [visible]="view"
                 [readOnly]="!canChange()"
                 (addOrder)="openOrder(shown)"
                 (openOrder)="link.openOrder($event.id)"
@@ -209,7 +222,7 @@ const ADD_PERSON = 'add-person';
               }
             </div>
           }
-        } @else if (exemption.error(); as error) {
+        } @else if (!choices() && exemption.error(); as error) {
           <ft-load-problem [error]="error" (retry)="retry()" (back)="go(homeUrl)" />
         } @else {
           <div [attr.aria-busy]="true">
@@ -236,6 +249,9 @@ export class ExemptionPage {
   private readonly route = inject(ActivatedRoute);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
+  private readonly views = readPageViews();
+  private readonly view = inject(ViewActions);
+  private readonly more = viewChild('more', { read: ElementRef<HTMLElement> });
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
 
   protected readonly canChange = this.exemption.canChange;
@@ -285,8 +301,29 @@ export class ExemptionPage {
       ? [{ value: ADD_PERSON, label: this.text('exemption.person.addOption') }]
       : []),
   ]);
-  /** Everything that can be done with the holder; without an entry there is no menu. */
+  /** Which sections the user switched on (B23); `null` until that is known. */
+  protected readonly visible = computed(() => {
+    const household = this.households.activeId();
+    return household === null ? null : this.views.of(household, 'exemption');
+  });
+  protected readonly nothingChosen = computed(() => {
+    const visible = this.visible();
+    return visible !== null && EXEMPTION_SECTIONS.every((section) => !visible[section]);
+  });
+  /**
+   * What can be done with the holder, and “View” (B23), which everybody has as it changes only what
+   * they see themselves.
+   */
   protected readonly menuItems = computed<PnMenuItem[]>(() => {
+    if (!this.choices() || !this.visible()) return [];
+    const view: PnMenuItem = {
+      label: this.text('view.title'),
+      icon: 'eye',
+      onSelect: () => void this.chooseSections(),
+    };
+    return [...this.holderItems(), view];
+  });
+  private readonly holderItems = computed<PnMenuItem[]>(() => {
     const holder = this.holder();
     if (!holder || !this.canChange()) return [];
     const year = this.current() && this.detail();
@@ -331,7 +368,9 @@ export class ExemptionPage {
     this.years().map((year) => ({ value: `${year}`, label: `${year}` })),
   );
   protected readonly skeleton = delayedLoading(
-    computed(() => this.choices() === null && this.exemption.error() === null),
+    computed(() =>
+      this.choices() === null ? this.exemption.error() === null : this.visible() === null,
+    ),
   );
 
   constructor() {
@@ -413,6 +452,21 @@ export class ExemptionPage {
     // Without the person the page shows the user.
     this.show(undefined, this.taxYear());
     this.focus.keep();
+  }
+
+  /** B23. */
+  protected async chooseSections(): Promise<void> {
+    const visible = this.visible();
+    if (!visible) return;
+    await this.view.open(
+      {
+        page: 'exemption',
+        offered: EXEMPTION_SECTIONS,
+        visible: EXEMPTION_SECTIONS.filter((section) => visible[section]),
+        update: () => this.views.load(),
+      },
+      this.more,
+    );
   }
 
   /** B12, to add an order. */

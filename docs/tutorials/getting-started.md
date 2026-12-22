@@ -88,7 +88,7 @@ Open **Overview**. You now see:
 - the holiday under **Goals coming due**;
 - your two deposits under **Recent transactions**.
 
-You decide what stands here: **More actions** (the button with the three dots) → **View**. Your choice applies only to you.
+You decide what stands here: **More actions** (the button with the three dots) → **View**. Your choice applies only to you. The pages of your accounts and **Tax exemption** have the same choice.
 
 ## What you have learned
 

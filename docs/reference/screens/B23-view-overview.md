@@ -10,7 +10,7 @@ Show or hide sections of a page: the overview [S01](S01-overview.md), the accoun
 
 ## Content
 
-- Text “Choose what appears on the overview. The selection applies only to you and the household “Private”.”, on S07 “Choose what appears on the account pages. …”.
+- Text “Choose what appears on the overview. The selection applies only to you and the household “Private”.”, on S07 “Choose what appears on the account pages. …”, on S09 “Choose what appears on the tax exemption page. …”.
 - One switch per section, in the order of the page, with a line that says what the section shows. A section the household does not share with the user is not offered: without the savings goals only “Key figures” is left, and “Savings rates per month” needs the right to see the savings rates. On S07 a member who cannot see the savings goals is offered “Balance” and “Details”.
 
 | Page | Section (stored name)                      | Line                                         |
@@ -19,6 +19,9 @@ Show or hide sections of a page: the overview [S01](S01-overview.md), the accoun
 | S07  | Details (`details`)                        | Account type and bank                        |
 | S07  | Savings goals using this account (`goals`) | Assigned savings goals                       |
 | S07  | Recent transactions (`recentBookings`)     | The five newest transactions of this account |
+| S09  | Distribution (`distribution`)              | Allowance spread across your banks           |
+| S09  | Usage (`usage`)                            | Total share used                             |
+| S09  | Orders (`orders`)                          | Exemption orders per bank                    |
 
 ## Action
 
@@ -28,7 +31,7 @@ Primary action: “Done” (`filled lg block`).
 
 ## Rules
 
-- Applies per user and household; on S07 to all accounts of the household. Everybody who can open the page can choose, also a member who may only view.
+- Applies per user and household; on S07 to all accounts of the household, on S09 to every year and holder. Everybody who can open the page can choose, also a member who may only view, and on S09 in a shared household.
 - Sections of the overview without data show the hint “No data yet”.
 - With every section switched off the page says “Nothing selected” and offers “View”.
 - Offline: the primary action is disabled, with the offline line (`wifi-off` + “You are offline. You can make changes again once you are online.”) above the buttons; saving failed: `pn-banner tone="danger"` “Not saved” above the buttons, input is kept; session expired: re-login dialog [D02](D02-dialog-sign-in-again.md) (E5).
@@ -36,15 +39,15 @@ Primary action: “Done” (`filled lg block`).
 ## Data
 
 - S01: what is switched on comes from `sections` of the overview that is on the screen, so the sheet opens without a request; what is shared comes from its `facts` and the rights of the member. `GET /api/me/preferences` → `pageViews[householdId].home` has the same choice.
-- S07: `GET /api/me/preferences` → `pageViews[householdId].account`, which the page has read before it shows a section.
+- S07 and S09: `GET /api/me/preferences` → `pageViews[householdId].account` and `.exemption`, which the page has read before it shows a section.
 - `PATCH /api/me/preferences` with `{ pageViews: { [householdId]: { <page>: { … } } } }`: only the sections that change, so a change from another device stays. After “Reset” `<page>` is `null`, or every section if the user changed one afterwards. Fields and errors: [API](../api.md#visible-sections).
 
 ## Implementation status
 
 - Built in the API: the choice per user, household and page, and the data of the sections in the [overview](../api.md#overview). Sections of the overview, in this order: `keyFigures`, `goalsDue`, `recentBookings` (on by default), `depositsPerMonth`, `savedOverTime`, `ratesPerMonth` (off by default); list and defaults are `HOME_SECTIONS` and `DEFAULT_PAGE_VIEWS` in `packages/shared`.
-- Built in the web app: one sheet for all pages, `features/view/view-sheet.ts`, opened by `ViewActions` from “…” of the page and from the page itself when nothing is selected (`ft-nothing-selected`). “Done” without a change only closes. After saving, the sheet reads the overview (S01) or the choice (S07) again and then closes, so the page shows the new sections at once and the device keeps them for offline reading. After a lost answer the sections that were sent are sent again with the next “Done”, even if they were switched back, and closing the sheet reads the same again. If the household is gone, the sheet closes with a toast; a switch of the household or the end of the session closes it too.
+- Built in the web app: one sheet for all pages, `features/view/view-sheet.ts`, opened by `ViewActions` from “…” of the page and from the page itself when nothing is selected (`ft-nothing-selected`). “Done” without a change only closes. After saving, the sheet reads the overview (S01) or the choice (S07, S09) again and then closes, so the page shows the new sections at once and the device keeps them for offline reading. After a lost answer the sections that were sent are sent again with the next “Done”, even if they were switched back, and closing the sheet reads the same again. If the household is gone, the sheet closes with a toast; a switch of the household or the end of the session closes it too.
 - `PageViewsService` (`core/page-views/`) holds the choice in memory until the session ends. It is read when such a page opens, after a switch of the household, in the foreground and when FinTrack can be reached again; offline it comes from the device ([ADR 0028](../../adr/0028-offline-cache-in-the-app.md)). A page shows no section before it is known; if it cannot be read, the defaults.
-- Not built yet: the view of the tax exemption S09; “Hide previous years” and the charts of S07. The section “Forecast” is open: what it shows is not decided. “Layout” is [B24](B24-layout-overview.md).
+- Not built yet: “Hide previous years” and the row “Annual review” of S09, and the charts of S07. The section “Forecast” is open: what it shows is not decided. “Layout” is [B24](B24-layout-overview.md).
 
 ## Pane components
 
