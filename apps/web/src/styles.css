@@ -633,6 +633,11 @@ h1[tabindex='-1']:focus-visible {
   }
 }
 
+/* S30–S32: the content between the states of an admin page stands in the page with the page's gap. */
+ft-admin-state {
+  display: contents;
+}
+
 /* Signed-in pages (features/more, profile, settings): sections below the nav bar. */
 .ft-page {
   display: flex;

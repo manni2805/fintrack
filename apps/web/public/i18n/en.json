@@ -1191,6 +1191,14 @@
     "app": "App",
     "manage": "Manage"
   },
+  "admin": {
+    "title": "Administration",
+    "offline": "Administration is only available online.",
+    "noAccess": {
+      "title": "No access",
+      "body": "Only the administrator of this instance can see this page."
+    }
+  },
   "mfa": {
     "setUp": {
       "qrFailed": "The QR code can’t be shown. Enter the key by hand instead.",

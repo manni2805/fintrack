@@ -1,0 +1,93 @@
+import { TestBed } from '@angular/core/testing';
+import { ErrorCode } from '@fintrack/shared';
+import { MIA_ID, MIA_URL, USERS_URL, adminMe, userInfo, userSummary } from '../../../testing/admin';
+import {
+  answerCsrf,
+  failWith,
+  http,
+  me,
+  provideTestApp,
+  settle,
+  startSession,
+} from '../../../testing/test-app';
+import { ReloginService } from '../auth/relogin.service';
+import { SessionService } from '../auth/session.service';
+import { AdminService } from './admin.service';
+
+const PROOF = { currentPassword: 'my password 123' };
+
+describe('AdminService', () => {
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: provideTestApp() });
+    await startSession({}, adminMe());
+  });
+  afterEach(() => http().verify());
+
+  const service = () => TestBed.inject(AdminService);
+  const isAdmin = () => TestBed.inject(SessionService).user()?.isInstanceAdmin;
+
+  it('reads the users and one of them', async () => {
+    const users = service().users();
+    http().expectOne({ method: 'GET', url: USERS_URL }).flush([userSummary()]);
+    expect(await users).toEqual([userSummary()]);
+    const user = service().user(MIA_ID);
+    http().expectOne({ method: 'GET', url: MIA_URL }).flush(userInfo());
+    expect(await user).toEqual(userInfo());
+  });
+
+  it.each([
+    ['deactivate', 'deactivate', undefined],
+    ['activate', 'activate', undefined],
+    ['signOut', 'sign-out', undefined],
+    ['createPasswordLink', 'password-reset-link', PROOF],
+    ['resetSecondFactor', 'mfa-reset', PROOF],
+    ['delete', 'deletion', PROOF],
+  ] as const)('%s posts to …/%s', async (method, path, proof) => {
+    const done = proof
+      ? service()[method as 'delete'](MIA_ID, proof)
+      : service()[method as 'activate'](MIA_ID);
+    await answerCsrf();
+    const request = http().expectOne({ method: 'POST', url: `${MIA_URL}/${path}` });
+    expect(request.request.body).toEqual(proof ?? null);
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await done;
+  });
+
+  it('reads the session again after a 403, before the caller hears of it', async () => {
+    const users = service()
+      .users()
+      .catch(() => isAdmin());
+    failWith(USERS_URL, 403, ErrorCode.FORBIDDEN);
+    await settle();
+    http().expectOne('/api/auth/me').flush(me());
+    expect(await users).toBe(false);
+  });
+
+  it('throws the 403 also if the session cannot be read', async () => {
+    const users = service().users();
+    const caught = expect(users).rejects.toMatchObject({ code: ErrorCode.FORBIDDEN });
+    failWith(USERS_URL, 403, ErrorCode.FORBIDDEN);
+    await settle();
+    failWith('/api/auth/me', 500, ErrorCode.INTERNAL_ERROR);
+    await caught;
+    expect(isAdmin()).toBe(true);
+  });
+
+  it('never sends a change again after D02', async () => {
+    const done = expect(service().deactivate(MIA_ID)).rejects.toMatchObject({ status: 401 });
+    await answerCsrf();
+    failWith(`${MIA_URL}/deactivate`, 401, ErrorCode.UNAUTHENTICATED);
+    await settle();
+    const relogin = TestBed.inject(ReloginService);
+    expect(relogin.open()).toBe(true);
+    const signedIn = relogin.signIn('my password 123');
+    await settle();
+    http().expectOne('/api/auth/login').flush({ status: 'signedIn' });
+    await answerCsrf();
+    http().expectOne('/api/auth/me').flush(adminMe());
+    await signedIn;
+    await done;
+    await settle();
+    http().expectNone(`${MIA_URL}/deactivate`);
+  });
+});

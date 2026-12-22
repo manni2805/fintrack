@@ -1191,6 +1191,14 @@
     "app": "App",
     "manage": "Verwalten"
   },
+  "admin": {
+    "title": "Administration",
+    "offline": "Administration gibt es nur online.",
+    "noAccess": {
+      "title": "Kein Zugriff",
+      "body": "Nur der Administrator dieser Instanz kann diese Seite sehen."
+    }
+  },
   "mfa": {
     "setUp": {
       "qrFailed": "Der QR-Code lässt sich nicht anzeigen. Gib den Schlüssel stattdessen von Hand ein.",
