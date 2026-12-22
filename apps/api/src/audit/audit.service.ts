@@ -3,53 +3,59 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { uuidv7 } from '../common/uuid.js';
 
-/** The security events FinTrack records so far (ADR 0012, ADR 0011), and the exports of data. */
-export type AuditAction =
-  | 'setup.completed'
-  | 'auth.signUp'
-  | 'auth.signIn.succeeded'
-  | 'auth.signIn.failed'
-  | 'auth.signIn.mfaRequired'
-  | 'auth.mfa.enrolled'
-  | 'auth.mfa.recoveryCodeUsed'
-  | 'auth.mfa.recoveryCodesRegenerated'
-  | 'auth.mfa.authenticatorReplaced'
-  | 'auth.mfa.turnedOff'
-  | 'auth.mfa.reset'
-  | 'auth.mfa.failed'
-  | 'auth.signOut'
-  | 'auth.password.rehashed'
-  | 'auth.password.resetRequested'
-  | 'auth.password.resetLinkCreated'
-  | 'auth.password.reset'
-  | 'auth.password.changed'
-  | 'auth.password.changeFailed'
-  | 'auth.account.deleted'
-  | 'auth.account.deletionFailed'
-  | 'auth.session.ended'
-  | 'auth.session.endedOthers'
-  | 'invitation.app.created'
-  | 'invitation.app.revoked'
-  | 'household.created'
-  | 'household.updated'
-  | 'household.dissolved'
-  | 'household.member.updated'
-  | 'household.member.left'
-  | 'household.member.removed'
-  | 'invitation.household.created'
-  | 'invitation.household.renewed'
-  | 'invitation.household.mailFailed'
-  | 'invitation.household.revoked'
-  | 'invitation.household.accepted'
-  | 'exemption.shared'
-  | 'exemption.unshared'
-  | 'bookings.exported'
-  | 'admin.role.transferred'
-  | 'admin.user.deactivated'
-  | 'admin.user.activated'
-  | 'admin.proof.failed'
-  | 'admin.registration.updated'
-  | 'rateLimit.exceeded';
+/**
+ * The security events FinTrack records so far (ADR 0012, ADR 0011), and the exports of data. Whether
+ * the administrator sees a new one is decided in `admin/log/logged-actions.ts`; its test asks.
+ */
+export const AUDIT_ACTIONS = [
+  'setup.completed',
+  'auth.signUp',
+  'auth.signIn.succeeded',
+  'auth.signIn.failed',
+  'auth.signIn.mfaRequired',
+  'auth.mfa.enrolled',
+  'auth.mfa.recoveryCodeUsed',
+  'auth.mfa.recoveryCodesRegenerated',
+  'auth.mfa.authenticatorReplaced',
+  'auth.mfa.turnedOff',
+  'auth.mfa.reset',
+  'auth.mfa.failed',
+  'auth.signOut',
+  'auth.password.rehashed',
+  'auth.password.resetRequested',
+  'auth.password.resetLinkCreated',
+  'auth.password.reset',
+  'auth.password.changed',
+  'auth.password.changeFailed',
+  'auth.account.deleted',
+  'auth.account.deletionFailed',
+  'auth.session.ended',
+  'auth.session.endedOthers',
+  'invitation.app.created',
+  'invitation.app.revoked',
+  'household.created',
+  'household.updated',
+  'household.dissolved',
+  'household.member.updated',
+  'household.member.left',
+  'household.member.removed',
+  'invitation.household.created',
+  'invitation.household.renewed',
+  'invitation.household.mailFailed',
+  'invitation.household.revoked',
+  'invitation.household.accepted',
+  'exemption.shared',
+  'exemption.unshared',
+  'bookings.exported',
+  'admin.role.transferred',
+  'admin.user.deactivated',
+  'admin.user.activated',
+  'admin.proof.failed',
+  'admin.registration.updated',
+  'admin.mail.tested',
+  'rateLimit.exceeded',
+] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 /** What an audit event is about (`audit_event.target_type`). */
 export type AuditTargetType =

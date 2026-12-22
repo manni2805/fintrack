@@ -15,10 +15,12 @@ export type {
   AccountType,
   AccountUpdateRequest,
 } from './accounts.js';
-export { APP_INVITATION_NOTE_MAX_LENGTH } from './admin.js';
+export { ADMIN_LOG_GROUPS, APP_INVITATION_NOTE_MAX_LENGTH } from './admin.js';
 export type {
   AdminInvitation,
   AdminInvitationCreateRequest,
+  AdminLogAction,
+  AdminLogGroup,
   AdminPasswordLink,
   AdminRegistration,
   AdminRegistrationUpdateRequest,

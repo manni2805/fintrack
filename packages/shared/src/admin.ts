@@ -71,3 +71,26 @@ export interface CreatedAdminInvitation {
   /** ISO 8601, 7 days from now. */
   expiresAt: string;
 }
+
+/** The filter “Event” of the log (S35); without one the log has all of them. */
+export const ADMIN_LOG_GROUPS = ['signIn', 'failed', 'signUp', 'administration'] as const;
+export type AdminLogGroup = (typeof ADMIN_LOG_GROUPS)[number];
+
+/** Every event the log can have (S35, ADR 0030). The API decides which of them it shows, and when. */
+export type AdminLogAction =
+  | 'auth.signIn.succeeded'
+  | 'auth.signIn.failed'
+  | 'auth.mfa.failed'
+  | 'auth.signUp'
+  | 'setup.completed'
+  | 'auth.account.deleted'
+  | 'admin.user.deactivated'
+  | 'admin.user.activated'
+  | 'auth.password.resetLinkCreated'
+  | 'auth.mfa.reset'
+  | 'auth.session.ended'
+  | 'admin.registration.updated'
+  | 'invitation.app.created'
+  | 'invitation.app.revoked'
+  | 'admin.role.transferred'
+  | 'admin.mail.tested';
