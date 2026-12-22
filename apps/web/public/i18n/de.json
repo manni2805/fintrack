@@ -1008,6 +1008,10 @@
       "title": "Willkommen bei FinTrack",
       "body": "Füge ein Konto hinzu, um deinen Gesamtsaldo zu sehen, und lege dein erstes Sparziel an."
     },
+    "overviewView": {
+      "title": "Nichts ausgewählt",
+      "body": "Wähle unter „Ansicht“, was hier erscheint."
+    },
     "nothingShared": {
       "title": "Noch nichts mit dir geteilt",
       "body": "Was du hier siehst, legen die Verwalter dieses Haushalts fest."

@@ -1008,6 +1008,10 @@
       "title": "Welcome to FinTrack",
       "body": "Add an account to see your total balance, and create your first savings goal."
     },
+    "overviewView": {
+      "title": "Nothing selected",
+      "body": "Choose under “View” what appears here."
+    },
     "nothingShared": {
       "title": "Nothing shared with you yet",
       "body": "The managers of this household decide what you can see."
