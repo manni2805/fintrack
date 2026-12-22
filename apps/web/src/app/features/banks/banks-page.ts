@@ -1,23 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import type { BankInfo } from '@fintrack/shared';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnAvatar } from '@manni2805/pane/avatar';
 import { PnList } from '@manni2805/pane/list';
 import { PnListRow } from '@manni2805/pane/list-row';
+import { PnSheet } from '@manni2805/pane/sheet';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { bankInitials } from '../../building-blocks/bank-logo/bank-logo';
 import { LoadProblem } from '../../building-blocks/load-problem/load-problem';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
+import { PageFocus } from '../../building-blocks/page-focus/page-focus';
 import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { BanksService } from '../../core/banks/banks.service';
 import { HouseholdsService } from '../../core/households/households.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { BankSheet, type BankSheetData } from './bank-sheet';
 
 /**
  * S17 · Banks & logos (`/settings/banks`, from S16): the banks of the catalogue with the own logo of
- * the active household or their initials. Every member sees them; for a member who may not change
- * them (ADR 0011) the rows open nothing.
+ * the active household or their initials. A row opens B27 for users who may change the logos; for the
+ * other members, who see them as well, it opens nothing (ADR 0011).
  */
 @Component({
   selector: 'ft-banks-page',
@@ -57,14 +61,16 @@ import { Connectivity } from '../../core/network/connectivity';
           <pn-list [footer]="t('banks.footer')">
             @for (bank of list; track bank.key) {
               @let source = t(bank.logoVersion ? 'banks.ownLogo' : 'banks.initials');
-              <pn-list-row [title]="bank.name" [subtitle]="source">
-                <pn-avatar
-                  pnIcon
-                  shape="square"
-                  [initials]="initials(bank.name)"
-                  [src]="banks.logoOf(bank.key)"
-                />
-              </pn-list-row>
+              @let logo = banks.logoOf(bank.key);
+              @if (banks.canChange()) {
+                <pn-list-row chevron [title]="bank.name" [subtitle]="source" (click)="open(bank)">
+                  <pn-avatar pnIcon shape="square" [initials]="initials(bank.name)" [src]="logo" />
+                </pn-list-row>
+              } @else {
+                <pn-list-row [title]="bank.name" [subtitle]="source">
+                  <pn-avatar pnIcon shape="square" [initials]="initials(bank.name)" [src]="logo" />
+                </pn-list-row>
+              }
             }
           </pn-list>
         } @else if (banks.error(); as error) {
@@ -85,6 +91,8 @@ export class BanksPage {
   protected readonly households = inject(HouseholdsService);
   protected readonly online = inject(Connectivity).online;
   private readonly router = inject(Router);
+  private readonly sheet = inject(PnSheet);
+  private readonly focus = inject(PageFocus);
 
   protected readonly initials = bankInitials;
   protected readonly skeleton = delayedLoading(
@@ -98,6 +106,16 @@ export class BanksPage {
 
   protected load(): void {
     void this.banks.load();
+  }
+
+  /** B27. */
+  protected async open({ key, name }: BankInfo): Promise<void> {
+    const householdId = this.households.activeId();
+    if (householdId === null) return;
+    const data: BankSheetData = { householdId, bankKey: key };
+    await this.sheet.open(BankSheet, data, { title: name }).closed;
+    // The row is no button any more if the right has gone meanwhile.
+    this.focus.keep();
   }
 
   protected back(): void {

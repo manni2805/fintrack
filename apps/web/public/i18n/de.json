@@ -814,7 +814,19 @@
     "about": "Diese Logos gehören zum Haushalt „{name}“. Alle Mitglieder sehen sie.",
     "aboutPrivate": "Diese Logos gehören zu deinem privaten Haushalt. Nur du siehst sie.",
     "managersOnly": "Nur Verwalter können sie ändern.",
-    "footer": "FinTrack bringt keine Logos von Banken mit. Eine Bank ohne eigenes Logo zeigt ihre Initialen."
+    "footer": "FinTrack bringt keine Logos von Banken mit. Eine Bank ohne eigenes Logo zeigt ihre Initialen.",
+    "source": "Quelle",
+    "trademark": "Logos sind Marken ihrer Inhaber. Lade nur ein Bild hoch, das du verwenden darfst.",
+    "formats": "PNG, JPEG oder WebP, höchstens {maxMegabytes} MB. FinTrack macht daraus ein kleines Bild und behält die Datei nicht.",
+    "upload": "Logo hochladen",
+    "replace": "Logo ersetzen",
+    "uploaded": "Logo von {bank} hochgeladen",
+    "remove": {
+      "action": "Eigenes Logo entfernen",
+      "title": "Logo von {bank} entfernen?",
+      "text": "In diesem Haushalt stehen dann wieder die Initialen. FinTrack kann das Logo nicht zurückholen.",
+      "done": "Logo von {bank} entfernt"
+    }
   },
   "filter": {
     "toggle": "{count, plural, =0 {Filter} other {Filter · #}}",

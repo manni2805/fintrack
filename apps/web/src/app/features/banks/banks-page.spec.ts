@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { BANKS, ErrorCode, type MeResponse } from '@fintrack/shared';
+import { PnDialog } from '@manni2805/pane/dialog';
 import { bankList, banksUrl, logoUrl, tilesIn } from '../../../testing/banks';
 import {
   PRIVATE_ID,
@@ -11,6 +12,7 @@ import {
 } from '../../../testing/households';
 import {
   LEVEL_1,
+  answerCsrf,
   click,
   failWith,
   http,
@@ -81,6 +83,24 @@ describe('S17 banks and logos', () => {
     const { root } = await open();
     expect(textOf(root)).toContain('These logos belong to your private household.');
     expect(textOf(root)).not.toContain('Only managers');
+  });
+
+  it('opens B27 for a manager, and the row follows a change there', async () => {
+    const { root, refresh } = await open(shared('admin'));
+    const row = rows(root).find((one) => textOf(one.querySelector('.pn-row-title')) === 'DKB');
+    row?.querySelector('button')?.click();
+    await refresh();
+    const sheet = document.body.querySelector<HTMLElement>('.pn-sheet');
+    expect(textOf(sheet?.querySelector('h2'))).toBe('DKB');
+    vi.spyOn(TestBed.inject(PnDialog), 'confirm').mockResolvedValue(true);
+    click(sheet!, 'Remove own logo');
+    await answerCsrf();
+    http()
+      .expectOne({ method: 'DELETE', url: logoUrl('dkb', SHARED_ID) })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await refresh();
+    expect(tilesIn(root)['DKB']).toBe('D');
+    sheet?.remove();
   });
 
   it('shows a member of a shared household everything, and no way to change it', async () => {

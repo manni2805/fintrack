@@ -427,6 +427,11 @@ body {
   display: block;
 }
 
+/* B27: the large logo stands alone above the form. */
+.ft-bank-sheet-logo {
+  align-self: center;
+}
+
 /* S04: the savings goal the entries belong to. S17: the household the logos belong to. */
 .ft-goal-name,
 .ft-banks-about {

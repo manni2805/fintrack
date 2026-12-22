@@ -161,8 +161,12 @@ export class HouseholdList<T extends object> {
     this.edit((records) => records.filter((record) => idOf(record) !== id));
   }
 
-  /** Changes the list of a household as a change has left it, for records without an id. */
+  /**
+   * Changes the list of a household as a change has left it, for records without an id. That of
+   * another household than the active one is read anyway when it becomes active.
+   */
   change(householdId: string, apply: (records: T[]) => T[]): void {
+    if (householdId !== this.households.activeId()) return;
     this.edit((records) => (this.state()?.householdId === householdId ? apply(records) : records));
   }
 
