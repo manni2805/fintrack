@@ -185,6 +185,9 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- The welcome page shows the logo and says more about what FinTrack does, and nothing on it is cut on a small phone (A01).
+- If a sign-in with a code has expired, the e-mail address is filled in again (A03). It is kept in memory only.
+- “Too many attempts” stands above the fields as a warning wherever FinTrack asks for a password or a code of the second factor (A06, A07, B26, B29, B30, B34, B38, D02).
 - Pages without a session say what the registration mode means (ADR 0010, A01, A03): new accounts only by invitation, or none. The address of the sign-up says “No new accounts” instead of leading away (A02). An invitation that is not valid says why and what to do next, and one to FinTrack while sign-up is closed says that there are no new accounts (A05).
 - Two-factor sign-in on a phone (B29, B30, A07): the key with “Copy key” comes first, because a phone cannot scan its own screen; “Show QR code” opens the QR code. On a wide screen the QR code stays on top.
 - The recovery codes stand on a card in two columns, on a small phone in one, and a code never breaks inside (B29, B30, A07).
