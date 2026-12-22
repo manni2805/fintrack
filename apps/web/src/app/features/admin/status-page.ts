@@ -91,7 +91,9 @@ interface StatusRow {
       <div class="ft-page">
         <ft-admin-state height="320" hintId="ft-status-offline" [read]="read" (back)="toAdmin()">
           @if (groups(); as group) {
-            <p class="ft-status-intro t-body"><ft-code-text [text]="t('admin.status.intro')" /></p>
+            <p class="ft-status-intro t-subhead">
+              <ft-code-text [text]="t('admin.status.intro')" />
+            </p>
             <pn-list [header]="t('admin.status.signIn')">
               <ng-container *ngTemplateOutlet="rows; context: { $implicit: group.signIn }" />
             </pn-list>
