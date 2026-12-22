@@ -2,7 +2,7 @@
 
 How to set up and work on the `fintrack` repository. For the rules of collaboration see [CONTRIBUTING.md](../CONTRIBUTING.md); for the agent working agreement see [CLAUDE.md](../CLAUDE.md).
 
-> **Status:** early setup. The pnpm workspace with `apps/web`, `apps/api`, `packages/shared` and `tools/` exists; `e2e/` and the Compose files are introduced step by step; the CI runs the checks that exist. Anything marked _planned_ does not exist yet; if you need it, say so instead of improvising a replacement.
+> **Status:** early setup. The pnpm workspace with `apps/web`, `apps/api`, `packages/shared`, `e2e/` and `tools/` and the Compose files exist; the CI runs the checks that exist. Anything marked _planned_ does not exist yet; if you need it, say so instead of improvising a replacement.
 
 ## Requirements
 
@@ -47,7 +47,7 @@ The commands are **introduced step by step** during the initial setup. Until a c
 | `pnpm lint` / `pnpm format`      | ESLint and Prettier check / Prettier write                            | available |
 | `pnpm test`                      | unit tests of all packages and of `tools/`                            | available |
 | `pnpm test:integration`          | API integration tests against PostgreSQL and Mailpit (Testcontainers) | available |
-| `pnpm test:e2e`                  | Playwright end-to-end tests (one project per language)                | planned   |
+| `pnpm test:e2e`                  | Playwright end-to-end tests against the production images (Docker)    | available |
 | `pnpm build`                     | build all packages                                                    | available |
 | `pnpm check:pinning`             | fail on version ranges or unpinned actions, images and tools          | available |
 | `pnpm docs:diagrams`             | render all `.d2` files to SVG with D2 and TALA                        | available |
@@ -56,7 +56,7 @@ The commands are **introduced step by step** during the initial setup. Until a c
 | `pnpm api:openapi`               | write `docs/reference/api/openapi.json` from the Nest controllers     | available |
 | `pnpm api:openapi:check`         | fail if the committed OpenAPI document differs from the code          | available |
 
-Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps/web`, `./packages/shared`, `./e2e`). Every package has `build` and `test`; `apps/web` also has `start` (`ng serve`, <http://localhost:4200>) and `apps/api` has `start` (`node dist/main.js` after `build`; port from `PORT`, default 3000; every route below `/api`).
+Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps/web`, `./packages/shared`, `./e2e`). Every package has `build` and `test` (in `e2e`, `build` only checks the types and `test` is `pnpm test:e2e`; `pnpm test` leaves it out); `apps/web` also has `start` (`ng serve`, <http://localhost:4200>) and `apps/api` has `start` (`node dist/main.js` after `build`; port from `PORT`, default 3000; every route below `/api`).
 
 `pnpm build` builds `packages/shared` first, because `apps/api` and `apps/web` use its compiled output in `packages/shared/dist`. The web build warns from 520 kB of initial JavaScript and CSS on and fails from 1 MB (`apps/web/angular.json`): most of the 498 kB (121 kB transferred, December 2026) is Angular, RxJS, Transloco and the ICU parser, about 35 kB is our own code. New pages are lazy routes, so they do not count. `pnpm docs:diagrams` downloads D2 only when `docs/diagrams/` contains `.d2` files.
 
@@ -67,7 +67,7 @@ Run a script of one package with `pnpm --filter ./apps/api <script>` (or `./apps
 | `apps/web/`        | Angular 22 PWA: features per folder, FinTrack building blocks, Transloco files (`de`, `en`) |
 | `apps/api/`        | NestJS 12 API with TypeORM: modules per feature, migrations, seeds, CLI commands            |
 | `packages/shared/` | API types, error codes and enums shared by web and api                                      |
-| `e2e/`             | Playwright tests, one project per language                                                  |
+| `e2e/`             | Playwright tests, projects for desktop and phone in each language                           |
 | `tools/`           | cross-platform Node scripts (pinning check, D2, release checks)                             |
 | `docs/`            | Diátaxis docs, arc42 architecture, ADRs, reference, diagrams                                |
 
@@ -113,8 +113,26 @@ Register every new migration in `apps/api/src/database/migrations/index.ts` and 
 
 - **Unit tests** (`pnpm test`): Vitest everywhere – through the Angular builder `@angular/build:unit-test` (jsdom) for `apps/web`; with `unplugin-swc` for `apps/api`, because Vite's default esbuild transform cannot emit the decorator metadata that Nest's dependency injection needs; plain Vitest for `packages/shared` and `tools/`.
 - **Integration tests** (`pnpm test:integration`, `apps/api/test/integration/`): the API against a real PostgreSQL started by Testcontainers, with the image digest read from `compose.dev.yaml`; one container per run, one database per test file. Docker must be running. There are no database mocks. A Mailpit container (digest from `compose.dev.yaml` too) runs next to it: mail tests point the API at it with `mailpitSmtp()` and read the mails through the Mailpit API (`test/integration/mailpit.ts`); every test uses its own `example.test` addresses.
-- **End-to-end tests** (`pnpm test:e2e`): Playwright against the running stack, in German and English.
+- **End-to-end tests** (`pnpm test:e2e`, `e2e/`): Playwright against the production images, see [below](#end-to-end-tests).
 - New behaviour is written test-first; the failing run is shown in the report, not committed.
+
+### End-to-end tests
+
+`pnpm test:e2e` needs only Docker. `tools/e2e.mjs` builds both images as `fintrack-api:e2e` and `fintrack-web:e2e`, starts `compose.yaml` with `e2e/compose.e2e.yaml` as the Compose project `fintrack-e2e` on free ports, runs Playwright and removes containers, volume, networks and secrets again, also after a failure or Ctrl+C. The images stay for the next run. It never touches `fintrack-dev`, a FinTrack installed on the same machine or a `.env` file.
+
+```powershell
+pnpm test:e2e                                # everything; the first run downloads the browser (about 130 MB)
+pnpm test:e2e --no-build                     # images of the last run: only while nothing in apps/ or packages/ changed
+pnpm test:e2e --no-build --project=phone-de savings    # other arguments go to Playwright: one project, one file
+```
+
+- **Four projects:** `desktop-de`, `desktop-en`, `phone-de` and `phone-en` (390 px), all in Chromium. The project `setup` runs first and creates the instance admin through the setup page.
+- **TLS:** a small proxy in the script stands for the reverse proxy of a self-hoster, with a certificate made for the run. So cookies, CSP and the service worker are the real ones. Every browser context has a client address of its own in `X-Forwarded-For`; the rate limits stay on.
+- **Data:** each worker has two users, `owner` and `guest`, made through household invitations and signed in once. Every test gets a new, empty household and fills it through the API (`api` fixture), so the order does not matter. Import `test` from `e2e/support/fixtures.ts`.
+- **Texts** come from the translation files: `t('goal.create')`. Find elements by role and accessible name, never by a CSS class; no fixed waits, no retries.
+- **Every page fails its test** on a console error, an uncaught exception or a CSP violation. A test that provokes an error allows exactly that one with `problems.allow(/…/)`.
+- **Secrets:** the passwords are random per run and exist only in a temporary folder. There are no traces, videos or HTML reports, because they record what was typed. After a failure `e2e/test-results/` has screenshots, page snapshots and the logs of Playwright and the containers, with secrets, cookies and tokens removed.
+- If a run was killed, the next one stops and names the command that removes what is left.
 
 ## Dependencies and pinning
 
@@ -123,6 +141,7 @@ Register every new migration in `apps/api/src/database/migrations/index.ts` and 
 - Internal packages are referenced with `workspace:*` (e.g. `"@fintrack/shared": "workspace:*"`) – the only range `pnpm check:pinning` accepts.
 - Install scripts of dependencies are disabled; `allowBuilds` in `pnpm-workspace.yaml` names every package that has one (all `false` so far).
 - Force a fixed version of a transitive dependency with `overrides` in `pnpm-workspace.yaml`: exact version, limited to the affected parent or version, with the advisory as a comment.
+- The browser of the end-to-end tests belongs to the pinned version of `@playwright/test`, which downloads exactly that build.
 - Docker images are pinned by digest (`postgres:<version>@sha256:…`) in Dockerfiles, Compose files, CI and Testcontainers code – the same digest everywhere. GitHub Actions are pinned by commit SHA with the version as a comment.
 - Updates come only through Dependabot PRs approved by the owner. Run `pnpm check:pinning` before committing dependency changes.
 
@@ -149,13 +168,13 @@ GitHub Actions (`.github/workflows/ci.yml`) run on every pull request into `deve
 | `Diagrams up to date` | `pnpm docs:diagrams:check`; passes while `docs/diagrams/` has no `.d2` files                   |
 | `Integration tests`   | `pnpm test:integration` (Testcontainers on the runner's Docker)                                |
 | `Docker build`        | both Compose files validated, both images built, `tools/check-web-proxy.mjs` (no pnpm install) |
+| `End-to-end tests`    | `pnpm test:e2e`; after a failure the artifact `e2e-results` for 7 days                         |
 
-The job names are the required status checks of the branch ruleset; rename a job only together with the ruleset.
+The job names are the required status checks of the branch ruleset (all but `End-to-end tests`); rename a job only together with the ruleset.
 
 - The workflow token is read-only (`contents: read`), the checkout keeps no credentials, every job has a timeout, and `pull_request_target` is never used. A new push to a pull request cancels its running checks; pushes to `develop` and `main` are never cancelled.
 - Every action is pinned by commit SHA with the version as a comment; `pnpm check:pinning` also checks `.github/actions/`.
-- `Integration tests` and `Docker build` are not yet required checks; adding them to the ruleset is a repository setting for the owner.
-- **Planned:** Playwright E2E tests join the CI with the PR that introduces them. CodeQL is a repository setting decided later.
+- `End-to-end tests` is not a required check yet; adding it to the ruleset is a repository setting for the owner ([steps](github-settings.md#required-status-checks)).
 
 ### Dependabot
 
