@@ -24,6 +24,8 @@ If the person is still there, the role can stay where it is:
 2. The role moves at once. The new administrator does not have to sign in again. The previous one is signed out on all devices, keeps the account and all data, and can sign in as an ordinary user.
 3. If the command notes that the account has no second factor, the new administrator should [set one up](../two-factor-sign-in.md). The administrator can open the way into other accounts, so this one deserves the best protection.
 
+If the account was deactivated, the command activates it and says so.
+
 If somebody else used the previous administrator's account, also [reset its password](password-reset-without-mail.md#reset-a-forgotten-password).
 
 | Message                                                           | Meaning and fix                                                      |

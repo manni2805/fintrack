@@ -26,6 +26,21 @@ export async function lockUser(userId: string, manager: EntityManager): Promise<
 }
 
 /**
+ * Locks the rows of several users like `lockUser`, by id: whoever needs more than one takes them in
+ * this order, so two transactions never wait for each other. A user who is gone is missing.
+ */
+export async function lockUsers(
+  userIds: readonly string[],
+  manager: EntityManager,
+): Promise<Map<string, LockedUser>> {
+  const users = (await manager.query(
+    `SELECT ${LOCKED_USER} FROM app_user WHERE id = ANY($1::uuid[]) ORDER BY id FOR NO KEY UPDATE`,
+    [userIds],
+  )) as LockedUser[];
+  return new Map(users.map((user) => [user.id, user]));
+}
+
+/**
  * Locks the user's row like `lockUser` if the password is still the one set at `passwordChangedAt`,
  * otherwise `null`.
  * Checking a password takes a while and happens without a lock: a reset or change that committed

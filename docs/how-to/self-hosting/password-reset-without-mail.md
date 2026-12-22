@@ -37,7 +37,7 @@ The invitation is used up when the account is created. If the command notes that
 3. The command prints the link, for example `https://fintrack.example.org/reset-password#token=…`. It works **once** and for **24 hours**; creating another link for the same account makes the older one stop working.
 4. Send the link to the person. They choose a new password; afterwards **every** session of the account is signed out, on all devices, and they sign in with the new password.
 
-If the address has no account, the command says so and creates nothing.
+If the address has no account or the account is deactivated, the command says so and creates nothing.
 
 A new password does not remove a second factor. If the person also lost the phone and the recovery codes, see [A user lost the phone](two-factor-sign-in.md#a-user-lost-the-phone).
 

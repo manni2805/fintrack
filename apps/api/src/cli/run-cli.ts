@@ -3,6 +3,7 @@ import { isEmail } from 'class-validator';
 import { DataSource } from 'typeorm';
 import { AuditService } from '../audit/audit.service.js';
 import {
+  AccountDeactivatedError,
   AccountWithoutPasswordError,
   type CreatedResetLink,
   PasswordResetLinks,
@@ -33,7 +34,8 @@ export const CLI_USAGE = [
   '  mfa-reset <email>           Remove the second factor and the recovery codes of an account and',
   '                              end its sessions, for someone who lost both. Prints no link.',
   '  make-admin <email>          Make an account the administrator, if nobody can sign in as the',
-  '                              administrator any more. Signs the previous one out.',
+  '                              administrator any more. Signs the previous one out and activates',
+  '                              the account if it is deactivated.',
   '  help                        Show this text.',
 ].join('\n');
 
@@ -224,6 +226,12 @@ async function resetLink(
   try {
     created = await links.create({ userId, origin: 'cli' });
   } catch (error) {
+    if (error instanceof AccountDeactivatedError) {
+      io.err(
+        'This account is deactivated, so it cannot sign in. The administrator can activate it in FinTrack. No link was created.',
+      );
+      return 1;
+    }
     if (!(error instanceof AccountWithoutPasswordError)) throw error;
     io.err(
       'This account signs in without a password, so there is nothing to reset. No link was created.',
@@ -279,6 +287,7 @@ async function makeAdmin(
       io.err(
         `This account is the administrator now. The previous administrator was signed out: ${transfer.endedSessions} ${transfer.endedSessions === 1 ? 'session' : 'sessions'} ended.`,
       );
+      if (transfer.activated) io.err('The account was deactivated and is active again.');
       if (!transfer.hasSecondFactor) {
         io.err(
           'Note: this account has no second factor. The administrator should set up two-factor sign-in in the profile.',

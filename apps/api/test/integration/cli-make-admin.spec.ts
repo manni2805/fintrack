@@ -16,6 +16,7 @@ import {
   createTestDatabase,
   makeAdministrator,
   seedUser,
+  setDeactivated,
   signIn,
   testConfig,
 } from './support.js';
@@ -135,6 +136,24 @@ describe('make-admin in the CLI', () => {
       NO_SECOND_FACTOR,
     ]);
     expect(await administrator()).toBe(next.id);
+  });
+
+  it('activates a deactivated account, which nobody else could', async () => {
+    await makeAdministrator(dataSource, previous.id);
+    await setDeactivated(dataSource, next.id);
+    const { code, err } = await makeAdmin(next.email);
+    expect(code).toBe(0);
+    expect(err).toEqual([
+      'This account is the administrator now. The previous administrator was signed out: 0 sessions ended.',
+      'The account was deactivated and is active again.',
+      NO_SECOND_FACTOR,
+    ]);
+    await signIn(server, next, '203.0.113.9');
+    expect(await transfers()).toEqual([
+      expect.objectContaining({
+        meta: { origin: 'cli', endedSessions: 0, previousAdminId: previous.id, activated: true },
+      }),
+    ]);
   });
 
   it('changes nothing if the account is the administrator already', async () => {
