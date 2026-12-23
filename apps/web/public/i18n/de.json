@@ -1352,6 +1352,12 @@
   "profile": {
     "emailHint": "Die E-Mail-Adresse ändern kannst du später.",
     "saved": "Änderungen gespeichert",
+    "discard": {
+      "title": "Änderungen verwerfen?",
+      "text": "Dein neuer Name ist noch nicht gespeichert.",
+      "keep": "Weiter bearbeiten",
+      "discard": "Verwerfen"
+    },
     "security": "Sicherheit",
     "changePassword": "Passwort ändern",
     "passwordChanged": "Passwort geändert",

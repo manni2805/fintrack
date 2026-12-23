@@ -195,6 +195,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Changed
 
+- The profile asks “Discard changes?” before a changed name that is not saved is lost (S15): with Back, the tab bar, the sidebar, the bell and the Back of the browser. Until now the name was dropped without a question.
 - The pages before the sign-in have a large title, and on a wide screen they are a card in the middle of a tinted background (A00 to A08).
 - The overview has a house as its icon, “More” three lines and the household people.
 - The welcome page shows the logo and says more about what FinTrack does, and nothing on it is cut on a small phone (A01).

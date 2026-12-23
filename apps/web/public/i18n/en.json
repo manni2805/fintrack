@@ -1352,6 +1352,12 @@
   "profile": {
     "emailHint": "Changing your email address comes later.",
     "saved": "Changes saved",
+    "discard": {
+      "title": "Discard changes?",
+      "text": "Your new name isn’t saved yet.",
+      "keep": "Keep editing",
+      "discard": "Discard"
+    },
     "security": "Security",
     "changePassword": "Change password",
     "passwordChanged": "Password changed",
