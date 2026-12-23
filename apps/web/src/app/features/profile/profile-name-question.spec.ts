@@ -24,6 +24,7 @@ import { ReloginService } from '../../core/auth/relogin.service';
 import { SessionService } from '../../core/auth/session.service';
 import { UnsavedInput } from '../../core/routing/unsaved-input';
 import { AccountDeletion } from './account-deletion';
+import { SAVE_WAIT } from './profile-page';
 
 const PATCH = { method: 'PATCH', url: '/api/me' };
 const OTHER = me({ id: '33333333-3333-4333-8333-333333333333', email: 'other@example.com' }, 'en');
@@ -206,6 +207,67 @@ describe('S15 asks before a changed name is lost', () => {
     window.dispatchEvent(new Event('offline'));
     back();
     await asks();
+  });
+
+  describe('while the name is being saved', () => {
+    async function save() {
+      const page = await open();
+      click(page.root, 'Save changes');
+      await answerCsrf();
+      const request = http().expectOne(PATCH);
+      return { ...page, succeed: () => request.flush(me({ name: 'New Name' }).user), request };
+    }
+
+    it('waits for the answer and leaves once it is saved', async () => {
+      const { succeed, refresh, leavesTo } = await save();
+      back();
+      await refresh();
+      expect(dialogs()).toHaveLength(0);
+      expect(router().url).toBe('/profile');
+      succeed();
+      await leavesTo('/more');
+      expect(session().user()?.name).toBe('New Name');
+    });
+
+    it('asks when saving fails', async () => {
+      const { request, refresh, asks, answer, root } = await save();
+      back();
+      await refresh();
+      request.flush(null, { status: 500, statusText: 'Error' });
+      await asks();
+      await answer('Keep editing');
+      expect(textOf(root.querySelector('.pn-banner-danger'))).toContain('Not saved');
+      expect(nameOf(root)).toBe('New Name');
+    });
+
+    it('does not ask after it was saved', async () => {
+      const { succeed, refresh, leavesTo } = await save();
+      succeed();
+      await refresh();
+      back();
+      await leavesTo('/more');
+    });
+
+    describe('and the answer takes long', () => {
+      beforeEach(() => vi.spyOn(SAVE_WAIT, 'ms', 'get').mockReturnValue(1));
+
+      it('asks, and leaves by itself if the name is saved after all', async () => {
+        const { succeed, asks, leavesTo } = await save();
+        back();
+        await asks();
+        succeed();
+        await leavesTo('/more');
+      });
+
+      it('keeps the focus in the question when saving fails', async () => {
+        const { request, refresh, asks } = await save();
+        back();
+        await asks();
+        request.flush(null, { status: 500, statusText: 'Error' });
+        await refresh();
+        expect(question()!.contains(document.activeElement)).toBe(true);
+      });
+    });
   });
 
   describe('signing out (D01)', () => {

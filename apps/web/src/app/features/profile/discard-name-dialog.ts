@@ -6,7 +6,7 @@ import { LanguageService } from '../../i18n/language.service';
 /**
  * S15 asks before a name that is not saved is lost. A `pn-dialog` of the page and not
  * `PnDialog.confirm()`, which nobody but the user can close: this one goes with the page when the
- * session ends.
+ * session ends, and `answer()` takes it back when the name is saved after all.
  */
 @Component({
   selector: 'ft-discard-name-dialog',

@@ -41,6 +41,13 @@ import { describeDevice } from './device';
 import { DiscardNameDialog } from './discard-name-dialog';
 import { SecuritySection } from './security-section';
 
+/** How long leaving the page waits for a name that is being saved, before it asks. Tests shorten it. */
+export const SAVE_WAIT = {
+  get ms(): number {
+    return 2000;
+  },
+};
+
 interface SessionRow {
   id: string;
   current: boolean;
@@ -240,6 +247,8 @@ export class ProfilePage implements AsksBeforeLeaving {
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);
   protected readonly saving = signal(false);
+  /** The save that runs, settled once it has an answer. */
+  private saved: Promise<void> = Promise.resolve();
   /** Confirmed in D01, and not failed. */
   private signingOut = false;
   protected readonly showSaving = delayedLoading(this.saving, LOADING_DELAY.button);
@@ -276,6 +285,10 @@ export class ProfilePage implements AsksBeforeLeaving {
   }
 
   private async mayLoseName(): Promise<boolean> {
+    if (this.saving() && !this.relogin.open()) {
+      const waited = new Promise<void>((resolve) => setTimeout(resolve, SAVE_WAIT.ms));
+      await Promise.race([this.saved, waited]);
+    }
     if (!this.losesName()) return true;
     // D02 is about the same input: it keeps it, or discards it and leaves.
     if (this.relogin.open()) return false;
@@ -303,9 +316,13 @@ export class ProfilePage implements AsksBeforeLeaving {
     void this.load();
   };
 
-  protected async saveName(event: Event): Promise<void> {
+  protected saveName(event: Event): void {
     event.preventDefault();
     if (!this.changed() || this.saving()) return;
+    this.saved = this.save();
+  }
+
+  private async save(): Promise<void> {
     this.saving.set(true);
     this.errors.set({});
     this.formError.set(null);
@@ -314,12 +331,14 @@ export class ProfilePage implements AsksBeforeLeaving {
       const user = await firstValueFrom(this.http.patch<MeUser>('/api/me', body));
       this.session.updateUser(user);
       this.name.set(user.name);
+      // Asked while the answer was on its way: nothing is lost any more.
+      if (this.question()?.open()) this.question()?.answer(true);
       this.toast.show(this.transloco.translate('profile.saved'), { tone: 'success' });
     } catch (error) {
       const fields = fieldMessages(error);
       if (Object.keys(fields).length > 0) this.errors.set(fields);
       else this.formError.set(errorMessage(error));
-      this.focusError();
+      if (!this.question()?.open()) this.focusError();
     } finally {
       this.saving.set(false);
     }
