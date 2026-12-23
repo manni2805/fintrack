@@ -53,7 +53,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - **First installable stack:** `compose.yaml` with `web`, `api`, `postgres` and a one-shot `migrate` service; follow `docs/how-to/self-hosting/install.md`. Finish the instance setup before FinTrack is reachable by others.
 - **Database migrations:** the baseline migration `Baseline1796688000000` (no tables yet). The `migrate` service applies migrations before the API starts; the API refuses to start while migrations are pending. PostgreSQL 15 or newer is required; the stack ships PostgreSQL 18.
 - **New environment variables** (all in `docs/reference/configuration.md`): `APP_URL` (required), `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD`, `PEPPER` (required), `PEPPER_ID`, `PEPPER_PREVIOUS`, `PEPPER_PREVIOUS_ID`, `REGISTRATION_MODE`, `HOUSEHOLD_INVITE_SIGNUP`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS_MODE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `LOG_LEVEL` (api, each also as `*_FILE`); `TRUSTED_PROXIES` (web; `10.91.80.1` for a reverse proxy on the same host, too broad ranges are refused); `WEB_BIND_ADDRESS`, `WEB_PORT` (Compose). The `frontend` network uses `10.91.80.0/24`. Secrets are files in `./secrets/` (`db_password`, `pepper`, `smtp_password`). Back up `secrets/pepper`: without it no password works.
-- Breaking changes: none.
+- Breaking changes: only the one of the API above.
 
 ### Added
 
@@ -190,6 +190,8 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Complete arc42 architecture documentation (`docs/architecture/`) with D2 diagrams for context, building blocks, deployment and three runtime scenarios (sign-in, re-login during input, offline read).
 - Specification in `docs/reference/`: screen descriptions (imported from the groundwork, corrected for Pane 0.1.0, export online-only, tax exemption per person marked as a proposal), new pages for instance setup, accepting an invitation and the re-login dialog; data model with entity relationship diagram; REST API; i18n.
 - Diátaxis skeleton (`docs/tutorials/`, `docs/how-to/`, `docs/reference/`, `docs/explanation/`) with the planned pages, and a documentation index in `docs/README.md`.
+- The API image contains the licence texts of FinTrack and of every npm package in it, in `/app/licenses/`. The build of the image fails if a package has none.
+- The web app serves the licence of FinTrack (`/licenses/fintrack.txt`) and of the Geist fonts (`/licenses/geist.txt`), which were missing in the image, and the licence text of `@jsverse/utils`. The build of the image fails if a package has none.
 
 ### Changed
 

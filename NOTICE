@@ -34,9 +34,15 @@ The app icon (apps/web/app-icon.svg and the files
 made from it, apps/web/public/icons/ and apps/web/public/favicon.ico)
 shows one of these icons, the piggy bank, on a coloured square.
 
-The web app serves these license texts: /licenses/lucide.txt (Lucide) and
+The web app serves these license texts: /licenses/fintrack.txt (FinTrack),
+/licenses/geist.txt (the Geist typefaces), /licenses/lucide.txt (Lucide) and
 /licenses/3rdpartylicenses.txt (the npm packages in the app bundle, written
-by the Angular build).
+by the Angular build and completed by tools/web-licenses.mjs).
+
+The API image contains this file, the license of FinTrack and the license
+texts of its npm packages in /app/licenses/ (LICENSE, NOTICE and
+/app/licenses/3rdpartylicenses.txt, written by tools/api-licenses.mjs during
+the build of the image).
 
 The list of common passwords (apps/api/data/common-passwords.txt) is
 filtered from SecLists (https://github.com/danielmiessler/SecLists), MIT
@@ -53,6 +59,11 @@ FinTrack does not change libvips and loads it as a separate shared library,
 which can be replaced. Its source and build scripts:
 https://github.com/libvips/libvips and
 https://github.com/lovell/sharp-libvips.
+
+The API sends Web Push messages with web-push
+(https://github.com/web-push-libs/web-push), Mozilla Public License, Version
+2.0. FinTrack does not change it; the API image contains its source code in
+/app/node_modules/.
 
 Bank names and logos are trademarks of their owners. No bank logos are
 included in this repository.

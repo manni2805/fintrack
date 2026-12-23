@@ -162,7 +162,7 @@ A backup is only good if it can be restored. Try it now and then, on any host wi
    TRUSTED_PROXIES=10.91.81.1
    ```
 
-   If you use mail, remove every `SMTP_*` line, so that the copy sends none. If you use Web Push, remove every `VAPID_*` line and empty `secrets/vapid_private_key` of the copy: it knows the devices of your users and would send them notifications.
+   If you use mail, remove every `SMTP_*` line and empty `secrets/smtp_password` of the copy, so that it sends none. With a password but without `SMTP_HOST` its API does not start. If you use Web Push, remove every `VAPID_*` line and empty `secrets/vapid_private_key` of the copy: it knows the devices of your users and would send them notifications.
 
 3. Create `~/fintrack-check/compose.override.yaml` (if the backup brought one, add this to it):
 

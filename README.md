@@ -16,6 +16,7 @@ FinTrack is the first app of a collection of self-hostable everyday apps and use
 - **Notifications** in the app, for example when a savings rate was booked
 - **Sign-in** with a password and, if you want, an authenticator app; the admin can make it mandatory
 - **An overview** whose sections everyone chooses for themselves
+- **Administration** in the app: user accounts, invitations, the status of the instance and a log of sign-ins and changes
 - **Reading without a connection** what you have opened before
 - **German and English**, light and dark
 
