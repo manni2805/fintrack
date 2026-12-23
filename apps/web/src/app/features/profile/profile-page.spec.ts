@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type SessionInfo } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   LEVEL_1,
   answerCsrf,
@@ -36,6 +37,7 @@ const OTHER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const CURRENT = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 describe('S15 Profile', () => {
+  withoutLoadingStates();
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
   afterEach(() => {
     http().verify();

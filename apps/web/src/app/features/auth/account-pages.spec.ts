@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode } from '@fintrack/shared';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import { ENROLMENT } from '../../../testing/mfa';
 import {
   LEVEL_1,
@@ -22,6 +23,7 @@ import { routes } from '../../app.routes';
 import { LanguageService } from '../../i18n/language.service';
 
 describe('creating an account: A00 instance setup, A02 sign-up', () => {
+  withoutLoadingStates();
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
   afterEach(() => http().verify());
 
