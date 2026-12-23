@@ -22,7 +22,7 @@ Never put a secret into `.env` or `compose.yaml`: they end up in `docker inspect
 FinTrack does not terminate TLS. Your reverse proxy does, and forwards to `web` (`127.0.0.1:8080` by default).
 
 - **Pass:** `Host`, and `X-Forwarded-For` with the client address.
-- **Do not remove** the headers FinTrack sends: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Cache-Control`.
+- **Do not remove** the headers FinTrack sends: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Origin-Agent-Cluster`, `Cache-Control`.
 - **Do not cache** responses below `/api/`.
 - **Allow request bodies of at least 2.1 MB**, for uploaded bank logos. Caddy and Traefik have no limit by default; nginx has 1 MB: set `client_max_body_size 3m;`. FinTrack itself refuses larger ones.
 - `WEB_BIND_ADDRESS` stays `127.0.0.1` when the proxy runs on the same host. Set it to an address of the host only if the proxy runs elsewhere, and then firewall the port so that only the proxy reaches it.
@@ -78,7 +78,7 @@ Put the password into `secrets/smtp_password` (without it, leave `SMTP_USER` emp
 What changes when `SMTP_HOST` is set:
 
 - "Forgot password" (A04) asks for the e-mail address and mails a reset link that works for 30 minutes. The page answers the same for every address. The CLI command `reset-link` keeps working (24 hours) – for users who no longer receive their mail.
-- Household admins can invite by e-mail: the invitation is bound to that address and its link is only mailed, never shown. "By link" stays available.
+- Managers of a household can invite by e-mail: the invitation is bound to that address and its link is only mailed, never shown. "By link" stays available.
 - If the SMTP server refuses a mail, the API logs `Mail delivery failed` with an `errorCode` (no address). An invitation then answers with an error and is not created; a reset request looks successful to the user, so check the log when someone says no mail arrived.
 
 **Check it.** Sign in as the administrator, open **Administration** → **Status and configuration** and choose **Send me a test mail**. It goes to your own address, at most 5 an hour. It fails if the mail server does not take the mail. The cause is in the log of the API (`docker compose logs api`, `errorCode`): `EAUTH` means user or password, `EDNS`, `ECONNECTION`, `ESOCKET` or `ETIMEDOUT` host, port or `SMTP_TLS_MODE`, `ETLS` a server without STARTTLS. If it succeeds and nothing arrives, look into the spam folder and the log of the mail server.

@@ -59,14 +59,14 @@ If the administrator is gone for good, [make somebody else the administrator](ad
 
 ## If something goes wrong
 
-| Message or exit code                                   | Meaning and fix                                                                                                                      |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Exit code `2` and the usage text                       | Wrong command, option or e-mail address; check the spelling. `docker compose exec api node dist/cli.js help` lists the commands.     |
-| `Invalid configuration:` with a list of variables      | The `api` container lacks `APP_URL` or a `DATABASE_*` variable; see the [configuration reference](../../reference/configuration.md). |
-| `Failed: The database schema is not up to date: …`     | The migrations of this release have not run: `docker compose up -d` runs them before the API starts.                                 |
-| `Failed: The database is newer than this version of …` | An older version runs on the database of a newer one; see [Go back to the version before](update.md#go-back-to-the-version-before).  |
-| `Failed:` with an error name                           | The database is not reachable; check `docker compose ps` and `docker compose logs postgres`.                                         |
-| The person sees “Link expired” or “Invitation invalid” | The link was used, expired or replaced by a newer one. Create a new one.                                                             |
+| Message or exit code                                            | Meaning and fix                                                                                                                      |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Exit code `2` and the usage text                                | Wrong command, option or e-mail address; check the spelling. `docker compose exec api node dist/cli.js help` lists the commands.     |
+| `Invalid configuration:` with a list of variables               | The `api` container lacks `APP_URL` or a `DATABASE_*` variable; see the [configuration reference](../../reference/configuration.md). |
+| `Failed: The database schema is not up to date: …`              | The migrations of this release have not run: `docker compose up -d` runs them before the API starts.                                 |
+| `Failed: The database is newer than this version of …`          | An older version runs on the database of a newer one; see [Go back to the version before](update.md#go-back-to-the-version-before).  |
+| `Failed:` with an error name                                    | The database is not reachable; check `docker compose ps` and `docker compose logs postgres`.                                         |
+| The person sees “Link expired” or “This invitation isn’t valid” | The link was used, expired or replaced by a newer one. Create a new one.                                                             |
 
 Every link created is recorded in the audit log (`invitation.app.created`, `auth.password.resetLinkCreated`), and so is every invitation withdrawn (`invitation.app.revoked`), without the token or the address; using a reset link is recorded as `auth.password.reset`. The administrator sees the first three in FinTrack under “Administration” → “Log”; what was made with a command here is there as done by “Command line”.
 
@@ -74,4 +74,4 @@ Every link created is recorded in the audit log (`invitation.app.created`, `auth
 
 - [CLI reference](../../reference/api.md#cli)
 - [Configure FinTrack](configuration.md#registration): registration mode
-- With SMTP configured ([Configure FinTrack → Mail](configuration.md#mail-smtp)), users request a reset link themselves on “Forgot password” and household admins can invite by e-mail. The commands here keep working as a fallback, for example for a user who no longer receives mail at the account's address.
+- With SMTP configured ([Configure FinTrack → Mail](configuration.md#mail-smtp)), users request a reset link themselves on “Forgot password” and managers of a household can invite by e-mail. The commands here keep working as a fallback, for example for a user who no longer receives mail at the account's address.

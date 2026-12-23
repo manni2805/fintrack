@@ -52,7 +52,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - **First installable stack:** `compose.yaml` with `web`, `api`, `postgres` and a one-shot `migrate` service; follow `docs/how-to/self-hosting/install.md`. Finish the instance setup before FinTrack is reachable by others.
 - **Database migrations:** the baseline migration `Baseline1796688000000` (no tables yet). The `migrate` service applies migrations before the API starts; the API refuses to start while migrations are pending. PostgreSQL 15 or newer is required; the stack ships PostgreSQL 18.
 - **New environment variables** (all in `docs/reference/configuration.md`): `APP_URL` (required), `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD`, `PEPPER` (required), `PEPPER_ID`, `PEPPER_PREVIOUS`, `PEPPER_PREVIOUS_ID`, `REGISTRATION_MODE`, `HOUSEHOLD_INVITE_SIGNUP`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS_MODE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `LOG_LEVEL` (api, each also as `*_FILE`); `TRUSTED_PROXIES` (web; `10.91.80.1` for a reverse proxy on the same host, too broad ranges are refused); `WEB_BIND_ADDRESS`, `WEB_PORT` (Compose). The `frontend` network uses `10.91.80.0/24`. Secrets are files in `./secrets/` (`db_password`, `pepper`, `smtp_password`). Back up `secrets/pepper`: without it no password works.
-- Breaking changes: none.
+- Breaking changes: only the one of the API above.
 
 ### Added
 
