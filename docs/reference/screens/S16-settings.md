@@ -18,7 +18,7 @@ Appearance, language and app options.
 - “Language”: `pn-segmented` Deutsch / English, each option with its `lang`; footer “On first start, the device language is used.”
 - “App”: Install app, Notifications, Banks & logos.
 - “About”: version and a link to the source code of the running version (AGPL section 13, [ADR 0009](../../adr/0009-license-agpl.md); URL from `GET /api/config` → `sourceUrl`).
-  - Note (2026-12-08): “About” also links the licence texts the web app serves – `/licenses/3rdpartylicenses.txt` (npm packages in the bundle) and `/licenses/lucide.txt` (FinTrack's icons); see `NOTICE`. Built with the settings slice.
+  - Note (2026-12-08): “About” also links the licence texts the web app serves – `/licenses/3rdpartylicenses.txt` (npm packages in the bundle) and `/licenses/lucide.txt` (FinTrack's icons); see `NOTICE`. Built with the settings slice. Since 2026-12-23 also `/licenses/fintrack.txt` (FinTrack itself) and `/licenses/geist.txt` (the Geist typeface). The image adds all of them except `lucide.txt`, so `ng serve` does not have them.
 
 ## Actions
 
@@ -54,7 +54,7 @@ Language switch: `pn-segmented` with `lang` per `PnSegmentedOption` (`{ value: '
 
 ## Implementation status (first slice, auth UI)
 
-- Built in `features/settings/settings-page.ts` (`/settings`): appearance (`pn-segmented`), colours (`pn-appearance-settings`), language (`pn-segmented` with `lang` per option), About (version, source code link, third-party licences, icon licence).
+- Built in `features/settings/settings-page.ts` (`/settings`): appearance (`pn-segmented`), colours (`pn-appearance-settings`), language (`pn-segmented` with `lang` per option), About (version, source code link, licences of FinTrack, the npm packages, the icons and the typeface).
 - Section headers (2026-12-10): every section is headed by a section header of level 2, so the four sections look alike. Since Pane 0.3.0 (2026-12-15) it is Pane's `pn-section-header`, which sets a level-2 title in `title-2` (FinTrack's own one used `title-3`). The choices sit directly under their section header without `pn-field-group` (Pane brand book: selections directly under a section header need no field label); each `pn-segmented` is named after its section for screen readers (`label`), and its hint follows as a note in `ink-muted`. `pn-appearance-settings` and the About `pn-list` get no `header` of their own. The later “App” section follows the same pattern.
 - Every choice applies at once and is saved with `PATCH /api/me/preferences` while online. The account language applies for the session only and never overwrites the device choice `fintrack-lang` (owner decision of 2026-12-09).
 - The source code link comes from the build configuration (`core/about.ts`), not from `GET /api/config`.

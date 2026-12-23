@@ -250,7 +250,7 @@ describe('S16 Settings', () => {
     expect(textOf(root.querySelector('.ft-links'))).toContain(text);
   });
 
-  it('links the source code and the licences in About', async () => {
+  it('links the source code in About', async () => {
     const { root } = await openSignedIn('/settings');
     const links = [...root.querySelectorAll<HTMLAnchorElement>('a')].map((a) =>
       a.getAttribute('href'),
@@ -258,7 +258,34 @@ describe('S16 Settings', () => {
     expect(links.some((href) => href?.startsWith('https://github.com/manni2805/fintrack'))).toBe(
       true,
     );
-    expect(links).toContain('/licenses/3rdpartylicenses.txt');
-    expect(links).toContain('/licenses/lucide.txt');
+  });
+
+  it.each([
+    [
+      'en',
+      {
+        '/licenses/fintrack.txt': 'Licence of FinTrack',
+        '/licenses/3rdpartylicenses.txt': 'Licences of the npm packages',
+        '/licenses/lucide.txt': 'Licence of the icons',
+        '/licenses/geist.txt': 'Licence of the Geist typeface',
+      },
+    ],
+    [
+      'de',
+      {
+        '/licenses/fintrack.txt': 'Lizenz von FinTrack',
+        '/licenses/3rdpartylicenses.txt': 'Lizenzen der npm-Pakete',
+        '/licenses/lucide.txt': 'Lizenz der Icons',
+        '/licenses/geist.txt': 'Lizenz der Schrift Geist',
+      },
+    ],
+  ] as const)('links every licence text the web app serves (%s)', async (lang, licences) => {
+    const { root, refresh } = await openSignedIn('/settings');
+    TestBed.inject(LanguageService).use(lang);
+    await refresh();
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('.ft-links a[href^="/licenses/"]')];
+    expect(Object.fromEntries(links.map((a) => [a.getAttribute('href'), textOf(a)]))).toEqual(
+      licences,
+    );
   });
 });

@@ -57,6 +57,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- “About” in the settings links the licence of FinTrack and the licence of the Geist typeface (S16).
 - API, time zone of a household (ADR 0032): `timeZone` in the households, changed by admins with `PATCH /api/households/:hid`, also in the private household. It decides which day is today there: due dates and the start of savings rates, reminders, the months of the overview and the time on an export. The daily run comes to each household when it is 06:00 there. What is booked stays, and no date is booked twice or left out when the time zone changes. The tax exemption stays on the German calendar.
 - Web app, time zone of a household (B39): managers choose it on the page Household, with a search over all places and their distance from UTC. Every member sees it. The forms for savings rates, transactions and target dates, and the words “today” and “due in”, follow the household. When the device is in another time zone, a line in the forms says which day counts.
 - Web Push in the API ([ADR 0031](docs/adr/0031-web-push.md)): new notifications go to the devices of a user through the push services of Google, Mozilla, Apple and Microsoft, encrypted for the browser and without amounts unless the user wants them. A device gets nothing any more once its session has ended or the user lost the right. `POST` and `DELETE /api/push/subscription`, `POST /api/notifications/test`, and `pushEnabled` and `vapidPublicKey` in `GET /api/config`. The switch in the app follows.
