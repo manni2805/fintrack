@@ -138,6 +138,29 @@ describe('a tap on a notification while the app is open (ADR 0031)', () => {
     expect(url()).toBe(PUSH_CLICK_PATH);
   });
 
+  it('opens it once the app has started, if the tap comes before', async () => {
+    const harness = await RouterTestingHarness.create();
+    const navigation = harness.navigateByUrl('/goals');
+    await tap(tapOn(PUSH_CLICK_PATH));
+    await startSession({}, me());
+    await navigation.catch(() => undefined);
+    await settle();
+    expect(url()).toBe(PUSH_CLICK_PATH);
+  });
+
+  it('opens it after the sign-in, if the tap comes before the app knows that nobody is signed in', async () => {
+    const harness = await RouterTestingHarness.create();
+    const navigation = harness.navigateByUrl('/goals');
+    await tap(tapOn(PUSH_CLICK_PATH));
+    await startSession({}, null);
+    await navigation;
+    await settle();
+    expect(url()).toBe('/welcome');
+    const next = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    await TestBed.inject(SignInFlow).next();
+    expect(next).toHaveBeenCalledWith(PUSH_CLICK_PATH);
+  });
+
   it('moves only the window that comes to the front, not the others', async () => {
     await open('/goals');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });

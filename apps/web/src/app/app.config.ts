@@ -14,6 +14,7 @@ import { provideRouteFocus } from './building-blocks/page-focus/route-focus';
 import { apiInterceptor } from './core/api/api.interceptor';
 import { provideFinTrackIcons } from './core/icons/fintrack-icons';
 import { InstallPrompt } from './core/install/install-prompt';
+import { PushTap } from './core/push/push-tap';
 import { offlineInterceptor } from './core/offline/offline.interceptor';
 import { provideAppearance } from './core/theme/theme.service';
 import { provideLazyIcuTranspiler } from './i18n/lazy-icu-transpiler';
@@ -28,6 +29,8 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // The browser may offer the installation before anything is on the screen (B28).
     provideAppInitializer(() => void inject(InstallPrompt)),
+    // The tap on a notification may come while the app is still starting (ADR 0031).
+    provideAppInitializer(() => void inject(PushTap)),
     provideFinTrackIcons(),
     provideRouter(routes),
     // After a change of the page its title gets the focus (WCAG 2.4.3).

@@ -1,6 +1,7 @@
 import { DOCUMENT, DestroyRef, Injectable, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import { SwPush } from '@angular/service-worker';
+import { type Subscription, first } from 'rxjs';
 import { SessionService } from '../auth/session.service';
 import { PUSH_URLS, SignInFlow } from '../auth/sign-in-flow';
 import { isOverlayOpen } from '../overlay';
@@ -25,15 +26,17 @@ export class PushTap {
   private readonly flow = inject(SignInFlow);
   private readonly unsaved = inject(UnsavedInput);
   private stopWaiting = (): void => undefined;
+  private starting?: Subscription;
 
   constructor() {
     const taps = inject(SwPush, { optional: true })?.notificationClicks.subscribe((tap) => {
       const url = pathOf(tap);
-      if (url) this.whenInFront(() => this.open(url));
+      if (url) this.whenInFront(() => this.whenStarted(() => this.open(url)));
     });
     inject(DestroyRef).onDestroy(() => {
       taps?.unsubscribe();
       this.stopWaiting();
+      this.starting?.unsubscribe();
     });
   }
 
@@ -53,9 +56,16 @@ export class PushTap {
     };
   }
 
+  /** The app may still be starting: whether somebody is signed in is known after the first navigation. */
+  private whenStarted(open: () => void): void {
+    if (this.router.navigated) return open();
+    this.starting?.unsubscribe();
+    this.starting = this.router.events
+      .pipe(first((event) => event instanceof NavigationEnd))
+      .subscribe({ next: open, error: () => undefined });
+  }
+
   private open(url: string): void {
-    // A window that is just starting has its address already.
-    if (!this.router.navigated) return;
     if (!this.session.user()) return this.flow.interrupted(url);
     const inFrame = this.router.routerState.snapshot.root.firstChild?.routeConfig?.path === '';
     if (!inFrame || isOverlayOpen(this.document) || this.unsaved.any()) return;
