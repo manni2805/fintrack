@@ -152,7 +152,7 @@ export class AuthService {
     if (user === undefined) throw new ApiException(401, ErrorCode.UNAUTHENTICATED);
 
     const rows = (await this.dataSource.query(
-      `SELECT h.id, h.name, ${MEMBERSHIP_COLUMNS}
+      `SELECT h.id, h.name, h.time_zone, ${MEMBERSHIP_COLUMNS}
          FROM household_member m
          JOIN household h ON h.id = m.household_id
         WHERE m.user_id = $1
@@ -165,6 +165,7 @@ export class AuthService {
       isPrivate: row.is_private,
       role: row.role,
       canEdit: row.can_edit,
+      timeZone: row.time_zone,
     }));
 
     // The stored choice only while the user is still a member; otherwise the private household.
@@ -215,4 +216,5 @@ interface MeRow {
 interface HouseholdRow extends MembershipRow {
   id: string;
   name: string | null;
+  time_zone: string;
 }

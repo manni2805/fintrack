@@ -135,7 +135,7 @@ async function render(
     .fontSize(9)
     .fillColor(MUTED)
     .text(pdfText(filterLine(document.filter, language)))
-    .text(createdAtLine(document.createdAt, language))
+    .text(createdAtLine(document.createdAt, language, document.timeZone))
     .fillColor('black')
     .moveDown(1.5);
 

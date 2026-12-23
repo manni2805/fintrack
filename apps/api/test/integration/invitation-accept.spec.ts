@@ -163,6 +163,7 @@ describe('preview and accept household invitations (A05)', () => {
         role: 'member',
         canEdit: false,
         memberCount: 2,
+        timeZone: 'Europe/Berlin',
       });
       expect(await members(shared)).toEqual([`${admin.id}:admin:true`, `${lena.id}:member:false`]);
       const me = await request(server)

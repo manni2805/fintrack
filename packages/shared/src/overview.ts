@@ -27,7 +27,7 @@ export interface OverviewSaved {
 
 /** The deposits of one month. */
 export interface OverviewPaidIn {
-  /** `YYYY-MM`: the month of today in Europe/Berlin (ADR 0025). */
+  /** `YYYY-MM`: the month of today in the household (ADR 0032). */
   month: string;
   /** The deposits with a booking date in this month, without taking off the withdrawals. */
   totalCents: number;

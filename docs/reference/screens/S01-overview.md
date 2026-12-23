@@ -60,7 +60,7 @@ State of the active household at a glance and a quick way into deposit/withdraw.
 
 ## Data
 
-- `GET /api/households/:hid/overview` (the key figures and every section that is switched on, in one call; `sections` says which those are). “Since 1 …” comes from `paidIn.month`, the month in Europe/Berlin, not from the clock of the device. A part that is `null` is not shared with the user or switched off: its card or section is missing.
+- `GET /api/households/:hid/overview` (the key figures and every section that is switched on, in one call; `sections` says which those are). “Since 1 …” comes from `paidIn.month`, the month in the time zone of the household, not from the clock of the device. A part that is `null` is not shared with the user or switched off: its card or section is missing.
 - `PATCH /api/me/preferences` (`pageViews`, from B23; the layout follows)
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).

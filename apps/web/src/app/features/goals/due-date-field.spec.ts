@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { button, click, provideTestApp, textOf } from '../../../testing/test-app';
+import { sharedSummary, withHouseholds } from '../../../testing/households';
+import { button, click, me, provideTestApp, startSession, textOf } from '../../../testing/test-app';
 import { LanguageService } from '../../i18n/language.service';
 import { CLOCK } from '../../core/clock';
 import { DueDateField } from './due-date-field';
 
 describe('DueDateField', () => {
-  /** The field on 30 November 2026, late in the evening of the device. */
-  async function create(value: string | null = null, now = new Date(2026, 10, 30, 23, 30)) {
+  /** The field on 30 November 2026, late in the evening in Berlin. */
+  async function create(value: string | null = null, now = new Date('2026-11-30T23:30:00+01:00')) {
     TestBed.configureTestingModule({
       providers: [...provideTestApp(), { provide: CLOCK, useValue: () => now }],
     });
@@ -29,6 +30,17 @@ describe('DueDateField', () => {
   }
   const pressed = (root: HTMLElement) =>
     [...root.querySelectorAll('button[aria-pressed="true"]')].map(textOf);
+
+  it('counts from today in the household', async () => {
+    const { fixture, choose, value } = await create(null, new Date('2026-12-14T18:00:00Z'));
+    await startSession(
+      {},
+      withHouseholds(me({}, 'en'), [sharedSummary({ timeZone: 'Asia/Tokyo' })]),
+    );
+    await fixture.whenStable();
+    await choose('3 months');
+    expect(value()).toBe('2027-03-15');
+  });
 
   it('starts without a date', async () => {
     const { root, value } = await create();

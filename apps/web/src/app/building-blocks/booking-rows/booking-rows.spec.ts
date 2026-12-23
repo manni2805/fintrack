@@ -4,6 +4,7 @@ import type { BookingInfo } from '@fintrack/shared';
 import { GOAL_ID, NOW, bookingInfo } from '../../../testing/accounts';
 import { focused, provideTestApp, textOf } from '../../../testing/test-app';
 import { CLOCK } from '../../core/clock';
+import { HouseholdDay } from '../../core/households/household-day';
 import { LanguageService } from '../../i18n/language.service';
 import { BookingRows } from './booking-rows';
 
@@ -52,6 +53,15 @@ describe('ft-booking-rows', () => {
       ['Withdrawal', '26 November', '− €45.00'],
       ['Savings rate', '26 November · Deposit', '+ €10.00'],
     ]);
+  });
+
+  it('counts Today and Yesterday on the calendar of the household', async () => {
+    TestBed.overrideProvider(HouseholdDay, { useValue: { today: () => '2026-12-16' } });
+    const { rows } = await render([
+      bookingInfo({ id: 'b1', bookingDate: '2026-12-16' }),
+      bookingInfo({ id: 'b2', bookingDate: '2026-12-15' }),
+    ]);
+    expect(rows.map(([, day]) => day)).toEqual(['Today', 'Yesterday']);
   });
 
   it('names the goal where a list has the bookings of several', async () => {

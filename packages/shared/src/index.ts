@@ -350,11 +350,9 @@ export {
   MAX_RATE_END_COUNT,
   MIN_RATE_CENTS,
   RATES_PER_GOAL,
-  RATES_TIME_ZONE,
   RATE_END_TYPES,
   RATE_RHYTHM_TYPES,
   RATE_STATUSES,
-  rateToday,
 } from './rates.js';
 export type {
   GoalRatesSummary,
@@ -370,3 +368,11 @@ export type {
 export { nextRepeatDate } from './repeat-dates.js';
 export { MAX_REPEAT_EVERY, REPEAT_TYPES, REPEAT_UNITS } from './repeat-rule.js';
 export type { RepeatRule, RepeatType, RepeatUnit } from './repeat-rule.js';
+export {
+  DEFAULT_TIME_ZONE,
+  TIME_ZONE_MAX_LENGTH,
+  TIME_ZONE_UNKNOWN,
+  isTimeZone,
+  knownTimeZone,
+  todayIn,
+} from './time-zone.js';

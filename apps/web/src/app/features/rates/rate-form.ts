@@ -31,7 +31,6 @@ import {
   type RateWriteResponse,
   type RepeatRule,
   isCalendarDate,
-  rateToday,
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
@@ -41,12 +40,14 @@ import { PnDialog } from '@manni2805/pane/dialog';
 import { PnSheetOffline } from '@manni2805/pane/sheet';
 import { AmountField } from '../../building-blocks/amount-field/amount-field';
 import { errorFocus } from '../../building-blocks/error-focus/error-focus';
+import { HouseholdDayNote } from '../../building-blocks/household-day-note/household-day-note';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { type Message, fieldMessage, fieldMessages } from '../../core/api/error-message';
 import { clientId } from '../../core/client-id';
 import { CLOCK } from '../../core/clock';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
+import { HouseholdDay } from '../../core/households/household-day';
 import { RatesService } from '../../core/rates/rates.service';
 import { RepeatField } from '../goals/repeat-field';
 import { sheetError } from '../household/household-feedback';
@@ -98,7 +99,7 @@ function same(a: unknown, b: unknown): boolean {
  *
  * The id of the rate is made with the form, so sending it again after a lost answer does not create a
  * second one (ADR 0017); after the server has refused the time in it, the next try takes a new one.
- * “Today” is the day of the savings rates, in Berlin (ADR 0025).
+ * “Today” is the day of the household (ADR 0032).
  *
  * An edit sends only what has changed, so a first deposit in the past can stay as it is. “End savings
  * rate” asks before it ends the rate.
@@ -107,6 +108,7 @@ function same(a: unknown, b: unknown): boolean {
   selector: 'ft-rate-form',
   imports: [
     AmountField,
+    HouseholdDayNote,
     NgTemplateOutlet,
     PnBanner,
     PnButton,
@@ -146,6 +148,7 @@ function same(a: unknown, b: unknown): boolean {
         [error]="problems.startDate && t(problems.startDate.key, problems.startDate.params)"
         [(value)]="startDate"
       />
+      <ft-household-day-note />
       <ft-rate-end-field
         [goalRepeats]="start().goal.repeatRule.type !== 'none'"
         [min]="startDate()"
@@ -217,6 +220,7 @@ export class RateForm implements OnInit {
 
   private readonly rates = inject(RatesService);
   private readonly now = inject(CLOCK);
+  private readonly day = inject(HouseholdDay);
   private readonly dialog = inject(PnDialog);
   private readonly transloco = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
@@ -230,7 +234,7 @@ export class RateForm implements OnInit {
 
   private id = clientId(this.now());
   /** Read again with every try: the sheet can be open past midnight. */
-  protected readonly today = signal(rateToday(this.now()));
+  protected readonly today = signal(this.day.today());
   protected readonly amount = new FormControl<number | null>(null, [
     Validators.required,
     Validators.min(MIN_RATE_CENTS),
@@ -339,7 +343,7 @@ export class RateForm implements OnInit {
     event.preventDefault();
     if (this.busy() || !this.online() || !this.changed()) return;
     this.formError.set(null);
-    this.today.set(rateToday(this.now()));
+    this.today.set(this.day.today());
     this.amount.markAsTouched();
     this.refuse(this.problems());
     const values = this.valid();

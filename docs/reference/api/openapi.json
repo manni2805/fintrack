@@ -1385,7 +1385,7 @@
         ]
       },
       "patch": {
-        "description": "Only the fields sent change. The private household can be renamed, but its sharing cannot be switched off (403 FORBIDDEN).",
+        "description": "Only the fields sent change. The private household can be renamed and has a time zone, but its sharing cannot be switched off (403 FORBIDDEN).",
         "operationId": "update",
         "parameters": [
           {
@@ -1419,7 +1419,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_FAILED; field error `name: HOUSEHOLD_NAME_TAKEN`.",
+            "description": "VALIDATION_FAILED; field errors `name: HOUSEHOLD_NAME_TAKEN`, `timeZone: TIME_ZONE_UNKNOWN`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1459,7 +1459,7 @@
             }
           }
         },
-        "summary": "Rename a household and switch sharing (admins)",
+        "summary": "Rename a household, choose its time zone and switch sharing (admins)",
         "tags": [
           "households"
         ]
@@ -8976,6 +8976,11 @@
           },
           "canEdit": {
             "type": "boolean"
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Europe/Berlin",
+            "description": "Decides which day is today in the household (ADR 0032)."
           }
         },
         "required": [
@@ -8983,7 +8988,8 @@
           "name",
           "isPrivate",
           "role",
-          "canEdit"
+          "canEdit",
+          "timeZone"
         ]
       },
       "ActiveMembershipDto": {
@@ -9363,6 +9369,11 @@
           "memberCount": {
             "type": "number",
             "minimum": 1
+          },
+          "timeZone": {
+            "type": "string",
+            "example": "Europe/Berlin",
+            "description": "The name of a time zone (IANA). It decides which day is today in the household: savings rates, reminders, months (ADR 0032)."
           }
         },
         "required": [
@@ -9371,7 +9382,8 @@
           "isPrivate",
           "role",
           "canEdit",
-          "memberCount"
+          "memberCount",
+          "timeZone"
         ]
       },
       "HouseholdCreateRequestDto": {
@@ -9419,6 +9431,11 @@
             "type": "number",
             "minimum": 1
           },
+          "timeZone": {
+            "type": "string",
+            "example": "Europe/Berlin",
+            "description": "The name of a time zone (IANA). It decides which day is today in the household: savings rates, reminders, months (ADR 0032)."
+          },
           "shareGoals": {
             "type": "boolean",
             "description": "Sharing switch; always true in the private household."
@@ -9447,6 +9464,7 @@
           "role",
           "canEdit",
           "memberCount",
+          "timeZone",
           "shareGoals",
           "shareRates",
           "shareBalances",
@@ -9461,6 +9479,12 @@
             "type": "string",
             "maxLength": 30,
             "description": "Stored trimmed; must differ (without regard to case) from the names of the admin’s other households (field error HOUSEHOLD_NAME_TAKEN). The private household can be renamed too."
+          },
+          "timeZone": {
+            "type": "string",
+            "maxLength": 64,
+            "example": "Europe/Berlin",
+            "description": "The name of a time zone (IANA) that the server knows (field error TIME_ZONE_UNKNOWN), not an offset. The private household has one too. What is booked stays; from now on it decides which day is today (ADR 0032)."
           },
           "shareGoals": {
             "type": "boolean",
@@ -11328,7 +11352,7 @@
             "type": "string",
             "format": "date",
             "nullable": true,
-            "description": "The day the rate ended (Europe/Berlin), `null` while it is active."
+            "description": "The day the rate ended, in the time zone of the household, `null` while it is active."
           },
           "executedCount": {
             "type": "integer",
@@ -11392,7 +11416,7 @@
           "startDate": {
             "type": "string",
             "format": "date",
-            "description": "Today or later in Europe/Berlin (field error DATE_IN_PAST), up to 2199-12-31. A start date of today is booked at once."
+            "description": "Today or later in the time zone of the household (field error DATE_IN_PAST), up to 2199-12-31. A start date of today is booked at once."
           },
           "endRule": {
             "description": "Default `{ \"type\": \"never\" }`.",
@@ -11451,7 +11475,7 @@
           "startDate": {
             "type": "string",
             "format": "date",
-            "description": "Today or later in Europe/Berlin (field error DATE_IN_PAST), up to 2199-12-31. A start date of today is booked at once."
+            "description": "Today or later in the time zone of the household (field error DATE_IN_PAST), up to 2199-12-31. A start date of today is booked at once."
           },
           "endRule": {
             "description": "Default `{ \"type\": \"never\" }`.",
@@ -11820,7 +11844,7 @@
             "type": "string",
             "pattern": "^[0-9]{4}-[0-9]{2}$",
             "example": "2026-12",
-            "description": "The month of today in Europe/Berlin."
+            "description": "The month of today in the time zone of the household."
           },
           "totalCents": {
             "type": "integer",
@@ -12093,7 +12117,7 @@
             "nullable": true,
             "minItems": 6,
             "maxItems": 6,
-            "description": "The month of today in Europe/Berlin and the five before, the oldest first. `null` for a member who cannot see the savings goals.",
+            "description": "The month of today in the time zone of the household and the five before, the oldest first. `null` for a member who cannot see the savings goals.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OverviewDepositMonthDto"
@@ -12103,7 +12127,7 @@
             "nullable": true,
             "minItems": 12,
             "maxItems": 12,
-            "description": "The month of today in Europe/Berlin and the eleven before, the oldest first. `null` for a member who cannot see the savings goals.",
+            "description": "The month of today in the time zone of the household and the eleven before, the oldest first. `null` for a member who cannot see the savings goals.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OverviewSavedMonthDto"
