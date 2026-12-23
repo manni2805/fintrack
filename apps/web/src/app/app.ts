@@ -7,6 +7,7 @@ import { Reconnect } from './core/auth/reconnect';
 import { ReloginService } from './core/auth/relogin.service';
 import { SessionService } from './core/auth/session.service';
 import { WideLayout } from './core/layout/wide-layout';
+import { PushTap } from './core/push/push-tap';
 import { AppUpdate } from './core/update/app-update';
 import { ReloginDialog } from './features/auth/relogin-dialog';
 
@@ -47,6 +48,8 @@ export class App {
     inject(Reconnect);
     // Hears from the service worker that a new version is ready, whichever page is open.
     inject(AppUpdate);
+    // Opens the page of a tapped notification.
+    inject(PushTap);
   }
 
   protected readonly toasterBottom = computed(() =>

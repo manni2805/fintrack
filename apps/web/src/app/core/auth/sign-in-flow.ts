@@ -8,7 +8,7 @@ import { HOME_URL, type PendingStep, SessionService } from './session.service';
  * these pages the sign-in remembers where the user wanted to go; every other one ends at the start
  * page.
  */
-const PUSH_URLS: readonly string[] = ['/notifications', '/settings/notifications'];
+export const PUSH_URLS: readonly string[] = ['/notifications', '/settings/notifications'];
 
 const STEP_URL: Record<PendingStep, string> = {
   mfaRequired: '/login/code',

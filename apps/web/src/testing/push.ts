@@ -27,6 +27,8 @@ export class FakePush {
   answer: NotificationPermission = 'granted';
   readonly storage = new MemoryStorage();
   readonly messages = new Subject<object>();
+  /** What the service worker says about a tap on a notification. */
+  readonly notificationClicks = new Subject<object>();
   readonly pushSubscriptionChanges = new Subject<object>();
   /** The subscription the browser has. */
   current: PushSubscription | null = null;
