@@ -66,7 +66,7 @@ If FinTrack says that the browser is not supported, its push service is none of 
 
 - Every device has its own switch. After signing out it is off again.
 - A session ends after 14 days without opening FinTrack, and after 30 days at the latest. Then there are no notifications until the next sign-in. After it they come again by themselves.
-- On a shared browser only the person who turned them on gets notifications. If somebody else signs in, they are off.
+- On a shared browser only the person who turned them on gets notifications. If somebody else signs in, they go off, and the first person has to turn them on again.
 
 ## Keep the keys
 
