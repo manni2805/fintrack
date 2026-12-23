@@ -97,6 +97,11 @@ describe('S03 savings goal', () => {
       ['Rhythm', '', 'Doesn’t repeat'],
       ['Account', 'Tagesgeld Urlaub · ING', ''],
     ]);
+    // “Wiederholt sich nicht” stays in one piece at 320 px, below the title if it does not fit beside.
+    const rhythm = [...root.querySelectorAll('pn-list-row')].find((row) =>
+      textOf(row).startsWith('Rhythm'),
+    );
+    expect(rhythm?.classList).toContain('ft-long-value-row');
     expect(section(root, 'Savings rates')).toBeUndefined();
     expect(textOf(section(root, 'Transactions'))).toContain('No transactions yet');
     expect(root.querySelector('button[aria-label="Show all transactions"]')).toBeNull();

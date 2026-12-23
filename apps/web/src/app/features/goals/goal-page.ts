@@ -174,6 +174,7 @@ interface GoalParts {
                 </pn-list-row>
               }
               <pn-list-row
+                [class.ft-long-value-row]="!repeats"
                 [title]="t('goal.field.rhythm')"
                 [subtitle]="repeats ? t('goal.restarts') : undefined"
               >

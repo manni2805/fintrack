@@ -231,6 +231,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- Savings goal (S03): “Doesn’t repeat” no longer breaks into two lines on a phone.
 - **Administration, after the comparison with the design:** the content of every sub-page keeps clear of the buttons in its bar. Addresses, dates and identifiers no longer break although the row has room, and the details of an invitation and of a log entry say “Yesterday” instead of the date. “Sign out everywhere” has no arrow, a created link is in small type, and the log says “user account” in English everywhere.
 - The app knows whether sign-up is open, by invitation or closed also when the answer to a change was lost and the page was left (S33).
 - The log says why a mail could not be sent: `errorCode` has the code of the mail library, for example `EAUTH` for a wrong user or password. Until now the value was masked.
