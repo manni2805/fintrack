@@ -7,7 +7,7 @@ import { type AccountInput, SessionService } from '../../core/auth/session.servi
 import { SignInFlow } from '../../core/auth/sign-in-flow';
 import { Connectivity } from '../../core/network/connectivity';
 import { AccountForm } from './account-form';
-import { PageHeader } from '../../building-blocks/page-header/page-header';
+import { AuthHeader } from './auth-header';
 import { NoSignUp } from './no-sign-up';
 
 /**
@@ -16,16 +16,19 @@ import { NoSignUp } from './no-sign-up';
  */
 @Component({
   selector: 'ft-sign-up-page',
-  imports: [AccountForm, NoSignUp, PageHeader, PnBanner, PnButton, TranslocoDirective],
+  imports: [AccountForm, NoSignUp, AuthHeader, PnBanner, PnButton, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="ft-auth" *transloco="let t">
-      <ft-page-header [title]="t('auth.createAccount')" (navigate)="flow.back()" />
+      <ft-auth-header [title]="t('auth.createAccount')" (navigate)="flow.back()">
+        @if (open()) {
+          <p class="t-body ft-muted">{{ t('auth.signUp.intro') }}</p>
+        }
+      </ft-auth-header>
       @if (!online()) {
         <pn-banner tone="warning">{{ t('auth.offline') }}</pn-banner>
       }
       @if (open()) {
-        <p class="t-body">{{ t('auth.signUp.intro') }}</p>
         <ft-account-form [submitLabel]="t('auth.createAccount')" [submit]="signUp" />
         <button pnButton variant="plain" size="lg" block (click)="go('/login')">
           {{ t('auth.signUp.haveAccount') }}

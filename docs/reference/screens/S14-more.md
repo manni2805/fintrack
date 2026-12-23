@@ -13,8 +13,8 @@ Collection point for profile, household and app settings.
 
 ## Layout
 
-- Profile row (avatar, name, @username · e-mail).
-- Group “Manage”: Household (with the active name).
+- Profile row (avatar with the initials, name, @username · e-mail).
+- Group “Manage”: Household (`users`, with the active name as the value on the right).
 - Group “App”: Settings.
 - “Administration” (`sliders`) in “Manage”, below “Household”, only for the administrator of the instance ([ADR 0030](../../adr/0030-instance-administration.md)).
 

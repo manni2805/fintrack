@@ -64,7 +64,7 @@ const POINTS = [
   template: `
     <main class="ft-auth" *transloco="let t">
       <pn-icon class="ft-setup-done-icon" name="sliders" [size]="32" />
-      <h1 class="t-large-title">{{ t('auth.setupDone.title') }}</h1>
+      <h1 class="t-title-1">{{ t('auth.setupDone.title') }}</h1>
       <p class="t-body ft-muted">{{ t('auth.setupDone.intro') }}</p>
       <pn-list>
         @for (point of points; track point.name) {

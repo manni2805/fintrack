@@ -13,7 +13,6 @@ import { PnBanner } from '@manni2805/pane/banner';
 import { PnButton } from '@manni2805/pane/button';
 import { PnSkeleton } from '@manni2805/pane/skeleton';
 import { delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
-import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { ApiError } from '../../core/api/api-error';
 import { type Message, errorMessage } from '../../core/api/error-message';
 import { MfaService } from '../../core/auth/mfa.service';
@@ -23,6 +22,7 @@ import type { AsksBeforeLeaving } from '../../core/routing/may-leave.guard';
 import { MfaAuthenticatorStep } from '../mfa/authenticator-step';
 import { LeaveCodes } from '../mfa/leave-codes';
 import { MfaRecoveryCodesStep } from '../mfa/recovery-codes-step';
+import { AuthHeader } from './auth-header';
 
 type State =
   | { kind: 'loading' }
@@ -42,7 +42,7 @@ type State =
   imports: [
     MfaAuthenticatorStep,
     MfaRecoveryCodesStep,
-    PageHeader,
+    AuthHeader,
     PnBanner,
     PnButton,
     PnSkeleton,
@@ -52,14 +52,15 @@ type State =
   template: `
     <main class="ft-auth" *transloco="let t">
       @let current = state();
-      <ft-page-header
+      <ft-auth-header
         [title]="t('mfa.manage.title')"
         [back]="current.kind !== 'codes'"
         (navigate)="back()"
-      />
-      @if (current.kind !== 'codes') {
-        <p class="t-body">{{ t('mfa.setUp.required') }}</p>
-      }
+      >
+        @if (current.kind !== 'codes') {
+          <p class="t-body ft-muted">{{ t('mfa.setUp.required') }}</p>
+        }
+      </ft-auth-header>
       @switch (current.kind) {
         @case ('loading') {
           <div [attr.aria-busy]="true">

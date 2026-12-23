@@ -504,18 +504,130 @@ ft-choice-list {
 }
 
 /* Pages before sign-in (features/auth): one centred column at the width of a sheet. */
+/* The pages before the sign-in: A00 to A08, forgot and reset password, unavailable. */
 .ft-auth {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   max-width: var(--size-sheet-max);
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4) var(--space-8);
+  padding: calc(var(--space-6) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-8);
 }
 
 .ft-auth > h1,
-.ft-auth > p {
+.ft-auth > p,
+.ft-auth-header > h1,
+.ft-auth-header > p {
   margin: 0;
+}
+
+/* The first sentence belongs to the title. */
+.ft-auth-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ft-auth > h1 + p {
+  margin-top: calc(var(--space-2) - var(--space-5));
+}
+
+.ft-auth-bar {
+  min-height: 44px;
+  margin-bottom: var(--space-2);
+}
+
+/* From 840 px the page is a card in the middle of a tinted background. The host of the page fills the
+   window; the background is behind the card, but in front of the one of the body. */
+@media (min-width: 840px) {
+  :has(> .ft-auth) {
+    box-sizing: border-box;
+    display: grid;
+    align-content: center;
+    min-height: 100dvh;
+    padding: var(--space-8) 0;
+    isolation: isolate;
+  }
+
+  .ft-auth {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 480px;
+    padding: var(--space-8);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
+
+  .ft-auth::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse 60% 75% at 50% 0, var(--accent-soft), transparent), var(--scrim);
+  }
+
+  /* The dark page is dark enough for the card to stand out. */
+  [data-theme='dark'] .ft-auth::before {
+    background: radial-gradient(ellipse 60% 75% at 50% 0, var(--accent-soft), transparent);
+  }
+
+  /* Pane keeps room for the scroll bar, which would stay a light strip beside the background. */
+  html:has(.ft-auth) {
+    scrollbar-gutter: auto;
+  }
+}
+
+/* A01: below 840 px the actions and the language stand at the lower end of the screen and the benefits
+   in the middle of what is left. */
+@media (max-width: 839.98px) {
+  .ft-welcome {
+    box-sizing: border-box;
+    min-height: 100dvh;
+    padding-top: calc(var(--space-8) + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ft-welcome > .ft-benefits {
+    margin-block: auto;
+  }
+}
+
+.ft-benefits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ft-benefits > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ft-benefits > li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.ft-benefits p {
+  margin: 0;
+}
+
+.ft-benefit-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar-md);
+  height: var(--size-avatar-md);
+  border-radius: var(--radius-sm);
+  background: var(--accent-tint);
+  color: var(--ink);
 }
 
 /* Page header (building-blocks/page-header), as in the reference prototype. --ft-pad is the
@@ -569,13 +681,9 @@ h1[tabindex='-1']:focus-visible {
 }
 
 /* The distance to what comes next, also to the message about a new version: the round buttons of the
-   bar and their shadow stay clear of it. On the auth pages the gap of their column does that. */
+   bar and their shadow stay clear of it. */
 .ft-bar:not(.ft-bar-overlay) {
   margin-bottom: var(--space-4);
-}
-
-.ft-auth > ft-page-header > .ft-bar {
-  margin-bottom: 0;
 }
 
 /* Tab roots: the compact bar lies over the large title and takes no space of its own. */
@@ -624,11 +732,6 @@ h1[tabindex='-1']:focus-visible {
   display: block;
   max-width: var(--size-content-max);
   margin-bottom: var(--space-6);
-}
-
-/* The auth pages have their own column with space-4 at the sides. */
-.ft-auth {
-  --ft-pad: var(--space-4);
 }
 
 /* From 840 px Pane draws the compact bar as a capsule over the content column. */
@@ -818,6 +921,12 @@ ft-admin-state {
   color: var(--on-accent);
 }
 
+.ft-app-mark-large {
+  width: var(--size-avatar-lg);
+  height: var(--size-avatar-lg);
+  border-radius: var(--radius-lg);
+}
+
 .ft-shell-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -836,8 +945,10 @@ ft-admin-state {
   gap: var(--space-3);
 }
 
+/* A01, A03: why there is no button for a new account. */
 .ft-auth-actions > p {
   margin: 0;
+  text-align: center;
 }
 
 .ft-auth-footer {
@@ -999,6 +1110,13 @@ ft-admin-state {
   outline: none;
 }
 
+/* Its banner is an item of the form, so the form's gap is there only with the banner. In D02 it does
+   not take over the centred text of the dialog. */
+.ft-mfa-limited {
+  text-align: start;
+  display: contents;
+}
+
 /* The second factor (features/mfa): the key of the authenticator and the recovery codes. */
 .ft-mfa-key,
 .ft-mfa-codes {
@@ -1033,15 +1151,16 @@ ft-admin-state {
 
 /* Two columns, read row by row; one where two codes do not fit side by side. A code has 19
    characters, so a column is never narrower than 19ch; the other part of max() keeps a third column
-   out of a wide sheet. */
+   out. On a wide sheet both stay together in the middle of the card. */
 .ft-mfa-codes {
   display: grid;
+  max-width: calc(38ch + var(--space-4));
   grid-template-columns: repeat(
     auto-fit,
     minmax(min(100%, max(19ch, 100% / 2 - var(--space-4))), 1fr)
   );
   gap: var(--space-2) var(--space-4);
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
   list-style: none;
 }

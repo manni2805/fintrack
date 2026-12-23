@@ -14,6 +14,7 @@ import { ApiError } from '../../core/api/api-error';
 import { ReloginService } from '../../core/auth/relogin.service';
 import { MfaCodeField } from '../mfa/code-field';
 import { focusStep } from '../mfa/focus-step';
+import { MfaLimitedBanner } from '../mfa/limited-banner';
 import { StepErrors } from '../mfa/step-errors';
 
 /**
@@ -25,23 +26,21 @@ import { StepErrors } from '../mfa/step-errors';
  */
 @Component({
   selector: 'ft-relogin-code-step',
-  imports: [MfaCodeField, PnBanner, PnButton, TranslocoDirective],
+  imports: [MfaCodeField, MfaLimitedBanner, PnBanner, PnButton, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ft-form ft-relogin-form" *transloco="let t">
-      <p class="t-body">{{ t(recovery() ? 'auth.code.recovery' : 'auth.code.app') }}</p>
+      <p class="t-subhead ft-muted">
+        {{ t(recovery() ? 'auth.code.recovery' : 'auth.code.app') }}
+      </p>
+      <ft-mfa-limited [message]="errors.limited()" [recoveryHelps]="!recovery()" />
       <ft-mfa-code-field
         [error]="errors.fields()['code']"
         [(recovery)]="recovery"
         [(value)]="code"
       />
       @if (errors.form(); as error) {
-        <pn-banner tone="danger">
-          {{ t(error.key, error.params) }}
-          @if (errors.limited() && !recovery()) {
-            {{ t('mfa.code.recoveryStillWorks') }}
-          }
-        </pn-banner>
+        <pn-banner tone="danger">{{ t(error.key, error.params) }}</pn-banner>
       }
       <button pnButton variant="plain" block type="button" (click)="switchKind()">
         {{ t(recovery() ? 'mfa.code.useApp' : 'mfa.code.useRecovery') }}
@@ -57,7 +56,7 @@ export class ReloginCodeStep {
   private readonly field = viewChild(MfaCodeField);
   protected readonly code = signal('');
   protected readonly recovery = signal(false);
-  protected readonly errors = new StepErrors();
+  protected readonly errors = new StepErrors(true);
   /** The code is being checked. */
   busy = false;
 

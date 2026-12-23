@@ -474,8 +474,10 @@ describe('B38 transfer administrator role', () => {
       await send();
       failWith(TRANSFER_URL, 429, ErrorCode.RATE_LIMITED, { headers: { 'Retry-After': '120' } });
       await refresh();
-      expect(banner()).toContain('2 minutes');
-      expect(banner()).toContain('A recovery code may still work.');
+      const limited = textOf(sheet().querySelector('.pn-banner-warning'));
+      expect(limited).toContain('Too many attempts');
+      expect(limited).toContain('2 minutes');
+      expect(limited).toContain('A recovery code may still work.');
     });
 
     it.each([

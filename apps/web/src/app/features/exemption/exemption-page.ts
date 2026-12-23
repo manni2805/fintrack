@@ -355,7 +355,7 @@ export class ExemptionPage {
         ? [
             {
               label: this.text('exemption.shares.title'),
-              icon: 'home' as const,
+              icon: 'users' as const,
               onSelect: () => void this.persons.openShares(holder),
             },
           ]
