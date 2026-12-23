@@ -37,6 +37,7 @@ Security decisions are taken by Claude Code to the best of current knowledge (de
 | [0029](0029-uploaded-images.md)                          | Uploaded images are drawn anew with sharp, within fixed limits                        | accepted |
 | [0030](0030-instance-administration.md)                  | Exactly one administrator, what the role may see and do, and how it moves             | accepted |
 | [0031](0031-web-push.md)                                 | Web Push: which push services, which devices, what leaves the server, the lock screen | accepted |
+| [0032](0032-time-zone-per-household.md)                  | A time zone per household: which day is today, and when the run comes                 | accepted |
 
 ## Writing a new ADR
 

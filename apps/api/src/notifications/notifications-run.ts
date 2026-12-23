@@ -1,11 +1,10 @@
 import {
   BALANCE_CHECK_DAYS,
   NOTIFICATION_LEADS,
-  RATES_TIME_ZONE,
+  DEFAULT_TIME_ZONE,
   balanceCheckFrom,
   calendarDateIn,
   needsBalanceCheck,
-  rateToday,
 } from '@fintrack/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
@@ -13,6 +12,12 @@ import { Account } from '../accounts/account.entity.js';
 import { CLOCK, type Clock } from '../common/clock.js';
 import { readSavedGoals } from '../goals/saved-goals.js';
 import { lockHousehold } from '../households/access/household-access.js';
+import {
+  DAY_TABLE,
+  daysParameter,
+  householdTimeZone,
+  readTimeZones,
+} from '../households/household-day.js';
 import { describeError } from '../http/problem-details.filter.js';
 import { nextRateDate } from '../rates/rate-schedule.js';
 import { Rate } from '../rates/rate.entity.js';
@@ -45,7 +50,6 @@ const plusDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
-const berlinDate = (instant: Date) => calendarDateIn(RATES_TIME_ZONE, instant);
 
 /**
  * The daily reminders (data model: jobs `notify.*`, ADR 0026): `rateReminder` for the next deposit
@@ -67,8 +71,11 @@ export class NotificationsRun {
     private readonly notifications: NotificationsService,
   ) {}
 
-  /** One run; failures are logged and made up for by the next run. */
-  async run(): Promise<NotificationsRunResult> {
+  /**
+   * One run, for every household or for those with one of `timeZones` (ADR 0032); failures are logged
+   * and made up for by the next run of the household.
+   */
+  async run(timeZones?: readonly string[]): Promise<NotificationsRunResult> {
     const result: NotificationsRunResult = { skipped: false, households: 0, created: 0, failed: 0 };
     const runner = this.dataSource.createQueryRunner();
     try {
@@ -81,7 +88,7 @@ export class NotificationsRun {
         return { ...result, skipped: true };
       }
       try {
-        await this.remindAll(result);
+        await this.remindAll(result, timeZones ?? (await readTimeZones(this.dataSource.manager)));
       } finally {
         await runner.query('SELECT pg_advisory_unlock($1)', [NOTIFICATIONS_RUN_LOCK]);
       }
@@ -94,28 +101,34 @@ export class NotificationsRun {
     return result;
   }
 
-  private async remindAll(result: NotificationsRunResult): Promise<void> {
+  private async remindAll(
+    result: NotificationsRunResult,
+    timeZones: readonly string[],
+  ): Promise<void> {
     const now = this.clock.now();
-    const today = rateToday(now);
     const unchecked = new Date(now.getTime() - BALANCE_CHECK_DAYS * DAY);
-    // A day more than the window, so the date in Berlin decides, in the transaction.
+    // A day more than the window, so the date in the household decides, in the transaction.
     const longUnchecked = new Date(unchecked.getTime() - (ATTENTION_DAYS + 1) * DAY);
     // Every household that may have something to tell; the transaction decides.
     const households = (await this.dataSource.query(
-      `SELECT household_id FROM rate WHERE status = 'active'
-       UNION SELECT household_id FROM goal WHERE due_date > $1 AND due_date <= $2
-       UNION SELECT household_id FROM account
-              WHERE greatest(balance_updated_at, attention_ignored_at) < $3
-                AND greatest(balance_updated_at, attention_ignored_at) >= $4
-       ORDER BY household_id`,
-      [today, plusDays(today, MAX_LEAD), unchecked, longUnchecked],
+      `SELECT household.id AS household_id
+         FROM household
+         JOIN ${DAY_TABLE} ON day.time_zone = household.time_zone
+        WHERE EXISTS (SELECT 1 FROM rate WHERE household_id = household.id AND status = 'active')
+           OR EXISTS (SELECT 1 FROM goal WHERE household_id = household.id
+                         AND due_date > day.today AND due_date <= day.today + $2::int)
+           OR EXISTS (SELECT 1 FROM account WHERE household_id = household.id
+                         AND greatest(balance_updated_at, attention_ignored_at) < $3
+                         AND greatest(balance_updated_at, attention_ignored_at) >= $4)
+        ORDER BY household.id`,
+      [daysParameter(timeZones, now), MAX_LEAD, unchecked, longUnchecked],
     )) as { household_id: string }[];
     result.households = households.length;
     for (const { household_id: householdId } of households) {
       try {
         result.created += await this.dataSource.transaction(async (manager) => {
           await lockHousehold(manager, householdId);
-          const drafts = await this.drafts(manager, householdId, today, now);
+          const drafts = await this.drafts(manager, householdId, now);
           return this.notifications.notify(manager, householdId, drafts);
         });
       } catch (error) {
@@ -130,9 +143,11 @@ export class NotificationsRun {
   private async drafts(
     manager: EntityManager,
     householdId: string,
-    today: string,
     now: Date,
   ): Promise<NotificationDraft[]> {
+    // As it is now: an admin may have changed the time zone meanwhile.
+    const timeZone = await householdTimeZone(manager, householdId);
+    const today = calendarDateIn(timeZone, now);
     const drafts: NotificationDraft[] = [];
     const ahead = (date: string | null): date is string =>
       date !== null && date > today && date <= plusDays(today, MAX_LEAD);
@@ -185,13 +200,19 @@ export class NotificationsRun {
       // The day it began to need the check: once per such time, not once a day. Only a check that
       // became due in the last week is told, so the first run after an update and a member who
       // joins later do not get a pile of old ones; the app shows “Check balance” anyway.
-      const dueOn = berlinDate(balanceCheckFrom(times));
+      const dueAt = balanceCheckFrom(times);
+      const dueOn = calendarDateIn(timeZone, dueAt);
       if (daysBetween(dueOn, today) > ATTENTION_DAYS) continue;
       drafts.push({
         kind: 'accountAttention',
         subjectId: account.id,
-        aboutDate: dueOn,
-        params: { accountName: account.name, date: berlinDate(account.balanceUpdatedAt) },
+        // The key against repeats, and so always the day in one time zone: the same moment is
+        // another day after the household changed its own, and would be told again.
+        aboutDate: calendarDateIn(DEFAULT_TIME_ZONE, dueAt),
+        params: {
+          accountName: account.name,
+          date: calendarDateIn(timeZone, account.balanceUpdatedAt),
+        },
         target: { accountId: account.id },
       });
     }

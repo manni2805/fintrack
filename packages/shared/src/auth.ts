@@ -174,6 +174,8 @@ export interface MeHousehold {
   isPrivate: boolean;
   role: HouseholdRole;
   canEdit: boolean;
+  /** As in `HouseholdSummary`: the app needs today before it has read the households. */
+  timeZone: string;
 }
 
 /** Body of `PUT /api/auth/password` (B25). */

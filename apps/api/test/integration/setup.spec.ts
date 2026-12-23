@@ -152,7 +152,14 @@ describe('instance setup and GET /api/config (ADR 0010)', () => {
         },
         preferences: { theme: 'system', accent: 'petrol', palette: 'standard', language: 'de' },
         households: [
-          { id: expect.any(String), name: null, isPrivate: true, role: 'admin', canEdit: true },
+          {
+            id: expect.any(String),
+            name: null,
+            isPrivate: true,
+            role: 'admin',
+            canEdit: true,
+            timeZone: 'Europe/Berlin',
+          },
         ],
         activeHouseholdId: me.households[0]?.id,
         activeMembership: expect.objectContaining({

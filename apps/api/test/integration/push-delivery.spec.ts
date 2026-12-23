@@ -104,6 +104,26 @@ describe('the delivery of Web Push', () => {
     expect(new Set(t.service.received.map(({ body }) => body.length)).size).toBe(1);
   });
 
+  it('leaves out the year of a date by the day of the household', async () => {
+    const device = await t.device('viewer');
+    const before = t.clock.now();
+    // Already 2026 in Tokyo, still 2025 in Berlin.
+    t.clock.set(new Date('2025-12-31T18:00:00Z'));
+    const about = {
+      kind: 'accountAttention',
+      params: { accountName: 'Tagesgeld', date: '2026-01-05' },
+    } as const;
+    await t.tell(hid, about);
+    await t.delivered();
+    await t.dataSource.query(`UPDATE household SET time_zone = 'Asia/Tokyo' WHERE id = $1`, [hid]);
+    await t.tell(hid, { ...about, subjectId: hid });
+    await t.delivered();
+    t.clock.set(before);
+    const [berlin, tokyo] = t.texts(device);
+    expect(berlin).toContain('5. Januar 2026');
+    expect(tokyo).toMatch(/5\. Januar(?! 2026)/);
+  });
+
   it('sends nothing when the transaction is rolled back', async () => {
     await t.device('viewer');
     const failing = t.dataSource.transaction(async (manager) => {

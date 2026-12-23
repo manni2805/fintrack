@@ -3,8 +3,8 @@ import {
   EXPORT_TEXTS,
   type ExportFormat,
   type Language,
-  RATES_TIME_ZONE,
   exportText,
+  knownTimeZone,
 } from '@fintrack/shared';
 
 /** The formats of the app (i18n.md → Formats): German as `de-DE`, English as `en-GB`. */
@@ -45,20 +45,21 @@ const monthName = (month: number, language: Language) =>
     new Date(Date.UTC(2000, month - 1, 1)),
   );
 
-/** “Created on 18 December 2026, 14:05” in Europe/Berlin, the time zone of FinTrack (ADR 0025). */
-export function createdAtLine(at: Date, language: Language): string {
+/** “Created on 18 December 2026, 14:05” in the time zone of the household (ADR 0032). */
+export function createdAtLine(at: Date, language: Language, stored: string): string {
   const locale = LOCALE[language];
+  const timeZone = knownTimeZone(stored);
   const date = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-    timeZone: RATES_TIME_ZONE,
+    timeZone,
   }).format(at);
   const time = new Intl.DateTimeFormat(locale, {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
-    timeZone: RATES_TIME_ZONE,
+    timeZone,
   }).format(at);
   return exportText(EXPORT_TEXTS[language].createdAt, { date, time });
 }

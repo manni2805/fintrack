@@ -25,7 +25,7 @@ export function nextRateDate(rate: ScheduledRate): string | null {
 }
 
 /**
- * Whether the end rule ends an active rate on `today` (Europe/Berlin): once the number of deposits
+ * Whether the end rule ends an active rate on `today` in the household: once the number of deposits
  * is reached, or once today has passed the end date. A rate that ends with its goal is checked when
  * a date is due.
  */

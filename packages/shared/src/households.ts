@@ -19,6 +19,8 @@ export interface HouseholdSummary {
   role: HouseholdRole;
   canEdit: boolean;
   memberCount: number;
+  /** An IANA name; decides which day is today in the household (`todayIn()`, ADR 0032). */
+  timeZone: string;
 }
 
 /** `GET /api/households/:hid` (S13): the household with its sharing switches. */
@@ -48,10 +50,12 @@ export interface HouseholdMemberInfo {
 
 /**
  * Body of `PATCH /api/households/:hid` (B19, S13): only the fields to change. The sharing switches
- * cannot be changed in the private household.
+ * cannot be changed in the private household; its name and its time zone can.
  */
 export interface HouseholdUpdateRequest extends Partial<HouseholdSharing> {
   name?: string;
+  /** The name of a time zone the server knows, else the field error `TIME_ZONE_UNKNOWN`. */
+  timeZone?: string;
 }
 
 /** Body of `PATCH /api/households/:hid/members/:userId` (B22): only the fields to change. */

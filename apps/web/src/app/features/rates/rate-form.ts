@@ -17,6 +17,7 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   COUNT_BELOW_EXECUTED,
   DATE_IN_PAST,
+  DEFAULT_TIME_ZONE,
   END_BEFORE_START,
   type GoalInfo,
   MAX_CALENDAR_DATE,
@@ -31,7 +32,7 @@ import {
   type RateWriteResponse,
   type RepeatRule,
   isCalendarDate,
-  rateToday,
+  todayIn,
 } from '@fintrack/shared';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { PnBanner } from '@manni2805/pane/banner';
@@ -230,7 +231,7 @@ export class RateForm implements OnInit {
 
   private id = clientId(this.now());
   /** Read again with every try: the sheet can be open past midnight. */
-  protected readonly today = signal(rateToday(this.now()));
+  protected readonly today = signal(todayIn(DEFAULT_TIME_ZONE, this.now()));
   protected readonly amount = new FormControl<number | null>(null, [
     Validators.required,
     Validators.min(MIN_RATE_CENTS),
@@ -339,7 +340,7 @@ export class RateForm implements OnInit {
     event.preventDefault();
     if (this.busy() || !this.online() || !this.changed()) return;
     this.formError.set(null);
-    this.today.set(rateToday(this.now()));
+    this.today.set(todayIn(DEFAULT_TIME_ZONE, this.now()));
     this.amount.markAsTouched();
     this.refuse(this.problems());
     const values = this.valid();

@@ -168,6 +168,16 @@ describe('exporting bookings (B11)', () => {
       expect(pages[0]).toContain('Page 1 of 1');
     });
 
+    it('tells the day and time of the household', async () => {
+      const household = await t.household();
+      const update = 'UPDATE household SET time_zone = $2 WHERE id = $1';
+      await t.dataSource.query(update, [household, 'Pacific/Kiritimati']);
+      const { pages } = pdfContent(
+        body(await exportOf('viewer', '?format=pdf&lang=en', household)),
+      );
+      expect(pages[0]).toContain('Created on 14 December 2026, 23:00');
+    });
+
     it('names the untouched private household with its translated name', async () => {
       const own = t.users.viewer.householdId;
       await seedBooking(t.app, own, await seedGoal(t.app, own, await seedAccount(t.app, own)));

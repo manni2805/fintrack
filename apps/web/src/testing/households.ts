@@ -25,6 +25,7 @@ export const privateSummary = (overrides: Partial<HouseholdSummary> = {}): House
   role: 'admin',
   canEdit: true,
   memberCount: 1,
+  timeZone: 'Europe/Berlin',
   ...overrides,
 });
 
@@ -35,6 +36,7 @@ export const sharedSummary = (overrides: Partial<HouseholdSummary> = {}): Househ
   role: 'admin',
   canEdit: true,
   memberCount: 2,
+  timeZone: 'Europe/Berlin',
   ...overrides,
 });
 
@@ -88,12 +90,13 @@ export function withHouseholds(
   const current = households.find(({ id }) => id === active);
   return {
     ...user,
-    households: households.map(({ id, name, isPrivate, role, canEdit }) => ({
+    households: households.map(({ id, name, isPrivate, role, canEdit, timeZone }) => ({
       id,
       name,
       isPrivate,
       role,
       canEdit,
+      timeZone,
     })),
     activeHouseholdId: active,
     activeMembership: current

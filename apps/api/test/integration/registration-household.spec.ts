@@ -114,8 +114,16 @@ describe('sign up with a household invitation (ADR 0010, A05)', () => {
           isPrivate: true,
           role: 'admin',
           canEdit: true,
+          timeZone: 'Europe/Berlin',
         },
-        { id: shared, name: 'Wir zwei', isPrivate: false, role: 'member', canEdit: false },
+        {
+          id: shared,
+          name: 'Wir zwei',
+          isPrivate: false,
+          role: 'member',
+          canEdit: false,
+          timeZone: 'Europe/Berlin',
+        },
       ]);
       expect(me.activeHouseholdId).toBe(shared);
       expect(await accepted(invitation.id)).toEqual({ accepted_by: me.user.id, used: true });

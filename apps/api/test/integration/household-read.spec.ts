@@ -66,6 +66,7 @@ describe('read a household and its members (S13, B22)', () => {
         role: 'member',
         canEdit: false,
         memberCount: 2,
+        timeZone: 'Europe/Berlin',
         shareGoals: true,
         shareRates: false,
         shareBalances: true,
