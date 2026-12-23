@@ -146,6 +146,12 @@ describe('S10 exemption order', () => {
     expect(stats(root)).toEqual(['Order€500.00', 'Used in %82%', 'Still free€88.15']);
   });
 
+  it('has plain buttons in the glass capsule of the header, as every page', async () => {
+    const { root } = await open();
+    const buttons = [...root.querySelectorAll('ft-page-header pn-icon-group .pn-icbtn')];
+    expect(buttons.map((one) => one.classList.contains('pn-icbtn-plain'))).toEqual([true, true]);
+  });
+
   it('lists the newest usages of the order', async () => {
     const { root } = await open({ items: [usage, { ...usage, id: 'u2', note: null }] });
     expect(rows(root)).toEqual([

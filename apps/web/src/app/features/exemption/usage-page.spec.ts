@@ -157,6 +157,12 @@ describe('S12 usage', () => {
     ]);
   });
 
+  it('has plain buttons in the glass capsule of the header, as every page', async () => {
+    const { root } = await open();
+    const buttons = [...root.querySelectorAll('ft-page-header pn-icon-group .pn-icbtn')];
+    expect(buttons.map((one) => one.classList.contains('pn-icbtn-plain'))).toEqual([true, true]);
+  });
+
   describe('the filters', () => {
     it('come from the address', async () => {
       const { root } = await open(
