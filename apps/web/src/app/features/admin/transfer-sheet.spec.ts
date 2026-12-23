@@ -15,6 +15,8 @@ import {
   signInAgain,
   userSummary,
 } from '../../../testing/admin';
+import { loadPages } from '../../../testing/load-pages';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import { expectLabelsToWrap, keptByBrowser, mfaStatus } from '../../../testing/mfa';
 import {
   LEVEL_1,
@@ -67,6 +69,8 @@ const LEO = userSummary({
 });
 
 describe('B38 transfer administrator role', () => {
+  loadPages(routes, '', 'admin', 'more');
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [provideTestApp({ routes }), provideFinTrackIcons()],

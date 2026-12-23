@@ -12,6 +12,8 @@ import {
   sendChange,
   signInAgain,
 } from '../../../testing/admin';
+import { loadPages } from '../../../testing/load-pages';
+import { showLoadingStates, withoutLoadingStates } from '../../../testing/loading-states';
 import { noAnswer } from '../../../testing/offline';
 import {
   LEVEL_1,
@@ -40,6 +42,8 @@ const SET_UP = adminStatus({
 });
 
 describe('S34 status', () => {
+  loadPages(routes, 'admin', 'admin/status');
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [
@@ -204,6 +208,7 @@ describe('S34 status', () => {
     });
 
     it('shows that it runs, and sends no second one meanwhile', async () => {
+      showLoadingStates();
       const { refresh, send } = await press();
       send.click();
       await vi.waitFor(async () => {

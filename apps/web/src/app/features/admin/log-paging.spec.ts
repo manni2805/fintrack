@@ -9,6 +9,7 @@ import {
   readAgainNow,
   refuseAdmin,
 } from '../../../testing/admin';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import { noAnswer } from '../../../testing/offline';
 import {
   LEVEL_1,
@@ -37,6 +38,7 @@ const entries = (from: number, to: number) =>
 const after = (cursor: string) => `${LOG_URL}?cursor=${cursor}`;
 
 describe('S35 log: more entries', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [

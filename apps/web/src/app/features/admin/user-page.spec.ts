@@ -15,6 +15,8 @@ import {
   userInfo,
 } from '../../../testing/admin';
 import { USER_ID } from '../../../testing/households';
+import { loadPages } from '../../../testing/load-pages';
+import { showLoadingStates, withoutLoadingStates } from '../../../testing/loading-states';
 import { noAnswer } from '../../../testing/offline';
 import {
   LEVEL_1,
@@ -38,6 +40,8 @@ const PAGE = `/admin/users/${MIA_ID}`;
 const DEACTIVATED = userInfo({ deactivated: true, sessionCount: 0 });
 
 describe('S32 user', () => {
+  loadPages(routes, 'admin/users', 'admin/users/:userId');
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [
@@ -359,6 +363,7 @@ describe('S32 user', () => {
 
   describe('states', () => {
     it('loads with a skeleton after a second', async () => {
+      showLoadingStates();
       const { root, refresh } = await openAdmin(PAGE);
       await vi.waitFor(
         async () => {
