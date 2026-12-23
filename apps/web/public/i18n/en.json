@@ -1245,7 +1245,54 @@
     "label": "{section}: {title}",
     "lead": "{n, plural, one {# day before} other {# days before}}",
     "notSaved": "Not saved: {why}",
-    "exemption80": "Tax exemption 80% used"
+    "exemption80": "Tax exemption 80% used",
+    "device": {
+      "title": "Notifications on this device",
+      "subtitle": "Even when FinTrack is closed",
+      "notOn": "Not turned on: {why}",
+      "notOff": "Not turned off: {why}",
+      "notAllowed": "Your browser was not given permission.",
+      "notReady": "FinTrack has not finished loading on this device. Try again in a moment.",
+      "service": "The push service of your browser does not answer. Try again later.",
+      "denied": {
+        "value": "Blocked",
+        "title": "Notifications are blocked",
+        "body": "Allow notifications for FinTrack in the settings of your browser or your device. Then you can turn them on here."
+      },
+      "install": {
+        "value": "In the app only",
+        "title": "Add FinTrack to your Home Screen first",
+        "body": "On iPhone and iPad, notifications only arrive if you open FinTrack from the Home Screen. You can turn them on there.",
+        "action": "Show how"
+      },
+      "unsupported": {
+        "value": "Not possible",
+        "title": "Notifications are not possible here",
+        "body": "This browser cannot receive notifications, or FinTrack is not open over https. You still see them under the bell."
+      },
+      "foreign": {
+        "title": "This browser is not supported",
+        "body": "FinTrack only sends to the push services of Google, Mozilla, Apple and Microsoft. Your browser uses another one. Notifications on this device stay off."
+      },
+      "unconfirmed": {
+        "title": "Notifications may not arrive",
+        "body": "FinTrack could not register this device. {why}",
+        "retry": "Try again"
+      }
+    },
+    "lockScreen": {
+      "title": "Lock screen",
+      "full": "Full, with names and amounts",
+      "noAmounts": "Without amounts, names only",
+      "minimal": "Only “New notification”, the content in FinTrack"
+    },
+    "test": {
+      "action": "Send test notification",
+      "none": "Nothing sent: notifications are not turned on on any of your devices.",
+      "all": "{devices, plural, one {Sent. The test notification will arrive in a moment.} other {Sent to all # devices. The test notification will arrive in a moment.}}",
+      "some": "Reached {accepted} of {devices} devices. Turn notifications off and on again on the others.",
+      "failed": "{devices, plural, one {Your device was not reached.} other {None of your # devices was reached.}} Try again later."
+    }
   },
   "empty": {
     "exemption": {

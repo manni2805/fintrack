@@ -21,6 +21,16 @@ const payload = (title: string) =>
     { id: 'an-id', tag: 'an-id', language: 'de', path: '/notifications' },
   );
 
+describe('the message for the service worker', () => {
+  it('brings an open app to the front without loading it again (ADR 0031)', () => {
+    expect(payload('x').notification.data).toEqual({
+      id: 'an-id',
+      path: '/notifications',
+      onActionClick: { default: { operation: 'focusLastFocusedOrOpen', url: '/notifications' } },
+    });
+  });
+});
+
 describe('the encryption of a message', () => {
   it('is read by a browser as RFC 8291 says: the test decrypts its example', () => {
     const keys = createECDH('prime256v1');

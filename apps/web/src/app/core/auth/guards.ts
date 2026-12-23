@@ -59,8 +59,11 @@ export const instanceReadyGuard: CanActivateFn = async () => {
   return startRedirect(session, redirect) ?? true;
 };
 
-/** The signed-in area. */
-export const signedInGuard: CanActivateFn = async () => {
+/** The signed-in area. The sign-in leads back to the page of a tapped notification (`SignInFlow`). */
+export const signedInGuard: CanActivateFn = async (_, { url }) => {
+  const flow = inject(SignInFlow);
   const { session, redirect } = await ready();
-  return startRedirect(session, redirect) ?? (session.user() ? true : redirect('/welcome'));
+  const other = startRedirect(session, redirect) ?? (session.user() ? null : redirect('/welcome'));
+  if (other) flow.interrupted(url);
+  return other ?? true;
 };

@@ -32,6 +32,7 @@ Built in `features/install/` (`InstallOffer`, `InstallSheet`) and `core/install/
 - **When:** on the overview (S01), a moment after it has opened. Never on top of a sheet, a dialog or D02, and not on the pages before the sign-in (setup, invitation): then with the next visit of the overview.
 - **Later:** `localStorage` key `fintrack-install-offer` holds the time from which it may come again, or `never` after the installation or “Got it”. It is stored when the sheet opens, so X, a swipe and closing the app count as “Later”. For this device only, not personal data; it stays after signing out. If the device cannot store it, FinTrack does not ask.
 - **Text:** “home screen” on a phone or tablet, “computer” otherwise. On iOS the steps come before the benefits, and the primary action is “Got it”: Share → “Add to Home Screen” → “Add”.
+- **From S19:** on an iPhone or iPad “Notifications on this device” leads here with “Show how”, because iOS allows Web Push only in the installed app ([S19](S19-notification-settings.md)).
 - The browser allows one use of its dialog. After a no, “Install app” in S16 is gone until the browser offers it again, usually with the next start.
 
 ## Data

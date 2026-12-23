@@ -38,6 +38,21 @@ describe('SessionService', () => {
     expect(session().user()).toBeNull();
   });
 
+  it('counts the sessions that begin, but not a user who is only read again', async () => {
+    await startSession({}, me());
+    expect(session().begun()).toBe(1);
+    const again = session().refresh();
+    http().expectOne('/api/auth/me').flush(me());
+    await again;
+    expect(session().begun()).toBe(1);
+    const other = session().refresh();
+    http()
+      .expectOne('/api/auth/me')
+      .flush(me({ id: '99999999-9999-4999-8999-999999999999' }));
+    await other;
+    expect(session().begun()).toBe(2);
+  });
+
   it('asks for no user while the instance needs its setup', async () => {
     await startSession({ setupRequired: true }, null);
     expect(session().config()?.setupRequired).toBe(true);

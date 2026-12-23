@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnButton } from '@manni2805/pane/button';
 import { PnEmptyState } from '@manni2805/pane/empty-state';
 import { SessionService } from '../../core/auth/session.service';
+import { SignInFlow } from '../../core/auth/sign-in-flow';
 
 /** Shown when `GET /api/config` failed at start: the API or the network is down. */
 @Component({
@@ -24,13 +24,13 @@ import { SessionService } from '../../core/auth/session.service';
 })
 export class UnavailablePage {
   private readonly session = inject(SessionService);
-  private readonly router = inject(Router);
+  private readonly flow = inject(SignInFlow);
   protected readonly busy = signal(false);
 
   protected async retry(): Promise<void> {
     this.busy.set(true);
     await this.session.restart();
     this.busy.set(false);
-    if (!this.session.unavailable()) await this.router.navigateByUrl('/');
+    if (!this.session.unavailable()) await this.flow.next();
   }
 }

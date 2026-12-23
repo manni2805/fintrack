@@ -13,6 +13,7 @@ import {
   settle,
   startSession,
 } from '../../../testing/test-app';
+import { loadPages } from '../../../testing/load-pages';
 import { routes } from '../../app.routes';
 import { ApiError, SessionOverError } from '../api/api-error';
 import { NO_REPLAY } from '../api/skip-relogin';
@@ -21,6 +22,8 @@ import { ReloginService } from './relogin.service';
 import { SessionService } from './session.service';
 
 describe('ReloginService (E5)', () => {
+  loadPages(routes, 'login');
+
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: provideTestApp({ routes }) });
   });

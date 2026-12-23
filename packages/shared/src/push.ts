@@ -37,7 +37,8 @@ export interface PushTestResponse {
 
 /**
  * What a device receives, encrypted. The shape is the one the service worker of Angular shows on its
- * own (`notification` with `data.onActionClick`).
+ * own (`notification` with `data.onActionClick`). A tap brings an open app to the front, and the app goes
+ * to `path` itself, so that nothing typed there is lost; `url` is for when none is open.
  */
 export interface PushPayload {
   notification: {
@@ -50,7 +51,7 @@ export interface PushPayload {
       /** The id in `GET /api/notifications`; `null` for the test and for a summary of several. */
       id: string | null;
       path: string;
-      onActionClick: { default: { operation: 'navigateLastFocusedOrOpen'; url: string } };
+      onActionClick: { default: { operation: 'focusLastFocusedOrOpen'; url: string } };
     };
   };
 }

@@ -25,6 +25,7 @@ import { CsrfService } from '../api/csrf.service';
 import { Connectivity } from '../network/connectivity';
 import { readAgain } from '../network/read-again';
 import { OfflineCache, type StoredSession } from '../offline/offline-cache';
+import { PushBrowser } from '../push/push-browser';
 import { ThemeService } from '../theme/theme.service';
 
 /** The page a signed-in user starts on: S01 Overview. */
@@ -76,6 +77,7 @@ export class SessionService {
   private readonly theme = inject(ThemeService);
   private readonly offlineCache = inject(OfflineCache);
   private readonly connectivity = inject(Connectivity);
+  private readonly push = inject(PushBrowser);
   private readonly endedSubject = new Subject<void>();
   private started: Promise<void> | null = null;
 
@@ -85,6 +87,7 @@ export class SessionService {
   private readonly meState = signal<MeResponse | null>(null);
   private readonly unavailableState = signal(false);
   private readonly pendingState = signal<PendingStep | null>(null);
+  private readonly begunState = signal(0);
   /** The code was right and is used up, but the new session could not be read yet. */
   private codeAccepted = false;
   /** The address of the pending sign-in, and the one that waits for A03. In memory only. */
@@ -109,6 +112,12 @@ export class SessionService {
    * input (E5).
    */
   readonly ended: Observable<void> = this.endedSubject.asObservable();
+  /**
+   * Counts the sessions that began here with an answer of the server: a start of the app, a sign-in
+   * (also in D02, for the same user), another user, and a user from the device once confirmed. What
+   * ends with a session on the server has to be set up again then (Web Push, ADR 0031).
+   */
+  readonly begun = this.begunState.asReadonly();
 
   constructor() {
     readAgain(() => {
@@ -274,9 +283,11 @@ export class SessionService {
    * the cache is cleared, the cookie stays until the next sign-out or its expiry. Any other failure
    * leaves the user signed in and is thrown. The cache is cleared first, in case the app is closed
    * before the answer; after a failure nothing is kept until the next start.
+   * The same goes for Web Push: this browser gets no more messages from here on (ADR 0031).
    */
   async signOut(): Promise<void> {
     void this.offlineCache.clear();
+    this.push.release();
     try {
       await firstValueFrom(this.http.post<null>('/api/auth/logout', null, noRelogin()));
     } catch (error) {
@@ -485,8 +496,10 @@ export class SessionService {
       if (!outdated) claim = this.offlineCache.ticket();
       this.endedSubject.next();
     }
+    const begins = starts || this.fromDevice || before !== me.user.id;
     this.meState.set(me);
     this.fromDevice = false;
+    if (begins) this.begunState.update((count) => count + 1);
     if (config) this.offlineCache.claim(me, config, claim, starts || before !== me.user.id);
     if (before === me.user.id) return;
     this.theme.useAccountAppearance(me.preferences);

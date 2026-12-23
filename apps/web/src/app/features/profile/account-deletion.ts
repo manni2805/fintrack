@@ -9,6 +9,7 @@ import { NO_COPY, NO_REPLAY, SKIP_RELOGIN } from '../../core/api/skip-relogin';
 import { ReloginService } from '../../core/auth/relogin.service';
 import { SessionService, type SignInNote } from '../../core/auth/session.service';
 import { OfflineCache } from '../../core/offline/offline-cache';
+import { PushBrowser } from '../../core/push/push-browser';
 import { StepFailure } from '../mfa/step-errors';
 
 const quietly = () => ({ context: new HttpContext().set(SKIP_RELOGIN, true).set(NO_COPY, true) });
@@ -41,6 +42,7 @@ export class AccountDeletion {
   private readonly relogin = inject(ReloginService);
   private readonly router = inject(Router);
   private readonly offlineCache = inject(OfflineCache);
+  private readonly push = inject(PushBrowser);
   /** The user whose last deletion got no answer. */
   private unanswered: string | null = null;
 
@@ -109,6 +111,7 @@ export class AccountDeletion {
 
   private async leave(note: SignInNote): Promise<void> {
     this.unanswered = null;
+    this.push.release();
     // Another request may have opened D02 for the session that has just gone.
     this.relogin.discard();
     this.session.endLocally();

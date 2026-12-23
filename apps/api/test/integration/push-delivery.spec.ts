@@ -53,7 +53,7 @@ describe('the delivery of Web Push', () => {
               id,
               path: '/notifications',
               onActionClick: {
-                default: { operation: 'navigateLastFocusedOrOpen', url: '/notifications' },
+                default: { operation: 'focusLastFocusedOrOpen', url: '/notifications' },
               },
             },
           },

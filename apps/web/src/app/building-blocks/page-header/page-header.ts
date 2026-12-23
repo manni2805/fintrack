@@ -15,6 +15,7 @@ import { PnIconButton } from '@manni2805/pane/icon-button';
 import { PnNavBar } from '@manni2805/pane/nav-bar';
 import { PnTooltip } from '@manni2805/pane/tooltip';
 import { WideLayout } from '../../core/layout/wide-layout';
+import { UnsavedInput } from '../../core/routing/unsaved-input';
 import { SHOWS_UPDATES } from '../../core/update/app-update';
 import { UpdateBanner } from '../update-banner/update-banner';
 
@@ -100,7 +101,7 @@ export class PageHeader {
   readonly inSidebar = input(false, { transform: booleanAttribute });
   /** Shows the Back button on a sub-page. */
   readonly back = input(true, { transform: booleanAttribute });
-  /** The page has input that is not saved: nothing here may offer to reload it. */
+  /** The page has input that is not saved: nothing may reload the page or leave it by itself. */
   readonly unsaved = input(false);
   readonly navigate = output();
 
@@ -114,6 +115,7 @@ export class PageHeader {
   );
 
   constructor() {
+    inject(UnsavedInput).watch(this.unsaved);
     const read = () => this.scrollY.set(window.scrollY);
     read();
     window.addEventListener('scroll', read, { passive: true });

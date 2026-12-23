@@ -1245,7 +1245,54 @@
     "label": "{section}: {title}",
     "lead": "{n, plural, one {# Tag vorher} other {# Tage vorher}}",
     "notSaved": "Nicht gespeichert: {why}",
-    "exemption80": "Freistellung ab 80 %"
+    "exemption80": "Freistellung ab 80 %",
+    "device": {
+      "title": "Mitteilungen auf diesem Gerät",
+      "subtitle": "Auch wenn FinTrack geschlossen ist",
+      "notOn": "Nicht eingeschaltet: {why}",
+      "notOff": "Nicht ausgeschaltet: {why}",
+      "notAllowed": "Dein Browser hat keine Erlaubnis bekommen.",
+      "notReady": "FinTrack ist auf diesem Gerät noch nicht fertig geladen. Versuche es gleich erneut.",
+      "service": "Der Push-Dienst deines Browsers antwortet nicht. Versuche es später erneut.",
+      "denied": {
+        "value": "Blockiert",
+        "title": "Mitteilungen sind blockiert",
+        "body": "Erlaube Mitteilungen für FinTrack in den Einstellungen deines Browsers oder deines Geräts. Danach kannst du sie hier einschalten."
+      },
+      "install": {
+        "value": "Nur in der App",
+        "title": "Lege FinTrack zuerst auf den Home-Bildschirm",
+        "body": "Auf iPhone und iPad kommen Mitteilungen nur an, wenn du FinTrack vom Home-Bildschirm öffnest. Dort kannst du sie einschalten.",
+        "action": "So geht es"
+      },
+      "unsupported": {
+        "value": "Nicht möglich",
+        "title": "Hier sind keine Mitteilungen möglich",
+        "body": "Dieser Browser kann keine Mitteilungen empfangen, oder FinTrack ist nicht über https geöffnet. In der Glocke siehst du sie trotzdem."
+      },
+      "foreign": {
+        "title": "Dieser Browser wird nicht unterstützt",
+        "body": "FinTrack sendet nur an die Push-Dienste von Google, Mozilla, Apple und Microsoft. Dein Browser nutzt einen anderen. Mitteilungen auf diesem Gerät bleiben ausgeschaltet."
+      },
+      "unconfirmed": {
+        "title": "Vielleicht kommen keine Mitteilungen an",
+        "body": "FinTrack konnte dieses Gerät nicht anmelden. {why}",
+        "retry": "Erneut versuchen"
+      }
+    },
+    "lockScreen": {
+      "title": "Sperrbildschirm",
+      "full": "Vollständig, mit Namen und Beträgen",
+      "noAmounts": "Ohne Beträge, nur mit Namen",
+      "minimal": "Nur „Neue Mitteilung“, den Inhalt erst in FinTrack"
+    },
+    "test": {
+      "action": "Test-Mitteilung senden",
+      "none": "Nichts gesendet: Auf keinem deiner Geräte sind Mitteilungen eingeschaltet.",
+      "all": "{devices, plural, one {Gesendet. Die Test-Mitteilung kommt gleich an.} other {Gesendet an alle # Geräte. Die Test-Mitteilung kommt gleich an.}}",
+      "some": "{accepted} von {devices} Geräten erreicht. Schalte die Mitteilungen auf den anderen aus und wieder ein.",
+      "failed": "{devices, plural, one {Dein Gerät wurde nicht erreicht.} other {Keines deiner # Geräte wurde erreicht.}} Versuche es später erneut."
+    }
   },
   "empty": {
     "exemption": {

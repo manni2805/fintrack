@@ -56,7 +56,7 @@ Pane 0.3.0: `pn-text-field`, `pn-checkbox`, `button[pnButton]`, `pn-banner`.
 ## Implementation status (first slice, auth UI)
 
 - Built in `features/auth/sign-in-page.ts`, route `/login`. Wrong credentials give one message in a banner, not at a field; `429` says how long to wait (`Retry-After`).
-- After sign-in the CSRF token is fetched again and `GET /api/auth/me` loads the user, then the app opens the start page S01.
+- After sign-in the CSRF token is fetched again and `GET /api/auth/me` loads the user, then the app opens the start page S01. If a tap on a Web Push notification led to the sign-in, S18 or S19 opens instead ([ADR 0031](../../adr/0031-web-push.md)).
 - `mfaRequired` opens A06, `mfaEnrolmentRequired` A07 (`core/auth/sign-in-flow.ts`). When one of them leads back here, a banner says why.
 - Deferred: passkeys.
 

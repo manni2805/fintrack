@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane/toast';
+import { loadPages } from '../../../testing/load-pages';
 import { preferencesWith } from '../../../testing/notifications';
 import {
   LEVEL_1,
@@ -18,6 +19,8 @@ import { routes } from '../../app.routes';
 const URL = '/api/me/preferences';
 
 describe('S19 notification settings', () => {
+  loadPages(routes, 'settings', 'settings/notifications');
+
   beforeEach(() =>
     TestBed.configureTestingModule({ providers: provideTestApp({ routes, pageViews: 'backend' }) }),
   );
