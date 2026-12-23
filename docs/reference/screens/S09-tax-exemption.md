@@ -20,7 +20,7 @@ Plan a year’s exemption orders (German _Freistellungsaufträge_) of a person o
 - Later ([ADR 0027](../../adr/0027-tax-exemption-screens-and-first-scope.md)): from autumn a hint card “Prepare year change 2027” with the carry-over sheet B31 (per order the bank and the amount for the next year, prefilled from the S11 recommendation).
 - Section “Distribution”: amount distributed of the holder’s allowance (from `exemption_allowance` of the year: €1,000 single / €2,000 joint from 2023), `pn-share-bar` per bank with a legend, a EUR `format` from `FormatService` and “Still free” as a `muted` part.
 - Section “Usage” with “Show all”: used, remaining, share.
-- Section “Orders” with “Add order” (`tinted sm`): per bank the logo, used of order, badge “Almost used up” (`pn-badge tone="warning"`) from 80 %, “Used up” at 100 %.
+- Section “Orders” with “Add order” (`tinted sm`): per bank the logo, the name, which wraps, used of order, badge “Almost used up” (`pn-badge tone="warning"`) from 80 %, “Used up” at 100 %.
 - Row “Annual review 2026” (later, with S11).
 - Which of the three sections are there is chosen under “View” (B23), all by default. The pickers, the banners and the empty states are no sections and always there. With every section switched off: “Nothing selected” with “View” in their place.
 

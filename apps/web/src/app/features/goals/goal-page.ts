@@ -183,6 +183,7 @@ interface GoalParts {
               @if (current.accountId; as accountId) {
                 <pn-list-row
                   chevron
+                  class="ft-row-sub-wrap"
                   [title]="t('goal.field.account')"
                   (click)="go('/accounts/' + accountId)"
                 >

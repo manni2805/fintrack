@@ -121,7 +121,8 @@ import { orderBadge } from './order-badge';
           <pn-list>
             @for (order of shown.orders; track order.id) {
               @let bank = bankOf(order) ?? '';
-              <pn-list-row chevron [title]="bank" (click)="openOrder.emit(order)">
+              <pn-list-row chevron (click)="openOrder.emit(order)">
+                <span pnTitle class="ft-row-title-wrap ft-long-name">{{ bank }}</span>
                 <pn-avatar
                   pnIcon
                   shape="square"

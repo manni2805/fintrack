@@ -232,6 +232,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- Long names of banks are no longer cut on a phone in the banks and logos (S17), the orders and usages of the tax exemption (S09, S12), the details of an account (S07) and the account of a savings goal (S03).
 - Exemption order and usage (S10, S12): the second button in the header looks like the one on every other page.
 - Notification settings (S19): nothing in “Notifications on this device” and in the names of the switches is cut on a small phone.
 - Savings goal (S03): “Doesn’t repeat” no longer breaks into two lines on a phone.

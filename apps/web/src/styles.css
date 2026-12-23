@@ -782,7 +782,7 @@ ft-admin-state {
   white-space: nowrap;
 }
 
-/* S03, S19, S32, S34, B36, B37: a longer value (an address, a date with a time, a name) stands below its title
+/* S03, S07, S19, S32, S34, B36, B37: a longer value (an address, a date with a time, a name) stands below its title
    if both do not fit side by side. Without this Pane gives it 45 % of the row and breaks it although
    there is room; now only one longer than the row breaks. */
 .ft-long-value-row > .pn-row {

@@ -14,7 +14,7 @@ The banks of the catalogue and the household’s own logos; admins upload them.
 ## Layout
 
 - One or two sentences above the list: to which household the logos belong, and for a member who is no manager that only managers can change them.
-- List of all banks: logo or initials (`pn-avatar shape="square"`), name, source (“Own logo” or “Initials”).
+- List of all banks: logo or initials (`pn-avatar shape="square"`), name (wraps), source (“Own logo” or “Initials”).
 
 ## Actions
 

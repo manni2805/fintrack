@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
-import { NOW, accountInfo, openAccount, outdatedCash } from '../../../testing/accounts';
+import { NOW, accountInfo, goalInfo, openAccount, outdatedCash } from '../../../testing/accounts';
 import { bankList, banksUrl, logoUrl, tilesIn } from '../../../testing/banks';
 import {
   PERSONS_URL,
@@ -12,7 +12,8 @@ import {
   yearInfo,
   yearUrl,
 } from '../../../testing/exemption';
-import { failWith, http, openSignedIn, provideTestApp } from '../../../testing/test-app';
+import { openGoal } from '../../../testing/goals';
+import { failWith, http, openSignedIn, provideTestApp, textOf } from '../../../testing/test-app';
 import { routes } from '../../app.routes';
 import { CLOCK } from '../../core/clock';
 import { Connectivity } from '../../core/network/connectivity';
@@ -111,5 +112,49 @@ describe('own bank logos on the pages', () => {
     http().expectOne(yearUrl(year.id)).flush(year);
     await refresh();
     expect(tilesIn(root)).toMatchObject({ ING: LOGO, 'Bank am Platz': 'BA' });
+  });
+});
+
+/** A bank that is not in the catalogue can have a name of 60 characters: it wraps, nothing is cut. */
+describe('a long bank name on the pages', () => {
+  const bankName = 'Raiffeisen-Volksbank Musterstadt-Beispielhausen eG';
+  const account = accountInfo({ bankKey: null, bankName });
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideTestApp({ routes, accounts: [account] }),
+        { provide: CLOCK, useValue: () => NOW },
+      ],
+    }),
+  );
+  afterEach(() => {
+    http().match(ALLOWANCES_URL);
+    http().verify();
+  });
+  const rowWith = (root: HTMLElement) =>
+    [...root.querySelectorAll('pn-list-row')].find((row) => textOf(row).includes(bankName));
+
+  it('has the whole row in the details of an account (S07)', async () => {
+    const { root } = await openAccount(account);
+    expect(rowWith(root)?.classList).toContain('ft-long-value-row');
+  });
+
+  it('wraps in the account of a savings goal (S03)', async () => {
+    const { root } = await openGoal(goalInfo());
+    expect(rowWith(root)?.classList).toContain('ft-row-sub-wrap');
+  });
+
+  it.each([2026, 2025])('wraps in the orders of %s on the tax exemption (S09)', async (y) => {
+    const year = withOrders(yearInfo(y), [orderInfo({ bankKey: null, bankName })]);
+    const { root, refresh } = await openSignedIn('/exemption');
+    http().expectOne(PERSONS_URL).flush([alex]);
+    http()
+      .expectOne(YEARS_URL)
+      .flush([summaryOf(year)]);
+    await refresh();
+    http().expectOne(yearUrl(year.id)).flush(year);
+    await refresh();
+    const name = rowWith(root)?.querySelector('.pn-row-title > .ft-row-title-wrap.ft-long-name');
+    expect(textOf(name)).toBe(bankName);
   });
 });

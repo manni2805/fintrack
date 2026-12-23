@@ -15,7 +15,7 @@ One account: keep the balance up to date, see its savings goals and bookings.
 
 - `pn-banner tone="warning"` “Check balance” (when older than 30 days) with `action` “Change balance” and `secondaryAction` “Ignore”.
 - `pn-card` “Balance” with the amount and “Last changed …”; below it the primary action “Change balance”.
-- Section “Details”: account type with its icon, bank with its logo or initials (as on [S06](S06-accounts.md)).
+- Section “Details”: account type with its icon, bank with its logo or initials (as on [S06](S06-accounts.md)); a long name of a bank stands below “Bank” and wraps.
 - Section “Savings goals using this account”: per goal saved of target. Missing for a member who cannot see the goals.
 - Section “Recent transactions” with “Show all”.
 - Which of these sections are there is chosen under “View” (B23), all by default; the warning “Check balance” is no section and always there. With every section switched off: “Nothing selected” with “View”.

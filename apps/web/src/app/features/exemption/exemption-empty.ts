@@ -126,7 +126,8 @@ import type { HolderChoice } from './exemption-choice';
           <pn-list>
             @for (order of year.orders; track order.id) {
               @let bank = bankOf(order) ?? '';
-              <pn-list-row [title]="bank">
+              <pn-list-row>
+                <span pnTitle class="ft-row-title-wrap ft-long-name">{{ bank }}</span>
                 <pn-avatar
                   pnIcon
                   shape="square"

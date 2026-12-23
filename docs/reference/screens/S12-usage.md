@@ -17,7 +17,7 @@ Filter all recorded usages.
 
 - Year (every year of the holder that has orders; up to three `pn-segmented`, from four `pn-select`), order and month as `pn-multi-select`; for the holder selected on S09.
 - List header with count and sum (“5 usages · €541.80”).
-- List: note, date · bank, amount; ten per page (`pn-pagination` from 840 px, “Load more” below).
+- List: note, date · bank (wraps), amount; ten per page (`pn-pagination` from 840 px, “Load more” below).
 
 ## Actions
 

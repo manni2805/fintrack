@@ -187,14 +187,14 @@ interface AccountGoals {
                   <span pnValue>{{ t('account.type.' + current.type) }}</span>
                 </pn-list-row>
                 @if (bankOf(current); as bank) {
-                  <pn-list-row [title]="t('account.field.bank')">
+                  <pn-list-row class="ft-long-value-row" [title]="t('account.field.bank')">
                     <pn-avatar
                       pnIcon
                       shape="square"
                       [initials]="initials(bank)"
                       [src]="logos.logoOf(current.bankKey)"
                     />
-                    <span pnValue>{{ bank }}</span>
+                    <span pnValue class="ft-long-name">{{ bank }}</span>
                   </pn-list-row>
                 }
               </pn-list>
