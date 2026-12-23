@@ -17,9 +17,8 @@ import {
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PnDateField } from '@manni2805/pane/date-field';
 import { ChoiceChips } from '../../building-blocks/choice-chips/choice-chips';
-import { CLOCK } from '../../core/clock';
-import { deviceDay } from '../../core/device-day';
 import { FormatService } from '../../core/format/format.service';
+import { HouseholdDay } from '../../core/households/household-day';
 
 /** A number of calendar months from today, a chosen date or none. */
 type Choice = 3 | 6 | 12 | 'date' | 'none';
@@ -70,7 +69,7 @@ export class DueDateField implements OnInit {
   /** An error of the form; it replaces the hint. */
   readonly error = input<string>();
 
-  private readonly now = inject(CLOCK);
+  private readonly day = inject(HouseholdDay);
   private readonly format = inject(FormatService);
   protected readonly min = MIN_CALENDAR_DATE;
   protected readonly max = MAX_CALENDAR_DATE;
@@ -103,9 +102,9 @@ export class DueDateField implements OnInit {
     this.value.set(isCalendarDate(date) ? date : undefined);
   }
 
-  /** The same day `months` later, or the last one of a shorter month, on the calendar of the device. */
+  /** The same day `months` later, or the last one of a shorter month, on the calendar of the household. */
   private inMonths(months: number): string {
-    const today = deviceDay(this.now());
+    const today = this.day.today();
     return nextRepeatDate(today, { type: 'custom', every: months, unit: 'month' }, today) ?? '';
   }
 }

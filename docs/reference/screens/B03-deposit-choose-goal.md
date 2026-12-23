@@ -34,7 +34,7 @@ Primary action: “Save deposit / Save withdrawal” (`filled lg block`).
 - The title and the primary button follow the type.
 - The hint always shows, with €0.00 before an amount is entered: “+ €25.00 · Balance afterwards €105.00”. Without a goal only the amount. For a withdrawal of the last cent of a repeating goal it adds “The goal then starts again.”
 - Too high a withdrawal shows its message while typing (“At most €80.00 – that’s how much is saved.”) and is not sent; the API's refusal shows the same text. So does a deposit the goal cannot hold. The goals are read when the form opens and after such a refusal.
-- “Today” is the day on the calendar of the device. Another date is accepted from 2000 up to today.
+- “Today” is the day in the household ([ADR 0032](../../adr/0032-time-zone-per-household.md)); the line of [B06](B06-add-savings-rate.md) says so when the device is in another time zone. Another date is accepted from 2000 up to today.
 - An error of the API disappears once a value it is about changes; for the amount that is also the type and the goal.
 - The device creates the id when the form opens ([ADR 0017](../../adr/0017-api-conventions.md)); the same body goes out again after a lost answer, so nothing is booked twice. `CLIENT_ID_OUT_OF_WINDOW` and `ID_CONFLICT` as in [B09](B09-add-account.md).
 - A repeated request answers without events. “Goal reached” and “starts again” are then worked out, but only if this booking alone explains the difference between the goal before and now; otherwise there is a plain success toast.

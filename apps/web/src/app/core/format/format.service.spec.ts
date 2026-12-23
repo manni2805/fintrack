@@ -348,6 +348,15 @@ describe('FormatService', () => {
     });
   });
 
+  it('counts from another today, such as the one of the household', () => {
+    const format = setup('en');
+    expect(format.relativeDay('2026-12-10', '2026-12-10')).toBe('Today');
+    expect(format.relativeDay('2026-12-10', '2026-12-11')).toBe('Yesterday');
+    expect(format.due('2026-12-10', '2026-12-10')).toBe('due today');
+    expect(format.due('2026-12-10', '2026-12-12')).toBe('due 2 days ago');
+    expect(format.due('2027-03-10', '2026-12-10')).toBe('3 months left');
+  });
+
   describe('relativeDay', () => {
     it.each<[AppLang, string, string]>([
       ['de', '2026-12-05', '5. Dezember'],

@@ -17,12 +17,14 @@ Manage the active household: members, invitations, sharing.
 - Section “Members”: avatar, name, role (“Manager” / “Member”; DB `admin` / `member`), “Can edit” or “View only”.
 - Section “Invitations” (shared, admins only): open invitations with the derived status (`pn-badge`). Leaving ends the invitations the user sent.
 - Section “Sharing”: savings goals, savings rates, balances, exemption as `pn-switch` (each with a `label`, admins only); in the private household an explanatory text. A switch that is off hides the area from non-admins. The exemption switch only allows what members shared into the household themselves (from S09); when it is off, shared exemption data is hidden from everyone, admins included.
+- Section “General”: row “Time zone” with the place and its distance from UTC, for example “Berlin, UTC+1”. Every member sees it; for members who are not admins and offline the row is disabled, and the footer says who can change it.
 
 ## Actions
 
 - Switch household → B17
 - … → Rename (B19), Create household (B18); in shared households also Invite person (B20), Hand over admin (make another member Manager, then optionally step down), Leave or dissolve household (`PnDialog.confirm()`)
 - Member → B22, invitation → B21
+- Time zone → [B39](B39-time-zone.md) (admins)
 
 ## Rules
 
@@ -36,7 +38,7 @@ Manage the active household: members, invitations, sharing.
 ## Data
 
 - `GET /api/households/:hid`, `GET /api/households/:hid/members`, `GET /api/households/:hid/invitations` (admins)
-- `PATCH /api/households/:hid` (name, sharing)
+- `PATCH /api/households/:hid` (name, time zone, sharing)
 - `POST /api/households/:hid/leave`, `DELETE /api/households/:hid`
 
 Endpoints and fields: [API](../api.md); tables: [data model](../data-model.md).

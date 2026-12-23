@@ -1,13 +1,21 @@
 import { TestBed } from '@angular/core/testing';
-import { click, provideTestApp, textOf, typeInto } from '../../../testing/test-app';
+import { sharedSummary, withHouseholds } from '../../../testing/households';
+import {
+  click,
+  me,
+  provideTestApp,
+  startSession,
+  textOf,
+  typeInto,
+} from '../../../testing/test-app';
 import { CLOCK } from '../../core/clock';
 import { LanguageService } from '../../i18n/language.service';
 import { BookingDateField } from './booking-date-field';
 
 describe('BookingDateField', () => {
-  /** The field shortly before midnight of the device on 1 January 2027. */
+  /** The field shortly before midnight in Berlin on 1 January 2027. */
   async function create(initial = '2027-01-01') {
-    let now = new Date(2027, 0, 1, 23, 50);
+    let now = new Date('2027-01-01T23:50:00+01:00');
     TestBed.configureTestingModule({
       providers: [...provideTestApp(), { provide: CLOCK, useValue: () => now }],
     });
@@ -47,6 +55,27 @@ describe('BookingDateField', () => {
     await choose('2 days ago');
     expect(value()).toBe('2026-12-30');
     expect(pressed()).toEqual(['2 days ago']);
+  });
+
+  it('counts the days of the household, not of the device', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideTestApp(),
+        { provide: CLOCK, useValue: () => new Date('2026-12-14T18:00:00Z') },
+      ],
+    });
+    await startSession(
+      {},
+      withHouseholds(me({}, 'en'), [sharedSummary({ timeZone: 'Asia/Tokyo' })]),
+    );
+    const fixture = TestBed.createComponent(BookingDateField);
+    fixture.componentRef.setInput('value', '2026-12-15');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(textOf(root.querySelector('button[aria-pressed="true"]'))).toBe('Today');
+    expect(textOf(root)).toContain('in Tokyo, today is 15 December');
+    click(root, 'Yesterday');
+    expect(fixture.componentInstance.value()).toBe('2026-12-14');
   });
 
   it('keeps the chosen chip when it is tapped again', async () => {
@@ -106,7 +135,7 @@ describe('BookingDateField', () => {
 
   it('follows the clock past midnight', async () => {
     const { value, choose, later } = await create();
-    later(new Date(2027, 0, 2, 0, 5));
+    later(new Date('2027-01-02T00:05:00+01:00'));
     expect(value()).toBe('2027-01-01');
     await choose('Yesterday');
     expect(value()).toBe('2027-01-01');

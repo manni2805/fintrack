@@ -88,6 +88,7 @@ describe('S13 household', () => {
     expect([...root.querySelectorAll('pn-section-header h2.t-title-2')].map(textOf)).toEqual([
       'Members',
       'Sharing',
+      'General',
     ]);
     http().expectNone(`/api/households/${PRIVATE_ID}/invitations?page=1&pageSize=100`);
   });
@@ -617,6 +618,43 @@ describe('S13 household', () => {
       const { root } = await openShared('member', null);
       expect(switches(root)).toHaveLength(0);
       expect(textOf(root)).not.toContain('Sharing');
+    });
+  });
+
+  describe('time zone (B39)', () => {
+    const row = (root: HTMLElement) => root.querySelector('.ft-household-general pn-list-row');
+    const texts = (root: HTMLElement) =>
+      ['.pn-row-title', '.pn-row-sub'].map((part) => textOf(row(root)?.querySelector(part)));
+
+    it('shows it to an admin, who chooses another one, also in the private household', async () => {
+      const { root, refresh } = await openSignedIn('/household', null, me({}, 'de'));
+      await answerHousehold(detailOf(privateSummary({ timeZone: 'Asia/Tokyo' })), [memberInfo()]);
+      await refresh();
+      expect(texts(root)).toEqual(['Zeitzone', 'Tokio, UTC+9']);
+      expect(textOf(root)).not.toContain('Nur Verwalter');
+      row(root)?.querySelector('button')?.click();
+      await refresh();
+      const sheet = document.body.querySelector('.pn-sheet');
+      expect(textOf(sheet?.querySelector('.pn-sheet-title'))).toBe('Zeitzone');
+      expect(sheet?.querySelector<HTMLInputElement>('input:checked')?.value).toBe('Asia/Tokyo');
+      sheet?.remove();
+    });
+
+    it('shows it to a member, who cannot change it and learns why', async () => {
+      const { root } = await openShared('member', null);
+      expect(texts(root)).toEqual(['Time zone', expect.stringMatching(/^Berlin, UTC\+[12]$/)]);
+      expect(row(root)?.querySelector('button')?.disabled).toBe(true);
+      expect(textOf(root)).toContain('Only managers can change it.');
+    });
+
+    it('cannot be changed offline', async () => {
+      const { root, refresh } = await openShared('admin', []);
+      const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      window.dispatchEvent(new Event('offline'));
+      await refresh();
+      expect(row(root)?.querySelector('button')?.disabled).toBe(true);
+      offline.mockRestore();
+      window.dispatchEvent(new Event('online'));
     });
   });
 
