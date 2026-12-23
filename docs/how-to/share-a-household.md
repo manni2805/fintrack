@@ -45,6 +45,18 @@ Under **Invitations** a manager sees the open and the expired ones. Tap one:
 
 If the manager who sent an invitation leaves the household or is no longer a manager, their open invitations end as well.
 
+## Choose the time zone
+
+The time zone decides which day is today in the household: when savings rates are booked, when reminders come and which month the overview shows. It is Berlin until you change it. Your private household has one too.
+
+1. Open **Household** and choose **Time zone** under **General**. Only managers can change it.
+2. Search for a place, or choose a region and a place in it.
+3. Choose **Save time zone**.
+
+What is already booked stays as it is. No deposit is booked twice, and none is left out: a deposit that is due comes the next time it is 06:00 there. The tax exemption keeps the German calendar.
+
+If your phone or computer is in another time zone than the household, the forms for savings rates and transactions say which day counts.
+
 ## Decide what a member may do
 
 Tap a person under **Members** and switch **Can edit**. It applies at once.

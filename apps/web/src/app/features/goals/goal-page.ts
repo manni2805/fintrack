@@ -44,6 +44,7 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { AccountsService } from '../../core/accounts/accounts.service';
 import { BookingsService, newestBookings } from '../../core/bookings/bookings.service';
 import { FormatService } from '../../core/format/format.service';
+import { HouseholdDay } from '../../core/households/household-day';
 import { GoalsService } from '../../core/goals/goals.service';
 import { HouseholdRecordPage } from '../../core/households/household-record';
 import { Connectivity } from '../../core/network/connectivity';
@@ -161,7 +162,10 @@ interface GoalParts {
             <pn-section-header [title]="t('goal.details')" />
             <pn-list>
               @if (current.dueDate; as due) {
-                <pn-list-row [title]="t('goal.field.due')" [subtitle]="format.due(due)">
+                <pn-list-row
+                  [title]="t('goal.field.due')"
+                  [subtitle]="format.due(due, day.today())"
+                >
                   <span pnValue>{{ format.date(due) }}</span>
                 </pn-list-row>
               } @else {
@@ -290,6 +294,7 @@ export class GoalPage {
   private readonly router = inject(Router);
   protected readonly link = inject(BookingLink);
   protected readonly format = inject(FormatService);
+  protected readonly day = inject(HouseholdDay);
   protected readonly online = inject(Connectivity).online;
   private readonly location = inject(Location);
   private readonly document = inject(DOCUMENT);

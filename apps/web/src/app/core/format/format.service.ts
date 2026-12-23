@@ -113,19 +113,22 @@ export class FormatService {
   }
 
   /**
-   * How far away a due date is (i18n.md → Formats): `heute fällig` / `due today` on the day,
+   * How far away a due date is from `today`, by default the one of the device; for a date of the
+   * household pass `HouseholdDay.today()` (ADR 0032).
+   *
+   * As in i18n.md → Formats: `heute fällig` / `due today` on the day,
    * `noch 15 Tage` / `15 days left` up to 44 days, from 45 days on whole calendar months rounded
    * down (`noch 5 Monate` / `5 months left`), and when overdue always days
    * (`seit 3 Tagen fällig` / `due 3 days ago`).
    */
-  due(value: DateInput): string {
-    const today = this.now();
+  due(value: DateInput, today: DateInput = this.now()): string {
+    const from = toDate(today);
     const day = toDate(value);
-    const days = daysBetween(today, day);
+    const days = daysBetween(from, day);
     if (days < 0) return this.text('date.overdue', { n: -days });
     if (days === 0) return this.text('date.dueToday');
     if (days < MONTHS_FROM_DAYS) return this.text('date.daysLeft', { n: days });
-    return this.text('date.monthsLeft', { n: wholeMonthsBetween(today, day) });
+    return this.text('date.monthsLeft', { n: wholeMonthsBetween(from, day) });
   }
 
   /** A time on the 24-hour clock: `00:59 Uhr` / `00:59`. */
@@ -171,9 +174,12 @@ export class FormatService {
     return `${this.date(value)}, ${this.time(value)}`;
   }
 
-  /** Today, Yesterday, the day before yesterday and Tomorrow in words, any other day as `date()`. */
-  relativeDay(value: DateInput): string {
-    const key = RELATIVE_DAYS.get(daysBetween(this.now(), toDate(value)));
+  /**
+   * Today, Yesterday, the day before yesterday and Tomorrow in words, any other day as `date()`;
+   * `today` as in `due()`.
+   */
+  relativeDay(value: DateInput, today: DateInput = this.now()): string {
+    const key = RELATIVE_DAYS.get(daysBetween(toDate(today), toDate(value)));
     return key ? this.text(key) : this.date(value);
   }
 
