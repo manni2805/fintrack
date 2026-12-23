@@ -38,7 +38,7 @@ export function pushPayload(
       data: {
         id,
         path,
-        onActionClick: { default: { operation: 'navigateLastFocusedOrOpen', url: path } },
+        onActionClick: { default: { operation: 'focusLastFocusedOrOpen', url: path } },
       },
     },
   };

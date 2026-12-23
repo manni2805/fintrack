@@ -107,7 +107,8 @@ The address must be written exactly as a URL parser writes it. It is checked whe
 - **What stays on the device:** one entry in `localStorage`, `fintrack-push`: a random salt and the SHA-256 of the salt and the user id. The app needs it to know after a sign-in whether this is the person who turned notifications on. It names nobody; only somebody who already has the id of a user could check whether it is theirs.
 - **Shared browser.** Signing out and deleting the account remove the entry at once and end the subscription. After an expired session both stay, so that the same person gets messages again after the sign-in. If somebody else signs in, the app ends the subscription and removes the entry; nothing is registered for them, and the first person has to turn it on again.
 - If the browser takes the permission away, the app forgets the entry as well. A permission that comes back does not turn notifications on by itself.
-- **The service worker is still the one of Angular**, unchanged ([ADR 0028](0028-offline-cache-in-the-app.md)). It shows the message and opens its path. An open app that shows the bell reads the notifications again for every message, whatever it says.
+- **The service worker is still the one of Angular**, unchanged ([ADR 0028](0028-offline-cache-in-the-app.md)). It shows the message. An open app that shows the bell reads the notifications again for every message, whatever it says.
+- **A tap does not load an open app again.** The payload asks Angular's service worker only to bring an open window to the front (`focusLastFocusedOrOpen`), or to open the path if there is none. The open app then goes there with its router. It stays where it is while a sheet or a dialog is open or the page has input that is not saved; the bell shows the news.
 - After a tap the normal guards decide. If nobody is signed in, the sign-in leads to `/notifications` or `/settings/notifications` afterwards. Only these two addresses are remembered, in memory.
 
 ### Consequences
@@ -116,7 +117,6 @@ The address must be written exactly as a URL parser writes it. It is checked whe
 - Good: whoever loses the right to see something also stops getting it on the lock screen.
 - Bad: FinTrack depends on four companies for this feature, and on hosts that they may change.
 - Bad: a device that is rarely used stops getting messages.
-- Bad: a tap on a notification loads an open app again, because Angular's service worker navigates its window. What was typed in an open form is lost then.
 - Bad: on an iPhone Web Push works only when FinTrack is installed on the Home Screen. That is a rule of iOS.
 
 ## Links

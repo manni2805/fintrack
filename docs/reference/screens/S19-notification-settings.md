@@ -69,7 +69,7 @@ All of this is there only while `pushEnabled` is true in `GET /api/config`; othe
 - The page looks again when it comes back to the foreground or the permission changes, so a permission given in the settings of the browser brings the switch back. If the switch gives way to a hint, the title gets the focus.
 - **“Lock screen”**: a `pn-radio-group` with everything, without amounts (default) and only “New notification”, each option saying what it shows. Saved at once like the switches, for all devices.
 - **“Send test notification”** (`pnButton` tinted) sends to all devices of the user. A toast says what came of it: sent, some devices not reached, none reached, no device has notifications turned on, or how long to wait after too many. “Reached” means that the push service took the message.
-- A tap on a notification opens S18, on the test S19.
+- A tap on a notification opens S18, on the test S19. An open app is not loaded again, and it stays where it is while something typed there is not saved.
 
 ## Elements in the prototype (captured automatically, English UI, phone 390 px, demo data)
 
