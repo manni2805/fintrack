@@ -157,6 +157,18 @@ describe('S12 usage', () => {
     ]);
   });
 
+  it('wraps a long line with the bank instead of cutting it', async () => {
+    const { root } = await open();
+    const list = [...root.querySelectorAll('ft-usage-list pn-list-row')];
+    expect(list.map((row) => row.classList.contains('ft-row-sub-wrap'))).toEqual([true, true]);
+  });
+
+  it('has plain buttons in the glass capsule of the header, as every page', async () => {
+    const { root } = await open();
+    const buttons = [...root.querySelectorAll('ft-page-header pn-icon-group .pn-icbtn')];
+    expect(buttons.map((one) => one.classList.contains('pn-icbtn-plain'))).toEqual([true, true]);
+  });
+
   describe('the filters', () => {
     it('come from the address', async () => {
       const { root } = await open(

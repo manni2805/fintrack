@@ -98,6 +98,7 @@ import { UsageList } from './usage-list';
             <pn-tooltip side="start" [label]="t('common.moreActions')">
               <button
                 pnIconButton
+                variant="plain"
                 icon="more"
                 [label]="t('common.moreActions')"
                 [pnMenuTrigger]="menu"

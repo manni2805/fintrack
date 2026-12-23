@@ -40,7 +40,11 @@ const isBlocked = (state: string): state is Blocked =>
       *transloco="let t; prefix: 'notificationSettings.device'"
     >
       <pn-list [attr.aria-busy]="device.busy()">
-        <pn-list-row [subtitle]="t('subtitle')">
+        <pn-list-row
+          class="ft-row-sub-wrap"
+          [class.ft-long-value-row]="blocked() !== null"
+          [subtitle]="t('subtitle')"
+        >
           <span pnTitle class="ft-row-title-wrap">{{ t('title') }}</span>
           @if (blocked(); as state) {
             <span pnValue>{{ t(state + '.value') }}</span>

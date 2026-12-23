@@ -174,6 +174,7 @@ interface GoalParts {
                 </pn-list-row>
               }
               <pn-list-row
+                [class.ft-long-value-row]="!repeats"
                 [title]="t('goal.field.rhythm')"
                 [subtitle]="repeats ? t('goal.restarts') : undefined"
               >
@@ -182,6 +183,7 @@ interface GoalParts {
               @if (current.accountId; as accountId) {
                 <pn-list-row
                   chevron
+                  class="ft-row-sub-wrap"
                   [title]="t('goal.field.account')"
                   (click)="go('/accounts/' + accountId)"
                 >

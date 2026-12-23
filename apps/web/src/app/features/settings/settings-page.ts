@@ -138,12 +138,20 @@ const LANGUAGE_OPTIONS: PnSegmentedOption[] = [
               }}</a>
             </li>
             <li>
+              <a href="/licenses/fintrack.txt" target="_blank">{{
+                t('settings.about.fintrack')
+              }}</a>
+            </li>
+            <li>
               <a href="/licenses/3rdpartylicenses.txt" target="_blank">{{
                 t('settings.about.thirdParty')
               }}</a>
             </li>
             <li>
               <a href="/licenses/lucide.txt" target="_blank">{{ t('settings.about.icons') }}</a>
+            </li>
+            <li>
+              <a href="/licenses/geist.txt" target="_blank">{{ t('settings.about.typeface') }}</a>
             </li>
           </ul>
         </section>

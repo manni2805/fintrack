@@ -74,13 +74,18 @@ type YearFilter = UsageFilter & { yearId: string };
                 @let line = bank ? t('exemption.usageLine', { date, bank }) : date;
                 @let title = usage.note ?? t('exemption.usageOne');
                 @if (readOnly()) {
-                  <pn-list-row [attr.data-id]="usage.id">
+                  <pn-list-row class="ft-row-sub-wrap" [attr.data-id]="usage.id">
                     <span pnTitle class="ft-long-name">{{ title }}</span>
                     <span pnSubtitle class="ft-long-name">{{ line }}</span>
                     <span pnValue>{{ format.money(usage.amountCents) }}</span>
                   </pn-list-row>
                 } @else {
-                  <pn-list-row chevron [attr.data-id]="usage.id" (click)="open.emit(usage)">
+                  <pn-list-row
+                    chevron
+                    class="ft-row-sub-wrap"
+                    [attr.data-id]="usage.id"
+                    (click)="open.emit(usage)"
+                  >
                     <span pnTitle class="ft-long-name">{{ title }}</span>
                     <span pnSubtitle class="ft-long-name">{{ line }}</span>
                     <span pnValue>{{ format.money(usage.amountCents) }}</span>

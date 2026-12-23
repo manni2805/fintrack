@@ -89,6 +89,7 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
             <pn-tooltip side="start" [label]="t('exemption.usageForm.add')">
               <button
                 pnIconButton
+                variant="plain"
                 icon="plus"
                 aria-haspopup="dialog"
                 [label]="t('exemption.usageForm.add')"

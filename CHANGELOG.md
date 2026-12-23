@@ -57,6 +57,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Added
 
+- “About” in the settings links the licence of FinTrack and the licence of the Geist typeface (S16).
 - API, time zone of a household (ADR 0032): `timeZone` in the households, changed by admins with `PATCH /api/households/:hid`, also in the private household. It decides which day is today there: due dates and the start of savings rates, reminders, the months of the overview and the time on an export. The daily run comes to each household when it is 06:00 there. What is booked stays, and no date is booked twice or left out when the time zone changes. The tax exemption stays on the German calendar.
 - Web app, time zone of a household (B39): managers choose it on the page Household, with a search over all places and their distance from UTC. Every member sees it. The forms for savings rates, transactions and target dates, and the words “today” and “due in”, follow the household. When the device is in another time zone, a line in the forms says which day counts.
 - Web Push in the API ([ADR 0031](docs/adr/0031-web-push.md)): new notifications go to the devices of a user through the push services of Google, Mozilla, Apple and Microsoft, encrypted for the browser and without amounts unless the user wants them. A device gets nothing any more once its session has ended or the user lost the right. `POST` and `DELETE /api/push/subscription`, `POST /api/notifications/test`, and `pushEnabled` and `vapidPublicKey` in `GET /api/config`. The switch in the app follows.
@@ -232,6 +233,10 @@ Every release section starts with **Notes for self-hosters**: database migration
 
 ### Fixed
 
+- Long names of banks are no longer cut on a phone in the banks and logos (S17), the orders and usages of the tax exemption (S09, S12), the details of an account (S07) and the account of a savings goal (S03).
+- Exemption order and usage (S10, S12): the second button in the header looks like the one on every other page.
+- Notification settings (S19): nothing in “Notifications on this device” and in the names of the switches is cut on a small phone.
+- Savings goal (S03): “Doesn’t repeat” no longer breaks into two lines on a phone.
 - **Administration, after the comparison with the design:** the content of every sub-page keeps clear of the buttons in its bar. Addresses, dates and identifiers no longer break although the row has room, and the details of an invitation and of a log entry say “Yesterday” instead of the date. “Sign out everywhere” has no arrow, a created link is in small type, and the log says “user account” in English everywhere.
 - The app knows whether sign-up is open, by invitation or closed also when the answer to a change was lost and the page was left (S33).
 - The log says why a mail could not be sent: `errorCode` has the code of the mail library, for example `EAUTH` for a wrong user or password. Until now the value was masked.

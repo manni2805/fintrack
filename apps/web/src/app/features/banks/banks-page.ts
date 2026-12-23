@@ -71,11 +71,13 @@ import { BankSheet, type BankSheetData } from './bank-sheet';
               @let source = t(bank.logoVersion ? 'banks.ownLogo' : 'banks.initials');
               @let logo = banks.logoOf(bank.key);
               @if (banks.canChange()) {
-                <pn-list-row chevron [title]="bank.name" [subtitle]="source" (click)="open(bank)">
+                <pn-list-row chevron [subtitle]="source" (click)="open(bank)">
+                  <span pnTitle class="ft-row-title-wrap ft-long-name">{{ bank.name }}</span>
                   <pn-avatar pnIcon shape="square" [initials]="initials(bank.name)" [src]="logo" />
                 </pn-list-row>
               } @else {
-                <pn-list-row [title]="bank.name" [subtitle]="source">
+                <pn-list-row [subtitle]="source">
+                  <span pnTitle class="ft-row-title-wrap ft-long-name">{{ bank.name }}</span>
                   <pn-avatar pnIcon shape="square" [initials]="initials(bank.name)" [src]="logo" />
                 </pn-list-row>
               }

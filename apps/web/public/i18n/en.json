@@ -966,8 +966,10 @@
       "version": "Version",
       "sourceCode": "Source code",
       "sourceCodeHint": "FinTrack is free software under the AGPL-3.0-or-later: the source code of this version",
+      "fintrack": "Licence of FinTrack",
       "thirdParty": "Licences of the npm packages",
-      "icons": "Licence of the icons"
+      "icons": "Licence of the icons",
+      "typeface": "Licence of the Geist typeface"
     },
     "notSaved": "The setting couldn’t be saved to your account. It applies on this device."
   },

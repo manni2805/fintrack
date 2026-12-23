@@ -96,6 +96,12 @@ describe('S17 banks and logos', () => {
     });
   });
 
+  it.each(['admin', 'member'] as const)('never cuts the name of a bank (%s)', async (role) => {
+    const { root } = await open(shared(role));
+    const names = root.querySelectorAll('.pn-row-title > .ft-row-title-wrap.ft-long-name');
+    expect(names).toHaveLength(BANKS.length);
+  });
+
   it('says to which household the logos belong', async () => {
     const { root } = await open();
     expect(textOf(root)).toContain('These logos belong to your private household.');
