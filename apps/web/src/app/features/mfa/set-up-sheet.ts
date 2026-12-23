@@ -76,6 +76,11 @@ export class MfaSetUpSheet {
     return this.steps.leavePage();
   }
 
+  /** For the page: whether `mayLeave()` has to ask. */
+  holdsCodes(): Promise<boolean> {
+    return this.steps.holdsCodes();
+  }
+
   protected readonly start = async ({ currentPassword }: MfaProofRequest): Promise<void> => {
     try {
       const enrolment = await this.mfa.startEnrolment(currentPassword);

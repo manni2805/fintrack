@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode, type MfaStatusResponse } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
+import { loadPages } from '../../../testing/load-pages';
 import { ENROLMENT, RECOVERY_CODES, mfaStatus } from '../../../testing/mfa';
 import {
   answerCsrf,
@@ -22,6 +23,7 @@ import { FINTRACK_ICONS, provideFinTrackIcons } from '../../core/icons/fintrack-
 const OFF = mfaStatus({ enabled: false, enabledAt: null, recoveryCodesLeft: 0 });
 
 describe('S15 two-factor sign-in', () => {
+  loadPages(routes, '', 'more', 'profile');
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [provideTestApp({ routes }), provideFinTrackIcons()],
@@ -268,6 +270,24 @@ describe('S15 two-factor sign-in', () => {
     click(dialog(), 'Close anyway');
     await expect(second).resolves.toBe(true);
     expect(router.url).toBe('/more');
+  });
+
+  it('asks only about the codes when the name is not saved either', async () => {
+    const { root, refresh } = await openWithCodes();
+    http().expectOne('/api/me/mfa').flush(mfaStatus());
+    http().expectOne('/api/me/sessions').flush([]);
+    typeInto(root, 'name', 'New Name');
+    await refresh();
+    const router = TestBed.inject(Router);
+    const dialogs = () => [
+      ...document.body.querySelectorAll<HTMLElement>('.pn-layer:not([inert]) [role="alertdialog"]'),
+    ];
+    const leaving = router.navigateByUrl('/more');
+    await vi.waitFor(() => expect(dialogs()).toHaveLength(1));
+    click(dialogs()[0]!, 'Close anyway');
+    await expect(leaving).resolves.toBe(true);
+    expect(router.url).toBe('/more');
+    await vi.waitFor(() => expect(dialogs()).toHaveLength(0));
   });
 
   it('leaving the page while the first code is checked waits for the answer', async () => {

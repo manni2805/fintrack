@@ -6,7 +6,6 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideTransloco } from '@jsverse/transloco';
 import { routes } from './app.routes';
@@ -15,6 +14,7 @@ import { apiInterceptor } from './core/api/api.interceptor';
 import { provideFinTrackIcons } from './core/icons/fintrack-icons';
 import { InstallPrompt } from './core/install/install-prompt';
 import { PushTap } from './core/push/push-tap';
+import { provideAppRouter } from './core/routing/app-router';
 import { offlineInterceptor } from './core/offline/offline.interceptor';
 import { provideAppearance } from './core/theme/theme.service';
 import { provideLazyIcuTranspiler } from './i18n/lazy-icu-transpiler';
@@ -32,7 +32,7 @@ export const appConfig: ApplicationConfig = {
     // The tap on a notification may come while the app is still starting (ADR 0031).
     provideAppInitializer(() => void inject(PushTap)),
     provideFinTrackIcons(),
-    provideRouter(routes),
+    provideAppRouter(routes),
     // After a change of the page its title gets the focus (WCAG 2.4.3).
     provideRouteFocus(),
     // For /api: credentials, CSRF token, problem+json errors, re-login (E5); then what the device

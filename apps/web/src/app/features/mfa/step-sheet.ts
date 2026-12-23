@@ -107,6 +107,12 @@ export class StepSheet<S extends { kind: string }> {
     return shown;
   }
 
+  /** Whether leaving the page would lose codes, once those on their way are here. */
+  async holdsCodes(): Promise<boolean> {
+    await this.codesOnTheWay;
+    return this.showsCodes();
+  }
+
   /** The user leaves the page with the sheet: as `leave()`, after codes that are on their way. */
   async leavePage(): Promise<boolean> {
     await this.codesOnTheWay;
@@ -118,10 +124,12 @@ export class StepSheet<S extends { kind: string }> {
    * `false`: stay.
    */
   async leave(): Promise<boolean> {
-    if (this.open() && this.state().kind === 'codes' && !(await this.leaveCodes.confirm())) {
-      return false;
-    }
+    if (this.showsCodes() && !(await this.leaveCodes.confirm())) return false;
     this.open.set(false);
     return true;
+  }
+
+  private showsCodes(): boolean {
+    return this.open() && this.state().kind === 'codes';
   }
 }

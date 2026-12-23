@@ -1,4 +1,5 @@
 import { HttpClient } from '@angular/common/http';
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,8 +25,10 @@ import { firstValueFrom } from 'rxjs';
 import { errorFocus } from '../../building-blocks/error-focus/error-focus';
 import { LOADING_DELAY, delayedLoading } from '../../building-blocks/loading-delay/loading-delay';
 import { OfflineBanner } from '../../building-blocks/offline-banner/offline-banner';
+import { isFocusLost } from '../../building-blocks/page-focus/page-focus';
 import { SessionOverError } from '../../core/api/api-error';
 import { type Message, errorMessage, fieldMessages } from '../../core/api/error-message';
+import { ReloginService } from '../../core/auth/relogin.service';
 import { SessionService } from '../../core/auth/session.service';
 import { FormatService } from '../../core/format/format.service';
 import { Connectivity } from '../../core/network/connectivity';
@@ -35,7 +38,15 @@ import { PageHeader } from '../../building-blocks/page-header/page-header';
 import { NotificationBell } from '../notifications/notification-bell';
 import { type DeleteAccountData, DeleteAccountSheet } from './delete-account-sheet';
 import { describeDevice } from './device';
+import { DiscardNameDialog } from './discard-name-dialog';
 import { SecuritySection } from './security-section';
+
+/** How long leaving the page waits for a name that is being saved, before it asks. Tests shorten it. */
+export const SAVE_WAIT = {
+  get ms(): number {
+    return 2000;
+  },
+};
 
 interface SessionRow {
   id: string;
@@ -50,10 +61,12 @@ interface SessionRow {
  * for each other one and "Sign out everywhere else"), "Sign out" (D01) and "Delete user account" (B26).
  * Username, photo and passkeys come with later slices. Offline (read-only, ADR 0014) the
  * changes are disabled with the offline note; "Sign out" still ends the session on this device.
+ * Leaving the page asks before a changed name is lost.
  */
 @Component({
   selector: 'ft-profile-page',
   imports: [
+    DiscardNameDialog,
     NotificationBell,
     OfflineBanner,
     PageHeader,
@@ -87,6 +100,7 @@ interface SessionRow {
         <form class="ft-form" novalidate (submit)="saveName($event)">
           @let nameError = errors()['name'];
           <pn-text-field
+            #nameField
             name="name"
             icon="user"
             autocomplete="name"
@@ -202,12 +216,15 @@ interface SessionRow {
           </p>
         </div>
       </div>
+      <ft-discard-name-dialog />
     </ng-container>
   `,
 })
 export class ProfilePage implements AsksBeforeLeaving {
   private readonly http = inject(HttpClient);
+  private readonly document = inject(DOCUMENT);
   private readonly session = inject(SessionService);
+  private readonly relogin = inject(ReloginService);
   private readonly router = inject(Router);
   private readonly dialog = inject(PnDialog);
   private readonly sheet = inject(PnSheet);
@@ -217,6 +234,10 @@ export class ProfilePage implements AsksBeforeLeaving {
   protected readonly online = inject(Connectivity).online;
 
   private readonly security = viewChild(SecuritySection);
+  private readonly nameField = viewChild<PnTextField>('nameField');
+  private readonly question = viewChild(DiscardNameDialog);
+  /** The name on this page is theirs. */
+  private readonly userId = this.session.user()?.id;
 
   protected readonly email = computed(() => this.session.user()?.email ?? '');
   protected readonly name = signal(this.session.user()?.name ?? '');
@@ -226,6 +247,10 @@ export class ProfilePage implements AsksBeforeLeaving {
   protected readonly errors = signal<Record<string, Message>>({});
   protected readonly formError = signal<Message | null>(null);
   protected readonly saving = signal(false);
+  /** The save that runs, settled once it has an answer. */
+  private saved: Promise<void> = Promise.resolve();
+  /** Confirmed in D01, and not failed. */
+  private signingOut = false;
   protected readonly showSaving = delayedLoading(this.saving, LOADING_DELAY.button);
 
   private readonly sessions = signal<SessionInfo[] | null>(null);
@@ -248,8 +273,35 @@ export class ProfilePage implements AsksBeforeLeaving {
     void this.load();
   }
 
-  mayLeave(): Promise<boolean> {
-    return this.security()?.mayLeave() ?? Promise.resolve(true);
+  /** One question at most: who leaves without the recovery codes is not asked about the name as well. */
+  async mayLeave(): Promise<boolean> {
+    const security = this.security();
+    const askedForCodes = (await security?.holdsCodes()) ?? false;
+    if (!((await security?.mayLeave()) ?? true)) return false;
+    if (!askedForCodes && !(await this.mayLoseName())) return false;
+    // Discarded. The way may lead on from the next page, and then the router asks here once more.
+    if (this.losesName()) this.name.set(this.session.user()?.name ?? '');
+    return true;
+  }
+
+  private async mayLoseName(): Promise<boolean> {
+    if (this.saving() && !this.relogin.open()) {
+      const waited = new Promise<void>((resolve) => setTimeout(resolve, SAVE_WAIT.ms));
+      await Promise.race([this.saved, waited]);
+    }
+    if (!this.losesName()) return true;
+    // D02 is about the same input: it keeps it, or discards it and leaves.
+    if (this.relogin.open()) return false;
+    // The dialog gives the focus back to where it was.
+    if (isFocusLost(this.document)) this.nameField()?.focus();
+    return this.question()?.ask() ?? true;
+  }
+
+  /** Whether the user would miss the name: not if only spaces were added, and not after their session. */
+  private losesName(): boolean {
+    const user = this.session.user();
+    if (this.signingOut || user?.id !== this.userId) return false;
+    return this.name().trim() !== user?.name.trim();
   }
 
   /** The other devices may be signed out now; the list stays until the answer is here. */
@@ -264,9 +316,13 @@ export class ProfilePage implements AsksBeforeLeaving {
     void this.load();
   };
 
-  protected async saveName(event: Event): Promise<void> {
+  protected saveName(event: Event): void {
     event.preventDefault();
     if (!this.changed() || this.saving()) return;
+    this.saved = this.save();
+  }
+
+  private async save(): Promise<void> {
     this.saving.set(true);
     this.errors.set({});
     this.formError.set(null);
@@ -275,12 +331,14 @@ export class ProfilePage implements AsksBeforeLeaving {
       const user = await firstValueFrom(this.http.patch<MeUser>('/api/me', body));
       this.session.updateUser(user);
       this.name.set(user.name);
+      // Asked while the answer was on its way: nothing is lost any more.
+      if (this.question()?.open()) this.question()?.answer(true);
       this.toast.show(this.transloco.translate('profile.saved'), { tone: 'success' });
     } catch (error) {
       const fields = fieldMessages(error);
       if (Object.keys(fields).length > 0) this.errors.set(fields);
       else this.formError.set(errorMessage(error));
-      this.focusError();
+      if (!this.question()?.open()) this.focusError();
     } finally {
       this.saving.set(false);
     }
@@ -317,11 +375,13 @@ export class ProfilePage implements AsksBeforeLeaving {
       kind: 'destructive',
     });
     if (!confirmed) return;
+    this.signingOut = true;
     try {
       await this.session.signOut();
       this.toast.show(t('auth.signedOut'), { tone: 'success' });
       await this.router.navigateByUrl('/welcome');
     } catch (error) {
+      this.signingOut = false;
       this.showError(error);
     }
   }

@@ -187,6 +187,22 @@ describe('shell, S14 More and the start page', () => {
     },
   );
 
+  it('marks the page again that was not left, and its tab works the next time', async () => {
+    const { root, refresh } = await openSignedIn('/more');
+    const current = () => textOf(root.querySelector('.pn-tabbar [aria-current="page"]'));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    for (let times = 1; times <= 2; times++) {
+      let answer: (left: boolean) => void = () => undefined;
+      navigate.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      click(root.querySelector('.pn-tabbar')!, 'Accounts');
+      await refresh();
+      expect(navigate).toHaveBeenCalledTimes(times);
+      answer(false);
+      await refresh();
+      expect(current()).toBe('More');
+    }
+  });
+
   it('puts the app mark first in the sidebar head, so the narrow rail shows the mark, not the name', async () => {
     const { root } = await openSignedIn('/more');
     const head = root.querySelector('.pn-sidebar-head');
