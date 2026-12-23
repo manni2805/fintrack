@@ -16,6 +16,7 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import { overviewInfo } from '../../../testing/overview';
 import {
   answerCsrf,
@@ -38,6 +39,7 @@ const OVERVIEW = `/api/households/${PRIVATE_ID}/overview`;
 const DEFAULTS: HomeSection[] = ['keyFigures', 'goalsDue', 'recentBookings'];
 
 describe('B23 view of the overview', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({ providers: provideTestApp({ overview: 'backend' }) }),
   );

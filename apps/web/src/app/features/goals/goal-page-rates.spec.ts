@@ -11,6 +11,7 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
+import { showLoadingStates, withoutLoadingStates } from '../../../testing/loading-states';
 import { insurance, rateAnswer } from '../../../testing/rates';
 import {
   answerCsrf,
@@ -43,6 +44,7 @@ const rates = (root: HTMLElement) =>
   [...root.querySelectorAll('ft-rate-rows pn-list-row')].map(textOf);
 
 describe('S03 savings rates', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [
@@ -345,6 +347,7 @@ describe('S03 savings rates', () => {
     });
 
     it('gives the focus back also after the loading state was shown', async () => {
+      showLoadingStates();
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true });
       onTestFinished(() => void vi.useRealTimers());
       const { refresh } = await end(true);

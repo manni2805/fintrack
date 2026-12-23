@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { type AccountInfo, ErrorCode } from '@fintrack/shared';
 import { NOW, SAVINGS_ID, accountInfo } from '../../../testing/accounts';
 import { answerRefresh, openSheet } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   blur,
@@ -27,6 +28,7 @@ import { BalanceSheet } from './balance-sheet';
 const PUT = { method: 'PUT', url: `/api/accounts/${SAVINGS_ID}/balance` };
 
 describe('B10 change balance', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [...provideTestApp({ routes }), { provide: CLOCK, useValue: () => NOW }],

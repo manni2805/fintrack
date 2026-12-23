@@ -9,6 +9,7 @@ import {
 import { GOAL_ID, NOW, bookingInfo, goalInfo } from '../../../testing/accounts';
 import { rateInfo } from '../../../testing/goals';
 import { PRIVATE_ID } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   blur,
@@ -40,6 +41,7 @@ const car = (more: Partial<GoalInfo> = {}) =>
   goalInfo({ id: 'car', name: 'Auto', savedCents: 50_000, ...more });
 
 describe('B05 booking form', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [...provideTestApp(), { provide: CLOCK, useValue: () => NOW }],

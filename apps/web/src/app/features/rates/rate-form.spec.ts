@@ -11,6 +11,7 @@ import {
 } from '@fintrack/shared';
 import { GOAL_ID, NOW } from '../../../testing/accounts';
 import { sharedSummary, withHouseholds } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import { fieldText, insurance, pick, rateAnswer } from '../../../testing/rates';
 import {
   answerCsrf,
@@ -36,6 +37,7 @@ const POST = { method: 'POST', url: `/api/goals/${GOAL_ID}/rates` };
 const ADD = 'Add savings rate';
 
 describe('B06 form of a new savings rate', () => {
+  withoutLoadingStates();
   let now = NOW;
   beforeEach(() => {
     now = NOW;

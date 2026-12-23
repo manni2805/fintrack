@@ -15,6 +15,7 @@ import {
   outdatedCash,
 } from '../../../testing/accounts';
 import { PRIVATE_ID, answerRefresh, openSheet } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   blur,
@@ -42,6 +43,7 @@ const POST = { method: 'POST', url: `/api/households/${PRIVATE_ID}/goals` };
 const LIST = `/api/households/${PRIVATE_ID}/goals`;
 
 describe('B01 and B02 savings goal sheet', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [
