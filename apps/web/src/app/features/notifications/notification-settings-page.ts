@@ -124,7 +124,8 @@ const isOn = (preferences: NotificationPreferences, key: Key): boolean => {
               <pn-list>
                 @for (row of group.rows; track row.key) {
                   @let title = t('notificationSettings.' + row.key);
-                  <pn-list-row [title]="title">
+                  <pn-list-row>
+                    <span pnTitle class="ft-row-title-wrap">{{ title }}</span>
                     <pn-switch
                       pnTrailing
                       [label]="t('notificationSettings.label', { section, title })"

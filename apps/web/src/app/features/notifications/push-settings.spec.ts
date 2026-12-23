@@ -88,6 +88,8 @@ describe('S19 with Web Push', () => {
       'FT-DEVICE-NOTIFICATIONS',
     );
     expect(control(root)?.getAttribute('aria-label')).toBe(DEVICE);
+    // The switch keeps its place beside the text.
+    expect(row(root)?.classList).not.toContain('ft-long-value-row');
     expect(isOn(root)).toBe('false');
     expect(push.ask).not.toHaveBeenCalled();
 
@@ -160,6 +162,9 @@ describe('S19 with Web Push', () => {
     const { root } = await open();
     expect(control(root)).toBeNull();
     expect(textOf(banner(root))).toContain('Add FinTrack to your Home Screen first');
+    // Nothing is cut on a small phone: the value makes room for the subtitle, which wraps.
+    expect(row(root)?.classList).toContain('ft-long-value-row');
+    expect(row(root)?.classList).toContain('ft-row-sub-wrap');
     click(root, 'Show how');
     await vi.waitFor(() =>
       expect(textOf(document.querySelector('.pn-layer .pn-sheet'))).toContain('Install FinTrack'),
