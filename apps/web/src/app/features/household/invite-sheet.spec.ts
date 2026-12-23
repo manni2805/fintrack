@@ -12,6 +12,7 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   button,
@@ -33,6 +34,7 @@ const NEEDS_ACCOUNT = 'The person needs a user account on this FinTrack.';
 const LINK = 'https://fintrack.example.test/invitation#token=abc';
 
 describe('B20 invite person', () => {
+  withoutLoadingStates();
   let writeText: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
