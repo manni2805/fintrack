@@ -34,6 +34,8 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
+import { loadPages } from '../../../testing/load-pages';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   LEVEL_1,
   answerCsrf,
@@ -55,6 +57,8 @@ import { SessionService } from '../../core/auth/session.service';
 import { CLOCK } from '../../core/clock';
 
 describe('S09 tax exemption', () => {
+  loadPages(routes, 'exemption', 'exemption/orders/:id', 'exemption/usage', 'more');
+  withoutLoadingStates();
   let now = NOW;
   beforeEach(() => {
     now = NOW;

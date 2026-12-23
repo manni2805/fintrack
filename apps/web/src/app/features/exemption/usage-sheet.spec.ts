@@ -18,6 +18,7 @@ import {
   yearUrl,
 } from '../../../testing/exemption';
 import { PRIVATE_ID, answerRefresh, openSheet } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   button,
@@ -47,6 +48,7 @@ const POST = { method: 'POST', url: `${orderUrl(ing.id)}/usages` };
 const PATCH = { method: 'PATCH', url: usageUrl(usage.id) };
 
 describe('B13 and B14 usage sheet', () => {
+  withoutLoadingStates();
   let now = NOW;
   beforeEach(() => {
     now = NOW;
