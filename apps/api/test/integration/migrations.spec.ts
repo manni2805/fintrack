@@ -50,6 +50,7 @@ describe('database migrations', () => {
       'AppInvitationNote1797390000000',
       'JobRun1797400000000',
       'PushSubscriptions1797410000000',
+      'HouseholdTimeZone1797450000000',
     ]);
   });
 
@@ -394,8 +395,9 @@ describe('migration command', () => {
       'Applied migration AppInvitationNote1797390000000',
       'Applied migration JobRun1797400000000',
       'Applied migration PushSubscriptions1797410000000',
-      'Database schema is up to date (25 migrations applied)',
-      'Reverted migration PushSubscriptions1797410000000',
+      'Applied migration HouseholdTimeZone1797450000000',
+      'Database schema is up to date (26 migrations applied)',
+      'Reverted migration HouseholdTimeZone1797450000000',
     ]);
     expect(lines.join('\n')).not.toContain(database.password);
   });

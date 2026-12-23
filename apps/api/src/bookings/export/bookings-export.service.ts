@@ -160,7 +160,9 @@ export class BookingsExportService {
               order: { name: 'ASC' },
             })
           ).map(({ name }) => name);
-    const { name: householdName } = await manager.findOneByOrFail(Household, { id: householdId });
+    const { name: householdName, timeZone } = await manager.findOneByOrFail(Household, {
+      id: householdId,
+    });
     const preferences = await manager.findOneBy(UserPreferences, { userId });
     return {
       // The rule of the mails (api.md → Language), unless the request names a language.
@@ -169,6 +171,7 @@ export class BookingsExportService {
       rows,
       householdName,
       createdAt,
+      timeZone,
       filter: {
         years: query.year ?? [],
         months: query.month ?? [],

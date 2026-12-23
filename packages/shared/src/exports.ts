@@ -48,7 +48,7 @@ export interface ExportTexts {
     type: string;
     types: Record<BookingType, string>;
   };
-  /** `{date}` and `{time}` of the moment in Europe/Berlin. */
+  /** `{date}` and `{time}` of the moment in the time zone of the household. */
   createdAt: string;
   totals: { paidIn: string; paidOut: string; net: string };
   /** `{n}` bookings in the export. */

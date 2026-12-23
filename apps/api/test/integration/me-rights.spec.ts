@@ -133,7 +133,14 @@ describe('the rights in the active household (GET /api/auth/me, ADR 0011)', () =
     const answer = await me();
     expect(answer.households.map(({ id }) => id)).toContain(shared);
     for (const household of answer.households) {
-      expect(Object.keys(household).sort()).toEqual(['canEdit', 'id', 'isPrivate', 'name', 'role']);
+      expect(Object.keys(household).sort()).toEqual([
+        'canEdit',
+        'id',
+        'isPrivate',
+        'name',
+        'role',
+        'timeZone',
+      ]);
     }
     expect(answer.activeMembership?.householdId).toBe(lena.householdId);
     expect(JSON.stringify(answer)).not.toContain(foreign);

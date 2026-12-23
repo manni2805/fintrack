@@ -128,7 +128,8 @@ export class RateDto implements RateInfo {
     type: String,
     format: 'date',
     nullable: true,
-    description: 'The day the rate ended (Europe/Berlin), `null` while it is active.',
+    description:
+      'The day the rate ended, in the time zone of the household, `null` while it is active.',
   })
   endedAt!: string | null;
 
@@ -187,7 +188,7 @@ export class RateCreateRequestDto implements RateCreateRequest {
   @ApiProperty({
     format: 'date',
     description:
-      'Today or later in Europe/Berlin (field error DATE_IN_PAST), up to 2199-12-31. A start date of today is booked at once.',
+      'Today or later in the time zone of the household (field error DATE_IN_PAST), up to 2199-12-31. A start date of today is booked at once.',
   })
   @CalendarDate()
   startDate!: string;

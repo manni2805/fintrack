@@ -44,7 +44,7 @@ export class Rate {
   @Column('text', { default: 'active' })
   status!: RateStatus;
 
-  /** The day the rate ended (today in Europe/Berlin then); null while it is active. */
+  /** The day the rate ended (today in the household then); null while it is active. */
   @Column('date', { nullable: true })
   endedAt!: string | null;
 

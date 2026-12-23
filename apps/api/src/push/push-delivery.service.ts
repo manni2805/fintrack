@@ -7,9 +7,9 @@ import {
   canSeeNotification,
   isNotificationOn,
   notificationPreferences,
-  rateToday,
   renderPush,
   renderPushSummary,
+  todayIn,
 } from '@fintrack/shared';
 import {
   Inject,
@@ -52,6 +52,7 @@ interface NotificationRow extends MembershipRow {
   target: NotificationTarget;
   notifications: unknown;
   language: string | null;
+  time_zone: string | null;
 }
 
 /** What a batch did: counts and error classes only, so it can be logged (ADR 0019). */
@@ -144,6 +145,7 @@ export class PushDelivery
   ): Promise<PushPayload[]> {
     const rows = (await this.dataSource.query(
       `SELECT n.id, n.kind, n.params, n.target, p.notifications, p.language_code AS language,
+              h.time_zone,
               ${MEMBERSHIP_COLUMNS}
          FROM notification n
          LEFT JOIN household h ON h.id = n.household_id
@@ -172,12 +174,13 @@ export class PushDelivery
       const text = renderPushSummary(visible.length, { language, lockScreen });
       return [pushPayload(text, { id: null, tag: newest.id, language, path })];
     }
-    const today = rateToday(this.clock.now());
-    return visible.map(({ id, kind, params, target }) =>
+    const now = this.clock.now();
+    return visible.map(({ id, kind, params, target, time_zone: timeZone }) =>
       pushPayload(
         renderPush(
           { kind, params, aboutReader: target.memberId === userId },
-          { language, lockScreen, today },
+          // Without a household, as for `admin`, the day in the default time zone (ADR 0032).
+          { language, lockScreen, today: todayIn(timeZone, now) },
         ),
         { id, tag: id, language, path },
       ),

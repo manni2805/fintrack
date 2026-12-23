@@ -1,8 +1,18 @@
-import { HOUSEHOLD_NAME_MAX_LENGTH, type HouseholdUpdateRequest } from '@fintrack/shared';
+import {
+  HOUSEHOLD_NAME_MAX_LENGTH,
+  type HouseholdUpdateRequest,
+  TIME_ZONE_MAX_LENGTH,
+} from '@fintrack/shared';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsNotEmpty, IsString } from 'class-validator';
-import { IfPresent, MaxCodePoints, OneLine, trimmed } from '../../http/dto-fields.js';
+import {
+  IfPresent,
+  KnownTimeZone,
+  MaxCodePoints,
+  OneLine,
+  trimmed,
+} from '../../http/dto-fields.js';
 
 /** `PATCH /api/households/:hid` (B19, S13): only the fields to change. */
 export class HouseholdUpdateRequestDto implements HouseholdUpdateRequest {
@@ -18,6 +28,16 @@ export class HouseholdUpdateRequestDto implements HouseholdUpdateRequest {
   @MaxCodePoints(HOUSEHOLD_NAME_MAX_LENGTH)
   @OneLine()
   name?: string;
+
+  @ApiPropertyOptional({
+    maxLength: TIME_ZONE_MAX_LENGTH,
+    example: 'Europe/Berlin',
+    description:
+      'The name of a time zone (IANA) that the server knows (field error TIME_ZONE_UNKNOWN), not an offset. The private household has one too. What is booked stays; from now on it decides which day is today (ADR 0032).',
+  })
+  @IfPresent()
+  @KnownTimeZone()
+  timeZone?: string;
 
   @ApiPropertyOptional({ description: 'Not in the private household (403 FORBIDDEN).' })
   @IfPresent()

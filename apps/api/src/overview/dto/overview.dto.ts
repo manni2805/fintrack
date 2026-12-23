@@ -57,7 +57,7 @@ export class OverviewSavedDto implements OverviewSaved {
 export class OverviewPaidInDto implements OverviewPaidIn {
   @ApiProperty({
     ...MONTH,
-    description: 'The month of today in Europe/Berlin.',
+    description: 'The month of today in the time zone of the household.',
   })
   month!: string;
 
@@ -216,7 +216,7 @@ export class OverviewResponseDto implements OverviewResponse {
     minItems: OVERVIEW_DEPOSIT_MONTHS,
     maxItems: OVERVIEW_DEPOSIT_MONTHS,
     description:
-      'The month of today in Europe/Berlin and the five before, the oldest first. `null` for a member who cannot see the savings goals.',
+      'The month of today in the time zone of the household and the five before, the oldest first. `null` for a member who cannot see the savings goals.',
   })
   depositsPerMonth!: OverviewDepositMonthDto[] | null;
 
@@ -226,7 +226,7 @@ export class OverviewResponseDto implements OverviewResponse {
     minItems: OVERVIEW_SAVED_MONTHS,
     maxItems: OVERVIEW_SAVED_MONTHS,
     description:
-      'The month of today in Europe/Berlin and the eleven before, the oldest first. `null` for a member who cannot see the savings goals.',
+      'The month of today in the time zone of the household and the eleven before, the oldest first. `null` for a member who cannot see the savings goals.',
   })
   savedOverTime!: OverviewSavedMonthDto[] | null;
 

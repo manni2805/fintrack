@@ -1,4 +1,4 @@
-import { MAX_CALENDAR_DATE, MIN_CALENDAR_DATE, isCalendarDate } from '@fintrack/shared';
+import { MAX_CALENDAR_DATE, MIN_CALENDAR_DATE, isCalendarDate, isTimeZone } from '@fintrack/shared';
 import { applyDecorators } from '@nestjs/common';
 import { IsString, Matches, MaxLength, ValidateBy, ValidateIf, isUUID } from 'class-validator';
 import { isNewEmail } from '../identity/email.js';
@@ -56,6 +56,16 @@ export const CalendarDate = () =>
       validate: isCalendarDate,
       defaultMessage: () =>
         `$property must be a date from ${MIN_CALENDAR_DATE} to ${MAX_CALENDAR_DATE}`,
+    },
+  });
+
+/** The name of a time zone that this server knows. The field error is `TIME_ZONE_UNKNOWN`. */
+export const KnownTimeZone = () =>
+  ValidateBy({
+    name: 'timeZoneUnknown',
+    validator: {
+      validate: isTimeZone,
+      defaultMessage: () => '$property must be the name of a time zone',
     },
   });
 

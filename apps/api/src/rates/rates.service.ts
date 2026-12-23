@@ -9,7 +9,6 @@ import {
   type RateCreateRequest,
   type RateUpdateRequest,
   COUNT_BELOW_EXECUTED,
-  rateToday,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
@@ -20,6 +19,7 @@ import { goalDto } from '../goals/goals.service.js';
 import { readSavedGoal } from '../goals/saved-goals.js';
 import type { HouseholdContext } from '../households/access/household-access.js';
 import { RecordAccess, type RecordContext } from '../households/access/record-access.js';
+import { householdToday } from '../households/household-day.js';
 import { ApiException, fieldError } from '../http/api-exception.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import {
@@ -51,7 +51,7 @@ function isRepeated(stored: Rate, goalId: string, values: RateValues, userId: st
 }
 
 /**
- * The dates of a rate (ADR 0025): a new start date is today or later in Europe/Berlin, and an end
+ * The dates of a rate (ADR 0025): a new start date is today or later in the household, and an end
  * date is not before the start date. An edit may keep a start date in the past.
  */
 function assertDates({ startDate, endRule }: RateValues, today: string, newStart = true): void {
@@ -114,7 +114,7 @@ export class RatesService {
           if (!isRepeated(stored, goalId, values, userId)) throw idConflict();
           return { response: await this.answer(manager, household, stored, []), created: false };
         }
-        const today = rateToday(now);
+        const today = await householdToday(manager, householdId, now);
         assertDates(values, today);
         const active = await manager.countBy(Rate, { householdId, goalId, status: 'active' });
         if (active >= RATES_PER_GOAL) {
@@ -165,7 +165,7 @@ export class RatesService {
         startDate: request.startDate ?? stored.startDate,
         endRule: request.endRule === undefined ? stored.endRule : plainEndRule(request.endRule),
       };
-      const today = rateToday(now);
+      const today = await householdToday(manager, householdId, now);
       assertDates(values, today, values.startDate !== stored.startDate);
       const { endRule } = values;
       if (endRule.type === 'count' && endRule.count < stored.executedCount) {
@@ -181,7 +181,7 @@ export class RatesService {
   }
 
   /**
-   * Ends a rate (B07) today in Europe/Berlin: it books nothing more, its bookings stay. An ended rate
+   * Ends a rate (B07) today in the household: it books nothing more, its bookings stay. An ended rate
    * is answered as it is.
    */
   async end(record: RecordContext): Promise<RateWriteResponseDto> {
@@ -191,7 +191,8 @@ export class RatesService {
       const { householdId, recordId: id } = household;
       const rate = await manager.findOneByOrFail(Rate, { householdId, id });
       if (rate.status === 'active') {
-        Object.assign(rate, { status: 'ended', endedAt: rateToday(now) });
+        const today = await householdToday(manager, householdId, now);
+        Object.assign(rate, { status: 'ended', endedAt: today });
         await manager.update(
           Rate,
           { householdId, id },

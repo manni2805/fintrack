@@ -1,6 +1,8 @@
 import {
   type AdminNotificationEvent,
   type BankKey,
+  DEFAULT_TIME_ZONE,
+  EXEMPTION_TIME_ZONE,
   type GoalEvent,
   type HouseholdActivityChange,
   type HouseholdRole,
@@ -12,7 +14,7 @@ import {
   exemptionUsedPercent,
   isNotificationOn,
   notificationPreferences,
-  rateToday,
+  todayIn,
 } from '@fintrack/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
@@ -23,6 +25,7 @@ import {
   type MembershipRow,
   membershipOf,
 } from '../households/access/household-access.js';
+import { householdToday } from '../households/household-day.js';
 import { announceNotifications } from '../push/push-outbox.js';
 import type { Rate } from '../rates/rate.entity.js';
 
@@ -138,7 +141,7 @@ export class NotificationsService {
   }
 
   /**
-   * `goalReached` for the goals that `events` report reached, about today in Europe/Berlin. A user
+   * `goalReached` for the goals that `events` report reached, about today in the household. A user
    * who made the write (`actorId`) is left out: the app shows them B08. The rate run has no actor.
    */
   async goalsReached(
@@ -156,7 +159,7 @@ export class NotificationsService {
         WHERE household_id = $1 AND id = ANY($2::uuid[])`,
       [householdId, goalIds],
     )) as { id: string; name: string; target_cents: string }[];
-    const aboutDate = rateToday(this.clock.now());
+    const aboutDate = await householdToday(manager, householdId, this.clock.now());
     return this.notify(
       manager,
       householdId,
@@ -228,7 +231,7 @@ export class NotificationsService {
         ])) as { id: string; name: string }[]);
     const names = new Map(rows.map(({ id, name }) => [id, name]));
     const now = this.clock.now();
-    const aboutDate = rateToday(now);
+    const aboutDate = await householdToday(manager, householdId, now);
     return this.notify(
       manager,
       householdId,
@@ -268,7 +271,7 @@ export class NotificationsService {
       `INSERT INTO notification (id, user_id, household_id, kind, subject_id, about_date, params,
                                  target, created_at)
        VALUES ($1, $2, NULL, 'admin', $3, $4, $5, '{}', $6)`,
-      [id, userId, uuidv7(now), rateToday(now), { event }, now],
+      [id, userId, uuidv7(now), todayIn(DEFAULT_TIME_ZONE, now), { event }, now],
     );
     announceNotifications(manager, [id]);
     await this.prune(manager, [userId]);
@@ -316,7 +319,8 @@ export class NotificationsService {
       {
         kind: 'exemption80',
         subjectId: uuidv7(now),
-        aboutDate: rateToday(now),
+        // Tax law: the day in Germany, whatever the time zone of the household (ADR 0032).
+        aboutDate: todayIn(EXEMPTION_TIME_ZONE, now),
         params,
         target: { orderId },
       },

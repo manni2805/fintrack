@@ -242,6 +242,7 @@ export function me(
         isPrivate: true,
         role: 'admin',
         canEdit: true,
+        timeZone: 'Europe/Berlin',
       },
     ],
     activeHouseholdId: '22222222-2222-4222-8222-222222222222',

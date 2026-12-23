@@ -112,7 +112,14 @@ describe('sign-up and app invitations (ADR 0010)', () => {
         },
         preferences: { theme: 'system', accent: 'petrol', palette: 'standard', language: 'en' },
         households: [
-          { id: expect.any(String), name: null, isPrivate: true, role: 'admin', canEdit: true },
+          {
+            id: expect.any(String),
+            name: null,
+            isPrivate: true,
+            role: 'admin',
+            canEdit: true,
+            timeZone: 'Europe/Berlin',
+          },
         ],
         activeHouseholdId: body.households[0]?.id,
         activeMembership: {

@@ -37,6 +37,7 @@ const document = (values: Partial<ExportDocument> = {}): ExportDocument => ({
   householdName: 'Familie Müller',
   filter: noFilter,
   createdAt: new Date('2026-12-18T13:05:00Z'),
+  timeZone: 'Europe/Berlin',
   ...values,
 });
 

@@ -25,7 +25,7 @@ export interface RateRun {
   ended: boolean;
 }
 
-/** Today for rates (Europe/Berlin) and the time the bookings are made at. */
+/** Today in the household (ADR 0032) and the time the bookings are made at. */
 export interface RateClock {
   today: string;
   now: Date;

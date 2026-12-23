@@ -1,19 +1,7 @@
 import { MAX_AMOUNT_CENTS } from './amounts.js';
 import type { GoalEvent } from './bookings.js';
-import { calendarDateIn } from './calendar-date.js';
 import type { GoalInfo } from './goals.js';
 import type { RepeatType, RepeatUnit } from './repeat-rule.js';
-
-/**
- * The time zone of “today” for savings rates (ADR 0025): a due date is booked once it is today or
- * earlier in Berlin, and a new start date may not be before today there.
- */
-export const RATES_TIME_ZONE = 'Europe/Berlin';
-
-/** Today for savings rates: the day of the calendar in `RATES_TIME_ZONE` at `now`. */
-export function rateToday(now: Date): string {
-  return calendarDateIn(RATES_TIME_ZONE, now);
-}
 
 /** A savings goal has at most this many active savings rates (`409 RATE_LIMIT_REACHED`). */
 export const RATES_PER_GOAL = 10;
@@ -54,7 +42,7 @@ export type RateRhythm =
   | { type: Exclude<RepeatType, 'none' | 'custom'> }
   | { type: 'custom'; every: number; unit: RepeatUnit };
 
-/** Field error code on `startDate`: before today in `RATES_TIME_ZONE`. The past is never booked. */
+/** Field error code on `startDate`: before today in the household (`todayIn()`). The past is never booked. */
 export const DATE_IN_PAST = 'DATE_IN_PAST';
 
 /** Field error code on `endRule.date`: before the start date of the rate. */
@@ -100,7 +88,7 @@ export interface RateCreateRequest {
   id: string;
   amountCents: number;
   rhythm: RateRhythm;
-  /** `YYYY-MM-DD`, today or later in `RATES_TIME_ZONE`. */
+  /** `YYYY-MM-DD`, today or later in the household. */
   startDate: string;
   /** Default `{ type: 'never' }`. */
   endRule?: RateEndRule;
