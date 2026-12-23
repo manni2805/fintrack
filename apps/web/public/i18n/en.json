@@ -378,7 +378,7 @@
     "first": "These are the first {n}. Type more to narrow it down.",
     "none": {
       "title": "No place found",
-      "body": "Search for a larger city nearby or choose a region."
+      "body": "Search for a larger city nearby, or clear the search and choose a region."
     },
     "save": "Save time zone",
     "saved": "Time zone saved",

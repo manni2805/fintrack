@@ -378,7 +378,7 @@
     "first": "Das sind die ersten {n}. Tippe mehr ein, um genauer zu suchen.",
     "none": {
       "title": "Kein Ort gefunden",
-      "body": "Suche nach einer größeren Stadt in der Nähe oder wähle eine Region."
+      "body": "Suche nach einer größeren Stadt in der Nähe, oder leere die Suche und wähle eine Region."
     },
     "save": "Zeitzone speichern",
     "saved": "Zeitzone gespeichert",

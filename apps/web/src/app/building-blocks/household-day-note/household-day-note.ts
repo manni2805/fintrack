@@ -14,10 +14,11 @@ import { TimeZones, utcOffset } from '../../core/time-zone/time-zones';
   selector: 'ft-household-day-note',
   imports: [TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'ft-household-day-note' },
   template: `
     <ng-container *transloco="let t">
       @if (elsewhere()) {
-        <p class="ft-section-hint t-footnote">
+        <p class="t-footnote">
           {{
             t('timeZone.dayNote', {
               city: zones.city(day.timeZone()),
