@@ -238,6 +238,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Changing the own second factor (turn it off, new recovery codes, new authenticator) looks at the session and the password again before it changes anything (ADR 0024, ADR 0030). A session that was ended elsewhere, or a password that was changed, in the moment the old password was checked could still do it before.
 - **Profile:** the warning about few recovery codes no longer touches the list above it, and “Last used today” is written with a small letter in the list of active sessions.
 - After the Back of the browser on a page that asks before it is left, and the choice to stay, the next Back leads to the page before again. Until now it skipped one page or left FinTrack without asking (S15, S30, A07).
+- If the user stays on a page that asks before it is left, the tab bar and the sidebar mark this page again, and the entry that was used works the next time. Until now it stayed marked and did nothing.
 - Signing out without a connection failed in the installed app, because its service worker answers `504` then; the session now ends on the device as the dialog says.
 - The question before deleting a transaction (S05) says that the cycle before goes on also when that cycle had more than one withdrawal, and exactly for the payout that completed it.
 - Editing a savings rate (B07) no longer announces deposits that are not booked when the dates of the rate had been changed before.

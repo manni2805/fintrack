@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -59,8 +60,8 @@ const OVERVIEW = 'overview';
     <pn-app-shell
       [items]="[]"
       [sections]="sections()"
-      [value]="active()"
-      (valueChange)="open($event)"
+      [value]="marked()"
+      (valueChange)="marked.set($event); open($event)"
       *transloco="let t"
     >
       <ft-app-mark pnHeader [label]="t('app.name')" />
@@ -120,6 +121,9 @@ export class Shell {
     if (segment !== 'transactions') return segment;
     return id ? 'goals' : 'accounts';
   });
+
+  /** The entry that is marked. Pane marks the one that was used at once, also if its page does not open. */
+  protected readonly marked = linkedSignal<string | undefined>(() => this.active());
 
   /** Overview, the areas of the household, then "Manage" (Household, Administration) and "App" (Settings); More is phone only. */
   protected readonly sections = computed<PnNavSection[]>(() => {
@@ -188,6 +192,12 @@ export class Shell {
   }
 
   protected open(value: string | undefined): void {
-    if (value) void this.router.navigateByUrl(value === OVERVIEW ? '/' : `/${value}`);
+    if (!value) return;
+    const url = value === OVERVIEW ? '/' : `/${value}`;
+    // A page that asks before it is left may stay. Its entry is marked again then, and the other one
+    // can be used once more; not if a further one was used meanwhile.
+    void this.router.navigateByUrl(url).finally(() => {
+      if (this.marked() === value) this.marked.set(this.active());
+    });
   }
 }
