@@ -114,6 +114,14 @@ export class SecuritySection {
     );
   }
 
+  /** For the page: whether `mayLeave()` has to ask. */
+  async holdsCodes(): Promise<boolean> {
+    return (
+      ((await this.setUp()?.holdsCodes()) ?? false) ||
+      ((await this.manage()?.holdsCodes()) ?? false)
+    );
+  }
+
   /** Reads the state; the old one stays until the answer is here, because an open sheet needs it. */
   protected readonly loadMfa = async (): Promise<void> => {
     this.mfaError.set(null);

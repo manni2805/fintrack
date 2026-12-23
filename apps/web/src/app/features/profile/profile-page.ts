@@ -264,9 +264,12 @@ export class ProfilePage implements AsksBeforeLeaving {
     void this.load();
   }
 
+  /** One question at most: who leaves without the recovery codes is not asked about the name as well. */
   async mayLeave(): Promise<boolean> {
-    if (!((await this.security()?.mayLeave()) ?? true)) return false;
-    if (!(await this.mayLoseName())) return false;
+    const security = this.security();
+    const askedForCodes = (await security?.holdsCodes()) ?? false;
+    if (!((await security?.mayLeave()) ?? true)) return false;
+    if (!askedForCodes && !(await this.mayLoseName())) return false;
     // Discarded. The way may lead on from the next page, and then the router asks here once more.
     if (this.losesName()) this.name.set(this.session.user()?.name ?? '');
     return true;

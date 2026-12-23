@@ -32,7 +32,7 @@ Change your own details, security, sign out.
 - After “Keep editing” the page, the input and the address are as before. The focus goes back to the control that was used, or to the name if the focus was nowhere.
 - No question if the name is the saved one (unchanged, changed back, saved) or differs only in spaces around it, which are not saved anyway. A name that was emptied asks.
 - Offline the question is the same: the name is not saved, and staying keeps it until there is a connection.
-- One question at most. None after “Sign out” in D01 (again if signing out fails), none after the user account was deleted, none when the session is over or somebody else has signed in. While [D02](D02-dialog-sign-in-again.md) is open the page stays, because D02 is about the same input: “Discard input” leaves. A question that is open when the session ends goes with the page.
+- One question at most. While recovery codes are shown (B29, B30) only the question about the codes comes, and “Close anyway” gives up the name too. None after “Sign out” in D01 (again if signing out fails), none after the user account was deleted, none when the session is over or somebody else has signed in. While [D02](D02-dialog-sign-in-again.md) is open the page stays, because D02 is about the same input: “Discard input” leaves. A question that is open when the session ends goes with the page.
 - Reloading or closing the tab does not ask.
 - Two-factor sign-in offline: the row stays readable and both sheets open, changes are disabled there.
 

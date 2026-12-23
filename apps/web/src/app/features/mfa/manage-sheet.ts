@@ -140,6 +140,11 @@ export class MfaManageSheet {
     return this.steps.leavePage();
   }
 
+  /** For the page: whether `mayLeave()` has to ask. */
+  holdsCodes(): Promise<boolean> {
+    return this.steps.holdsCodes();
+  }
+
   protected title(state: ReturnType<typeof this.steps.state>): string {
     if (state.kind === 'proof') return PROOF_TEXTS[state.action].title;
     if (state.kind === 'authenticator') return PROOF_TEXTS.replace.title;
