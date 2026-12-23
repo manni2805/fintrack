@@ -15,7 +15,8 @@ COPY apps/web apps/web
 COPY tools/web-csp.mjs tools/
 RUN pnpm --filter @fintrack/shared run build \
   && pnpm --filter @fintrack/web run build \
-  && node tools/web-csp.mjs apps/web/dist/web/browser /out/csp.conf
+  && node tools/web-csp.mjs apps/web/dist/web/browser /out/csp.conf \
+  && cp apps/web/node_modules/@manni2805/pane/LICENSES/OFL-1.1.txt /out/geist.txt
 
 FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 # The image's defaults are replaced: its access log would record client addresses, and its
@@ -28,6 +29,9 @@ COPY --chmod=0755 apps/web/nginx/15-trusted-proxies.sh /docker-entrypoint.d/15-t
 COPY --from=build /repo/apps/web/dist/web/browser /usr/share/nginx/html
 # Licences of the bundled npm packages, served next to licenses/lucide.txt (NOTICE).
 COPY --from=build /repo/apps/web/dist/web/3rdpartylicenses.txt /usr/share/nginx/html/licenses/3rdpartylicenses.txt
+# Angular collects only the LICENSE file of a package, so the one of the Geist fonts in Pane is missing.
+COPY --from=build /out/geist.txt /usr/share/nginx/html/licenses/geist.txt
+COPY LICENSE /usr/share/nginx/html/licenses/fintrack.txt
 USER 101
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

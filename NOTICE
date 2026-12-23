@@ -34,7 +34,8 @@ The app icon (apps/web/app-icon.svg and the files
 made from it, apps/web/public/icons/ and apps/web/public/favicon.ico)
 shows one of these icons, the piggy bank, on a coloured square.
 
-The web app serves these license texts: /licenses/lucide.txt (Lucide) and
+The web app serves these license texts: /licenses/fintrack.txt (FinTrack),
+/licenses/geist.txt (the Geist typefaces), /licenses/lucide.txt (Lucide) and
 /licenses/3rdpartylicenses.txt (the npm packages in the app bundle, written
 by the Angular build).
 

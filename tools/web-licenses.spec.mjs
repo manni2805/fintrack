@@ -1,5 +1,6 @@
 // The web image serves the licence texts of what it ships (NOTICE): Lucide for FinTrack's icons and
-// Angular's 3rdpartylicenses.txt for the npm packages in the bundle.
+// Angular's 3rdpartylicenses.txt for the npm packages in the bundle, FinTrack's own licence, and the
+// licence of the Geist fonts, which Angular leaves out because it only collects a package's LICENSE.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,9 +24,27 @@ describe('web licence texts', () => {
     );
   });
 
-  it('names both served files in NOTICE', () => {
+  it('serves the licence of the Geist fonts from Pane and the one of FinTrack', () => {
+    const font = read('apps/web/node_modules/@manni2805/pane/LICENSES/OFL-1.1.txt');
+    expect(font).toContain('Copyright (c) 2023 Vercel');
+    expect(font).toContain('SIL OPEN FONT LICENSE Version 1.1');
+    const dockerfile = read('apps/web/Dockerfile');
+    expect(dockerfile).toContain(
+      'cp apps/web/node_modules/@manni2805/pane/LICENSES/OFL-1.1.txt /out/geist.txt',
+    );
+    expect(dockerfile).toMatch(
+      /^COPY --from=build \/out\/geist\.txt \/usr\/share\/nginx\/html\/licenses\/geist\.txt$/m,
+    );
+    expect(dockerfile).toMatch(
+      /^COPY LICENSE \/usr\/share\/nginx\/html\/licenses\/fintrack\.txt$/m,
+    );
+  });
+
+  it('names the served files in NOTICE', () => {
     const notice = read('NOTICE');
     expect(notice).toContain('/licenses/lucide.txt');
     expect(notice).toContain('/licenses/3rdpartylicenses.txt');
+    expect(notice).toContain('/licenses/geist.txt');
+    expect(notice).toContain('/licenses/fintrack.txt');
   });
 });
