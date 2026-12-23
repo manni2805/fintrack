@@ -38,6 +38,11 @@ The web app serves these license texts: /licenses/lucide.txt (Lucide) and
 /licenses/3rdpartylicenses.txt (the npm packages in the app bundle, written
 by the Angular build).
 
+The API image contains this file, the license of FinTrack and the license
+texts of its npm packages in /app/licenses/ (LICENSE, NOTICE and
+/app/licenses/3rdpartylicenses.txt, written by tools/api-licenses.mjs during
+the build of the image).
+
 The list of common passwords (apps/api/data/common-passwords.txt) is
 filtered from SecLists (https://github.com/danielmiessler/SecLists), MIT
 License, Copyright (c) 2018 Daniel Miessler. The license text is in
@@ -53,6 +58,11 @@ FinTrack does not change libvips and loads it as a separate shared library,
 which can be replaced. Its source and build scripts:
 https://github.com/libvips/libvips and
 https://github.com/lovell/sharp-libvips.
+
+The API sends Web Push messages with web-push
+(https://github.com/web-push-libs/web-push), Mozilla Public License, Version
+2.0. FinTrack does not change it; the API image contains its source code in
+/app/node_modules/.
 
 Bank names and logos are trademarks of their owners. No bank logos are
 included in this repository.

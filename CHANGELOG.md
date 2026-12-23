@@ -186,6 +186,7 @@ Every release section starts with **Notes for self-hosters**: database migration
 - Complete arc42 architecture documentation (`docs/architecture/`) with D2 diagrams for context, building blocks, deployment and three runtime scenarios (sign-in, re-login during input, offline read).
 - Specification in `docs/reference/`: screen descriptions (imported from the groundwork, corrected for Pane 0.1.0, export online-only, tax exemption per person marked as a proposal), new pages for instance setup, accepting an invitation and the re-login dialog; data model with entity relationship diagram; REST API; i18n.
 - Diátaxis skeleton (`docs/tutorials/`, `docs/how-to/`, `docs/reference/`, `docs/explanation/`) with the planned pages, and a documentation index in `docs/README.md`.
+- The API image contains the licence texts of FinTrack and of every npm package in it, in `/app/licenses/`. The build of the image fails if a package has none.
 
 ### Changed
 

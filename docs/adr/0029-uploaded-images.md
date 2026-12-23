@@ -22,7 +22,7 @@ Chosen option 2: every upload is decoded and **drawn anew with sharp**, pinned e
 
 - **Age and scripts:** 24 days old when added. No install script; the binaries are optional packages of npm for Alpine (musl) and glibc on x64 and arm64, Windows and macOS, and the lockfile has them all.
 - **Known vulnerabilities:** none for 0.35.6 (OSV, GitHub advisories, `pnpm audit`). Versions before 0.35.5 have some with high severity, so updates of sharp matter and come through Dependabot like all others.
-- **Licence:** Apache-2.0 and LGPL-3.0-or-later are compatible with AGPL-3.0-or-later. libvips is a separate shared library that can be replaced; `NOTICE` names it, its licence and where its source is. FinTrack publishes no image yet: self-hosters build it, and npm delivers the library to them. **Before a prebuilt image is published**, the texts of the licences of libvips and its libraries have to be in it, because the npm package only lists them.
+- **Licence:** Apache-2.0 and LGPL-3.0-or-later are compatible with AGPL-3.0-or-later. libvips is a separate shared library that can be replaced; `NOTICE` names it, its licence and where its source is. FinTrack publishes no image yet: self-hosters build it, and npm delivers the library to them. **Before a prebuilt image is published**, the texts of the licences of libvips and its libraries have to be in it, because the npm package only lists them. The list is in `/app/licenses/3rdpartylicenses.txt` of the API image.
 - **Cost**, measured with the built image on x64: 398 → 428 MB on disk, 81 → 90 MB to download; start 2.6 s and memory at rest 115 → 117 MB, both unchanged, because the library is loaded with the first upload. The first upload adds about 10 MB.
 
 ### Limits
