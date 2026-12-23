@@ -10,7 +10,7 @@ import {
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { type EnvironmentProviders, type Provider, importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, type Routes, provideRouter } from '@angular/router';
+import { Router, type Routes } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type {
   AccountInfo,
@@ -34,6 +34,7 @@ import { apiInterceptor } from '../app/core/api/api.interceptor';
 import { offlineInterceptor } from '../app/core/offline/offline.interceptor';
 import { SessionService } from '../app/core/auth/session.service';
 import { WIDE_LAYOUT_QUERY } from '../app/core/layout/wide-layout';
+import { provideAppRouter } from '../app/core/routing/app-router';
 import { APPEARANCE_STORAGE, COLOR_SCHEME_QUERY } from '../app/core/theme/theme.service';
 import { provideIcuTranspiler } from '../app/i18n/icu-transpiler';
 import { DEVICE_LANGUAGE, LANGUAGE_STORAGE, LanguageService } from '../app/i18n/language.service';
@@ -147,7 +148,7 @@ export function provideTestApp(options: TestAppOptions = {}): (Provider | Enviro
       ]),
     ),
     provideHttpClientTesting(),
-    provideRouter(options.routes ?? []),
+    provideAppRouter(options.routes ?? []),
     importProvidersFrom(
       TranslocoTestingModule.forRoot({ langs: { de, en }, translocoConfig, preloadLangs: true }),
     ),

@@ -15,6 +15,7 @@ Applies to every page in this folder. Source: the groundwork of 30 Nov 2026 (pro
 - The household switcher on the phone and the rail sits in the nav bar's `[pnSubtitle]` slot below the large title (FinTrack-own content).
 - Always a `pn-icon-group` on the right of the header: bell (notifications, count as `badge`) plus at most one more icon (“+”, “…” More actions, or Export). Edit lives in the “More actions” `pn-menu`.
 - List rows that navigate use `(click)` with `Router.navigate` (`pn-list-row` does not detect `routerLink`).
+- A page may ask before it is left (`mayLeaveGuard`: S15, S30, A07). If the user stays after the Back of the browser, the browser is at the entry of the page again (`provideAppRouter()`), so the next Back leads to the page before.
 - Sheets have no route of their own; detail pages do (deep links from notifications). Opening a record of a household that is not active switches the active household first (online only).
 - Before sign-in: while no user exists, every route leads to [A00](A00-instance-setup.md), which goes on to [A08](A08-you-are-the-administrator.md) once; invitation links lead to [A05](A05-accept-invitation.md).
 
