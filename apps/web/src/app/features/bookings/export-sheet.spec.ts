@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
 import { CASH_ID, GOAL_ID, SAVINGS_ID } from '../../../testing/accounts';
 import { PRIVATE_ID, openSheet } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   button,
   click,
@@ -22,6 +23,7 @@ const EXPORT = `${LIST}/export`;
 const OTHER_GOAL = '0193c000-0000-7000-8000-0000000000a2';
 
 describe('B11 export transactions', () => {
+  withoutLoadingStates();
   let coarse: boolean;
   let downloads: string[];
 

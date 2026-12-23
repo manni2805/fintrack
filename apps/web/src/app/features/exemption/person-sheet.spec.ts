@@ -11,6 +11,7 @@ import {
   yearUrl,
 } from '../../../testing/exemption';
 import { PRIVATE_ID, answerRefresh, openSheet } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   button,
@@ -36,6 +37,7 @@ import { PersonSheet, type PersonSheetData } from './person-sheet';
 const POST = { method: 'POST', url: PERSONS_URL };
 
 describe('B32 person sheet', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [...provideTestApp(), { provide: CLOCK, useValue: () => NOW }],

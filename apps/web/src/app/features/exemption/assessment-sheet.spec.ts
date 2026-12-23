@@ -23,6 +23,7 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   button,
@@ -51,6 +52,7 @@ const filled = (taxYear: number, persons: PersonInfo[], distributedCents = 50_00
   yearInfo(taxYear, persons, { orderCount: 1, distributedCents });
 
 describe('B15 assessment sheet', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [...provideTestApp(), { provide: CLOCK, useValue: () => NOW }],

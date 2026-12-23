@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode } from '@fintrack/shared';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   LEVEL_1,
   answerCsrf,
@@ -23,6 +24,7 @@ import { routes } from '../../app.routes';
 import { LanguageService } from '../../i18n/language.service';
 
 describe('signing in: A03 sign-in, A04 forgot password', () => {
+  withoutLoadingStates();
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
   afterEach(() => http().verify());
 

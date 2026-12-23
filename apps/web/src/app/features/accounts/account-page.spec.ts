@@ -24,6 +24,7 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
+import { loadPages } from '../../../testing/load-pages';
 import {
   LEVEL_1,
   answerCsrf,
@@ -59,6 +60,7 @@ const withoutGoals = () =>
   );
 
 describe('S07 account', () => {
+  loadPages(routes, 'accounts', 'accounts/:id', 'transactions/:id', 'notifications', 'more');
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [...provideTestApp({ routes }), { provide: CLOCK, useValue: () => NOW }],

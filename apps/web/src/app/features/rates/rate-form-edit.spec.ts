@@ -8,6 +8,7 @@ import {
 } from '@fintrack/shared';
 import { NOW } from '../../../testing/accounts';
 import { rateInfo } from '../../../testing/goals';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import { fieldText, insurance, pick, rateAnswer } from '../../../testing/rates';
 import {
   answerCsrf,
@@ -32,6 +33,7 @@ const PATCH = { method: 'PATCH', url: `/api/rates/${rateInfo().id}` };
 const SAVE = 'Save changes';
 
 describe('B07 form of a savings rate to edit', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [...provideTestApp(), { provide: CLOCK, useValue: () => NOW }],

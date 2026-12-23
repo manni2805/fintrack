@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ErrorCode, type BookingInfo } from '@fintrack/shared';
 import { NOW, bookingInfo, goalInfo } from '../../../testing/accounts';
 import { PRIVATE_ID } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   LEVEL_1,
   answerCsrf,
@@ -67,6 +68,7 @@ const some = (count: number, from = 1): BookingInfo[] =>
   );
 
 describe('ft-booking-list', () => {
+  withoutLoadingStates();
   const wide = new FakeWideQuery(false);
   beforeEach(() => {
     wide.matches = false;

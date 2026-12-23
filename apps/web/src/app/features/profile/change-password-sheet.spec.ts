@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode, type SessionInfo } from '@fintrack/shared';
 import { PnToast } from '@manni2805/pane';
+import { loadPages } from '../../../testing/load-pages';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   click,
@@ -27,6 +29,8 @@ const current: SessionInfo = {
 };
 
 describe('B25 change password', () => {
+  loadPages(routes, 'profile');
+  withoutLoadingStates();
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
   afterEach(() => {
     http().verify();

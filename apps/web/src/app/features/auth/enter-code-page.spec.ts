@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ErrorCode } from '@fintrack/shared';
+import { loadPages } from '../../../testing/load-pages';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import { expectBefore, keptByBrowser } from '../../../testing/mfa';
 import {
   LEVEL_1,
@@ -27,6 +29,8 @@ import { SessionService } from '../../core/auth/session.service';
 const VERIFY = '/api/auth/mfa/verify';
 
 describe('A06 enter code', () => {
+  loadPages(routes, '', 'login', 'login/code', 'forgot-password');
+  withoutLoadingStates();
   let storage: MemoryStorage;
 
   beforeEach(() => {

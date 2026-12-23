@@ -19,6 +19,7 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
+import { loadPages } from '../../../testing/load-pages';
 import {
   LEVEL_1,
   answerCsrf,
@@ -54,6 +55,7 @@ const sharedUser = (role: 'admin' | 'member' = 'admin') =>
   );
 
 describe('S13 household', () => {
+  loadPages(routes, '', 'household', 'more');
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
   afterEach(() => http().verify());
 

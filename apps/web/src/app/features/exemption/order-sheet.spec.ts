@@ -23,6 +23,7 @@ import {
   yearUrl,
 } from '../../../testing/exemption';
 import { PRIVATE_ID, answerRefresh, openSheet } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   button,
@@ -52,6 +53,7 @@ const ing = orderInfo({ amountCents: 50_000 });
 const CREATED = { status: 201, statusText: 'Created' };
 
 describe('B12 order sheet', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [...provideTestApp(), { provide: CLOCK, useValue: () => NOW }],

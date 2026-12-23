@@ -13,6 +13,7 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
+import { loadPages } from '../../../testing/load-pages';
 import {
   LEVEL_1,
   answerCsrf,
@@ -60,6 +61,7 @@ describe('the tab bar on a phone', () => {
 });
 
 describe('shell, S14 More and the start page', () => {
+  loadPages(routes, '', 'more', 'household', 'profile', 'settings', 'accounts');
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp({ routes }) }));
   afterEach(() => http().verify());
 

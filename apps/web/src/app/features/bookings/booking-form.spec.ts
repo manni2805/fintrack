@@ -8,6 +8,7 @@ import {
 } from '@fintrack/shared';
 import { GOAL_ID, NOW, bookingInfo, goalInfo } from '../../../testing/accounts';
 import { PRIVATE_ID } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   blur,
@@ -45,6 +46,7 @@ interface Options {
 }
 
 describe('B03 and B04 booking form', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [...provideTestApp(), { provide: CLOCK, useValue: () => NOW }],

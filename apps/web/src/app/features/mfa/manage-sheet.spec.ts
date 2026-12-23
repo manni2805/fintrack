@@ -1,6 +1,7 @@
 import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ErrorCode } from '@fintrack/shared';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   ENROLMENT,
   RECOVERY_CODES,
@@ -52,6 +53,7 @@ const iconOf = (row: HTMLElement) =>
   row.querySelector('.pn-row-icon path')?.getAttribute('d') ?? undefined;
 
 describe('B30 two-factor sign-in', () => {
+  withoutLoadingStates();
   let app: ReturnType<typeof setUpStepTest>;
   beforeEach(() => (app = setUpStepTest([provideFinTrackIcons()])));
   afterEach(() => {

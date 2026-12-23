@@ -7,6 +7,7 @@ import {
 } from '@fintrack/shared';
 import { NOW, SAVINGS_ID, accountInfo } from '../../../testing/accounts';
 import { answerRefresh, PRIVATE_ID, openSheet } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   blur,
@@ -33,6 +34,7 @@ import { AccountSheet, type AccountSheetData } from './account-sheet';
 const POST = { method: 'POST', url: `/api/households/${PRIVATE_ID}/accounts` };
 
 describe('B09 account sheet', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [...provideTestApp(), { provide: CLOCK, useValue: () => NOW }],

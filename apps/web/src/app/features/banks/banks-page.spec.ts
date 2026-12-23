@@ -10,6 +10,7 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
+import { loadPages } from '../../../testing/load-pages';
 import {
   LEVEL_1,
   answerCsrf,
@@ -33,6 +34,7 @@ const shared = (role: 'admin' | 'member') =>
   );
 
 describe('S17 banks and logos', () => {
+  loadPages(routes, 'settings', 'settings/banks');
   beforeEach(() =>
     TestBed.configureTestingModule({ providers: provideTestApp({ routes, banks: 'backend' }) }),
   );

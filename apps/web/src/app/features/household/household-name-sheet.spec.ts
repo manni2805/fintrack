@@ -10,6 +10,7 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   click,
@@ -29,6 +30,7 @@ import { HouseholdsService } from '../../core/households/households.service';
 import { HouseholdNameSheet, type HouseholdNameSheetData } from './household-name-sheet';
 
 describe('B18 create household and B19 rename household', () => {
+  withoutLoadingStates();
   beforeEach(() => TestBed.configureTestingModule({ providers: provideTestApp() }));
   afterEach(() => {
     http().verify();

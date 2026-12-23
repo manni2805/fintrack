@@ -9,6 +9,7 @@ import {
   sharedSummary,
   withHouseholds,
 } from '../../../testing/households';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import {
   answerCsrf,
   button,
@@ -32,6 +33,7 @@ import { TimeZoneSheet } from './time-zone-sheet';
 const URL = `/api/households/${SHARED_ID}`;
 
 describe('B39 time zone of the household', () => {
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [

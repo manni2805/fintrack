@@ -9,6 +9,8 @@ import {
   sendChange,
   signInAgain,
 } from '../../../testing/admin';
+import { loadPages } from '../../../testing/load-pages';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import { ENROLMENT, RECOVERY_CODES } from '../../../testing/mfa';
 import { noAnswer } from '../../../testing/offline';
 import {
@@ -38,6 +40,8 @@ const PATCH = { method: 'PATCH', url: REGISTRATION_URL };
 const GET = { method: 'GET', url: REGISTRATION_URL };
 
 describe('A08 you are the administrator', () => {
+  loadPages(routes, 'setup', 'setup/done', 'login', 'login/two-factor', 'welcome', '');
+  withoutLoadingStates();
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [provideTestApp({ routes }), provideFinTrackIcons(), provideRouteFocus()],

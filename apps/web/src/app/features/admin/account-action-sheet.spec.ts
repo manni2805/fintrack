@@ -14,6 +14,8 @@ import {
   signInAgain,
   userInfo,
 } from '../../../testing/admin';
+import { loadPages } from '../../../testing/load-pages';
+import { withoutLoadingStates } from '../../../testing/loading-states';
 import { expectLabelsToWrap, keptByBrowser, mfaStatus } from '../../../testing/mfa';
 import {
   LEVEL_1,
@@ -46,6 +48,8 @@ const WITH_MFA = userInfo({ mfaEnabled: true });
 const NO_CONTENT = { status: 204, statusText: 'No Content' };
 
 describe('B34 account action', () => {
+  loadPages(routes, 'admin/users', 'admin/users/:userId');
+  withoutLoadingStates();
   let writeText: ReturnType<typeof vi.fn<(text: string) => Promise<void>>>;
   beforeEach(() => {
     writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
