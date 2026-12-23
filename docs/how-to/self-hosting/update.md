@@ -37,7 +37,7 @@ docker compose build
 
 For a release, run `git checkout vX.Y.Z` instead of the first two commands. FinTrack keeps running while the images build. If the build fails, nothing has changed for your users.
 
-If the notes ask for it, change `.env` now.
+If the notes ask for it, change `.env` or create a file in `secrets/` now. Docker Compose does not start FinTrack while a secret file is missing.
 
 ## 4. Start it
 

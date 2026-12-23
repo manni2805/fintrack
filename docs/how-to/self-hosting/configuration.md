@@ -1,6 +1,6 @@
 # Configure FinTrack
 
-FinTrack is configured with environment variables in `.env` (read by Docker Compose) and secret files in `./secrets/`. The full list with defaults and rules is the [configuration reference](../../reference/configuration.md); this guide explains the decisions you make as a self-hoster. After changing `.env`, run `docker compose up -d` again.
+FinTrack is configured with environment variables in `.env` (read by Docker Compose) and secret files in `./secrets/`. The full list with defaults and rules is the [configuration reference](../../reference/configuration.md); this guide explains the decisions you make as a self-hoster. After changing `.env`, run `docker compose up -d` again. If you changed only a file in `secrets/`, run `docker compose restart api`: the API reads the files when it starts, and Compose does not notice a new content. `secrets/db_password` is different: PostgreSQL takes it only when it creates the database, so changing the file later locks FinTrack out.
 
 If a value is invalid, the API does not start: `docker compose logs api` lists every problem by variable name (never the value).
 
@@ -73,7 +73,7 @@ SMTP_USER=fintrack@example.org
 SMTP_FROM=FinTrack <fintrack@example.org>
 ```
 
-Put the password into `secrets/smtp_password` (without it, leave `SMTP_USER` empty too). `SMTP_TLS_MODE`: `starttls` (port 587, upgrade required), `implicit` (port 465) or `none`. `none` sends mail and the SMTP password unencrypted: it is acceptable only for a relay on the same host or in a network you control (such as Mailpit in development), never across the internet. The API logs a warning at every start while it is set. Without `SMTP_HOST`, leave every other `SMTP_*` variable unset; the API refuses half a configuration. `SMTP_FROM` must be exactly one address. With TLS the server's certificate is verified (TLS 1.2 or newer); with `starttls` a server that does not offer STARTTLS gets no mail at all.
+Put the password into `secrets/smtp_password` (without it, leave `SMTP_USER` empty too). `SMTP_TLS_MODE`: `starttls` (port 587, upgrade required), `implicit` (port 465) or `none`. `none` sends mail and the SMTP password unencrypted: it is acceptable only for a relay on the same host or in a network you control (such as Mailpit in development), never across the internet. The API logs a warning at every start while it is set. Without `SMTP_HOST`, leave every other `SMTP_*` variable unset and `secrets/smtp_password` empty, also when you turn mail off again; the API refuses half a configuration. `SMTP_FROM` must be exactly one address. With TLS the server's certificate is verified (TLS 1.2 or newer); with `starttls` a server that does not offer STARTTLS gets no mail at all.
 
 What changes when `SMTP_HOST` is set:
 
