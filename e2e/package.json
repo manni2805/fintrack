@@ -13,7 +13,7 @@
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.0",
     "@types/node": "26.6.12",
-    "intl-messageformat": "12.2.1",
+    "intl-messageformat": "13.0.0",
     "typescript": "6.0.3"
   }
 }
